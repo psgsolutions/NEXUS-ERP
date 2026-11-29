@@ -5,6 +5,7 @@
  */
 
 import { baseFromVatSatang, fromSatang, toSatang } from "./money";
+import { normalizeAccountCode } from "./chart-of-accounts";
 
 export interface PP30TaxData {
   companyId: string;
@@ -36,9 +37,9 @@ export interface WHTTaxRecord {
   missingTaxId?: boolean;
 }
 
-// รหัสบัญชีภาษีขาย/ภาษีซื้อ (ผังบัญชี 6 หลัก และรูปแบบ XXXX-XX)
-export const OUTPUT_VAT_CODES = ["213100", "2121-00"];
-export const INPUT_VAT_CODES = ["115100", "1151-00"];
+// รหัสบัญชีภาษีขาย/ภาษีซื้อ (รูปแบบมาตรฐาน XXXX-XX) — รหัสรุ่นเก่า 213100/115100 แปลงด้วย normalizeAccountCode
+export const OUTPUT_VAT_CODE = "2121-00";
+export const INPUT_VAT_CODE = "1151-00";
 
 /** วันที่เอกสารตามเวลาไทย (UTC+7) เพื่อจัดเข้างวดภาษีถูกเดือน */
 export function toThaiDateStr(value: any): string {
@@ -59,13 +60,13 @@ export function computePP30(companyId: string, yearMonth: string, journals: any[
     if (!toThaiDateStr(data.date).startsWith(yearMonth)) continue;
     journalCount++;
     for (const line of data.items || data.lines || []) {
-      const accountCode = String(line.accountCode || line.code || "");
+      const accountCode = line.accountCode || line.code ? normalizeAccountCode(line.accountCode || line.code) : "";
       const debit = toSatang(line.debit || line.dr || 0);
       const credit = toSatang(line.credit || line.cr || 0);
       const memo = String(line.description || line.memo || data.description || "").toLowerCase();
       // ระบุบัญชีจากรหัสเป็นหลัก; ใช้คำอธิบายเฉพาะบรรทัดที่ไม่มีรหัสบัญชี (ข้อมูลรุ่นเก่า)
-      const isOutput = accountCode ? OUTPUT_VAT_CODES.includes(accountCode) : (memo.includes("ภาษีขาย") || memo.includes("output vat"));
-      const isInput = accountCode ? INPUT_VAT_CODES.includes(accountCode) : (memo.includes("ภาษีซื้อ") || memo.includes("input vat"));
+      const isOutput = accountCode ? accountCode === OUTPUT_VAT_CODE : (memo.includes("ภาษีขาย") || memo.includes("output vat"));
+      const isInput = accountCode ? accountCode === INPUT_VAT_CODE : (memo.includes("ภาษีซื้อ") || memo.includes("input vat"));
       // รวมแบบมีเครื่องหมาย: ใบลดหนี้/กลับรายการลดภาษีของเดือนนั้น
       if (isOutput) { const v = credit - debit; outputVat += v; salesBase += baseFromVatSatang(v); }
       if (isInput) { const v = debit - credit; inputVat += v; purchaseBase += baseFromVatSatang(v); }

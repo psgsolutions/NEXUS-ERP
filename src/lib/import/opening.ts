@@ -4,7 +4,7 @@
  *  - ลูกหนี้/เจ้าหนี้คงค้างรายใบ: ใบแจ้งหนี้/รายการค้างจ่ายยกมา ไม่บันทึกบัญชี (ยอดรวมอยู่ในงบทดลองแล้ว)
  *    และไม่เข้ารายงานภาษี (ภาษีขาย/ซื้อยื่นในระบบเดิมแล้ว) — รับชำระ/จ่ายชำระต่อในระบบได้ตามปกติ
  */
-import { CHART_OF_ACCOUNTS } from "@/lib/chart-of-accounts";
+import { CHART_OF_ACCOUNTS, LEGACY_ACCOUNT_CODES } from "@/lib/chart-of-accounts";
 import type { ImportColumn, ImportTemplate } from "./templates";
 
 export type OpeningKind = "tb" | "ar" | "ap";
@@ -13,11 +13,22 @@ export const OPENING_DOC_KIND = "opening";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
+/**
+ * รหัสที่ไม่ใส่ขีดแล้วความหมายกำกวม: 213100 = ภาษีขาย (ผังเก่า) หรือ 2131-00 ภ.ง.ด.1 (ผังปัจจุบัน)
+ * นำเข้าไม่ได้ ต้องพิมพ์แบบ XXXX-XX ให้ชัด
+ */
+export function ambiguousAccountCode(v: any): boolean {
+  const digits = String(v ?? "").trim().replace(/\D/g, "");
+  const legacy = LEGACY_ACCOUNT_CODES[digits];
+  return digits.length === 6 && !!legacy && legacy !== `${digits.slice(0, 4)}-${digits.slice(4)}`;
+}
+
 /** รหัสบัญชีจากไฟล์ -> รหัสในผังบัญชี (1131 / 113100 / 1131-00 -> 1131-00) */
 export function chartAccountCode(v: any): string {
   const s = String(v ?? "").trim();
   const exact = CHART_OF_ACCOUNTS.find((a) => a.code === s);
   if (exact) return exact.code;
+  if (ambiguousAccountCode(s)) return "";
   const digits = s.replace(/\D/g, "");
   const code = digits.length === 4 ? `${digits}-00` : digits.length === 6 ? `${digits.slice(0, 4)}-${digits.slice(4)}` : s;
   return CHART_OF_ACCOUNTS.some((a) => a.code === code) ? code : "";
@@ -56,7 +67,8 @@ export const OPENING_TEMPLATES: Record<OpeningKind, ImportTemplate> = {
     validate: (v) => {
       const e: string[] = [];
       const code = chartAccountCode(v.accountCode);
-      if (!code) e.push(`ไม่พบรหัสบัญชี ${v.accountCode} ในผังบัญชี`);
+      if (ambiguousAccountCode(v.accountCode)) e.push(`รหัสบัญชี ${v.accountCode} กำกวม (ผังเก่า = ${LEGACY_ACCOUNT_CODES[String(v.accountCode).replace(/\D/g, "")]}) กรุณาใส่แบบ XXXX-XX ตามชีต "ผังบัญชี"`);
+      else if (!code) e.push(`ไม่พบรหัสบัญชี ${v.accountCode} ในผังบัญชี`);
       else v.accountCode = code;
       if ((v.debit || 0) > 0 === (v.credit || 0) > 0) e.push("ต้องมีเดบิตหรือเครดิตอย่างใดอย่างหนึ่ง");
       return e;

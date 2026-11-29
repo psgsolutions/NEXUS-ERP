@@ -4,6 +4,7 @@ import { adminDb } from "@/lib/firebase-admin";
 import { calculateERPDocument, canWriteBackToProductMaster, type VatTypeV3 } from "@/lib/erp-logic";
 import { notifyInTx } from "@/lib/notifications.server";
 import { ENGINEER_QUOTATION_LIMIT, quotationApprovalLimit } from "@/lib/permissions";
+import { normalizeAccountCode } from "./chart-of-accounts";
 
 /**
  * ส่วนกลางของการบันทึกใบเสนอราคาฝั่งเซิร์ฟเวอร์ (ใช้ทั้งสร้างใหม่และแก้ไข)
@@ -60,7 +61,7 @@ export function normalizeLines(raw: any): Record<string, any>[] {
       lineTotal: isHeader ? 0 : r2(Math.max(0, gross - discountAmount)),
       isVatable: true,
       whtApplicable: whtRate > 0,
-      glAccountId: str(l.glAccountId || "411100", 20),
+      glAccountId: normalizeAccountCode(str(l.glAccountId || "4111-00", 20)),
       isOptional: !!l.isOptional,
       margin: r2(unitPrice - costPrice),
       // สูตรงานบริการ (วัสดุต่อหน่วย + ค่าแรง) — ตัดวัสดุตอนส่งของ/เบิกงาน

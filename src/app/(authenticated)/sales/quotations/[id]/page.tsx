@@ -551,7 +551,7 @@ export default function QuotationEditPage() {
               discountType: lData.discountType || 'PERCENT',
               discountValue: lData.discountValue || 0,
               isOptional: !!lData.isOptional,
-              incomeAccountId: lData.glAccountId || "411100",
+              incomeAccountId: lData.glAccountId || "4111-00",
               whtRate: lData.whtRate
             };
           });
@@ -579,7 +579,7 @@ export default function QuotationEditPage() {
               discountType: 'PERCENT',
               discountValue: 0,
               isOptional: false,
-              incomeAccountId: "411100",
+              incomeAccountId: "4111-00",
               whtRate: undefined
             })));
           }
@@ -847,7 +847,7 @@ export default function QuotationEditPage() {
         discountType: item.discountType || "PERCENT",
         discountValue: Number(item.discountValue) || 0,
         whtRate: Number(item.whtRate) || 0,
-        glAccountId: item.incomeAccountId || "411100",
+        glAccountId: item.incomeAccountId || "4111-00",
         isOptional: !!item.isOptional,
         recipe: item.recipe || null,
         priceBase: item.priceBase || "",

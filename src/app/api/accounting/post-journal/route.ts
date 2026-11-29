@@ -15,6 +15,7 @@ import { auditServer } from "@/services/audit.server";
  */
 
 import { assertPeriodOpen } from "@/lib/period-close-service";
+import { normalizeAccountCode } from "@/lib/chart-of-accounts";
 export { assertPeriodOpen };
 
 
@@ -72,7 +73,8 @@ export async function POST(request: Request) {
       reference: reference || "",
       // รับทั้งรูปแบบ { accountCode } , { code } (ACCOUNTS ใน financeEngine) และ { account_code }
       lines: items.map(line => ({
-        accountCode: line.accountCode || line.accountId || line.code || line.account_code || "",
+        // รหัสบัญชีรูปแบบเดียว XXXX-XX (รหัสรุ่นเก่า 6 หลักแปลงตามผังบัญชี)
+        accountCode: normalizeAccountCode(line.accountCode || line.accountId || line.code || line.account_code || ""),
         accountName: line.accountName || line.name || line.account_name || "",
         debit: Number(line.debit) || 0,
         credit: Number(line.credit) || 0,

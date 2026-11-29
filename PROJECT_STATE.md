@@ -2,6 +2,8 @@
 > **เอกสารรายงานสถานะจริงของโปรเจกต์ (Codebase Audit & Discovery Report)**
 > สแกนและอัปเดตล่าสุด: 23 กันยายน 2026 (NEXUS OS V3.2)
 
+> **กฎร่วมสำหรับ AI ทุกตัว (pull ก่อนเริ่มงาน, เงินเป็นสตางค์, financialLedgers ผ่าน API, SUPERADMIN ด้วย claim, รหัสบัญชี XXXX-XX):** ดูที่ `AGENTS.md` / `GEMINI.md`
+
 ---
 
 ## 📁 1. โครงสร้างโฟลเดอร์ระดับบนสุด (Top-Level Folder Structure)

@@ -11,6 +11,8 @@ import { groupIdOfCompany } from "@/lib/company-group.server";
 import { prepareSequence } from "@/lib/sequence-server";
 import { sellerSnapshot } from "@/lib/documents/seller.server";
 import { soAllLines, writeDeliveryNote } from "@/lib/delivery-note.server";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] เปลี่ยนสถานะใบสั่งขาย
@@ -30,6 +32,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const today = todayIn((await getCompanySettings(companyId)).timezone);
     if (!can(apiUser.roles, "sales:edit")) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
     const action = str(body.action, 20) as (typeof ACTIONS)[number];
     const soId = str(body.soId, 120);
@@ -72,7 +75,7 @@ export async function POST(request: Request) {
         if (soPickRemaining(so).size > 0) throw new ApiAuthError(409, `${docNo} มีสินค้าที่ต้องเบิกจากคลัง ส่งมอบผ่านหน้าเบิกสินค้า`);
         const seq = await takeDn!(tx);
         dnNo = seq.number; seq.commit();
-        const dnUpdate = writeDeliveryNote(tx, { companyId, dnNo, soId, so, lines: soAllLines(so), seller, uid: apiUser.uid, source: "deliver" });
+        const dnUpdate = writeDeliveryNote(tx, { companyId, dnNo, soId, so, lines: soAllLines(so), seller, uid: apiUser.uid, source: "deliver", today });
         tx.update(soRef, { ...dnUpdate, status: "DELIVERED", deliveredAt: now, updatedBy: apiUser.uid, updatedAt: now });
         return "DELIVERED";
       }

@@ -6,10 +6,10 @@ import { auditServer } from "@/services/audit.server";
 import { EXPENSE_ACCOUNTS } from "@/lib/payables";
 import { roundBaht, vatOf } from "@/lib/money";
 import { todayIn } from "./datetime";
+import { getCompanySettings } from "./company-settings.server";
 
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 const r2 = roundBaht;
-const todayBkk = () => todayIn();
 
 export interface ClaimInput {
   employeeId: string; expenseAccountCode: string; description: string; hasVat: boolean; subtotal: number; projectId?: string;
@@ -31,6 +31,7 @@ export async function createExpenseClaim(apiUser: ApiUser, companyId: string, in
   const projectId = str(input.projectId, 120);
   const projectRef = projectId && !projectId.includes("/") ? adminDb.doc(`companies/${companyId}/projects/${projectId}`) : null;
   const take = await prepareSequence("EXP", companyId);
+  const today = todayIn((await getCompanySettings(companyId)).timezone);
   const now = admin.firestore.FieldValue.serverTimestamp();
   const id = await adminDb.runTransaction(async (tx) => {
     const emp = await tx.get(empRef);
@@ -47,7 +48,7 @@ export async function createExpenseClaim(apiUser: ApiUser, companyId: string, in
       expenseAccountCode: account.code, description: str(input.description, 1000), hasVat: !!input.hasVat,
       ...(proj?.exists ? { projectId, projectName: str(proj.data()!.projectName || proj.data()!.title, 200) } : {}),
       ...(input.source ? { source: { kind: str(input.source.kind, 30), id: str(input.source.id, 120), ...(input.source.docType ? { docType: str(input.source.docType, 30) } : {}) } } : {}),
-      subTotal: subtotal, vatAmount: vat, totalAmount: r2(subtotal + vat), dueDate: todayBkk(),
+      subTotal: subtotal, vatAmount: vat, totalAmount: r2(subtotal + vat), dueDate: today,
     });
     return code;
   });

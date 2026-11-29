@@ -90,7 +90,7 @@ export async function POST(request: Request) {
           next = { ...cur, ...(assignee ? { assigneeUid: assignee.uid, assigneeName: assignee.name } : { assigneeUid: "", assigneeName: "" }) };
           update = { planStatus: { ...(p.planStatus || {}), [t.id]: next }, updatedAt: admin.firestore.FieldValue.serverTimestamp(), updatedBy: user.uid };
         } else {
-          const r = planStatusUpdate(p, t, status, { uid: user.uid, name: str(user.email || user.uid, 120) }, str(body.note, 500));
+          const r = planStatusUpdate(p, t, status, { uid: user.uid, name: str(user.email || user.uid, 120) }, str(body.note, 500), todayIn(tz));
           if ("error" in r) throw new ApiAuthError(409, r.error);
           next = r.next; update = r.update;
         }

@@ -35,7 +35,7 @@ export function SpecItemsCard({ product }: { product: any }) {
   }, [companyId, product?.id]);
   const dirty = JSON.stringify(normalizeSpecItems(items)) !== JSON.stringify(savedItems);
 
-  const useResult = async (d: any) => {
+  const applyResult = async (d: any) => {
     const got: string[] = d.items || [];
     const replace = !items.filter((x) => x.trim()).length || await showConfirm(`AI ได้คุณลักษณะ ${got.length} ข้อ — แทนที่รายการเดิม? (ยกเลิก = ต่อท้ายรายการเดิม)`);
     setItems(replace ? got : normalizeSpecItems([...items, ...got]));
@@ -50,7 +50,7 @@ export function SpecItemsCard({ product }: { product: any }) {
       const r = await apiFetch("/api/ai/datasheet-spec", { method: "POST", body: fd });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.success) throw new Error(d.error || "AI อ่าน datasheet ไม่สำเร็จ");
-      await useResult(d);
+      await applyResult(d);
       // เก็บไฟล์ไว้ที่เอกสารประกอบสินค้า (ถ้าเล็กพอ และมีสิทธิ์แนบ)
       if (can(roles, "inventory:edit")) {
         try {
@@ -67,7 +67,7 @@ export function SpecItemsCard({ product }: { product: any }) {
       const r = await apiFetch("/api/ai/datasheet-spec", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId, attachmentId: pick, productName: product?.name || "" }) });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.success) throw new Error(d.error || "AI อ่าน datasheet ไม่สำเร็จ");
-      await useResult(d);
+      await applyResult(d);
     } catch (e: any) { showAlert(e.message, "AI อ่าน datasheet ไม่สำเร็จ", "warning"); } finally { setBusy(""); }
   };
   const save = async () => {

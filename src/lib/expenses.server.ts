@@ -27,11 +27,12 @@ export async function createExpenseClaim(apiUser: ApiUser, companyId: string, in
   if (!str(input.description)) throw new ApiAuthError(400, "กรุณาระบุรายละเอียดการเบิก");
   const account = EXPENSE_ACCOUNTS.find((a) => a.code === str(input.expenseAccountCode)) || EXPENSE_ACCOUNTS[0];
   const empRef = adminDb.doc(`employees/${str(input.employeeId, 120)}`);
-  const vat = input.hasVat ? vatOf(subtotal) : 0;
   const projectId = str(input.projectId, 120);
   const projectRef = projectId && !projectId.includes("/") ? adminDb.doc(`companies/${companyId}/projects/${projectId}`) : null;
   const take = await prepareSequence("EXP", companyId);
-  const today = todayIn((await getCompanySettings(companyId)).timezone);
+  const settings = await getCompanySettings(companyId);
+  const today = todayIn(settings.timezone);
+  const vat = input.hasVat ? vatOf(subtotal, settings.vatRate) : 0;
   const now = admin.firestore.FieldValue.serverTimestamp();
   const id = await adminDb.runTransaction(async (tx) => {
     const emp = await tx.get(empRef);

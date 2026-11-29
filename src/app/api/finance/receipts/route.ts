@@ -11,6 +11,7 @@ import { resolveBankTarget, writeCheque } from "@/lib/bank-cheque.server";
 import { vatPortionOfPayment } from "@/lib/project-billing";
 import { sellerSnapshot } from "@/lib/documents/seller.server";
 import { fromSatang, prorateSatang, roundBaht, toSatang, whtOf } from "@/lib/money";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] รับชำระเงินจากลูกค้า (ใบเสร็จรับเงิน)
@@ -37,7 +38,6 @@ const METHODS = {
 } as const;
 type Method = keyof typeof METHODS;
 
-const WHT_RATES = [0, 1, 2, 3, 5];
 const round2 = roundBaht;
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 
@@ -48,6 +48,8 @@ export async function POST(request: Request) {
     if (!companyId) return NextResponse.json({ success: false, error: "ไม่พบรหัสบริษัท" }, { status: 400 });
 
     const apiUser = await requireApiUser(request, companyId);
+
+    const { whtRates } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "finance:edit") && !can(apiUser.roles, "sales:billing")) {
       throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอสำหรับการรับชำระเงิน");
     }
@@ -105,7 +107,7 @@ export async function POST(request: Request) {
         if (amount > balance + 0.009) throw new ApiAuthError(400, `ยอดรับชำระของ ${invNo} เกินยอดค้าง (${balance.toLocaleString("th-TH")})`);
 
         // ภาษีหัก ณ ที่จ่าย คิดจากยอดก่อน VAT ตามสัดส่วนที่ชำระ
-        const whtRate = WHT_RATES.includes(Number(raw.whtRate)) ? Number(raw.whtRate) : 0;
+        const whtRate = whtRates.includes(Number(raw.whtRate)) ? Number(raw.whtRate) : 0;
         const subTotal = Number(inv.subTotal) || grandTotal;
         const whtBase = grandTotal > 0 ? fromSatang(prorateSatang(toSatang(amount), toSatang(subTotal), toSatang(grandTotal))) : amount;
         const whtAmount = whtOf(whtBase, whtRate);

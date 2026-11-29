@@ -14,6 +14,7 @@ import { getRecordTx } from "@/lib/master-store.server";
 import { sellerSnapshot } from "@/lib/documents/seller.server";
 import { partySnapshot } from "@/lib/documents/party";
 import { fromSatang, prorateSatang, roundBaht, toSatang, whtOf } from "@/lib/money";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] จ่ายชำระเจ้าหนี้ / ค่าใช้จ่าย (ใบสำคัญจ่าย)
@@ -37,7 +38,6 @@ const METHODS = {
 } as const;
 type Method = keyof typeof METHODS;
 
-const WHT_RATES = [0, 1, 2, 3, 5];
 const round2 = roundBaht;
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 
@@ -47,6 +47,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { whtRates } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "finance:edit")) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอสำหรับการจ่ายเงิน");
 
     const payeeKey = str(body.payeeKey, 200);
@@ -107,7 +108,7 @@ export async function POST(request: Request) {
         const hasCert = !!e.whtId;
         const whtRate = hasCert
           ? Number(e.whtRate) || (subTotal > 0 ? Math.round((Number(e.whtAmount) / subTotal) * 100) : 0)
-          : (WHT_RATES.includes(Number(raw.whtRate)) ? Number(raw.whtRate) : 0);
+          : (whtRates.includes(Number(raw.whtRate)) ? Number(raw.whtRate) : 0);
         const whtAmount = hasCert
           ? (total > 0 ? fromSatang(prorateSatang(toSatang(e.whtAmount), toSatang(amount), toSatang(total))) : round2(Number(e.whtAmount) || 0))
           : whtOf(preVat, whtRate);

@@ -1,3 +1,4 @@
+import { todayIn } from "./datetime";
 /** งวดงานของโครงการ (เก็บเป็นอาร์เรย์ milestones ในเอกสารโครงการ) */
 
 export interface ProjectMilestone {
@@ -22,7 +23,7 @@ export const MILESTONE_STATUS_TH: Record<MilestoneStatus, string> = {
   pending: "ยังไม่เริ่ม",
 };
 
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const todayBkk = () => todayIn();
 
 export function milestoneStatus(m: Pick<ProjectMilestone, "progress" | "endDate">, today = todayBkk()): MilestoneStatus {
   const p = Number(m.progress) || 0;

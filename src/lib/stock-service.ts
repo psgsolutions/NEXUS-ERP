@@ -7,6 +7,7 @@ import { assertPeriodOpen } from "./period-close-service";
 import { getProductTx } from "./product-store.server";
 import { groupIdOfCompany } from "./company-group.server";
 import { allocateLots, allocationCost, costMethodOf, type LotAllocation, type LotPick } from "./stock-lots";
+import { todayIn } from "./datetime";
 
 type DocumentReference = admin.firestore.DocumentReference;
 type Transaction = admin.firestore.Transaction;
@@ -48,7 +49,7 @@ export interface StockMovement {
   costFrom?: { index: number; share: number };
 }
 
-const bangkokToday = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const bangkokToday = () => todayIn();
 type LotState = { ref: DocumentReference; lotNo: string; remaining: number; unitCost: number; receivedDate: string; dirty: boolean; fresh?: Record<string, any> };
 
 /**

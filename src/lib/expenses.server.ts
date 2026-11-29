@@ -5,10 +5,11 @@ import { prepareSequence } from "@/lib/sequence-server";
 import { auditServer } from "@/services/audit.server";
 import { EXPENSE_ACCOUNTS } from "@/lib/payables";
 import { roundBaht, vatOf } from "@/lib/money";
+import { todayIn } from "./datetime";
 
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 const r2 = roundBaht;
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const todayBkk = () => todayIn();
 
 export interface ClaimInput {
   employeeId: string; expenseAccountCode: string; description: string; hasVat: boolean; subtotal: number; projectId?: string;

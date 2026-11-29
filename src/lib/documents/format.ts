@@ -1,4 +1,5 @@
 import { bahttext } from "bahttext";
+import { dateKeyIn, DEFAULT_TIMEZONE } from "../datetime";
 
 /**
  * รูปแบบข้อความบนเอกสาร (ใช้ได้ทั้ง client และ server)
@@ -6,17 +7,17 @@ import { bahttext } from "bahttext";
 
 const THAI_MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 
-/** วันที่จากค่าใด ๆ (YYYY-MM-DD, ISO, Timestamp ของ Firestore, Date) -> "YYYY-MM-DD" ตามเวลาไทย */
-export function toDateStr(value: any): string {
+/** วันที่จากค่าใด ๆ (YYYY-MM-DD, ISO, Timestamp ของ Firestore, Date) -> "YYYY-MM-DD" ตามเขตเวลาของบริษัท (ค่าเริ่มต้นเวลาไทย) */
+export function toDateStr(value: any, tz: string = DEFAULT_TIMEZONE): string {
   if (!value) return "";
   if (typeof value === "string") {
     if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
     const t = Date.parse(value);
-    return Number.isFinite(t) ? new Date(t + 7 * 3600e3).toISOString().slice(0, 10) : "";
+    return Number.isFinite(t) ? dateKeyIn(t, tz) : "";
   }
   const secs = value.seconds ?? value._seconds;
   const ms = secs !== undefined ? secs * 1000 : value instanceof Date ? value.getTime() : typeof value.toDate === "function" ? value.toDate().getTime() : NaN;
-  return Number.isFinite(ms) ? new Date(ms + 7 * 3600e3).toISOString().slice(0, 10) : "";
+  return Number.isFinite(ms) ? dateKeyIn(ms, tz) : "";
 }
 
 /** "17 ตุลาคม 2569" */

@@ -6,6 +6,7 @@
 
 import { baseFromVatSatang, fromSatang, toSatang } from "./money";
 import { normalizeAccountCode } from "./chart-of-accounts";
+import { zonedIso } from "./datetime";
 
 export interface PP30TaxData {
   companyId: string;
@@ -47,7 +48,7 @@ export function toThaiDateStr(value: any): string {
   if (typeof value === "string") return value;
   const secs = value.seconds ?? value._seconds;
   const ms = secs !== undefined ? secs * 1000 : value instanceof Date ? value.getTime() : typeof value.toDate === "function" ? value.toDate().getTime() : NaN;
-  return Number.isNaN(ms) ? "" : new Date(ms + 7 * 60 * 60 * 1000).toISOString();
+  return Number.isNaN(ms) ? "" : zonedIso(ms);
 }
 
 /** ภ.พ.30 ของงวด จากรายการบัญชี (ที่ยังไม่ถูกยกเลิก) และใบกำกับภาษี (ใช้เมื่อไม่พบภาษีขายในสมุดรายวัน) */

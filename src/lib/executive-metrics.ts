@@ -4,6 +4,7 @@
  * - ลูกหนี้/เจ้าหนี้คงค้าง แยกตามอายุหนี้นับจากวันครบกำหนด
  */
 import { lastMonthKeys, monthlyProfitAndLoss, toMillis, type MonthlyPL } from "./dashboard-metrics";
+import { zonedIso } from "./datetime";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const DAY = 24 * 3600 * 1000;
@@ -107,7 +108,7 @@ export function payableRows(expenses: any[]) {
 export function profitOverview(journals: any[], now = Date.now()): { months: MonthlyPL[]; ytdRevenue: number; ytdExpense: number; ytdProfit: number } {
   const keys = lastMonthKeys(12, now);
   const months = monthlyProfitAndLoss(liveJournals(journals), keys);
-  const year = new Date(now + 7 * 3600e3).getUTCFullYear();
+  const year = new Date(zonedIso(now)).getUTCFullYear();
   const thisYear = monthlyProfitAndLoss(liveJournals(journals), keys.filter((k) => Number(k.slice(0, 4)) === year));
   const ytdRevenue = r2(thisYear.reduce((s, m) => s + m.revenue, 0));
   const ytdExpense = r2(thisYear.reduce((s, m) => s + m.expense, 0));

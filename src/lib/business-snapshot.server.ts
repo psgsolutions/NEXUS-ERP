@@ -2,6 +2,7 @@ import { listProducts } from "@/lib/product-store.server";
 import { adminDb } from "@/lib/firebase-admin";
 import { lastMonthKeys, lowStockProducts, activeProjects, monthlyProfitAndLoss, overdueInvoices, toMillis } from "@/lib/dashboard-metrics";
 import { PROJECT_STATUS_TH } from "@/lib/project-status";
+import { dateKeyIn } from "./datetime";
 
 /**
  * สรุปข้อมูลธุรกิจจริงของบริษัทแบบย่อ (ไม่รวมข้อมูลตัวอย่าง) สำหรับส่งให้ AI ตอบคำถาม
@@ -11,7 +12,7 @@ import { PROJECT_STATUS_TH } from "@/lib/project-status";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const live = (d: any) => d.isDeleted !== true && !d.isSample;
-const dateOf = (v: any) => { const ms = toMillis(v); return ms ? new Date(ms + 7 * 3600e3).toISOString().slice(0, 10) : ""; };
+const dateOf = (v: any) => { const ms = toMillis(v); return ms ? dateKeyIn(ms) : ""; };
 
 export async function buildBusinessSnapshot(companyId: string) {
   const c = `companies/${companyId}`;

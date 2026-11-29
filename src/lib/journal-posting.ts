@@ -1,3 +1,4 @@
+import { dateKeyIn } from "./datetime";
 /**
  * กติกาการอนุมัติลงบัญชี — ใช้ร่วมกันทั้งหน้าจอ (แสดงปุ่ม/ข้อความ) และ API (บังคับใช้)
  */
@@ -10,7 +11,7 @@ export function journalDateStr(value: any): string {
   if (typeof value === "string") return /^\d{4}-\d{2}-\d{2}/.test(value) ? value.slice(0, 10) : "";
   const secs = value.seconds ?? value._seconds;
   const ms = secs !== undefined ? secs * 1000 : value instanceof Date ? value.getTime() : typeof value.toDate === "function" ? value.toDate().getTime() : NaN;
-  return Number.isFinite(ms) ? new Date(ms + 7 * 3600e3).toISOString().slice(0, 10) : "";
+  return Number.isFinite(ms) ? dateKeyIn(ms) : "";
 }
 
 export function journalTotals(j: any): { debit: number; credit: number; lineCount: number } {

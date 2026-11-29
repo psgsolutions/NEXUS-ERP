@@ -156,3 +156,27 @@ describe("company-settings: รูปแบบตัวเลข", () => {
     expect(displayYear(2026, "gregorian")).toBe(2026);
   });
 });
+
+describe("helper เดิมใน src/lib ที่ย้ายมาใช้ datetime.ts", async () => {
+  const { periodOf } = await import("@/lib/period");
+  const { toDateStr } = await import("@/lib/documents/format");
+  const { lotAgeDays } = await import("@/lib/stock-lots");
+  const { bkkParts } = await import("@/lib/hr");
+  const { lastMonthKeys } = await import("@/lib/dashboard-metrics");
+  const ms = Date.parse("2026-11-30T17:10:00Z"); // 1 ธ.ค. 2569 00:10 เวลาไทย
+
+  it("ค่าเริ่มต้นยังเป็นเวลาไทย", () => {
+    expect(periodOf(new Date(ms))).toEqual({ year: 2026, month: 12 });
+    expect(toDateStr({ seconds: ms / 1000 })).toBe("2026-12-01");
+    expect(bkkParts(ms)).toEqual({ date: "2026-12-01", time: "00:10" });
+    expect(lastMonthKeys(2, ms)).toEqual(["2026-11", "2026-12"]);
+    expect(lotAgeDays("2026-11-30", new Date(ms))).toBe(1);
+  });
+
+  it("รับเขตเวลาของบริษัทได้", () => {
+    expect(periodOf(new Date(ms), "UTC")).toEqual({ year: 2026, month: 11 });
+    expect(toDateStr(new Date(ms), "Europe/London")).toBe("2026-11-30");
+    expect(bkkParts(ms, "Asia/Tokyo")).toEqual({ date: "2026-12-01", time: "02:10" });
+    expect(lastMonthKeys(1, ms, "UTC")).toEqual(["2026-11"]);
+  });
+});

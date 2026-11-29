@@ -1,3 +1,4 @@
+import { dateKeyIn } from "./datetime";
 /**
  * รายการต้องติดตามประจำวัน (ฟังก์ชันล้วน) — ใช้โดย cron แจ้งเตือน
  *  - ใบแจ้งหนี้ใกล้ครบกำหนด (ภายใน 3 วัน) / เลยกำหนด (แจ้งที่ 1, 7, 30 วัน — ไม่แจ้งทุกวัน)
@@ -13,7 +14,7 @@ const dateOf = (v: any) => {
   if (!v) return "";
   if (typeof v === "string") return v.slice(0, 10);
   const secs = v.seconds ?? v._seconds;
-  return secs !== undefined ? new Date(secs * 1000 + 7 * 3600e3).toISOString().slice(0, 10) : "";
+  return secs !== undefined ? dateKeyIn(secs * 1000) : "";
 };
 
 export interface InvoiceReminder {

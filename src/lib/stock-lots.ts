@@ -1,3 +1,4 @@
+import { startOfDayMs } from "./datetime";
 /**
  * Lot สินค้า (ใช้ทั้ง server และหน้าจอ) — รับเข้า 1 รายการ = 1 Lot (เลข LOT-YYMM-0001 ออกจากตัวนับ ไม่ผูกชื่อสินค้า)
  * - ตัดออกแบบเข้าก่อนออกก่อน (FIFO) เป็นค่าตั้งต้น · เลือก Lot เองได้ · บรรทัดเดียวตัดได้หลาย Lot
@@ -76,4 +77,4 @@ export function spreadOtherCosts(items: { qty: number; unitCost: number }[], oth
 
 /** อายุ Lot (วัน) นับจากวันที่รับ */
 export const lotAgeDays = (receivedDate: string, today = new Date()): number =>
-  /^\d{4}-\d{2}-\d{2}/.test(receivedDate) ? Math.max(0, Math.floor((today.getTime() - new Date(receivedDate.slice(0, 10) + "T00:00:00+07:00").getTime()) / 86400000)) : 0;
+  /^\d{4}-\d{2}-\d{2}/.test(receivedDate) ? Math.max(0, Math.floor((today.getTime() - startOfDayMs(receivedDate.slice(0, 10))) / 86400000)) : 0;

@@ -4,6 +4,7 @@
  * - ยอดขายและกำไรขั้นต้น รายลูกค้า / รายสินค้า จากใบกำกับภาษี (หักใบลดหนี้ บวกใบเพิ่มหนี้)
  */
 import { accountTypeOf, type PostingLine } from "./financial-reports";
+import { dateKeyIn } from "./datetime";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -179,7 +180,7 @@ export interface AgingRow { productId: string; sku: string; name: string; unit: 
 const dayMs = 86_400_000;
 const isoDay = (v: any): string => {
   const d = v?.toDate ? v.toDate() : v ? new Date(v) : null;
-  return d && !isNaN(d.getTime()) ? new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 10) : "";
+  return d && !isNaN(d.getTime()) ? dateKeyIn(d.getTime()) : "";
 };
 /**
  * อายุสต็อก ณ วันที่ asOf: นับจากวันที่เบิกออกล่าสุด (ไม่เคยเบิก = นับจากรับเข้าล่าสุด/วันที่สร้างสินค้า)

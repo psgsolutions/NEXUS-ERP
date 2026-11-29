@@ -1,3 +1,4 @@
+import { dateKeyIn } from "./datetime";
 /**
  * โปรไฟล์เอกสารของลูกค้า (ฟังก์ชันล้วน — ใช้ทั้งหน้าจอ, API และ unit test)
  * เก็บที่ companies/{c}/customers/{id}.docProfile (ของบริษัท ไม่ใช่ข้อมูลกลาง)
@@ -168,7 +169,7 @@ const dateStr = (v: any): string => {
   if (!v) return "";
   if (typeof v === "string") return v.slice(0, 10);
   const secs = v.seconds ?? v._seconds;
-  return secs !== undefined ? new Date(secs * 1000 + 7 * 3600e3).toISOString().slice(0, 10) : "";
+  return secs !== undefined ? dateKeyIn(secs * 1000) : "";
 };
 const openBalance = (inv: any) => {
   if (inv.isDeleted === true || inv.isSample === true || String(inv.status || "").toLowerCase() === "cancelled") return 0;

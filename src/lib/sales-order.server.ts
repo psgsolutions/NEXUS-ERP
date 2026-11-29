@@ -11,6 +11,7 @@ import { partyDocName } from "@/lib/party-identity";
 import { isStockItem } from "@/lib/product-kind";
 import { quotationStage } from "@/lib/quotation-status";
 import { ApiAuthError } from "@/lib/api-auth";
+import { todayIn } from "./datetime";
 
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 const num = (v: any) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -113,7 +114,7 @@ export async function convertToSalesOrder(quoteId: string, companyId: string, us
     }
     tx.create(adminDb.doc(`companies/${companyId}/sales_orders/${soId}`), {
       soId, documentNo: soId, companyId,
-      docDate: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10),
+      docDate: todayIn(),
       quoteId, quotationNo: docNo, quotationRefNo: docNo,
       customerId: q.customerId, customerName: name,
       customerSnapshot: { name, taxId: str(c.taxId || q.customerTaxId, 20), branch: str(c.branchCode || c.branch || q.customerBranch, 40), address: billing },

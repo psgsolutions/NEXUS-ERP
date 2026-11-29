@@ -7,7 +7,7 @@ if (!admin.apps.length) admin.initializeApp({ credential: admin.credential.cert(
 const auth = admin.auth(), S = path.join(root, "scripts/import-2026-11") + "/";
 const { chromium } = require(path.join("D:/NEXUS-ERP", "node_modules/playwright"));
 const KEY = process.env.NEXT_PUBLIC_FIREBASE_API_KEY, U = "http://localhost:3000";
-const KINDS = ["สาย LAN", "ไฟเบอร์ออปติก", "กล้องวงจรปิด", "ไฟฟ้า", "โซลาร์เซลล์", "ดาต้าเซ็นเตอร์", "รางและโครงสร้าง"];
+const KINDS = (process.argv[2] ? process.argv[2].split(",") : ["สาย LAN", "ไฟเบอร์ออปติก", "กล้องวงจรปิด", "ไฟฟ้า", "โซลาร์เซลล์", "ดาต้าเซ็นเตอร์", "รางและโครงสร้าง"]);
 (async () => {
   const b = await chromium.launch(); const errors = [];
   try {

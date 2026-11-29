@@ -1072,7 +1072,7 @@
   "CB-LNK-4006": "PROD-1795510057375-91"
  },
  "ref": true,
- "prices": 0,
+ "prices": 1800,
  "fix": {
   "sku": "PROD-1795512231983-381",
   "units": {

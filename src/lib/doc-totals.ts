@@ -1,4 +1,5 @@
 import { normalizeRecipe } from "./service-recipe";
+import { DEFAULT_VAT_RATE, divRound, fromSatang, percentOfSatang, rateBp, roundBaht, splitVatInclusiveSatang, toSatang, vatOnBaseSatang } from "./money";
 /**
  * ยอดเอกสารซื้อ/ขายจากรายการ — server คำนวณซ้ำเสมอ (ไม่เชื่อตัวเลขจากหน้าจอ)
  * ใช้กับ ใบขอซื้อ / ใบสั่งซื้อ / ใบสั่งขาย
@@ -18,7 +19,7 @@ const num = (v: any) => {
   const n = Number(typeof v === "string" ? v.replace(/,/g, "") : v);
   return Number.isFinite(n) ? n : 0;
 };
-const r2 = (n: number) => Math.round(n * 100) / 100;
+const r2 = roundBaht;
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 
 /** ส่วนลดของบรรทัด: discountType/discountValue หรือรูปแบบเก่า "10%" / จำนวนเงิน */
@@ -78,24 +79,45 @@ export interface DocTotals {
  * docDiscount: ส่วนลดท้ายบิล (บาท) หักก่อนคิด VAT — กระจายตามสัดส่วนเมื่อคิดหัก ณ ที่จ่ายรายบรรทัด
  */
 export function computeDocTotals(lines: any[], vatMode: VatMode, whtRate: number | "lines" = 0, docDiscount = 0): DocTotals {
+  // ยอดรวมรายการคำนวณแบบเดิม (ไม่ปัดรายบรรทัด) แล้วแปลงเป็นสตางค์ครั้งเดียว — VAT / หัก ณ ที่จ่าย / ยอดสุทธิ
+  // คำนวณจากสตางค์ (จำนวนเต็ม) ทั้งหมด จึงไม่เพี้ยนจากทศนิยมลอยตัว และ ยอดรวม = ก่อน VAT + VAT พอดีเสมอ (src/lib/money.ts)
   const counted = lines.filter((l) => !l.isOptional);
-  const gross = counted.reduce((s, l) => s + num(l.qty) * num(l.price), 0);
-  const lineDisc = counted.reduce((s, l) => s + lineDiscount(l), 0);
-  const beforeDoc = Math.max(0, gross - lineDisc);
-  const docDisc = Math.min(beforeDoc, Math.max(0, num(docDiscount)));
-  const discount = lineDisc + docDisc;
-  const afterDiscount = Math.max(0, beforeDoc - docDisc);
+  const grossF = counted.reduce((s, l) => s + num(l.qty) * num(l.price), 0);
+  const lineDiscF = counted.reduce((s, l) => s + lineDiscount(l), 0);
+  const beforeDocF = Math.max(0, grossF - lineDiscF);
+  const docDiscF = Math.min(beforeDocF, Math.max(0, num(docDiscount)));
+  const afterDiscount = toSatang(Math.max(0, beforeDocF - docDiscF));
   let subTotal = afterDiscount, vatAmount = 0, grandTotal = afterDiscount;
-  if (vatMode === "exclusive") { vatAmount = afterDiscount * 0.07; grandTotal = afterDiscount + vatAmount; }
-  else if (vatMode === "inclusive") { subTotal = afterDiscount / 1.07; vatAmount = afterDiscount - subTotal; }
-  const toBase = (amt: number) => (vatMode === "inclusive" ? amt / 1.07 : amt) * (beforeDoc > 0 ? afterDiscount / beforeDoc : 0);
-  const whtAmount = whtRate !== "lines"
-    ? subTotal * (Math.max(0, num(whtRate)) / 100)
-    : counted.reduce((s, l) => s + toBase(Math.max(0, num(l.qty) * num(l.price) - lineDiscount(l))) * (Math.max(0, num(l.whtRate)) / 100), 0);
+  if (vatMode === "exclusive") { vatAmount = vatOnBaseSatang(afterDiscount); grandTotal = afterDiscount + vatAmount; }
+  else if (vatMode === "inclusive") { const split = splitVatInclusiveSatang(afterDiscount); subTotal = split.base; vatAmount = split.vat; }
+  let whtAmount = 0;
+  if (whtRate !== "lines") {
+    whtAmount = percentOfSatang(subTotal, Math.max(0, num(whtRate)));
+  } else {
+    // Σ ยอดบรรทัด × อัตรา × (หลังส่วนลดท้ายบิล ÷ ก่อนส่วนลดท้ายบิล) [÷ 1.07 ถ้ารวม VAT]
+    // ยอดบรรทัดเก็บละเอียด 1/10,000 สตางค์ (ไม่ปัดรายบรรทัด) แล้วหารเป็นเศษส่วนจำนวนเต็ม ปัดครั้งเดียว
+    const inclusive = vatMode === "inclusive";
+    let weighted = BigInt(0), beforeDoc = BigInt(0);
+    for (const l of counted) {
+      const lineNet = toFine(Math.max(0, num(l.qty) * num(l.price) - lineDiscount(l)));
+      beforeDoc += lineNet;
+      weighted += lineNet * BigInt(rateBp(Math.max(0, num(l.whtRate))));
+    }
+    if (beforeDoc > BigInt(0)) {
+      const numerator = weighted * BigInt(afterDiscount) * BigInt(inclusive ? 10000 : 1);
+      const denominator = BigInt(10000) * beforeDoc * BigInt(inclusive ? 10000 + rateBp(DEFAULT_VAT_RATE) : 1);
+      whtAmount = divRound(numerator, denominator);
+    }
+  }
   return {
-    gross: r2(gross), discount: r2(discount), afterDiscount: r2(afterDiscount),
-    subTotal: r2(subTotal), vatAmount: r2(vatAmount), grandTotal: r2(grandTotal),
-    whtAmount: r2(whtAmount), netPayable: r2(grandTotal - whtAmount),
-    cost: r2(counted.reduce((s, l) => s + num(l.qty) * num(l.cost), 0)),
+    gross: roundBaht(grossF), discount: roundBaht(lineDiscF + docDiscF), afterDiscount: fromSatang(afterDiscount),
+    subTotal: fromSatang(subTotal), vatAmount: fromSatang(vatAmount), grandTotal: fromSatang(grandTotal),
+    whtAmount: fromSatang(whtAmount), netPayable: fromSatang(grandTotal - whtAmount),
+    cost: roundBaht(counted.reduce((s, l) => s + num(l.qty) * num(l.cost), 0)),
   };
+}
+
+/** บาท → หน่วย 1/10,000 สตางค์ (BigInt) สำหรับยอดบรรทัดที่ยังไม่ปัด */
+function toFine(baht: number): bigint {
+  return BigInt(Math.round(Number((baht * 1e6).toPrecision(15))));
 }

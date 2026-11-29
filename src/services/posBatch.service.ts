@@ -7,6 +7,7 @@ import { getProduct } from '@/lib/product-store.server';
 import { isStockItem } from '@/lib/product-kind';
 import { assertPeriodOpen } from '@/lib/period-close-service';
 import { groupIdOfCompany } from '@/lib/company-group.server';
+import { fromSatang, roundBaht, toSatang, vatOf } from '@/lib/money';
 
 /**
  * [SERVER-ONLY: Admin SDK] ใช้ผ่าน POST /api/pos/checkout เท่านั้น
@@ -44,7 +45,7 @@ const RECEIPT_ACCOUNT: Record<POSPaymentMethod, { code: string; name: string }> 
   PROMPTPAY: { code: '1112-00', name: 'เงินฝากธนาคาร' },
 };
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
+const round2 = roundBaht;
 
 /**
  * ขายหน้าร้าน (ราคาแยก VAT 7%) ใน transaction เดียว:
@@ -77,8 +78,8 @@ export async function processPOSBatchCheckout(payload: POSCheckoutPayload): Prom
   const subTotal = round2(lines.reduce((s, l) => s + l.amount, 0));
   const discount = round2(Math.max(0, Math.min(subTotal, Number(payload.discount) || 0)));
   const netBeforeVat = round2(subTotal - discount);
-  const vatAmount = round2(netBeforeVat * 0.07);
-  const grandTotal = round2(netBeforeVat + vatAmount);
+  const vatAmount = vatOf(netBeforeVat);
+  const grandTotal = fromSatang(toSatang(netBeforeVat) + toSatang(vatAmount));
   const paymentRef = String(payload.paymentRef || '').trim().slice(0, 60);
   const c = payload.customer || {};
   const customer = c.name || c.taxId ? { name: String(c.name || '').trim().slice(0, 160), taxId: String(c.taxId || '').replace(/\D/g, '').slice(0, 13), branch: String(c.branch || '').trim().slice(0, 40), address: String(c.address || '').trim().slice(0, 300) } : null;

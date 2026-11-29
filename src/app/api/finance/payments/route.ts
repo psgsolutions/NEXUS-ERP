@@ -13,6 +13,7 @@ import { groupIdOfCompany } from "@/lib/company-group.server";
 import { getRecordTx } from "@/lib/master-store.server";
 import { sellerSnapshot } from "@/lib/documents/seller.server";
 import { partySnapshot } from "@/lib/documents/party";
+import { fromSatang, prorateSatang, roundBaht, toSatang, whtOf } from "@/lib/money";
 
 /**
  * [API-SERVER] จ่ายชำระเจ้าหนี้ / ค่าใช้จ่าย (ใบสำคัญจ่าย)
@@ -37,7 +38,7 @@ const METHODS = {
 type Method = keyof typeof METHODS;
 
 const WHT_RATES = [0, 1, 2, 3, 5];
-const round2 = (n: number) => Math.round(n * 100) / 100;
+const round2 = roundBaht;
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 
 export async function POST(request: Request) {
@@ -99,16 +100,17 @@ export async function POST(request: Request) {
         if (amount > balance + 0.009) throw new ApiAuthError(400, `ยอดจ่ายของ ${docNo} เกินยอดค้าง (${balance.toLocaleString("th-TH")})`);
 
         // แยกยอดก่อน VAT / VAT ตามสัดส่วนที่จ่าย
-        const fraction = total > 0 ? amount / total : 1;
-        const preVat = round2(subTotal * fraction);
-        const vat = round2(amount - preVat);
+        const preVat = total > 0 ? fromSatang(prorateSatang(toSatang(subTotal), toSatang(amount), toSatang(total))) : round2(subTotal);
+        const vat = fromSatang(toSatang(amount) - toSatang(preVat));
 
         // ภาษีหัก ณ ที่จ่าย: ใช้ตามหนังสือรับรองที่ออกไว้แล้ว (ถ้ามี) มิฉะนั้นตามอัตราที่เลือก
         const hasCert = !!e.whtId;
         const whtRate = hasCert
           ? Number(e.whtRate) || (subTotal > 0 ? Math.round((Number(e.whtAmount) / subTotal) * 100) : 0)
           : (WHT_RATES.includes(Number(raw.whtRate)) ? Number(raw.whtRate) : 0);
-        const whtAmount = hasCert ? round2((Number(e.whtAmount) || 0) * fraction) : round2(preVat * (whtRate / 100));
+        const whtAmount = hasCert
+          ? (total > 0 ? fromSatang(prorateSatang(toSatang(e.whtAmount), toSatang(amount), toSatang(total))) : round2(Number(e.whtAmount) || 0))
+          : whtOf(preVat, whtRate);
 
         // บันทึกใบกำกับภาษีซื้อแล้ว (apPosted): ตั้งหนี้เต็มจำนวนไว้แล้ว -> ล้างเจ้าหนี้ทั้งก้อน
         // ซื้อตาม PO (ตั้งหนี้ส่วนก่อน VAT ตอนรับสินค้า) -> ล้างเจ้าหนี้ + ลงภาษีซื้อ

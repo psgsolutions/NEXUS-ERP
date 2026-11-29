@@ -8,6 +8,7 @@ import { sellerSnapshot } from "@/lib/documents/seller.server";
 import { assertPeriodOpen } from "@/lib/period-close-service";
 import { auditServer } from "@/services/audit.server";
 import { computeDocTotals, normalizeVatMode } from "@/lib/doc-totals";
+import { fromSatang, roundBaht, splitVatInclusive, toSatang, vatOf } from "@/lib/money";
 
 /**
  * [API-SERVER] ออกใบกำกับภาษี/ใบแจ้งหนี้ + ใบวางบิล จากใบสั่งขาย
@@ -22,7 +23,7 @@ import { computeDocTotals, normalizeVatMode } from "@/lib/doc-totals";
  *  - ใบแจ้งหนี้มียอดค้าง (balance) ให้รับชำระผ่าน /api/finance/receipts
  */
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
+const r2 = roundBaht;
 const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
 function amounts(so: any) {
@@ -34,13 +35,13 @@ function amounts(so: any) {
     : Number(so.grandTotal ?? so.totalAmount ?? so.netTotal ?? so.totalRevenue ?? 0);
   if (vatType === "Include VAT") {
     const grandTotal = r2(base);
-    const subTotal = r2(grandTotal / 1.07);
-    return { vatType, subTotal, vatAmount: r2(grandTotal - subTotal), grandTotal };
+    const { subTotal, vatAmount } = splitVatInclusive(grandTotal);
+    return { vatType, subTotal, vatAmount, grandTotal };
   }
   if (vatType === "Exclude VAT") {
     const subTotal = r2(base);
-    const vatAmount = r2(subTotal * 0.07);
-    return { vatType, subTotal, vatAmount, grandTotal: r2(subTotal + vatAmount) };
+    const vatAmount = vatOf(subTotal);
+    return { vatType, subTotal, vatAmount, grandTotal: fromSatang(toSatang(subTotal) + toSatang(vatAmount)) };
   }
   return { vatType, subTotal: r2(base), vatAmount: 0, grandTotal: r2(base) };
 }

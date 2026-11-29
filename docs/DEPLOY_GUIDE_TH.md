@@ -179,6 +179,13 @@ Vercel ผูกกับ GitHub ไว้แล้ว เมื่อโค้�
 3. คลิกในกล่องข้อความ กด `Ctrl + A` แล้ว `Ctrl + C`
 4. เปิด Notepad วางข้อความ แล้วบันทึกไว้ที่หน้า Desktop ชื่อ `rules-backup.txt`
 
+**5.1.1 ตั้งสิทธิ์ SUPERADMIN ด้วย custom claim ก่อน Deploy (สำคัญมาก ห้ามข้าม)**
+กฎและระบบหลังบ้านรู้จัก SUPERADMIN จาก custom claim `superadmin: true` เท่านั้น (ไม่มี uid/อีเมลฝังในโค้ดแล้ว)
+ถ้า Deploy โดยยังไม่ตั้ง claim บัญชีผู้ดูแลสูงสุดจะเข้าหน้าตั้งค่าและข้อมูลข้ามบริษัทไม่ได้
+1. ตรวจ claim ปัจจุบัน: `node scripts/set-superadmin-claim.mjs sadmin@admin.com`
+2. ถ้ายังไม่มี `"superadmin":true` ให้ตั้ง: `node scripts/set-superadmin-claim.mjs sadmin@admin.com --apply`
+3. ออกจากระบบแล้วล็อกอินใหม่ด้วยบัญชีนั้น (token ใหม่จึงมี claim)
+
 **5.2 Deploy กฎใหม่**
 1. กลับไปที่ Terminal ใน VS Code
 2. วางคำสั่งนี้แล้วกด Enter
@@ -253,6 +260,6 @@ Vercel ผูกกับ GitHub ไว้แล้ว เมื่อโค้�
 
 ## สำหรับผู้ดูแลระบบ (เทคนิค)
 
-- ทดสอบกฎกับ Emulator ด้วย `npm run test:rules` (ต้องมี Java 11 ขึ้นไป) ผลล่าสุดผ่าน 143/143
+- ทดสอบกฎกับ Emulator ด้วย `npm run test:rules` (ต้องมี Java 11 ขึ้นไป) ผลล่าสุดผ่าน 266/266
 - ชุดนี้เพิ่มดัชนีใหม่ 1 รายการ (`logs`: companyId + createdAt) และไม่มีดัชนีที่ต้องลบ
 - `.firebaserc` ชี้ไปที่โปรเจกต์ `nexuserp-base`

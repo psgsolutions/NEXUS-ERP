@@ -105,7 +105,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       if (user) {
         setUser(user);
         const claims = (await user.getIdTokenResult().catch(() => null))?.claims || null;
-        const superAdmin = isSuperAdminAccount(user.uid, user.email, claims);
+        const superAdmin = isSuperAdminAccount(claims);
         // [1] แสดงผลทันทีจากโปรไฟล์ล่าสุดของผู้ใช้คนเดิม (ถ้ามี) — ไม่สมมติสิทธิ์ ADMIN หรือบริษัทใด ๆ ให้
         const cached = readProfileCache(user.uid);
         if (cached) {

@@ -9,6 +9,8 @@ import { voidOrReverseJournal } from "@/lib/journal-reversal.server";
 import { auditServer } from "@/services/audit.server";
 import { readChequeForCancel, resolveBankTarget, writeCheque } from "@/lib/bank-cheque.server";
 import { applyArDelta, arPaymentStatus } from "@/lib/cndn";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] คืนเงินลูกค้า (ใบคืนเงิน RF)
@@ -32,7 +34,6 @@ type Method = keyof typeof METHODS;
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
 export async function POST(request: Request) {
   try {
@@ -40,6 +41,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "finance:edit")) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
     const now = admin.firestore.FieldValue.serverTimestamp();
     const action = str(body.action, 20);
@@ -47,12 +49,12 @@ export async function POST(request: Request) {
     if (action === "create") {
       const invoiceDocId = str(body.invoiceDocId, 120);
       const amount = r2(Number(body.amount) || 0);
-      const refundDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.refundDate || "")) ? body.refundDate : todayBkk();
+      const refundDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.refundDate || "")) ? body.refundDate : todayIn(tz);
       const method = (str(body.paymentMethod).toUpperCase() || "TRANSFER") as Method;
       if (!invoiceDocId) throw new ApiAuthError(400, "ไม่พบใบกำกับภาษีที่อ้างอิง");
       if (!(amount > 0)) throw new ApiAuthError(400, "กรุณาระบุจำนวนเงินที่คืน");
       if (!METHODS[method]) throw new ApiAuthError(400, "วิธีคืนเงินไม่ถูกต้อง");
-      if (refundDate > todayBkk()) throw new ApiAuthError(400, "ลงวันที่คืนเงินล่วงหน้าไม่ได้");
+      if (refundDate > todayIn(tz)) throw new ApiAuthError(400, "ลงวันที่คืนเงินล่วงหน้าไม่ได้");
       await assertPeriodOpen(companyId, refundDate);
       const bank = await resolveBankTarget(companyId, method, body, "คืนเงิน");
 
@@ -116,7 +118,7 @@ export async function POST(request: Request) {
       const reason = str(body.reason, 300);
       if (!refundNo) throw new ApiAuthError(400, "ไม่พบใบคืนเงิน");
       if (reason.length < 3) throw new ApiAuthError(400, "กรุณาระบุเหตุผลการยกเลิก");
-      const cancelDate = todayBkk();
+      const cancelDate = todayIn(tz);
       await assertPeriodOpen(companyId, cancelDate);
       const ref = adminDb.doc(`companies/${companyId}/customer_refunds/${refundNo}`);
 

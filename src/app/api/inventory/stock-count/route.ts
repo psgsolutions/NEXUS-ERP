@@ -9,6 +9,8 @@ import { getProduct, getProductTx } from "@/lib/product-store.server";
 import { groupIdOfCompany } from "@/lib/company-group.server";
 import { nexusSequenceServer } from "@/lib/sequence-server";
 import { assertPeriodOpen } from "@/lib/period-close-service";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] ตรวจนับและปรับปรุงสต็อก — POST /api/inventory/stock-count
@@ -22,7 +24,6 @@ import { assertPeriodOpen } from "@/lib/period-close-service";
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
 export async function POST(request: Request) {
   try {
@@ -30,6 +31,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
 
     if (body.action === "list") {
       if (!can(apiUser.roles, "inventory:view")) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
@@ -39,8 +41,8 @@ export async function POST(request: Request) {
     if (body.action !== "post") throw new ApiAuthError(400, "คำสั่งไม่ถูกต้อง");
     if (!can(apiUser.roles, "inventory:edit")) throw new ApiAuthError(403, "บันทึกผลตรวจนับได้เฉพาะผู้ดูแลคลังสินค้า");
 
-    const countDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.countDate || "")) ? body.countDate : todayBkk();
-    if (countDate > todayBkk()) throw new ApiAuthError(400, "วันที่ตรวจนับต้องไม่เกินวันนี้");
+    const countDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.countDate || "")) ? body.countDate : todayIn(tz);
+    if (countDate > todayIn(tz)) throw new ApiAuthError(400, "วันที่ตรวจนับต้องไม่เกินวันนี้");
     await assertPeriodOpen(companyId, countDate);
     const raw: any[] = Array.isArray(body.lines) ? body.lines.slice(0, 1000) : [];
     const seen = new Set<string>();

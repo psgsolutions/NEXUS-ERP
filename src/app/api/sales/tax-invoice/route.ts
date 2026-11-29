@@ -9,6 +9,8 @@ import { assertPeriodOpen } from "@/lib/period-close-service";
 import { auditServer } from "@/services/audit.server";
 import { computeDocTotals, normalizeVatMode } from "@/lib/doc-totals";
 import { fromSatang, roundBaht, splitVatInclusive, toSatang, vatOf } from "@/lib/money";
+import { addDays, todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] ออกใบกำกับภาษี/ใบแจ้งหนี้ + ใบวางบิล จากใบสั่งขาย
@@ -24,7 +26,6 @@ import { fromSatang, roundBaht, splitVatInclusive, toSatang, vatOf } from "@/lib
  */
 
 const r2 = roundBaht;
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
 function amounts(so: any) {
   const raw = String(so.vatType || so.taxMode || "Exclude VAT");
@@ -53,9 +54,10 @@ export async function POST(request: Request) {
     const soId = String(body.salesOrderId || "").trim();
     if (!companyId || !soId) throw new ApiAuthError(400, "ข้อมูลไม่ครบ");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "sales:billing") && !can(apiUser.roles, "finance:edit")) throw new ApiAuthError(403, "ออกเอกสารเรียกเก็บเงินได้เฉพาะฝ่ายบัญชี/การเงินหรือฝ่ายขายที่มีสิทธิ์วางบิล");
 
-    const issueDate = todayBkk();
+    const issueDate = todayIn(tz);
     await assertPeriodOpen(companyId, issueDate);
 
     const soRef = adminDb.doc(`companies/${companyId}/sales_orders/${soId}`);
@@ -81,7 +83,7 @@ export async function POST(request: Request) {
       const { vatType, subTotal, vatAmount, grandTotal } = amounts(so);
       if (!(grandTotal > 0)) throw new ApiAuthError(400, `${soNo} ไม่มียอดขาย`);
       const termDays = Number(so.paymentTermDays ?? so.paymentTermDay ?? 30);
-      const dueDate = new Date(Date.now() + 7 * 3600e3 + (Number.isFinite(termDays) ? termDays : 30) * 86400e3).toISOString().slice(0, 10);
+      const dueDate = addDays(todayIn(tz), Number.isFinite(termDays) ? termDays : 30);
       const customerName = so.customerName || so.customerSnapshot?.name || "";
       const isVatRegistered = (so.isVatRegistered ?? true) && vatType !== "Non-VAT";
       const ref = { referenceNo: so.referenceNo || so.customerPoNo || so.quotationRefNo || "", customerPoNo: so.customerPoNo || so.referenceNo || "" };

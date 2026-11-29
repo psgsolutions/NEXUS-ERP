@@ -13,6 +13,8 @@ import { advanceBillAmounts, advanceRecovery, billingSummary, progressBillAmount
 import { auditServer } from "@/services/audit.server";
 import { normalizeProjectStatus, PROJECT_STATUS_TH } from "@/lib/project-status";
 import { partyDocName } from "@/lib/party-identity";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /** เรียกเก็บเงินได้เมื่อโครงการอนุมัติแล้ว (อนุมัติ / กำลังดำเนินการ / ปิดโครงการ — เบิกคืนเงินประกันหลังปิด) */
 const BILLABLE = ["Approved", "In Progress", "Completed"];
@@ -38,7 +40,6 @@ const BILLABLE = ["Approved", "In Progress", "Completed"];
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const isDate = (v: any) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ""));
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 86400e3).toISOString().slice(0, 10);
 const WHT_RATES = [0, 1, 2, 3, 5];
 
@@ -59,6 +60,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     const action = str(body.action, 30);
     const projectDocId = str(body.projectDocId, 120);
     if (!projectDocId || projectDocId.includes("/")) throw new ApiAuthError(400, "ไม่พบโครงการ");
@@ -110,7 +112,7 @@ export async function POST(request: Request) {
     }
 
     if (action === "bill" || action === "releaseRetention" || action === "billAdvance") {
-      const issueDate = isDate(body.issueDate) ? body.issueDate : todayBkk();
+      const issueDate = isDate(body.issueDate) ? body.issueDate : todayIn(tz);
       const dueDays = Math.min(180, Math.max(0, Math.round(Number(body.dueDays ?? 30))));
       await assertPeriodOpen(companyId, issueDate);
       const pre = await projectRef.get();
@@ -224,7 +226,7 @@ export async function POST(request: Request) {
       const reason = str(body.reason, 300);
       if (!reason) throw new ApiAuthError(400, "กรุณาระบุเหตุผลการยกเลิก");
       const invRef = adminDb.doc(`companies/${companyId}/invoices/${str(body.invoiceDocId, 120)}`);
-      const cancelDate = todayBkk();
+      const cancelDate = todayIn(tz);
       await assertPeriodOpen(companyId, cancelDate);
       const out = await adminDb.runTransaction(async (tx) => {
         const snap = await tx.get(invRef);

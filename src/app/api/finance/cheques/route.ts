@@ -4,6 +4,8 @@ import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth"
 import { adminDb } from "@/lib/firebase-admin";
 import { can } from "@/lib/permissions";
 import { auditServer } from "@/services/audit.server";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] เปลี่ยนสถานะเช็คในทะเบียนเช็ค
@@ -31,11 +33,12 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "finance:edit")) throw new ApiAuthError(403, "จัดการเช็คได้เฉพาะฝ่ายบัญชี");
     const id = str(body.id, 120);
     const action = str(body.action, 20);
     if (!id || id.includes("/")) throw new ApiAuthError(400, "ไม่พบเช็ค");
-    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || "")) ? String(body.date) : new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || "")) ? String(body.date) : todayIn(tz);
     const ref = adminDb.doc(`companies/${companyId}/cheques/${id}`);
 
     const result = await adminDb.runTransaction(async (tx) => {

@@ -8,6 +8,8 @@ import { assertPeriodOpen } from "@/lib/period-close-service";
 import { voidOrReverseJournal } from "@/lib/journal-reversal.server";
 import { sellerSnapshot } from "@/lib/documents/seller.server";
 import { auditServer } from "@/services/audit.server";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] ยกเลิกใบกำกับภาษี / ยกเลิกและออกใบแทน
@@ -24,7 +26,6 @@ import { auditServer } from "@/services/audit.server";
  */
 
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
 export async function POST(request: Request) {
   try {
@@ -32,6 +33,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     if (!canAny(apiUser.roles, ["finance:edit", "sales:approve"])) throw new ApiAuthError(403, "ยกเลิกใบกำกับภาษีได้เฉพาะฝ่ายบัญชีหรือผู้อนุมัติฝ่ายขาย");
 
     const invoiceDocId = str(body.invoiceDocId, 120);
@@ -39,7 +41,7 @@ export async function POST(request: Request) {
     const replace = body.replace === true;
     if (!invoiceDocId || invoiceDocId.includes("/")) throw new ApiAuthError(400, "ไม่พบใบกำกับภาษี");
     if (reason.length < 3) throw new ApiAuthError(400, "กรุณาระบุเหตุผลการยกเลิก");
-    const cancelDate = todayBkk();
+    const cancelDate = todayIn(tz);
     await assertPeriodOpen(companyId, cancelDate);
 
     const invRef = adminDb.doc(`companies/${companyId}/invoices/${invoiceDocId}`);

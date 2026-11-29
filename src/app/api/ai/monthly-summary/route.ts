@@ -7,6 +7,8 @@ import { cashFlow, findAnomalies, monthSummaryText, salesProfit, type MonthFacts
 import { THAI_MONTHS } from "@/lib/period";
 import { journalDateStr } from "@/lib/journal-posting";
 import { aiErrorInfo, geminiConfigured, geminiModel, limitAi } from "@/lib/gemini.server";
+import { thisMonthIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 export const maxDuration = 60;
 
@@ -24,8 +26,9 @@ export async function POST(request: Request) {
     const companyId = String(body.companyId || "").trim();
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "dashboard:executive")) throw new ApiAuthError(403, "สรุปผลประกอบการเปิดได้เฉพาะผู้บริหาร");
-    const thisMonth = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
+    const thisMonth = thisMonthIn(tz);
     const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(body.month || "")) && body.month <= thisMonth ? String(body.month) : prevOf(thisMonth);
     const prev = prevOf(month), from = `${month}-01`, to = monthEnd(month);
     const [y, m] = month.split("-").map(Number);

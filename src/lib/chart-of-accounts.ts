@@ -1,5 +1,6 @@
 /**
- * ผังบัญชีมาตรฐานของระบบ (รูปแบบ XXXX-XX) — ครอบคลุมทุกรหัสที่ระบบบันทึกอัตโนมัติ
+ * ผังบัญชีมาตรฐานของระบบ (รูปแบบ XXXX-XX เท่านั้น) — ครอบคลุมทุกรหัสที่ระบบบันทึกอัตโนมัติ
+ * รหัสรุ่นเก่า (213100, 115100, 41100 ...) แปลงด้วย normalizeAccountCode() · แผนย้ายข้อมูล: docs/ACCOUNT_CODE_MIGRATION_TH.md
  * หมวด: 1 สินทรัพย์ · 2 หนี้สิน · 3 ส่วนของเจ้าของ · 4 รายได้ · 5 ต้นทุนและค่าใช้จ่าย
  * (รายงานกำไรขาดทุนอ่านหมวด 4/5 จากรหัสขึ้นต้น)
  */
@@ -85,6 +86,84 @@ const BY_CODE = new Map(CHART_OF_ACCOUNTS.map((a) => [a.code, a]));
 
 export function findAccount(code: string): Account | undefined {
   return BY_CODE.get(String(code || "").trim());
+}
+
+// ---------- รูปแบบรหัสบัญชีเดียวทั้งระบบ: XXXX-XX ----------
+// ไฟล์นี้ต้องไม่ import อะไร (scripts/migrate-account-codes.mts โหลดตรงด้วย node --experimental-strip-types)
+
+/** รูปแบบมาตรฐาน: เลข 4 หลัก ขีด เลข 2 หลัก เช่น 2121-00 */
+export const ACCOUNT_CODE_PATTERN = /^\d{4}-\d{2}$/;
+
+/**
+ * รหัสรุ่นเก่าที่ "ความหมายไม่ตรง" กับการใส่ขีดเฉย ๆ — ต้องแมปตามชื่อบัญชี
+ * เช่น 213100 = ภาษีขาย (ผังเก่า) แต่ 2131-00 ในผังปัจจุบัน = ภาษีหัก ณ ที่จ่ายค้างจ่าย (ภ.ง.ด.1)
+ * รหัส 5 หลักรุ่นแรก (พบในบันทึกบัญชีเก่า) แมปตามชื่อบัญชีในผังบัญชีปัจจุบัน
+ */
+export const LEGACY_ACCOUNT_CODES: Readonly<Record<string, string>> = {
+  "213100": "2121-00", // ภาษีขาย
+  "115100": "1151-00", // ภาษีซื้อ
+  "114100": "1161-00", // งานระหว่างทำ (WIP) — ผังเก่า; 1141-00 ปัจจุบัน = สินค้าคงเหลือ
+  "11300": "1131-00",  // ลูกหนี้การค้า
+  "41100": "4111-00",  // รายได้จากการขาย
+};
+
+/** วิธีที่ได้รหัสมาตรฐาน: เดิมถูกแล้ว / ตารางรหัสเก่า / ใส่ขีดตามตำแหน่ง (ต้องตรวจชื่อบัญชี) / แปลงไม่ได้ */
+export type AccountCodeSource = "canonical" | "legacy" | "format" | "unknown";
+
+/** แปลงรหัสบัญชีทุกรูปแบบเป็น XXXX-XX พร้อมบอกว่าแปลงด้วยวิธีใด */
+export function resolveAccountCode(raw: unknown): { code: string; source: AccountCodeSource } {
+  const c = String(raw ?? "").trim();
+  if (ACCOUNT_CODE_PATTERN.test(c)) return { code: c, source: "canonical" };
+  if (LEGACY_ACCOUNT_CODES[c]) return { code: LEGACY_ACCOUNT_CODES[c], source: "legacy" };
+  if (/^\d{6}$/.test(c)) return { code: `${c.slice(0, 4)}-${c.slice(4)}`, source: "format" };
+  if (/^\d{4}$/.test(c)) return { code: `${c}-00`, source: "format" };
+  return { code: c, source: "unknown" };
+}
+
+/** รหัสบัญชีมาตรฐาน XXXX-XX (ใช้ทั้งตอนบันทึกและตอนอ่านข้อมูลเก่า) */
+export function normalizeAccountCode(raw: unknown): string {
+  return resolveAccountCode(raw).code;
+}
+
+export interface AccountCodeFix {
+  index: number;
+  /** ฟิลด์ของบรรทัดที่เก็บรหัส (accountCode / accountId / code / glAccountId) */
+  field: string;
+  from: string;
+  to: string;
+  source: AccountCodeSource;
+  /** ต้องให้คนตรวจก่อน: ชื่อบัญชีที่บันทึกไว้ไม่ตรงผังบัญชี หรือรหัสใหม่ไม่มีในผังบัญชี */
+  review: string | null;
+}
+
+const nameKey = (s: unknown) => String(s ?? "").replace(/\s+/g, "").toLowerCase();
+
+/**
+ * แผนแก้รหัสบัญชีในรายการของสมุดรายวัน 1 ใบ (ฟังก์ชันล้วน — ใช้ใน scripts/migrate-account-codes.mts และ unit test)
+ * - คืนเฉพาะบรรทัดที่รหัสยังไม่เป็น XXXX-XX
+ * - แปลงด้วยตารางรหัสเก่า (legacy) = แก้ได้ทันที
+ * - แปลงด้วยการใส่ขีด (format) ต้องมีชื่อบัญชีเดิมตรงกับผังบัญชี มิฉะนั้น "ต้องตรวจ" (กันกรณีแบบ 213100 ≠ 2131-00)
+ */
+export function planAccountCodeFixes(lines: unknown, fields: string[] = ["accountCode", "accountId", "code"]): AccountCodeFix[] {
+  const out: AccountCodeFix[] = [];
+  (Array.isArray(lines) ? lines : []).forEach((l: any, index: number) => {
+    const field = fields.find((f) => l?.[f] !== undefined && l?.[f] !== null && String(l[f]).trim() !== "");
+    if (!field) return;
+    const from = String(l[field]).trim();
+    if (!from) return;
+    const { code, source } = resolveAccountCode(from);
+    if (source === "canonical") return;
+    const acct = BY_CODE.get(code);
+    let review: string | null = null;
+    if (source === "unknown") review = "รูปแบบรหัสไม่รู้จัก";
+    else if (!acct) review = `ไม่มีรหัส ${code} ในผังบัญชี`;
+    else if (source === "format" && !l?.accountName) review = `ไม่มีชื่อบัญชีเดิมให้ยืนยันว่า ${from} = ${code} ${acct.name}`;
+    else if (source === "format" && nameKey(l.accountName) !== nameKey(acct.name)) {
+      review = `ชื่อบัญชีเดิม "${l.accountName}" ไม่ตรงกับ ${code} ${acct.name}`;
+    }
+    out.push({ index, field, from, to: code, source, review });
+  });
+  return out;
 }
 
 /** สมุดรายวันที่ใช้บันทึกด้วยมือ */

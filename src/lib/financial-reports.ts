@@ -3,21 +3,14 @@
  * - ใช้เฉพาะรายการที่ "ลงบัญชีแล้ว" (posted) ตามหลักการทำงบ — รายการร่างแจ้งจำนวนแยกไว้
  * - งบทดลอง / บัญชีแยกประเภท / งบกำไรขาดทุน / งบแสดงฐานะการเงิน
  */
-import { CHART_OF_ACCOUNTS, type AccountType } from "./chart-of-accounts";
+import { CHART_OF_ACCOUNTS, normalizeAccountCode, type AccountType } from "./chart-of-accounts";
 import { journalDateStr } from "./journal-posting";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const linesOf = (j: any): any[] => (Array.isArray(j.items) ? j.items : Array.isArray(j.lines) ? j.lines : []);
 
-// รหัสรุ่นเก่า 6 หลัก -> XXXX-XX (ภาษีขาย/ภาษีซื้อรุ่นเก่าใช้รหัสพิเศษ)
-// รหัส 5 หลักรุ่นแรก (พบในบันทึกบัญชีเก่า) แมปตามชื่อบัญชีในผังบัญชีปัจจุบัน
-const LEGACY_CODES: Record<string, string> = { "213100": "2121-00", "115100": "1151-00", "11300": "1131-00", "41100": "4111-00" };
-export function normalizeAccountCode(raw: any): string {
-  const c = String(raw ?? "").trim();
-  if (LEGACY_CODES[c]) return LEGACY_CODES[c];
-  if (/^\d{6}$/.test(c)) return `${c.slice(0, 4)}-${c.slice(4)}`;
-  return c;
-}
+// รหัสรุ่นเก่า -> XXXX-XX: ใช้ตัวเดียวกับทั้งระบบ (chart-of-accounts.ts) — export ต่อเพื่อให้โค้ดเดิมใช้ได้
+export { normalizeAccountCode };
 
 const ACCOUNT_MAP = new Map(CHART_OF_ACCOUNTS.map((a) => [a.code, a]));
 export function accountTypeOf(code: string): AccountType | null {

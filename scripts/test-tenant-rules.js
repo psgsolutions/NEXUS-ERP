@@ -8,7 +8,8 @@ const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, get
 const fs = require('fs');
 const path = require('path');
 
-const SUPERADMIN_UID = 'fgIglIug2dh4aNMMeachaugIyFM2';
+// uid/อีเมลของ SUPERADMIN เดิมที่เคยฝังในกฎ — ตอนนี้ต้องไม่มีสิทธิ์พิเศษถ้าไม่มี custom claim
+const LEGACY_SUPERADMIN_UID = 'fgIglIug2dh4aNMMeachaugIyFM2';
 
 async function main() {
   const testEnv = await initializeTestEnvironment({
@@ -59,6 +60,8 @@ async function main() {
     await setDoc(doc(db, 'companies/A/customer_refunds/RF-1'), { companyId: 'A', amount: 100 });
     await setDoc(doc(db, 'companies/A/counters/RE'), { lastSeq: 5 });
     await setDoc(doc(db, 'companies/A/journal_entries/J1'), { companyId: 'A', status: 'draft' });
+    await setDoc(doc(db, 'companies/A/financialLedgers/LD-DRAFT'), { companyId: 'A', status: 'DRAFT', amount: 100 });
+    await setDoc(doc(db, 'companies/A/financialLedgers/LD-POSTED'), { companyId: 'A', status: 'POSTED', amount: 100 });
     await setDoc(doc(db, 'taxFilings/T1'), { companyId: 'A' });
     await setDoc(doc(db, 'companies/A/payrolls/P1'), { companyId: 'A' });
     await setDoc(doc(db, 'companies/A/payments/PV1'), { companyId: 'A' });
@@ -90,7 +93,8 @@ async function main() {
   const buyerA = testEnv.authenticatedContext('buyerA', { email: 'buyer@a.com' }).firestore();
   const legacyAcct = testEnv.authenticatedContext('legacyAcct', { email: 'legacy@a.com' }).firestore();
   const userB = testEnv.authenticatedContext('userB', { email: 'b@b.com' }).firestore();
-  const superUid = testEnv.authenticatedContext(SUPERADMIN_UID, {}).firestore();
+  const superUid = testEnv.authenticatedContext('super-uid', { email: 'root@nexus.co', superadmin: true }).firestore();
+  const legacyUid = testEnv.authenticatedContext(LEGACY_SUPERADMIN_UID, {}).firestore();
   const suspA = testEnv.authenticatedContext('suspA', { email: 'susp@a.com' }).firestore();
   const claimSuper = testEnv.authenticatedContext('newboss', { email: 'boss@nexus.co', superadmin: true }).firestore();
   const fakeClaim = testEnv.authenticatedContext('faker', { email: 'faker@a.com', superadmin: 'true' }).firestore();
@@ -167,6 +171,19 @@ async function main() {
     ['member cannot create company audit log (server only)', () => assertFails(addDoc(collection(userA, 'companies/A/auditLogs'), { companyId: 'A' }))],
     ['audit log cannot be edited', () => assertFails(updateDoc(doc(userA, 'companies/A/auditLogs/l1'), { companyId: 'A', x: 1 }))],
     ['audit log cannot be deleted', () => assertFails(deleteDoc(doc(userA, 'companies/A/auditLogs/l1')))],
+
+    // ---------- financialLedgers: เขียนผ่าน API เท่านั้น (เดิมทุกคนในบริษัทสร้าง/แก้ก่อน POSTED ได้) ----------
+    ['member cannot create ledger entry directly', () => assertFails(addDoc(collection(userA, 'companies/A/financialLedgers'), { companyId: 'A', status: 'DRAFT', amount: 1 }))],
+    ['accountant cannot create ledger entry directly', () => assertFails(setDoc(doc(acctA, 'companies/A/financialLedgers/LD-NEW'), { companyId: 'A', status: 'DRAFT', amount: 1 }))],
+    ['admin cannot create ledger entry directly', () => assertFails(setDoc(doc(adminA, 'companies/A/financialLedgers/LD-NEW2'), { companyId: 'A', status: 'DRAFT', amount: 1 }))],
+    ['accountant cannot edit DRAFT ledger entry directly', () => assertFails(updateDoc(doc(acctA, 'companies/A/financialLedgers/LD-DRAFT'), { amount: 999 }))],
+    ['member cannot flip DRAFT ledger to POSTED directly', () => assertFails(updateDoc(doc(userA, 'companies/A/financialLedgers/LD-DRAFT'), { status: 'POSTED' }))],
+    ['accountant cannot edit POSTED ledger entry', () => assertFails(updateDoc(doc(acctA, 'companies/A/financialLedgers/LD-POSTED'), { amount: 1 }))],
+    ['accountant cannot delete ledger entry', () => assertFails(deleteDoc(doc(acctA, 'companies/A/financialLedgers/LD-DRAFT')))],
+    ['other company cannot create ledger entry', () => assertFails(setDoc(doc(userB, 'companies/A/financialLedgers/LD-X'), { companyId: 'A', status: 'DRAFT' }))],
+    ['member cannot write ledger sub-document', () => assertFails(setDoc(doc(acctA, 'companies/A/financialLedgers/LD-DRAFT/lines/l1'), { amount: 1 }))],
+    ['accountant still reads ledger entry', () => assertSucceeds(getDoc(doc(acctA, 'companies/A/financialLedgers/LD-POSTED')))],
+    ['sales cannot read ledger entry', () => assertFails(getDoc(doc(userA, 'companies/A/financialLedgers/LD-POSTED')))],
     ['member cannot create root log (server only, C-07)', () => assertFails(addDoc(collection(userA, 'logs'), { companyId: 'A', createdBy: 'adminA' }))],
     ['member still reads own company logs', () => assertSucceeds(getDoc(doc(userA, 'logs/logA')))],
     ['root log cannot be edited', () => assertFails(updateDoc(doc(userA, 'logs/logA'), { x: 1 }))],
@@ -335,10 +352,10 @@ async function main() {
     ['member cannot write billing note directly', () => assertFails(setDoc(doc(userA, 'companies/A/billing_notes/b1'), { companyId: 'A' }))],
 
     // SUPERADMIN
-    ['superadmin (uid) reads other company', () => assertSucceeds(getDoc(doc(superUid, 'companies/B/quotations/q2')))],
-    ['superadmin (uid) lists all companies', () => assertSucceeds(getDocs(collection(superUid, 'companies')))],
-    ['superadmin (uid) queries products without filter', () => assertSucceeds(getDocs(collection(superUid, 'products')))],
-    ['superadmin (email) reads other company product', () => assertSucceeds(getDoc(doc(superEmail, 'products/pB')))],
+    ['superadmin (claim) reads other company', () => assertSucceeds(getDoc(doc(superUid, 'companies/B/quotations/q2')))],
+    ['superadmin (claim) lists all companies', () => assertSucceeds(getDocs(collection(superUid, 'companies')))],
+    ['superadmin (claim) queries products without filter', () => assertSucceeds(getDocs(collection(superUid, 'products')))],
+    ['superadmin (claim) reads other company product', () => assertSucceeds(getDoc(doc(superUid, 'products/pB')))],
     ['superadmin creates user with any role', () => assertSucceeds(setDoc(doc(superUid, 'users/boss'), { companyId: 'B', role: 'SUPERADMIN' }))],
 
     // ---------- C-02: บัญชีที่ถูกระงับ/รออนุมัติ/ถูกปฏิเสธ เข้าข้อมูลบริษัทไม่ได้ (แม้ยังมี companyId และ token เดิม) ----------
@@ -372,6 +389,13 @@ async function main() {
     ['superadmin claim reads any company', () => assertSucceeds(getDoc(doc(claimSuper, 'companies/B/quotations/q2')))],
     ['superadmin claim creates user', () => assertSucceeds(setDoc(doc(claimSuper, 'users/viaClaim'), { companyId: 'B', role: 'SALES' }))],
     ['string "true" claim is not superadmin', () => assertFails(getDoc(doc(fakeClaim, 'companies/B/quotations/q2')))],
+    // ไม่มี uid/อีเมลฝังในกฎแล้ว: บัญชีเดิมต้องมี claim เท่านั้น
+    ['legacy superadmin uid without claim cannot read other company', () => assertFails(getDoc(doc(legacyUid, 'companies/B/quotations/q2')))],
+    ['legacy superadmin uid without claim cannot list companies', () => assertFails(getDocs(collection(legacyUid, 'companies')))],
+    ['legacy superadmin uid without claim cannot create user', () => assertFails(setDoc(doc(legacyUid, 'users/viaUid'), { companyId: 'B', role: 'SALES' }))],
+    ['sadmin email without claim cannot read other company product', () => assertFails(getDoc(doc(superEmail, 'products/pB')))],
+    ['sadmin email without claim cannot create group', () => assertFails(setDoc(doc(superEmail, 'groups/NEW2'), { name: 'x' }))],
+    ['claim false is not superadmin', () => assertFails(getDoc(doc(testEnv.authenticatedContext('nope', { superadmin: false }).firestore(), 'companies/B/quotations/q2')))],
   ];
 
   let passed = 0;

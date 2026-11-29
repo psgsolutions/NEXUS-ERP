@@ -300,7 +300,7 @@ export async function applyUserAction(caller: ApiUser, uid: string, action: User
       // เปลี่ยนอีเมลที่ใช้เข้าระบบ: บัญชีเดิม (uid เดิม) ประวัติ ตำแหน่ง ลายเซ็นตามมาครบ · รหัสผ่านเดิม · ออกจากระบบทุกเครื่อง
       if (status !== "ACTIVE" && status !== "SUSPENDED") bad("เปลี่ยนอีเมลได้เฉพาะบัญชีที่ใช้งานอยู่หรือถูกระงับ");
       const oldEmail = String(u.email || "").trim().toLowerCase();
-      if (resolveRoles(u).includes("SUPERADMIN") || isSuperAdminAccount(uid, oldEmail)) throw new ApiAuthError(403, "เปลี่ยนอีเมลของผู้ดูแลระบบกลาง (SUPERADMIN) ที่หน้านี้ไม่ได้");
+      if (resolveRoles(u).includes("SUPERADMIN") || isSuperAdminAccount((await adminAuth.getUser(uid).catch(() => null))?.customClaims)) throw new ApiAuthError(403, "เปลี่ยนอีเมลของผู้ดูแลระบบกลาง (SUPERADMIN) ที่หน้านี้ไม่ได้");
       const email = String(extra.email || "").trim().toLowerCase();
       if (!EMAIL_RE.test(email) || email.length > 200) bad("รูปแบบอีเมลไม่ถูกต้อง");
       if (email === oldEmail) bad("อีเมลใหม่เหมือนอีเมลเดิม");

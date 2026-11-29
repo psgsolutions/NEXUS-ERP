@@ -15,14 +15,10 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // ให้ตรงกับ SUPERADMIN ใน AuthContext / api-auth.ts
-    // custom claim superadmin (scripts/set-superadmin-claim.mjs) · uid/อีเมลเดิมใช้ชั่วคราวจนตั้ง claim ให้บัญชีจริงแล้ว
+    // ให้ตรงกับ SUPERADMIN ใน AuthContext / api-auth.ts (src/lib/user-status.ts)
+    // ใช้ custom claim superadmin: true อย่างเดียว (ตั้งด้วย scripts/set-superadmin-claim.mjs) — ไม่ฝัง uid/อีเมลในกฎ
     function isSuperAdmin() {
-      return signedIn() && (
-        request.auth.token.get('superadmin', false) == true ||
-        request.auth.uid == 'fgIglIug2dh4aNMMeachaugIyFM2' ||
-        request.auth.token.email == 'sadmin@admin.com'
-      );
+      return signedIn() && request.auth.token.get('superadmin', false) == true;
     }
 
     function profilePath() {
@@ -320,11 +316,11 @@ service cloud.firestore {
         allow write: if false;
       }
 
-      // เอกสารบัญชีที่ POSTED แล้วห้ามแก้/ลบ (แก้ผ่าน Reverse Entry เท่านั้น)
+      // สมุดบัญชีแยกประเภท: เขียนผ่าน API (Admin SDK) เท่านั้น — สร้าง/แก้/ลบจากหน้าจอไม่ได้ทุกสถานะ
+      // (กฎ match ที่อนุญาตทับกันแบบ OR จึงห้ามมี allow ที่นี่ ไม่งั้นจะลบล้าง apiOnlyCollection ด้านบน)
+      // POSTED แล้วแก้ได้ด้วย Reverse Entry ผ่าน API เท่านั้น
       match /financialLedgers/{ledgerId} {
-        allow create: if inCompany(companyId);
-        allow update: if inCompany(companyId) && resource.data.status != 'POSTED';
-        allow delete: if false;
+        allow write: if false;
       }
     }
   }

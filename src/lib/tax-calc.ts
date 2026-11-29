@@ -4,6 +4,9 @@
  *  - ภ.ง.ด.3 / 53 จากหนังสือรับรองหัก ณ ที่จ่าย
  */
 
+import { baseFromVatSatang, fromSatang, toSatang } from "./money";
+import { normalizeAccountCode } from "./chart-of-accounts";
+
 export interface PP30TaxData {
   companyId: string;
   yearMonth: string; // "YYYY-MM"
@@ -34,9 +37,9 @@ export interface WHTTaxRecord {
   missingTaxId?: boolean;
 }
 
-// รหัสบัญชีภาษีขาย/ภาษีซื้อ (ผังบัญชี 6 หลัก และรูปแบบ XXXX-XX)
-export const OUTPUT_VAT_CODES = ["213100", "2121-00"];
-export const INPUT_VAT_CODES = ["115100", "1151-00"];
+// รหัสบัญชีภาษีขาย/ภาษีซื้อ (รูปแบบมาตรฐาน XXXX-XX) — รหัสรุ่นเก่า 213100/115100 แปลงด้วย normalizeAccountCode
+export const OUTPUT_VAT_CODE = "2121-00";
+export const INPUT_VAT_CODE = "1151-00";
 
 /** วันที่เอกสารตามเวลาไทย (UTC+7) เพื่อจัดเข้างวดภาษีถูกเดือน */
 export function toThaiDateStr(value: any): string {
@@ -47,10 +50,9 @@ export function toThaiDateStr(value: any): string {
   return Number.isNaN(ms) ? "" : new Date(ms + 7 * 60 * 60 * 1000).toISOString();
 }
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
-
 /** ภ.พ.30 ของงวด จากรายการบัญชี (ที่ยังไม่ถูกยกเลิก) และใบกำกับภาษี (ใช้เมื่อไม่พบภาษีขายในสมุดรายวัน) */
 export function computePP30(companyId: string, yearMonth: string, journals: any[], invoices: any[]): PP30TaxData {
+  // รวมเป็นสตางค์ (จำนวนเต็ม) — ไม่สะสมเศษทศนิยมลอยตัวข้ามหลายร้อยรายการ
   let salesBase = 0, outputVat = 0, purchaseBase = 0, inputVat = 0, journalCount = 0;
 
   for (const data of journals) {
@@ -58,16 +60,16 @@ export function computePP30(companyId: string, yearMonth: string, journals: any[
     if (!toThaiDateStr(data.date).startsWith(yearMonth)) continue;
     journalCount++;
     for (const line of data.items || data.lines || []) {
-      const accountCode = String(line.accountCode || line.code || "");
-      const debit = Number(line.debit || line.dr || 0);
-      const credit = Number(line.credit || line.cr || 0);
+      const accountCode = line.accountCode || line.code ? normalizeAccountCode(line.accountCode || line.code) : "";
+      const debit = toSatang(line.debit || line.dr || 0);
+      const credit = toSatang(line.credit || line.cr || 0);
       const memo = String(line.description || line.memo || data.description || "").toLowerCase();
       // ระบุบัญชีจากรหัสเป็นหลัก; ใช้คำอธิบายเฉพาะบรรทัดที่ไม่มีรหัสบัญชี (ข้อมูลรุ่นเก่า)
-      const isOutput = accountCode ? OUTPUT_VAT_CODES.includes(accountCode) : (memo.includes("ภาษีขาย") || memo.includes("output vat"));
-      const isInput = accountCode ? INPUT_VAT_CODES.includes(accountCode) : (memo.includes("ภาษีซื้อ") || memo.includes("input vat"));
+      const isOutput = accountCode ? accountCode === OUTPUT_VAT_CODE : (memo.includes("ภาษีขาย") || memo.includes("output vat"));
+      const isInput = accountCode ? accountCode === INPUT_VAT_CODE : (memo.includes("ภาษีซื้อ") || memo.includes("input vat"));
       // รวมแบบมีเครื่องหมาย: ใบลดหนี้/กลับรายการลดภาษีของเดือนนั้น
-      if (isOutput) { const v = credit - debit; outputVat += v; salesBase += r2(v / 0.07); }
-      if (isInput) { const v = debit - credit; inputVat += v; purchaseBase += r2(v / 0.07); }
+      if (isOutput) { const v = credit - debit; outputVat += v; salesBase += baseFromVatSatang(v); }
+      if (isInput) { const v = debit - credit; inputVat += v; purchaseBase += baseFromVatSatang(v); }
     }
   }
 
@@ -79,16 +81,16 @@ export function computePP30(companyId: string, yearMonth: string, journals: any[
       // ลูกหนี้ยกมาจากระบบเดิม: ภาษีขายยื่นในระบบเดิมแล้ว
       if (inv.docKind === "opening") continue;
       if (toThaiDateStr(inv.issueDate || inv.date || "").startsWith(yearMonth)) {
-        salesBase += Number(inv.subTotal || inv.amount || 0);
-        outputVat += Number(inv.vatAmount || 0);
+        salesBase += toSatang(inv.subTotal || inv.amount || 0);
+        outputVat += toSatang(inv.vatAmount || 0);
       }
     }
   }
 
   return {
     companyId, yearMonth,
-    salesBase: r2(salesBase), outputVat: r2(outputVat), purchaseBase: r2(purchaseBase), inputVat: r2(inputVat),
-    netVatPayable: r2(outputVat - inputVat), journalCount,
+    salesBase: fromSatang(salesBase), outputVat: fromSatang(outputVat), purchaseBase: fromSatang(purchaseBase), inputVat: fromSatang(inputVat),
+    netVatPayable: fromSatang(outputVat - inputVat), journalCount,
   };
 }
 

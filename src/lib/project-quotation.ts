@@ -3,8 +3,10 @@
  * ใช้ตอนปรับใบเสนอราคาตามคำขอเปลี่ยนแปลงที่อนุมัติแล้ว (รายการโครงการคือข้อมูลล่าสุด)
  */
 
+import { DEFAULT_VAT_RATE, divRound, fromSatang, rateBp, roundBaht, splitVatInclusiveSatang, toSatang, vatOnBaseSatang } from "./money";
+
 const num = (v: any) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-const r2 = (n: number) => Math.round(n * 100) / 100;
+const r2 = roundBaht;
 
 /** รูปแบบเดียวกับที่หน้าสร้างโครงการส่งให้ /api/quotations (ผ่าน normalizeLines อีกชั้น) */
 export function projectItemsToQuotationLines(items: any[]): Record<string, any>[] {
@@ -32,11 +34,18 @@ export function quotationTotals(lines: Record<string, any>[], taxType: any, docD
   const disc = r2(Math.min(Math.max(0, num(docDiscountAmount)), lineSum));
   const net = r2(lineSum - disc);
   const t = String(taxType || "EXCLUSIVE").toUpperCase();
-  const ratio = lineSum > 0 ? net / lineSum : 0;
-  let vat = 0, grand = net, baseFactor = 1;
-  if (t === "INCLUSIVE") { vat = r2(net * 7 / 107); baseFactor = 1 / 1.07; }
-  else if (t !== "NONE" && t !== "EXEMPT") { vat = r2(net * 0.07); grand = r2(net + vat); }
-  const wht = r2(counted.reduce((s, l) => s + num(l.lineTotal) * ratio * baseFactor * (num(l.whtRate) / 100), 0));
+  // สตางค์ (จำนวนเต็ม): VAT และหัก ณ ที่จ่ายปัดครั้งเดียว (src/lib/money.ts)
+  const netS = toSatang(net), lineSumS = toSatang(lineSum);
+  let vat = 0, grand = net;
+  const inclusive = t === "INCLUSIVE";
+  if (inclusive) vat = fromSatang(splitVatInclusiveSatang(netS).vat);
+  else if (t !== "NONE" && t !== "EXEMPT") { const v = vatOnBaseSatang(netS); vat = fromSatang(v); grand = fromSatang(netS + v); }
+  // Σ ยอดบรรทัด × อัตรา × (หลังส่วนลดท้ายบิล ÷ รวมบรรทัด) [÷ 1.07 ถ้ารวม VAT]
+  let whtNum = BigInt(0);
+  for (const l of counted) whtNum += BigInt(toSatang(l.lineTotal)) * BigInt(rateBp(Math.max(0, num(l.whtRate))));
+  whtNum *= BigInt(netS) * BigInt(inclusive ? 10000 : 1);
+  const whtDen = BigInt(10000) * BigInt(lineSumS) * BigInt(inclusive ? 10000 + rateBp(DEFAULT_VAT_RATE) : 1);
+  const wht = lineSumS > 0 ? fromSatang(divRound(whtNum, whtDen)) : 0;
   return {
     subTotal: net, netTotal: net, docDiscountAmount: disc, discountTotal: disc,
     vatAmount: vat, grandTotal: grand, whtAmount: wht, netPayable: r2(grand - wht),

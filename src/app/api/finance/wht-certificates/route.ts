@@ -9,6 +9,7 @@ import { groupIdOfCompany } from "@/lib/company-group.server";
 import { getRecordTx } from "@/lib/master-store.server";
 import { sellerSnapshot } from "@/lib/documents/seller.server";
 import { partySnapshot } from "@/lib/documents/party";
+import { roundBaht, whtOf } from "@/lib/money";
 
 /**
  * [API-SERVER] ออกหนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ) ล่วงหน้าสำหรับรายการค่าใช้จ่าย
@@ -18,7 +19,7 @@ import { partySnapshot } from "@/lib/documents/party";
  * - ฐานภาษี = ยอดก่อน VAT ของค่าใช้จ่าย (ระบุเองได้แต่ไม่เกินยอดก่อน VAT), เลข WHT ออกในทรานแซกชัน (ไม่ข้าม)
  */
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
+const r2 = roundBaht;
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 const RATES = [1, 2, 3, 5];
 
@@ -47,7 +48,7 @@ export async function POST(request: Request) {
       const baseAmount = body.baseAmount !== undefined ? r2(Number(body.baseAmount) || 0) : maxBase;
       if (!(baseAmount > 0)) throw new ApiAuthError(400, "ฐานภาษีต้องมากกว่า 0");
       if (baseAmount > maxBase + 0.009) throw new ApiAuthError(400, `ฐานภาษีเกินยอดก่อน VAT (${maxBase.toLocaleString("th-TH")} บาท)`);
-      const whtAmount = r2(baseAmount * whtRate / 100);
+      const whtAmount = whtOf(baseAmount, whtRate);
       // ผู้ถูกหักภาษี ณ วันที่ออก (ชื่อ เลขผู้เสียภาษี ที่อยู่) สำหรับพิมพ์ 50 ทวิ ซ้ำภายหลัง
       const sup = e.supplierId ? await getRecordTx(tx, "suppliers", companyId, groupId, String(e.supplierId)) : null;
       const payee = partySnapshot(sup?.data, { name: e.supplierName || e.vendor || "", taxId: e.taxId || "" });

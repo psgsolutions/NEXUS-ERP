@@ -1,3 +1,4 @@
+import { fromSatang, roundBaht, toSatang, vatOf } from "./money";
 /** ใบลดหนี้ / ใบเพิ่มหนี้ (ประมวลรัษฎากร ม.86/9, 86/10) — ข้อมูลกลางใช้ทั้งหน้าจอและ API */
 
 export type CnDnType = "CN" | "DN";
@@ -23,14 +24,14 @@ export const CNDN_REASONS: Record<CnDnType, string[]> = {
   ],
 };
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
+const r2 = roundBaht;
 
 /** ยอดของใบลดหนี้/เพิ่มหนี้ จากผลต่างก่อน VAT และอัตราภาษีของใบกำกับเดิม */
 export function cndnAmounts(diff: number, invoice: { vatAmount?: number; subTotal?: number }) {
   const hasVat = (Number(invoice.vatAmount) || 0) > 0;
   const amount = r2(Math.max(0, Number(diff) || 0));
-  const vatAmount = hasVat ? r2(amount * 0.07) : 0;
-  return { amount, vatAmount, totalAmount: r2(amount + vatAmount), vatRate: hasVat ? 7 : 0 };
+  const vatAmount = hasVat ? vatOf(amount) : 0;
+  return { amount, vatAmount, totalAmount: fromSatang(toSatang(amount) + toSatang(vatAmount)), vatRate: hasVat ? 7 : 0 };
 }
 
 /**

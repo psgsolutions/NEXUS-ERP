@@ -665,7 +665,7 @@ export default function QuotationCreationPage() {
         discountType: item.discountType || "PERCENT",
         discountValue: Number(item.discountValue) || 0,
         whtRate: Number(item.whtRate) || 0,
-        glAccountId: item.incomeAccountId || "411100",
+        glAccountId: item.incomeAccountId || "4111-00",
         isOptional: !!item.isOptional,
         recipe: item.recipe || null,
         priceBase: item.priceBase || "",

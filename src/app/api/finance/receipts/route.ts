@@ -10,6 +10,7 @@ import { priorResult, rememberResult, requestKeyOf } from "@/lib/idempotency.ser
 import { resolveBankTarget, writeCheque } from "@/lib/bank-cheque.server";
 import { vatPortionOfPayment } from "@/lib/project-billing";
 import { sellerSnapshot } from "@/lib/documents/seller.server";
+import { fromSatang, prorateSatang, roundBaht, toSatang, whtOf } from "@/lib/money";
 
 /**
  * [API-SERVER] รับชำระเงินจากลูกค้า (ใบเสร็จรับเงิน)
@@ -37,7 +38,7 @@ const METHODS = {
 type Method = keyof typeof METHODS;
 
 const WHT_RATES = [0, 1, 2, 3, 5];
-const round2 = (n: number) => Math.round(n * 100) / 100;
+const round2 = roundBaht;
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 
 export async function POST(request: Request) {
@@ -106,8 +107,8 @@ export async function POST(request: Request) {
         // ภาษีหัก ณ ที่จ่าย คิดจากยอดก่อน VAT ตามสัดส่วนที่ชำระ
         const whtRate = WHT_RATES.includes(Number(raw.whtRate)) ? Number(raw.whtRate) : 0;
         const subTotal = Number(inv.subTotal) || grandTotal;
-        const whtBase = grandTotal > 0 ? round2(amount * (subTotal / grandTotal)) : amount;
-        const whtAmount = round2(whtBase * (whtRate / 100));
+        const whtBase = grandTotal > 0 ? fromSatang(prorateSatang(toSatang(amount), toSatang(subTotal), toSatang(grandTotal))) : amount;
+        const whtAmount = whtOf(whtBase, whtRate);
 
         const paidAfter = round2(paidBefore + amount);
         // ลดจากยอดค้างปัจจุบัน (รวมผลของใบลดหนี้/ใบเพิ่มหนี้แล้ว) ไม่คำนวณใหม่จากยอดรวมใบกำกับ

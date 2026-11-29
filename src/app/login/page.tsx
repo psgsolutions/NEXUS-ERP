@@ -68,7 +68,7 @@ export default function LoginPage() {
       // รหัสเริ่มต้น "0000" ของบัญชีใหม่/ที่ถูกรีเซ็ต (lib/initial-password)
       const { user } = await signInWithEmailAndPassword(auth, email.trim(), authPassword(password));
 
-      if (isSuperAdminAccount(user.uid, user.email, (await user.getIdTokenResult()).claims)) {
+      if (isSuperAdminAccount((await user.getIdTokenResult()).claims)) {
         router.push("/settings/users");
         router.refresh();
         return;

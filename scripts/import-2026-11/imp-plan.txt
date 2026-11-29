@@ -1,0 +1,50 @@
+ระบบ: สินค้า 1995 · ผู้ขาย 34 · ผู้ขายชื่อซ้ำ 0 กลุ่ม
+
+1) ผู้ขาย 11 ราย: สร้าง 0 · มีแล้ว Dahua=SUP-2611-0041, D.K. Design=SUP-2611-0042, 9D=SUP-2611-0043, ASP System=SUP-2611-0044, อินนภโพ=SUP-2611-0045, B Engineering=SUP-2611-0046, ไฟฟ้าพัฒนา กรุ๊ป=SUP-2611-0047, V-Service=SUP-2611-0048, ช่าง PW=SUP-2611-0049, PLP=SUP-2611-0050, HIP=SUP-2611-0051
+
+2) สินค้า 1603 แถว (เติมรุ่นท้ายชื่อ 76 แถว): สร้าง 0 · มีแล้ว 540 · มีแล้วแต่ชื่อต่าง 369 · สร้างแล้วรอบนี้ 694
+   CB-LNK-9015LSZH: ระบบ "สาย CAT5E UTP Enhanced CABLE (350 MHz), LSZH White" → ไฟล์ "สาย CAT5E UTP Enhanced CABLE (350 MHz), LSZH White (US-9015LSZH)"
+   CB-LNK-9015LSZH-1: ระบบ "สาย CAT5E UTP Enhanced CABLE (350 MHz), LSZH White" → ไฟล์ "สาย CAT5E UTP Enhanced CABLE (350 MHz), LSZH White (US-9015LSZH-1)"
+   CB-LNK-9015M: ระบบ "สาย CAT5E UTP, PE OUTDOOR w/Drop Wire [Single Jacket) Black" → ไฟล์ "สาย CAT5E UTP, PE OUTDOOR w/Drop Wire (Single Jacket) Black (US-9015M)"
+   CB-LNK-9015M-1: ระบบ "สาย CAT5E UTP, PE OUTDOOR w/Drop Wire (Single Jacket] Black" → ไฟล์ "สาย CAT5E UTP, PE OUTDOOR w/Drop Wire (Single Jacket) Black (US-9015M-1)"
+   CB-LNK-9015PW: ระบบ "สาย CAT5E UTP, PE OUTDOOR w/Power wire Black" → ไฟล์ "สาย CAT5E UTP, PE OUTDOOR w/Power wire Black (US-9015PW)"
+   CB-LNK-9015PW-1: ระบบ "สาย CAT5E UTP, PE OUTDOOR w/Power wire Black" → ไฟล์ "สาย CAT5E UTP, PE OUTDOOR w/Power wire Black (US-9015PW-1)"
+   CB-LNK-9045-1: ระบบ "CAT5E UTP, PE OUTDOOR (Double Jacket) Black 100°. /Reelink" → ไฟล์ "CAT5E UTP, PE OUTDOOR (Double Jacket) Black 100 . /Reelink"
+   CB-LNK-9106BLSZH-1: ระบบ "CAT6 UTP [250 MHz) w/Cross Filler, 23 AWG, LSZH" → ไฟล์ "CAT6 UTP (250 MHz) w/Cross Filler, 23 AWG, LSZH"
+   CB-LNK-9126LSZH: ระบบ "สาย Patch Cord CAT6 UTP STRANDED [600 MHz) Patch Cord, 24 AWG, LSZH" → ไฟล์ "สาย Patch Cord CAT6 UTP STRANDED (600 MHz) Patch Cord, 24 AWG, LSZH"
+   CB-LNK-9156ALSZH: ระบบ "สาย CAT 6A UTP SUPER-S SERIES CABLE, LSZH ( ø 7.0 mm.)" → ไฟล์ "สาย CAT 6A UTP SUPER-S SERIES CABLE, LSZH ( ø 7.0 mm.) (US-9156ALSZH)"
+   CB-LNK-9156ALSZH-1: ระบบ "สาย CAT 6A UTP SUPER-S SERIES CABLE, LSZH ( ø 7.0 mm.)" → ไฟล์ "สาย CAT 6A UTP SUPER-S SERIES CABLE, LSZH ( ø 7.0 mm.) (US-9156ALSZH-1)"
+   CB-LNK-9266LSZH: ระบบ "สาย CAT 6A F/UTP SUPER XG ( 650 MHz ) CABLE, LSZH ( ø 7.4 mm.)" → ไฟล์ "สาย CAT 6A F/UTP SUPER XG ( 650 MHz ) CABLE, LSZH ( ø 7.4 mm.) (US-9266LSZH)"
+   CB-LNK-9266LSZH-1: ระบบ "สาย CAT 6A F/UTP SUPER XG ( 650 MHz ) CABLE, LSZH ( ø 7.4 mm.)" → ไฟล์ "สาย CAT 6A F/UTP SUPER XG ( 650 MHz ) CABLE, LSZH ( ø 7.4 mm.) (US-9266LSZH-1)"
+   CB-LNK-1001: ระบบ "หัว CAT5E RJ45 PLUG [ Transparent Clear) 10 Pcs /Pkg" → ไฟล์ "หัว CAT5E RJ45 PLUG ( Transparent Clear) 10 Pcs /Pkg"
+   CB-LNK-1003: ระบบ "หัว Shielded CAT5E RJ45 PLUG ([codzad) 1 Pc /Pkg" → ไฟล์ "หัว Shielded CAT5E RJ45 PLUG ((codzad)"
+   หน่วยในระบบต่างจากไฟล์ 0 
+   ⚠ จะสร้างใหม่แต่มีชื่อเดียวกันในระบบ (SKU ต่าง) 0 
+
+3) ราคากลาง 240 รหัส: มีแล้ว 0 · ผูกสินค้าจริงตามชีต 29 · สร้างสินค้ากลาง 171 · สร้างงานบริการกลาง 40
+   หน่วยต่างกัน UTP-CAT6 (ม.) → CB-LNK-9106LSZH (กล่อง) : 1 กล่อง = 305 ม.
+   หน่วยต่างกัน FO-SLEEVE (ตัว) → CB-LNK-2252A-12 (แพ็ค) : 1 แพ็ค = 12 ตัว
+
+1b) ผู้ขายในไฟล์ราคาที่ไม่มีในระบบ (สร้างใหม่ ชื่ออย่างเดียว): -
+
+4) ราคาผู้ขาย: จับคู่ชื่อในไฟล์ → ผู้ขายในระบบ
+   Interlink → SUP-2611-0022 บริษัท อินเตอร์ลิ้งค์ คอมมิวนิเคชั่น จำกัด (มหาชน)
+   SiS → SUP-2611-0023 บริษัท เอสไอเอส ดิสทริบิวชั่น (ประเทศไทย) จำกัด (มหาชน)
+   Dahua → SUP-2611-0041 Dahua
+   D.K. Design → SUP-2611-0042 D.K. Design
+   Macro Care → SUP-2611-0034 บริษัท มาโครแคร์ จำกัด
+   9D → SUP-2611-0043 9D
+   Lucky Digital → SUP-2611-0027 บริษัท ลัคกี้ ดิจิตอล จำกัด
+   มั่นคง สตีล → SUP-2611-0052 มั่นคง สตีล
+   C-Minor → SUP-2611-0053 C-Minor
+   ASP System → SUP-2611-0044 ASP System
+   อินนภโพ → SUP-2611-0045 อินนภโพ
+   B Engineering → SUP-2611-0046 B Engineering
+   ไฟฟ้าพัฒนา กรุ๊ป → SUP-2611-0047 ไฟฟ้าพัฒนา กรุ๊ป
+   V-Service → SUP-2611-0048 V-Service
+   ช่าง PW → SUP-2611-0049 ช่าง PW
+   PLP → SUP-2611-0050 PLP
+   ไอเดีย ฟิลด์ → SUP-2611-0054 ไอเดีย ฟิลด์
+   Able Link → SUP-2611-0028 บริษัท เอเบิลลิ้งค์ (ประเทศไทย) จำกัด
+   HIP → SUP-2611-0051 HIP
+   แถว 1846: นำเข้าได้ 887 · ข้อมูลไม่ครบ (ไม่มี SKU/ราคา) 229 · หน่วยไม่ตรง 728 · ไม่พบสินค้าในระบบ 2 SL-LNK-1040SAB-X, SL-LNK-1040SAR-X SL-LNK-1060SAB-X, SL-LNK-1060SAR-X

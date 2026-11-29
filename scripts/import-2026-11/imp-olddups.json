@@ -1,0 +1,382 @@
+[
+ {
+  "pn": "US-1002",
+  "origId": "8MBRv7nbyh1UV84J5L3o",
+  "origSku": "CB-LNK-1002",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795509917226-76",
+    "CB-LNK-1002-2",
+    "หัว CAT 6 Old RJ45 PLUG, 2 Layer with"
+   ]
+  ]
+ },
+ {
+  "pn": "US-1006SL",
+  "origId": "fGHGcFgPEv1uiWrfPRJp",
+  "origSku": "CB-LNK-1006SL",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795509954441-80",
+    "CB-LNK-1006SL-WH",
+    "เต้ารับ (Jack) CAT6 RJ45 Modular JACK, SLIM, "
+   ]
+  ]
+ },
+ {
+  "pn": "US-1006STF",
+  "origId": "07cjkk7AUm1mIwqIb06a",
+  "origSku": "CB-LNK-1006STF",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795509963655-81",
+    "CB-LNK-1006STF-WH",
+    "เต้ารับ (Jack) CAT6 RJ45 Modular JACK, Slim, "
+   ]
+  ]
+ },
+ {
+  "pn": "US-2001AWH",
+  "origId": "SiJePoaLen5D28GlGJNP",
+  "origSku": "NW-LNK-2001AWH",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795510393190-149",
+    "NW-LNK-2001AWH-2",
+    "หน้ากาก FACE PLATE «1 «PORT With Icon & Label"
+   ]
+  ]
+ },
+ {
+  "pn": "US-2002AWH",
+  "origId": "HJaRyDlCHNefRULD5dRL",
+  "origSku": "OT-LNK-2002AWH",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795510406915-151",
+    "NW-LNK-2002AWH",
+    "หน้ากาก FACE PLATE +2 PORT With Icon & Label "
+   ]
+  ]
+ },
+ {
+  "pn": "US-2006",
+  "origId": "gA7sTkziByZ2Y64igDd8",
+  "origSku": "OT-LNK-2006-WH",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795510426958-153",
+    "NW-LNK-2006-WH",
+    "ตัวแปลงหน้ากาก PANASONIC # INITIO, WIDE Serie"
+   ]
+  ]
+ },
+ {
+  "pn": "US-2015WH",
+  "origId": "J76zlOs8qyXICUzLpkQv",
+  "origSku": "OT-LNK-2015WH",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795510466184-157",
+    "PW-LNK-2015WH",
+    "บล็อก ‘Plastic WALLBOX 2X4” (Deep 38 mm.) (Wh"
+   ]
+  ]
+ },
+ {
+  "pn": "US-3001",
+  "origId": "Lvx8DkD3Q3WsqWDmDnrd",
+  "origSku": "NW-LNK-3001",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795510850028-206",
+    "NW-LNK-3001-2",
+    "Patch Panel Unloaded PATCH PANEL 24 PORT (1U)"
+   ]
+  ]
+ },
+ {
+  "pn": "UFC4306A",
+  "origId": "xtVIhMeq15bI5Lm7i6JV",
+  "origSku": "OT-LNK-UFC4306A",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795511239348-253",
+    "CB-LNK-UFC4306A-2",
+    "F.O. Outdoor / Indoor, Armored 6 Core, LSZH-F"
+   ]
+  ]
+ },
+ {
+  "pn": "UF-2010A",
+  "origId": "oTvPttYFK7rWRKTpIGCk",
+  "origSku": "CB-LNK-2010A",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795512156559-360",
+    "NW-LNK-2010A",
+    "ตู้ 6-24F (2 Snap-In) RACK mount SLIDE, D = 2"
+   ]
+  ]
+ },
+ {
+  "pn": "UF-2166",
+  "origId": "ZLD4xCLySrJVRZfO1yvM",
+  "origSku": "CB-LNK-2166",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795512217467-377",
+    "CB-LNK-2166-2",
+    "Snap-in Plate 3SC(6F) Duplex Snap-In Adapter "
+   ]
+  ]
+ },
+ {
+  "pn": "UFP460S01-1.5",
+  "origId": "LbutkDK3u7GO2ZZbK1MR",
+  "origSku": "CB-LNK-UFP460S011-15M",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795512556232-449",
+    "CB-LNK-UFP460S011",
+    "Pigtail SC/UPC PIGTAIL MM/OM3, Simplex, 1.50 "
+   ]
+  ]
+ },
+ {
+  "pn": "UFP460S21-1.5",
+  "origId": "QMc8aazMpr60jNlVHJSQ",
+  "origSku": "CB-LNK-UFP460S211-15M",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795512559975-450",
+    "CB-LNK-UFP460S211",
+    "Pigtail SC/UPC PIGTAIL MM/OM3, Simplex, 1.50 "
+   ]
+  ]
+ },
+ {
+  "pn": "UFP922D21-03",
+  "origId": "aIoXn5n9a9WieKRzbkdG",
+  "origSku": "CB-LNK-UFP922D210-3M",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795512651263-476",
+    "CB-LNK-UFP922D210-3M-2",
+    "สาย Fiber Patch Cord LC/UPC-LC/UPC PATCH CORD"
+   ]
+  ]
+ },
+ {
+  "pn": "UFP962D21-03",
+  "origId": "SCmorCx03Z2eAQQTizPr",
+  "origSku": "CB-LNK-UFP962D210-3M",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795512676010-483",
+    "CB-LNK-UFP962D210-3M-2",
+    "สาย Fiber Patch Cord SC/UPC-LC/UPC PATCH CORD"
+   ]
+  ]
+ },
+ {
+  "pn": "UFP962D31-03",
+  "origId": "2OIsQlWZCycy2tZfw8dQ",
+  "origSku": "CB-LNK-UFP962D310-3M",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795512683201-485",
+    "CB-LNK-UFP962D310-3M-2",
+    "สาย Fiber Patch Cord SC/UPC-LC/UPC PATCH CORD"
+   ]
+  ]
+ },
+ {
+  "pn": "UFP462D21-03",
+  "origId": "iIxHjI0whUW10pQcjhlF",
+  "origSku": "CB-LNK-UFP462D210-3M",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795513061751-591",
+    "CB-LNK-UFP462D210-3M-2",
+    "สาย Fiber Patch Cord 0a $C /urc- LC /urc PATC"
+   ]
+  ]
+ },
+ {
+  "pn": "UFP466D21-03",
+  "origId": "bS38uhxJWakjLF8HZgUZ",
+  "origSku": "CB-LNK-UFP466D210-3M",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795513072399-594",
+    "CB-LNK-UFP466D210-3M-2",
+    "สาย Fiber Patch Cord SC/urc-SC/upc PATCH CORD"
+   ]
+  ]
+ },
+ {
+  "pn": "UL-1022",
+  "origId": "Wg8hIhE722jvW13WL6sv",
+  "origSku": "CB-LNK-1022",
+  "origExists": true,
+  "dups": [
+   [
+    "PROD-1795514104529-883",
+    "CB-LNK-1022-2",
+    "สาย TIEV Telephone 0.50 mm. (24 AWG) 2C Cable"
+   ]
+  ]
+ },
+ {
+  "pn": "UL-3016",
+  "origId": "haqwy4tACM0nDOTCXwtg",
+  "origSku": "NW-LNK-3016",
+  "origExists": true,
+  "dups": []
+ },
+ {
+  "pn": "UL-3018",
+  "origId": "KltDaeI3PB0QGfjGivmH",
+  "origSku": "PW-LNK-3018",
+  "origExists": true,
+  "dups": []
+ },
+ {
+  "pn": "PV-1040AB-1",
+  "origId": "",
+  "origSku": "SL-LNK-PV1040AB1",
+  "origExists": false,
+  "dups": []
+ },
+ {
+  "pn": "PV-1040AR-1",
+  "origId": "",
+  "origSku": "SL-LNK-PV1040AR1",
+  "origExists": false,
+  "dups": []
+ },
+ {
+  "pn": "PV-1060AB-1",
+  "origId": "",
+  "origSku": "SL-LNK-PV1060AB1",
+  "origExists": false,
+  "dups": []
+ },
+ {
+  "pn": "PV-1060AR-1",
+  "origId": "",
+  "origSku": "SL-LNK-PV1060AR1",
+  "origExists": false,
+  "dups": []
+ },
+ {
+  "pn": "CB-1002AS",
+  "origId": "",
+  "origSku": "SL-LNK-CB1002AS",
+  "origExists": false,
+  "dups": []
+ },
+ {
+  "pn": "CB-1086AS",
+  "origId": "",
+  "origSku": "SL-LNK-CB1086AS",
+  "origExists": false,
+  "dups": []
+ },
+ {
+  "pn": "CB-0322AA",
+  "origId": "ShZWZS9XMdiHIITVYab4",
+  "origSku": "CB-LNK-0322AA",
+  "origExists": true,
+  "dups": []
+ },
+ {
+  "pn": "G1-60506",
+  "origId": "58GJthxW96137u2gIX2p",
+  "origSku": "NW-GEN-G160506",
+  "origExists": true,
+  "dups": []
+ },
+ {
+  "pn": "G1-60612",
+  "origId": "umHjALTogBtB27WNPXgO",
+  "origSku": "NW-GEN-G160612",
+  "origExists": true,
+  "dups": []
+ },
+ {
+  "pn": "G7-00006",
+  "origId": "dFNBZKrajfZzpwsbZKND",
+  "origSku": "CB-GEN-G700006-3M",
+  "origExists": true,
+  "dups": []
+ },
+ {
+  "pn": "G7-05002",
+  "origId": "jnBMOhgCFJkN5OT0suhG",
+  "origSku": "OT-GEN-G705002",
+  "origExists": true,
+  "dups": []
+ },
+ {
+  "pn": "CK-80104",
+  "origId": "ndfPEkSQi1QQNcTm9Xmb",
+  "origSku": "OT-LNK-80104",
+  "origExists": true,
+  "dups": []
+ },
+ {
+  "pn": "CW2-60606G",
+  "origId": "u9zmYxt4BgCT5BjL02H3",
+  "origSku": "NW-LNK-CW260606G",
+  "origExists": true,
+  "dups": []
+ },
+ {
+  "pn": "CW2-60612G",
+  "origId": "ZbMGcEXqlqmR0XCa7Opq",
+  "origSku": "NW-LNK-CW260612G",
+  "origExists": true,
+  "dups": []
+ },
+ {
+  "pn": "CH-10304A",
+  "origId": "6nnzKtl41QjGItnHrDLK",
+  "origSku": "NW-LNK-10304A",
+  "origExists": true,
+  "dups": []
+ },
+ {
+  "pn": "CH-10306A",
+  "origId": "dHl4LNPbsYILxoGVaw0a",
+  "origSku": "NW-LNK-10306A",
+  "origExists": true,
+  "dups": []
+ },
+ {
+  "pn": "CK-81204",
+  "origId": "ZnKtDRV1qFGNTONhvWpV",
+  "origSku": "OT-LNK-81204",
+  "origExists": true,
+  "dups": []
+ }
+]

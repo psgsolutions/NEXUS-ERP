@@ -59,6 +59,8 @@ async function main() {
     await setDoc(doc(db, 'companies/A/customer_refunds/RF-1'), { companyId: 'A', amount: 100 });
     await setDoc(doc(db, 'companies/A/counters/RE'), { lastSeq: 5 });
     await setDoc(doc(db, 'companies/A/journal_entries/J1'), { companyId: 'A', status: 'draft' });
+    await setDoc(doc(db, 'companies/A/financialLedgers/LD-DRAFT'), { companyId: 'A', status: 'DRAFT', amount: 100 });
+    await setDoc(doc(db, 'companies/A/financialLedgers/LD-POSTED'), { companyId: 'A', status: 'POSTED', amount: 100 });
     await setDoc(doc(db, 'taxFilings/T1'), { companyId: 'A' });
     await setDoc(doc(db, 'companies/A/payrolls/P1'), { companyId: 'A' });
     await setDoc(doc(db, 'companies/A/payments/PV1'), { companyId: 'A' });
@@ -167,6 +169,19 @@ async function main() {
     ['member cannot create company audit log (server only)', () => assertFails(addDoc(collection(userA, 'companies/A/auditLogs'), { companyId: 'A' }))],
     ['audit log cannot be edited', () => assertFails(updateDoc(doc(userA, 'companies/A/auditLogs/l1'), { companyId: 'A', x: 1 }))],
     ['audit log cannot be deleted', () => assertFails(deleteDoc(doc(userA, 'companies/A/auditLogs/l1')))],
+
+    // ---------- financialLedgers: เขียนผ่าน API เท่านั้น (เดิมทุกคนในบริษัทสร้าง/แก้ก่อน POSTED ได้) ----------
+    ['member cannot create ledger entry directly', () => assertFails(addDoc(collection(userA, 'companies/A/financialLedgers'), { companyId: 'A', status: 'DRAFT', amount: 1 }))],
+    ['accountant cannot create ledger entry directly', () => assertFails(setDoc(doc(acctA, 'companies/A/financialLedgers/LD-NEW'), { companyId: 'A', status: 'DRAFT', amount: 1 }))],
+    ['admin cannot create ledger entry directly', () => assertFails(setDoc(doc(adminA, 'companies/A/financialLedgers/LD-NEW2'), { companyId: 'A', status: 'DRAFT', amount: 1 }))],
+    ['accountant cannot edit DRAFT ledger entry directly', () => assertFails(updateDoc(doc(acctA, 'companies/A/financialLedgers/LD-DRAFT'), { amount: 999 }))],
+    ['member cannot flip DRAFT ledger to POSTED directly', () => assertFails(updateDoc(doc(userA, 'companies/A/financialLedgers/LD-DRAFT'), { status: 'POSTED' }))],
+    ['accountant cannot edit POSTED ledger entry', () => assertFails(updateDoc(doc(acctA, 'companies/A/financialLedgers/LD-POSTED'), { amount: 1 }))],
+    ['accountant cannot delete ledger entry', () => assertFails(deleteDoc(doc(acctA, 'companies/A/financialLedgers/LD-DRAFT')))],
+    ['other company cannot create ledger entry', () => assertFails(setDoc(doc(userB, 'companies/A/financialLedgers/LD-X'), { companyId: 'A', status: 'DRAFT' }))],
+    ['member cannot write ledger sub-document', () => assertFails(setDoc(doc(acctA, 'companies/A/financialLedgers/LD-DRAFT/lines/l1'), { amount: 1 }))],
+    ['accountant still reads ledger entry', () => assertSucceeds(getDoc(doc(acctA, 'companies/A/financialLedgers/LD-POSTED')))],
+    ['sales cannot read ledger entry', () => assertFails(getDoc(doc(userA, 'companies/A/financialLedgers/LD-POSTED')))],
     ['member cannot create root log (server only, C-07)', () => assertFails(addDoc(collection(userA, 'logs'), { companyId: 'A', createdBy: 'adminA' }))],
     ['member still reads own company logs', () => assertSucceeds(getDoc(doc(userA, 'logs/logA')))],
     ['root log cannot be edited', () => assertFails(updateDoc(doc(userA, 'logs/logA'), { x: 1 }))],

@@ -320,11 +320,11 @@ service cloud.firestore {
         allow write: if false;
       }
 
-      // เอกสารบัญชีที่ POSTED แล้วห้ามแก้/ลบ (แก้ผ่าน Reverse Entry เท่านั้น)
+      // สมุดบัญชีแยกประเภท: เขียนผ่าน API (Admin SDK) เท่านั้น — สร้าง/แก้/ลบจากหน้าจอไม่ได้ทุกสถานะ
+      // (กฎ match ที่อนุญาตทับกันแบบ OR จึงห้ามมี allow ที่นี่ ไม่งั้นจะลบล้าง apiOnlyCollection ด้านบน)
+      // POSTED แล้วแก้ได้ด้วย Reverse Entry ผ่าน API เท่านั้น
       match /financialLedgers/{ledgerId} {
-        allow create: if inCompany(companyId);
-        allow update: if inCompany(companyId) && resource.data.status != 'POSTED';
-        allow delete: if false;
+        allow write: if false;
       }
     }
   }

@@ -5,8 +5,8 @@
  */
 
 import { OPEN_STATUSES, PROJECT_STATUS_TH, normalizeProjectStatus } from "./project-status";
+import { DEFAULT_TIMEZONE, monthKeyIn, zonedIso } from "./datetime";
 
-const TH_OFFSET_MS = 7 * 3600 * 1000;
 const TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 
 export function toMillis(v: any): number {
@@ -20,9 +20,9 @@ export function toMillis(v: any): number {
   return 0;
 }
 
-/** "YYYY-MM" ตามเวลาไทย */
-export function thaiMonthKey(ms: number): string {
-  return new Date(ms + TH_OFFSET_MS).toISOString().slice(0, 7);
+/** "YYYY-MM" ตามเขตเวลาของบริษัท (ค่าเริ่มต้นเวลาไทย) */
+export function thaiMonthKey(ms: number, tz: string = DEFAULT_TIMEZONE): string {
+  return monthKeyIn(ms, tz);
 }
 
 export function thaiMonthLabel(key: string): string {
@@ -31,8 +31,8 @@ export function thaiMonthLabel(key: string): string {
 }
 
 /** n เดือนล่าสุด (เก่า -> ใหม่) รวมเดือนปัจจุบัน */
-export function lastMonthKeys(n: number, now = Date.now()): string[] {
-  const d = new Date(now + TH_OFFSET_MS);
+export function lastMonthKeys(n: number, now = Date.now(), tz: string = DEFAULT_TIMEZONE): string[] {
+  const d = new Date(zonedIso(now, tz));
   const keys: string[] = [];
   for (let i = n - 1; i >= 0; i--) {
     const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1));

@@ -1,3 +1,4 @@
+import { dateKeyIn, todayIn } from "./datetime";
 /**
  * สถานะใบเสนอราคา (ใช้ร่วมกันทุกหน้า) — ข้อมูลจริงมีทั้งตัวพิมพ์ใหญ่/เล็กและหลายชื่อ:
  * DRAFT → PENDING_APPROVAL → SENT (อนุมัติแล้ว ส่งลูกค้า) → Approved (แปลงเป็นใบสั่งขาย)
@@ -19,13 +20,13 @@ export const QUOTATION_STAGE: Record<QuotationStage, { label: string; badge: "ac
 };
 
 
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const todayBkk = () => todayIn();
 
 function dateStr(v: any): string {
   if (!v) return "";
   if (typeof v === "string") return v.slice(0, 10);
   const ms = v.seconds ? v.seconds * 1000 : typeof v.toMillis === "function" ? v.toMillis() : new Date(v).getTime();
-  return ms ? new Date(ms + 7 * 3600e3).toISOString().slice(0, 10) : "";
+  return ms ? dateKeyIn(ms) : "";
 }
 
 /** วันยืนราคาของใบเสนอราคา (YYYY-MM-DD หรือ "") */

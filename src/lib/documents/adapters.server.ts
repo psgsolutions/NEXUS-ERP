@@ -12,6 +12,7 @@ import { LETTER_LABELS, type LetterKind } from "@/lib/letters";
 import { TICKET_PRIORITY, TICKET_STATUS, ticketCategoryLabel, ticketChannelLabel, type TicketPriority } from "@/lib/service-tickets";
 import { thaiDate } from "./format";
 import { normalizeInboxData } from "@/lib/expense-inbox";
+import { timeIn } from "../datetime";
 
 /**
  * แปลงเอกสารแต่ละประเภทในฐานข้อมูล -> DocumentModel (ใช้กับ PDF / ลิงก์ลูกค้า / อีเมล / แอปอื่น)
@@ -88,7 +89,7 @@ const serviceTicket: DocumentTypeDef = {
     if (!snap.exists || snap.data()!.isDeleted === true) throw new ApiAuthError(404, "ไม่พบใบแจ้ง");
     const t = snap.data()!;
     const st = TICKET_STATUS[t.status as keyof typeof TICKET_STATUS];
-    const at = (v: any) => { const d = v?.toDate?.() || (v ? new Date(v) : null); return d && !isNaN(d.getTime()) ? `${thaiDate(d.toISOString().slice(0, 10))} ${new Date(d.getTime() + 7 * 3600e3).toISOString().slice(11, 16)} น.` : "-"; };
+    const at = (v: any) => { const d = v?.toDate?.() || (v ? new Date(v) : null); return d && !isNaN(d.getTime()) ? `${thaiDate(d.toISOString().slice(0, 10))} ${timeIn(d.getTime())} น.` : "-"; };
     const followUps = (Array.isArray(t.history) ? t.history : []).filter((h: any) => h?.note).slice(-6).map((h: any) => `${at(h.at)} ${str(h.action)}: ${str(h.note)}`);
     return {
       type: "service_ticket", title: "ใบรับแจ้งงานบริการ", titleEn: "SERVICE CASE", number: str(t.ticketNo || id), date: toDateStr(t.createdAt),

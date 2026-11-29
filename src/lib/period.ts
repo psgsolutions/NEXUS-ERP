@@ -1,3 +1,4 @@
+import { DEFAULT_TIMEZONE, zonedIso } from "./datetime";
 /**
  * งวดบัญชี: ชื่อเดือนและการหางวดของวันที่ (ใช้ได้ทั้งหน้าจอและ server — ไม่มีโค้ดฐานข้อมูล)
  * ตรวจงวดปิดก่อนลงบัญชีอยู่ที่ period-close-service.ts (server เท่านั้น)
@@ -13,10 +14,10 @@ export const ENG_MONTHS = [
 ];
 
 /**
- * งวด (ปี ค.ศ., เดือน 1-12) ของวันที่ลงบัญชี ตามเวลาประเทศไทย
+ * งวด (ปี ค.ศ., เดือน 1-12) ของวันที่ลงบัญชี ตามเขตเวลาของบริษัท (ค่าเริ่มต้นเวลาไทย)
  * รองรับ "YYYY-MM-DD" (ใช้ตามตัวอักษร), Date, Firestore Timestamp และ ISO string
  */
-export function periodOf(raw: any): { year: number; month: number } | null {
+export function periodOf(raw: any, tz: string = DEFAULT_TIMEZONE): { year: number; month: number } | null {
   if (raw == null || raw === "") return null;
   if (typeof raw === "string") {
     const m = raw.match(/^(\d{4})-(\d{2})/);
@@ -29,8 +30,8 @@ export function periodOf(raw: any): { year: number; month: number } | null {
     : typeof raw?._seconds === "number" ? raw._seconds * 1000
     : new Date(raw).getTime();
   if (!Number.isFinite(ms)) return null;
-  const bkk = new Date(ms + 7 * 3600e3);
-  return { year: bkk.getUTCFullYear(), month: bkk.getUTCMonth() + 1 };
+  const local = new Date(zonedIso(ms, tz));
+  return { year: local.getUTCFullYear(), month: local.getUTCMonth() + 1 };
 }
 
 export const periodIdOf = (companyId: string, year: number, month: number) => `${companyId}_${year}_${String(month).padStart(2, "0")}`;

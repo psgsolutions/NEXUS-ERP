@@ -1,3 +1,4 @@
+import { dateKeyIn } from "./datetime";
 /**
  * ต้นทุนจริงของโครงการเทียบงบประมาณ (ฟังก์ชันล้วน)
  * คำนวณจากเอกสารต้นทาง ไม่ใช้ตัวนับสะสม (ไม่คลาดเคลื่อนเมื่อมีการยกเลิกเอกสาร)
@@ -31,7 +32,7 @@ const dateOf = (v: any) => {
   if (!v) return "";
   if (typeof v === "string") return v.slice(0, 10);
   const secs = v.seconds ?? v._seconds;
-  return secs !== undefined ? new Date(secs * 1000 + 7 * 3600e3).toISOString().slice(0, 10) : "";
+  return secs !== undefined ? dateKeyIn(secs * 1000) : "";
 };
 
 export function projectCostLines(input: {

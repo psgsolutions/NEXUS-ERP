@@ -8,6 +8,7 @@ import { quotationLines, totalsRows } from "./build";
 import { thaiDate, toDateStr } from "./format";
 import { customerDocProfile } from "./customer-profile.server";
 import { showDocDate } from "@/lib/customer-doc-profile";
+import { zonedIso } from "../datetime";
 
 /**
  * เอกสารฝั่งขาย/บริการ -> DocumentModel
@@ -103,7 +104,7 @@ function thaiDateTime(v: any) {
   const secs = v?.seconds ?? v?._seconds;
   const ms = secs !== undefined ? secs * 1000 : Date.parse(v);
   if (!Number.isFinite(ms)) return "";
-  const t = new Date(ms + 7 * 3600e3).toISOString();
+  const t = zonedIso(ms);
   return `${thaiDate(t.slice(0, 10))} ${t.slice(11, 16)} น.`;
 }
 

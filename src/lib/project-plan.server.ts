@@ -3,6 +3,7 @@ import { adminDb } from "./firebase-admin";
 import { milestoneStatus, weightedProgress } from "./project-milestones";
 import { normalizeProjectStatus } from "./project-status";
 import { startedDependents, stateOf, taskBlockers, type SnapTask, type TaskState, type TaskStatus } from "./project-plan";
+import { todayIn } from "./datetime";
 
 /**
  * เปลี่ยนสถานะงานในแผนของโครงการ (ใช้ร่วม: แท็บแผนงาน/งานตามแผน และปิดใบสั่งงานช่าง)
@@ -10,7 +11,7 @@ import { startedDependents, stateOf, taskBlockers, type SnapTask, type TaskState
  * - ส่งมอบงวด n เสร็จ → งวดงานที่ n 100% · ตรวจรับงวดสุดท้ายเสร็จ → วันเริ่มประกันจริง
  * คืนข้อความผิดพลาด (ภาษาไทย) แทนการโยน เพื่อให้ผู้เรียกเลือกได้ว่าจะแจ้งหรือข้าม
  */
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const todayBkk = () => todayIn();
 export const PLAN_CLOSED = ["Cancelled", "Rejected"];
 
 export function planStatusUpdate(p: any, t: SnapTask, status: TaskStatus, actor: { uid: string; name: string }, note = ""): { error: string } | { update: Record<string, any>; next: TaskState } {

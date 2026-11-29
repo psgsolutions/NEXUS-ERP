@@ -1,4 +1,5 @@
 import { THAI_BANKS } from "@/lib/choices";
+import { DEFAULT_TIMEZONE, zonedIso } from "./datetime";
 /** ข้อมูลกลางของงานบุคคล (พนักงานเก็บที่ collection "employees" ระดับบนพร้อม companyId) */
 
 export const PREFIXES = [
@@ -42,8 +43,8 @@ export function employeeStatus(e: any): string {
   return EMPLOYEE_STATUS[s] ? s : "active";
 }
 
-/** วันและเวลาประเทศไทยของ timestamp (ms) */
-export function bkkParts(ms: number) {
-  const iso = new Date(ms + 7 * 3600e3).toISOString();
+/** วันและเวลาตามเขตเวลาของบริษัท (ค่าเริ่มต้นเวลาไทย) ของ timestamp (ms) */
+export function bkkParts(ms: number, tz: string = DEFAULT_TIMEZONE) {
+  const iso = zonedIso(ms, tz);
   return { date: iso.slice(0, 10), time: iso.slice(11, 16) };
 }

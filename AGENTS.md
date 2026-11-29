@@ -10,6 +10,10 @@
 3. **SUPERADMIN ตรวจจาก custom claim `superadmin: true` อย่างเดียว** ห้ามฝัง uid หรืออีเมลในโค้ดและในกฎ ฝั่งโค้ดใช้ `isSuperAdminAccount(claims)` จาก `src/lib/user-status.ts` ส่วนการตั้งหรือถอนสิทธิ์ใช้ `scripts/set-superadmin-claim.mjs`
 4. **รหัสบัญชีใช้รูปแบบ `XXXX-XX` เท่านั้น** เช่น `2121-00` ตามผังใน `src/lib/chart-of-accounts.ts` ห้ามใช้รหัส 6 หลักแบบเก่า (`213100`, `411100`) ถ้ารับรหัสจากภายนอกให้แปลงด้วย `normalizeAccountCode()` ห้ามแปลงเองด้วยการใส่ขีด เพราะ `213100` คือภาษีขาย = `2121-00` ไม่ใช่ `2131-00` ส่วนข้อมูลเก่าดู `docs/ACCOUNT_CODE_MIGRATION_TH.md`
 5. **ก่อน push ต้องผ่าน** `npm run typecheck`, `npm run lint`, `npm test` และ `npm run test:rules` (ต้องรันเมื่อแก้ `firestore.rules`)
+6. **เขตเวลา สกุลเงิน อัตราภาษี และรูปแบบวันที่/ตัวเลข มาจากตั้งค่าบริษัท ห้ามฝังในโค้ดใหม่** ค่าอยู่ที่ `companies/{id}.settings` อ่านด้วย `resolveCompanySettings()` (`src/lib/company-settings.ts`) หรือ `getCompanySettings(companyId)` ฝั่ง server (`src/lib/company-settings.server.ts`) ค่าว่างใช้ค่าไทย (`THAI_DEFAULTS`: Asia/Bangkok, THB, th-TH, พ.ศ., VAT 7%, WHT 0/1/2/3/5%)
+   - วันที่/เวลา: ใช้ `todayIn()`, `dateKeyIn()`, `monthKeyIn()`, `timeIn()`, `startOfDayMs()` จาก `src/lib/datetime.ts` ห้ามเขียน `Date.now() + 7 * 3600e3` หรือ `"T00:00:00+07:00"` เอง
+   - อัตรา VAT/WHT: ส่ง `settings.vatRate` / `settings.whtRates` เข้า helper ใน `money.ts` ห้ามฝัง `7`, `0.07` หรือ `[0, 1, 2, 3, 5]` ใหม่ · ตัวเลขเงิน: `formatAmount()` / `formatCurrency()`
+   - โค้ดเก่าที่ยังฝังค่าอยู่กำลังทยอยย้าย (ดูแผนใน PR "ย้ายค่าคงที่ไปเป็นตั้งค่าบริษัท") ถ้าแก้ไฟล์ไหนให้ย้ายจุดในไฟล์นั้นด้วย
 
 <!-- BEGIN:nextjs-agent-rules -->
 

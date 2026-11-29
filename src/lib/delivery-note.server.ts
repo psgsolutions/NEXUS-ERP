@@ -1,5 +1,6 @@
 import * as admin from "firebase-admin";
 import { adminDb } from "@/lib/firebase-admin";
+import { todayIn } from "./datetime";
 
 /**
  * ใบส่งของ (DN) — ออกอัตโนมัติทุกครั้งที่ส่งมอบสินค้า/บริการตามใบสั่งขาย
@@ -43,7 +44,7 @@ export function writeDeliveryNote(tx: admin.firestore.Transaction, args: {
     customerSnapshot: so.customerSnapshot || null,
     deliveryAddress: str(so.deliveryAddress || so.customerSnapshot?.address),
     customerPoNo: str(so.customerPoNo), projectName: str(so.projectName),
-    deliveryDate: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10),
+    deliveryDate: todayIn(),
     lines: args.lines.map((l) => JSON.parse(JSON.stringify(l))),
     source: args.source,
     sellerSnapshot: args.seller,

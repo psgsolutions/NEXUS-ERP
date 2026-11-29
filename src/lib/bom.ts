@@ -214,11 +214,15 @@ export function compQty(c: BomComp, inputs: BomInputs, s: BomSettings): number {
   return q;
 }
 
-export interface ResolvedItem { productId: string; sku?: string; name: string; unit?: string; cost: number; status?: string }
+/**
+ * cost/unit = ต่อหน่วยที่สูตรนับ (หน่วยราคากลาง เช่น ม.)
+ * per/baseUnit = สินค้าจริงคนละหน่วย (1 baseUnit = per หน่วยราคากลาง เช่น 1 กล่อง = 305 ม.) — สูตรงานบริการ/ใบขอซื้อแปลงกลับเป็นหน่วยสินค้า
+ */
+export interface ResolvedItem { productId: string; sku?: string; name: string; unit?: string; cost: number; status?: string; per?: number; baseUnit?: string }
 /** รหัสราคากลาง → สินค้า (จาก bomCode) */
 export type CodeResolver = (code: string) => ResolvedItem | null;
 
-export interface BomLineItem { code: string; productId: string; name: string; unit: string; qtyPerUnit: number; unitCost: number; costPerUnit: number; labor: boolean; roundJob: boolean; group: string; status?: string; missing?: boolean }
+export interface BomLineItem { code: string; productId: string; name: string; unit: string; qtyPerUnit: number; unitCost: number; costPerUnit: number; labor: boolean; roundJob: boolean; group: string; status?: string; missing?: boolean; per?: number; baseUnit?: string }
 
 /** แตกสูตร BOM ของ 1 บรรทัด (ต่อ 1 หน่วยงาน) พร้อมต้นทุน */
 export function expandBom(spec: BomSpec, inputs: BomInputs, s: BomSettings, resolve: CodeResolver): { items: BomLineItem[]; costPerUnit: number; missing: string[] } {
@@ -231,14 +235,19 @@ export function expandBom(spec: BomSpec, inputs: BomInputs, s: BomSettings, reso
     const p = resolve(code);
     if (!p) missing.push(code);
     const unitCost = p?.cost || 0;
-    items.push({ code, productId: p?.productId || "", name: p?.name || code, unit: p?.unit || "", qtyPerUnit: q, unitCost, costPerUnit: q * unitCost, labor: !!c.labor, roundJob: !!c.roundJob, group: c.group || "", status: p?.status, ...(p ? {} : { missing: true }) });
+    items.push({ code, productId: p?.productId || "", name: p?.name || code, unit: p?.unit || "", qtyPerUnit: q, unitCost, costPerUnit: q * unitCost, labor: !!c.labor, roundJob: !!c.roundJob, group: c.group || "", status: p?.status, ...(p ? {} : { missing: true }),
+      ...(p?.per && p.per > 1 ? { per: p.per, baseUnit: p.baseUnit || "" } : {}) });
   }
   return { items, costPerUnit: items.reduce((t, i) => t + i.costPerUnit, 0), missing };
 }
 
 /** สูตรงานบริการธรรมดา (วัสดุ + ค่าแรงต่อหน่วย) จากผลแตก BOM — ใช้กับระบบเดิม (ตัดวัสดุ แจ้งเตือนราคา เอกสารลูกค้า) */
 export function bomToRecipe(spec: BomSpec, items: BomLineItem[], unit = "จุด"): ServiceRecipe {
-  const materials: RecipeMaterial[] = items.filter((i) => !i.labor && i.productId).map((i) => ({ productId: i.productId, name: i.name, unit: i.unit, qty: r6(i.qtyPerUnit), cost: r2(i.unitCost) }));
+  // วัสดุในสูตรงานบริการนับเป็นหน่วยหลักของสินค้า (ตัดสต็อก/จองตามหน่วยนี้): สินค้าคนละหน่วยกับราคากลาง = แปลงกลับ (11 ม. → 11/305 กล่อง, ราคาต่อกล่อง)
+  const materials: RecipeMaterial[] = items.filter((i) => !i.labor && i.productId).map((i) => {
+    const per = i.per && i.per > 1 ? i.per : 1;
+    return { productId: i.productId, name: i.name, unit: per > 1 ? i.baseUnit || i.unit : i.unit, qty: r6(i.qtyPerUnit / per), cost: r2(i.unitCost * per) };
+  });
   const labors: RecipeLabor[] = items.filter((i) => i.labor).map((i) => ({ ...(i.productId ? { productId: i.productId } : {}), name: i.name, unit: i.unit || unit, qty: r6(i.qtyPerUnit), rate: i.unitCost }));
   return { unit, laborCost: r2(labors.reduce((t, l) => t + l.qty * l.rate, 0)), ...(labors.length ? { labors } : {}), materials, bom: spec } as ServiceRecipe;
 }
@@ -247,14 +256,14 @@ export function bomToRecipe(spec: BomSpec, items: BomLineItem[], unit = "จุ�
 // BOM ทั้งงาน (หลายบรรทัด): รวมตามรหัส แล้วปัดขึ้นเฉพาะรายการนับชิ้น
 // ---------------------------------------------------------------------------
 export interface JobLine { units: number; items: BomLineItem[] }
-export interface JobBomRow { code: string; productId: string; name: string; unit: string; qty: number; rawQty: number; unitCost: number; cost: number; labor: boolean; group: string; status?: string; missing?: boolean }
+export interface JobBomRow { code: string; productId: string; name: string; unit: string; qty: number; rawQty: number; unitCost: number; cost: number; labor: boolean; group: string; status?: string; missing?: boolean; per?: number; baseUnit?: string }
 export function jobBom(lines: JobLine[]): { rows: JobBomRow[]; cost: number; unroundedCost: number } {
   const map = new Map<string, JobBomRow & { roundJob: boolean }>();
   for (const l of lines) for (const i of l.items) {
     const cur = map.get(i.code);
     const add = i.qtyPerUnit * num(l.units);
     if (cur) cur.rawQty += add;
-    else map.set(i.code, { code: i.code, productId: i.productId, name: i.name, unit: i.unit, qty: 0, rawQty: add, unitCost: i.unitCost, cost: 0, labor: i.labor, group: i.group, status: i.status, roundJob: i.roundJob, ...(i.missing ? { missing: true } : {}) });
+    else map.set(i.code, { code: i.code, productId: i.productId, name: i.name, unit: i.unit, qty: 0, rawQty: add, unitCost: i.unitCost, cost: 0, labor: i.labor, group: i.group, status: i.status, roundJob: i.roundJob, ...(i.missing ? { missing: true } : {}), ...(i.per ? { per: i.per, baseUnit: i.baseUnit } : {}) });
   }
   const rows = [...map.values()].map(({ roundJob, ...r }) => {
     const qty = roundJob ? Math.ceil(r.rawQty - 1e-9) : r2(r.rawQty);

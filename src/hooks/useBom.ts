@@ -5,7 +5,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useProducts } from "@/hooks/useProducts";
 import { apiFetch } from "@/lib/api-client";
 import { DEFAULT_BOM_SETTINGS, normalizeBomSettings, type BomSettings, type CodeResolver } from "@/lib/bom";
-import { bomUnitCost } from "@/lib/ref-prices";
+import { bomRefUnitCost } from "@/lib/ref-prices";
 
 /** ตั้งค่า BOM ของบริษัท (โหลดครั้งเดียวต่อบริษัท) + ตัวแปลงรหัสราคากลาง → สินค้า (bomCode) พร้อมต้นทุน */
 const cache = new Map<string, BomSettings>();
@@ -25,8 +25,9 @@ export function useBom() {
   const resolve: CodeResolver = useCallback((code: string) => {
     const p = byCode.get(code);
     if (!p) return null;
-    const c = bomUnitCost(p);
-    return { productId: p.id, sku: p.sku, name: p.name, unit: p.unit, cost: c.cost, status: p.refCostStatus || "" };
+    // ต่อหน่วยราคากลาง (สูตรนับหน่วยนี้) · สินค้าคนละหน่วย (กล่อง 305 ม.) ส่ง per/baseUnit ให้สูตรงานบริการ/ใบขอซื้อแปลงกลับ
+    const c = bomRefUnitCost(p);
+    return { productId: p.id, sku: p.sku, name: p.name, unit: c.unit, cost: c.cost, status: p.refCostStatus || "", ...(c.per > 1 ? { per: c.per, baseUnit: p.unit } : {}) };
   }, [byCode]);
   const setLocal = (s: BomSettings) => { if (companyId) cache.set(companyId, s); setSettings(s); };
   return { settings, resolve, byCode, reload, setLocal };

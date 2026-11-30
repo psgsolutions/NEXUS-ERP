@@ -41,6 +41,7 @@ IMPORT_STEP=verify npx vitest run --config scripts/import-2026-11/vitest.config.
 |---|---|
 | `import.test.ts` | สคริปต์หลัก แยกขั้นด้วย `IMPORT_STEP` = snapshot, plan, suppliers, fix, products, extra, ref, prices, verify |
 | `match-products.test.ts` | จับคู่สินค้าในไฟล์กับในระบบ → `imp-map.json` |
+| `reseed-bom-services.test.ts` | คำนวณสูตรงานบริการใหม่แบบประหยัดโควตา (ไม่เปิดหน้าจอ) ใช้สูตรที่เก็บไว้ · `RESEED_KINDS`, `RESEED_APPLY=1` |
 | `seed-bom-services.cjs` | กดปุ่ม "สร้าง/อัปเดตงานบริการ" 7 หมวดในหน้าราคากลางผ่าน Playwright |
 | `imp-map.json` | ผลจับคู่ SKU ในไฟล์ → สินค้าในระบบ (`[id, วิธี, SKU ระบบ, ชื่อ]`) และรายการใหม่จริง (`none`) |
 | `imp-olddups.json` | สินค้าเดิม 38 ตัวในรายงาน "มีในระบบแล้ว" กับตัวที่ถูกนำเข้าซ้ำเมื่อ 25 พ.ย. |

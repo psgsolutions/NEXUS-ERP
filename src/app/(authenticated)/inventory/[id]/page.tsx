@@ -251,10 +251,12 @@ export default function ProductDetailPage() {
     setIsEditMode(false);
   };
 
+  // งานบริการ/งานติดตั้ง: ไม่มีสต็อกของตัวเอง (ใส่จำนวนในใบเสนอราคาได้เลย) — ซ่อนส่วนควบคุมสต็อก แสดงสูตรคำนวณราคาแทน
+  const isService = String((product as any)?.itemType || "").toUpperCase() === "SERVICE";
   const tabs = [
     { id: "overview", label: "ข้อมูลสินค้า", icon: <Info size={14} /> },
     { id: "pricing", label: "ราคาและต้นทุน", icon: <DollarSign size={14} /> },
-    { id: "stock", label: "ควบคุมสต็อก", icon: <Box size={14} /> },
+    ...(isService ? [] : [{ id: "stock", label: "ควบคุมสต็อก", icon: <Box size={14} /> }]),
     { id: "history", label: "ความเคลื่อนไหว", icon: <Activity size={14} /> }
   ];
 
@@ -368,13 +370,23 @@ export default function ProductDetailPage() {
 
         {/* Summary Metrics */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <MasterMetricCard
-            icon={<Package size={20} />}
-            label="คงเหลือในคลัง"
-            value={`${form.onHand.toLocaleString()} ${form.unit}`}
-            color="text-nexus-teal"
-            neon="shadow-neon-teal"
-          />
+          {isService ? (
+            <MasterMetricCard
+              icon={<Package size={20} />}
+              label="ประเภท"
+              value="งานบริการ ไม่ใช้สต็อก"
+              color="text-nexus-teal"
+              neon="shadow-neon-teal"
+            />
+          ) : (
+            <MasterMetricCard
+              icon={<Package size={20} />}
+              label="คงเหลือในคลัง"
+              value={`${form.onHand.toLocaleString()} ${form.unit}`}
+              color="text-nexus-teal"
+              neon="shadow-neon-teal"
+            />
+          )}
           <MasterMetricCard
             icon={<TrendingUp size={20} />}
             label="ต้นทุนเฉลี่ย"
@@ -383,8 +395,8 @@ export default function ProductDetailPage() {
           />
           <MasterMetricCard
             icon={<BarChart3 size={20} />}
-            label="มูลค่ารวมในคลัง"
-            value={`\u0E3F${totalValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
+            label={isService ? `ราคาขาย/${form.unit || "หน่วย"}` : "มูลค่ารวมในคลัง"}
+            value={`\u0E3F${(isService ? form.priceProject : totalValue).toLocaleString(undefined, isService ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 })}`}
             color="text-warning"
           />
         </div>
@@ -632,7 +644,7 @@ export default function ProductDetailPage() {
                   </span>
                 </div>
 
-                <div className="flex-1 p-5 rounded-2xl bg-white/[0.02] border border-white/5 flex flex-col items-center justify-center gap-2">
+                {!isService && <div className="flex-1 p-5 rounded-2xl bg-white/[0.02] border border-white/5 flex flex-col items-center justify-center gap-2">
                   <span className="text-[11px] font-normal text-white/30 uppercase tracking-widest">มูลค่าคงคลังรวม</span>
                   <div className="text-2xl font-bold font-mono text-nexus-blue">
                     ฿{totalValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
@@ -640,14 +652,14 @@ export default function ProductDetailPage() {
                   <span className="text-xs text-white/30 font-bold">
                     {form.onHand} {form.unit} x ฿{form.costWAC.toLocaleString()}
                   </span>
-                </div>
+                </div>}
               </div>
             </div>
           </GlassCard>
         )}
 
         {/* Tab: Stock Control */}
-        {activeTab === "stock" && (
+        {activeTab === "stock" && !isService && (
           <GlassCard className="p-4 border-white/5 bg-black/15 space-y-3">
             <div className="flex items-center gap-3 border-b border-white/5 pb-4">
               <Box size={16} className="text-nexus-teal" />
@@ -797,7 +809,9 @@ export default function ProductDetailPage() {
           <NexusDataField label="หน่วยนับ" value={form.unit || "—"} />
         </div>
 
-        <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/5">
+        {isService ? (
+          <p className="pt-2 border-t border-white/5 text-[12px] text-white/55" data-service-no-stock>งานบริการไม่ต้องมีสต็อก ใส่จำนวนในใบเสนอราคาได้เลย ระบบคิดต้นทุนและตัดวัสดุตามสูตรด้านล่างให้</p>
+        ) : <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/5">
           <div className="p-3 rounded-xl bg-nexus-teal/5 border border-nexus-teal/10 text-center">
             <span className="text-sm font-medium text-white/30 uppercase tracking-widest block">ON HAND</span>
             <span className="text-lg font-medium text-nexus-teal mt-1 block mono-numbers">{form.onHand}</span>
@@ -806,7 +820,7 @@ export default function ProductDetailPage() {
             <span className="text-sm font-medium text-white/30 uppercase tracking-widest block">RESERVED</span>
             <span className="text-lg font-medium text-warning mt-1 block mono-numbers">{form.reserved}</span>
           </div>
-        </div>
+        </div>}
       </GlassCard>
 
       {/* เอกสารประกอบสินค้า (datasheet คู่มือ ใบรับรอง) — ทุกคนที่ดูสินค้าได้เปิดดูได้ แนบ/ลบโดยผู้มีสิทธิ์คลังสินค้า */}

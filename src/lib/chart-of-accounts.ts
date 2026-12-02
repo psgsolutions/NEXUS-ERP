@@ -19,6 +19,7 @@ export const CHART_OF_ACCOUNTS: Account[] = [
   { code: "1111-01", name: "เงินสดย่อย", type: "asset" },
   { code: "1112-00", name: "เงินฝากธนาคาร", type: "asset" },
   { code: "1113-00", name: "ลูกหนี้บัตรเครดิต", type: "asset" },
+  { code: "1114-00", name: "เงินใน e-Wallet", type: "asset" },
   { code: "1131-00", name: "ลูกหนี้การค้า", type: "asset" },
   { code: "1132-00", name: "ลูกหนี้อื่น", type: "asset" },
   { code: "1133-00", name: "ลูกหนี้เงินประกันผลงาน", type: "asset" },

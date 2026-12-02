@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { EWALLET_METHOD } from "@/lib/payment-channels";
 import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
@@ -27,13 +28,14 @@ import { fromSatang, prorateSatang, roundBaht, toSatang, whtOf } from "@/lib/mon
  *      หรือ บัญชีค่าใช้จ่าย (ค่าใช้จ่ายตรง/เบิกพนักงาน ที่ยังไม่ได้ตั้งหนี้)     = ยอดก่อน VAT
  *   Dr ภาษีซื้อ 1151-00                                                       = VAT
  *   Cr ภาษีหัก ณ ที่จ่ายค้างจ่าย 2132-00                                         = ภาษีที่หักไว้
- *   Cr เงินสด 1111-00 / เงินฝากธนาคาร 1112-00                                    = เงินที่จ่ายจริง
+ *   Cr เงินสด 1111-00 / เงินฝาก 1112-00 / e-Wallet 1114-00                                  = เงินที่จ่ายจริง
  */
 
 const METHODS = {
   CASH: { label: "เงินสด", code: "1111-00", name: "เงินสด" },
   TRANSFER: { label: "โอนเงิน", code: "1112-00", name: "เงินฝากธนาคาร" },
   CHEQUE: { label: "เช็ค", code: "1112-00", name: "เงินฝากธนาคาร" },
+  EWALLET: { label: EWALLET_METHOD.label, ...EWALLET_METHOD.account },
 } as const;
 type Method = keyof typeof METHODS;
 

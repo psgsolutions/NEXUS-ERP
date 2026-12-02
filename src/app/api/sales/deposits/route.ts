@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { EWALLET_METHOD } from "@/lib/payment-channels";
 import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
@@ -21,11 +22,11 @@ import { toSatang } from "@/lib/money";
  * Endpoint: POST /api/sales/deposits
  *
  *  - { companyId, action: "create", salesOrderId, amount (ยอดที่ลูกค้าจ่ายรวม VAT ก่อนหัก ณ ที่จ่าย), paymentDate,
- *      paymentMethod: CASH|TRANSFER|CHEQUE, bankAccountId? | bankAccount?, chequeNo?, chequeDate?, chequeBank?,
+ *      paymentMethod: CASH|TRANSFER|CHEQUE|EWALLET, bankAccountId? | bankAccount?, chequeNo?, chequeDate?, chequeBank?,
  *      whtRate?, reference?, note?, requestKey? }
  *      เลขที่ออกจากเล่มใบเสร็จ (RE) ในทรานแซกชันเดียวกัน เก็บใน companies/{id}/receipts (docKind "deposit")
  *      บันทึกบัญชี (รออนุมัติ) ลงวันที่รับเงิน:
- *        Dr เงินสด 1111-00 / เงินฝาก 1112-00 (เงินที่ได้รับจริง), Dr ภาษีถูกหัก 1154-00
+ *        Dr เงินสด 1111-00 / เงินฝาก 1112-00 / e-Wallet 1114-00 (เงินที่ได้รับจริง), Dr ภาษีถูกหัก 1154-00
  *        Cr เงินรับล่วงหน้าจากลูกค้า 2151-00 (ก่อน VAT), Cr ภาษีขาย 2121-00
  *      มัดจำรวมต้องไม่เกินยอดรวมของใบสั่งขาย · ใบสั่งขายที่ออกใบกำกับภาษีแล้วรับมัดจำไม่ได้
  *  - { companyId, action: "cancel", receiptNo, reason, cancelDate? }
@@ -39,6 +40,7 @@ const METHODS = {
   CASH: { label: "เงินสด", account: { code: "1111-00", name: "เงินสด" } },
   TRANSFER: { label: "โอนเงิน", account: { code: "1112-00", name: "เงินฝากธนาคาร" } },
   CHEQUE: { label: "เช็ค", account: { code: "1112-00", name: "เงินฝากธนาคาร" } },
+  EWALLET: EWALLET_METHOD,
 } as const;
 type Method = keyof typeof METHODS;
 

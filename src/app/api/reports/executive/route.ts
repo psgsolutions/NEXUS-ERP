@@ -5,15 +5,27 @@ import { can } from "@/lib/permissions";
 import { agingSummary, cashBalance, payableRows, profitOverview, receivableRows } from "@/lib/executive-metrics";
 import { normalizePoStatus } from "@/lib/procurement-status";
 import { quotationStage } from "@/lib/quotation-status";
+import { getCompanySettings } from "@/lib/company-settings.server";
+import { addMonths, thisMonthIn, todayIn } from "@/lib/datetime";
+import { roundBaht } from "@/lib/money";
+import { cashCalendar, taxDue, topSales } from "@/lib/dashboard-cards";
+import { buildWhtRecords, computePP30 } from "@/lib/tax-calc";
+import { salesProfit } from "@/lib/management-reports";
+import { getRecords } from "@/lib/master-store.server";
 
 /**
  * [API-SERVER] ภาพรวมการเงินสำหรับผู้บริหาร
  * Endpoint: POST /api/reports/executive  { companyId }
  * - เฉพาะผู้มีสิทธิ์ dashboard:executive
  * - คำนวณที่ server จากข้อมูลจริง: เงินสด/เงินฝาก ลูกหนี้ เจ้าหนี้ (แยกอายุหนี้) รายได้-ค่าใช้จ่าย-กำไร 12 เดือน และงานที่รอเป็นรายได้/รายจ่าย
+ * - การ์ดเพิ่ม (ส่ง include: [...] เฉพาะที่ต้องการ เพราะอ่านข้อมูลเพิ่ม):
+ *    "cashCalendar" ปฏิทินกระแสเงินสด 8 สัปดาห์ (ลูกหนี้/เจ้าหนี้ตามวันครบกำหนด + เงินคงเหลือคาดการณ์)
+ *    "taxDue" ภาษีงวดก่อนที่ต้องยื่น (ภ.พ.30, ภ.ง.ด.3, ภ.ง.ด.53) กำหนดยื่น และยื่นแล้วหรือยัง
+ *    "topSales" ยอดขายเดือนนี้ 5 อันดับแรก รายลูกค้าและรายสินค้า
  */
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
+const r2 = roundBaht;
+const CARDS = ["cashCalendar", "taxDue", "topSales"] as const;
 const num = (v: any) => Number(v) || 0;
 const live = (x: any) => x.isDeleted !== true && x.isSample !== true && String(x.status || "").toLowerCase() !== "cancelled";
 
@@ -37,6 +49,42 @@ export async function POST(request: Request) {
     ]);
     const allJournals = journals;
     const now = Date.now();
+    const include = new Set((Array.isArray(body.include) ? body.include : []).map(String).filter((c: string) => (CARDS as readonly string[]).includes(c)));
+    const cards: Record<string, unknown> = {};
+    if (include.size) {
+      const { timezone } = await getCompanySettings(companyId);
+      const today = todayIn(timezone, now);
+      const month = thisMonthIn(timezone, now);
+      if (include.has("cashCalendar")) {
+        cards.cashCalendar = cashCalendar(cashBalance(allJournals).total, receivableRows(invoices), payableRows(expenses), today, timezone);
+      }
+      if (include.has("taxDue")) {
+        const period = addMonths(month, -1);
+        const wht = await col("withholding_taxes");
+        const supplierIds = Array.from(new Set(wht.map((w: any) => w.supplierId).filter(Boolean).map(String)));
+        const taxIds = new Map(Array.from((await getRecords("suppliers", companyId, supplierIds)).entries()).map(([id, d]) => [id, String(d.taxId || d.tax_id || "")]));
+        const docs = wht.map((w: any) => ({ id: w.id, data: w }));
+        const locks = await adminDb.getAll(...(["VAT30", "PND3", "PND53"] as const).map((t) => adminDb.doc(`companies/${companyId}/tax_filing_locks/${companyId}_${t}_${period}`)));
+        const filed = (i: number) => locks[i].exists;
+        const pp30 = computePP30(companyId, period, allJournals, invoices);
+        const pnd = (t: "PND3" | "PND53") => buildWhtRecords(docs, taxIds, period, t);
+        const p3 = pnd("PND3"), p53 = pnd("PND53");
+        cards.taxDue = [
+          taxDue("VAT30", period, pp30.netVatPayable, pp30.journalCount, filed(0), today),
+          taxDue("PND3", period, p3.reduce((s, r) => s + r.whtAmount, 0), p3.length, filed(1), today),
+          taxDue("PND53", period, p53.reduce((s, r) => s + r.whtAmount, 0), p53.length, filed(2), today),
+        ];
+      }
+      if (include.has("topSales")) {
+        const notes = await col("cndn");
+        const from = `${month}-01`, to = `${month}-31`;
+        cards.topSales = {
+          month,
+          byCustomer: topSales(salesProfit(invoices, notes, from, to, "customer").rows),
+          byProduct: topSales(salesProfit(invoices, notes, from, to, "product").rows),
+        };
+      }
+    }
 
     const profit = profitOverview(allJournals, now);
     const thisMonth = profit.months[profit.months.length - 1];
@@ -52,6 +100,7 @@ export async function POST(request: Request) {
     return NextResponse.json({
       success: true,
       generatedAt: new Date(now).toISOString(),
+      ...cards,
       cash: cashBalance(allJournals),
       profit: {
         months: profit.months,

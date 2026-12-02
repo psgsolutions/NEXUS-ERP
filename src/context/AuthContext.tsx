@@ -11,6 +11,7 @@ import { collection, doc, getDoc, getDocs, limit, query } from "firebase/firesto
 
 import { can, Permission, primaryRole, resolveRoles } from "@/lib/permissions";
 import { inactiveReason, isSuperAdminAccount } from "@/lib/user-status";
+import { resetRealtimeCollections } from "@/lib/realtime-shared";
 import { idleExempt, idleRemaining, LOGOUT_REASON, sessionAllowed, startTabHeartbeat } from "@/lib/session-guard";
 
 interface AuthContextType {
@@ -159,6 +160,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
           setRoles(mockRoles(mock));
           setLoading(false);
         } else {
+          resetRealtimeCollections(); // ออกจากระบบ: ล้างข้อมูลที่ listener เก็บไว้ ไม่ให้ค้างไปถึงผู้ใช้คนถัดไป
           setUser(null);
           setCompanyId(null);
           setRoles([]);

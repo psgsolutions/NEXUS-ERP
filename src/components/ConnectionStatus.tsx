@@ -1,34 +1,11 @@
 'use client';
 
 import { useConnection } from '@/context/ConnectionContext';
-import { useEffect, useState } from 'react';
 
 export function ConnectionStatus({ className = '' }: { className?: string }) {
-  const { isConnected, isLoading } = useConnection();
+  const { isConnected, latency } = useConnection();
   const isOnline = isConnected;
   const errorMsg = null;
-  const [latency, setLatency] = useState<number>(0);
-
-  // Periodic health check for latency to the server API
-  useEffect(() => {
-    const checkHealth = async () => {
-      try {
-        const res = await fetch('/api/health');
-        if (res.ok) {
-          const data = await res.json();
-          // Extract latency integer
-          const lat = parseInt(data.latency.replace('ms', ''), 10);
-          setLatency(lat);
-        }
-      } catch (err) {
-        // Handle fetch errors silently or update state
-      }
-    };
-
-    checkHealth();
-    const interval = setInterval(checkHealth, 30000); // Check every 30s
-    return () => clearInterval(interval);
-  }, []);
 
   // Theme styling based on status
   let bgColor = 'bg-cyan-400';

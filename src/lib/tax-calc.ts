@@ -82,8 +82,10 @@ export function computePP30(companyId: string, yearMonth: string, journals: any[
       // ลูกหนี้ยกมาจากระบบเดิม: ภาษีขายยื่นในระบบเดิมแล้ว
       if (inv.docKind === "opening") continue;
       if (toThaiDateStr(inv.issueDate || inv.date || "").startsWith(yearMonth)) {
-        salesBase += toSatang(inv.subTotal || inv.amount || 0);
-        outputVat += toSatang(inv.vatAmount || 0);
+        // ใบที่หักมัดจำ: VAT ของมัดจำนับตอนรับมัดจำแล้ว
+        const dep = inv.depositDeducted || {};
+        salesBase += toSatang(inv.subTotal || inv.amount || 0) - toSatang(dep.base || 0);
+        outputVat += toSatang(inv.vatAmount || 0) - toSatang(dep.vat || 0);
       }
     }
   }

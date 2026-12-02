@@ -73,7 +73,22 @@ export function followRefCost(refCost: number, buyCost: number, s: { refFollow?:
   return next > n(refCost) ? next : null;
 }
 
-/** ต้นทุนที่ใช้คิด BOM: ราคากลาง (ถ้ามี) ไม่งั้นต้นทุนเฉลี่ยจริง */
+/**
+ * จำนวนหน่วยราคากลางใน 1 หน่วยหลักของสินค้า (เช่น สายผูกกับกล่อง 305 ม. = 305) · หน่วยเดียวกัน = 1
+ * สูตร BOM นับจำนวนเป็นหน่วยราคากลาง (ม.) ส่วนสต็อก/สูตรงานบริการ/ใบขอซื้อ นับเป็นหน่วยหลักของสินค้า (กล่อง)
+ */
+export function refPerOf(p: any): number {
+  const per = n(p?.refCostPer);
+  return per > 1 && s(p?.refCostUnit) && !sameUnit(p.refCostUnit, p.unit) ? per : 1;
+}
+
+/** ต้นทุนต่อหน่วยราคากลาง (หน่วยที่สูตร BOM ใช้) — refCost เก็บต่อหน่วยหลัก จึงหารด้วยจำนวนต่อหน่วย */
+export function bomRefUnitCost(p: any): { cost: number; basis: "ref" | "wac" | "none"; status?: RefStatus; unit: string; per: number } {
+  const c = bomUnitCost(p), per = refPerOf(p);
+  return { ...c, cost: per > 1 ? Math.round((c.cost / per) * 10000) / 10000 : c.cost, unit: per > 1 ? s(p.refCostUnit) : s(p?.unit), per };
+}
+
+/** ต้นทุนต่อหน่วยหลักของสินค้า: ราคากลาง (ถ้ามี) ไม่งั้นต้นทุนเฉลี่ยจริง (สูตรงานบริการ/เอกสาร — ไม่ใช่ตัวคำนวณ BOM ใช้ bomRefUnitCost) */
 export function bomUnitCost(p: any): { cost: number; basis: "ref" | "wac" | "none"; status?: RefStatus } {
   if (p && Number(p.refCost) > 0) return { cost: Number(p.refCost), basis: "ref", status: (p.refCostStatus || "") as RefStatus };
   const wac = n(p?.pricing?.costWAC ?? p?.costPrice ?? p?.cost);

@@ -158,16 +158,18 @@ export function purchaseRows(rows: JobBomRow[], byId: Map<string, any>): Purchas
     const pm = g ? primaryModel(g) : null;
     const real = pm ? byId.get(pm.productId) : null;
     const key = real ? real.id : r.productId || r.code;
-    const per = pm?.per || 1;
-    const qtyIn = real ? r.qty / per : r.qty;
+    // ราคากลางผูกกับสินค้าจริงคนละหน่วยโดยตรง (เช่น สาย ม. → กล่อง 305 ม.) = ซื้อสินค้านั้นเป็นหน่วยของมัน
+    const direct = !real && (r.per || 1) > 1;
+    const per = direct ? r.per! : pm?.per || 1;
+    const qtyIn = real || direct ? r.qty / per : r.qty;
     // ต้นทุนประมาณการต่อหน่วยซื้อ: ต้นทุนจริงของรุ่นที่ซื้อ ถ้ายังไม่มี = ราคากลาง × จำนวนต่อหน่วยซื้อ
     const realCost = real ? num(real.pricing?.costWAC ?? real.costPrice ?? real.cost) : 0;
-    const unitCost = r2(real ? (realCost > 0 ? realCost : num(r.unitCost) * per) : num(r.unitCost));
+    const unitCost = r2(real ? (realCost > 0 ? realCost : num(r.unitCost) * per) : direct ? num(r.unitCost) * per : num(r.unitCost));
     const cur = out.get(key);
     if (cur) { cur.qty += qtyIn; cur.genericQty += r.qty; continue; }
     out.set(key, {
       code: r.code, genericId: r.productId, genericName: r.name, genericQty: r.qty, genericUnit: r.unit,
-      productId: real?.id || r.productId, sku: String(real?.sku || g?.sku || ""), name: real?.name || r.name, unit: real?.unit || r.unit, qty: qtyIn, unitCost, mapped: !!real, ...(r.missing ? { missing: true } : {}),
+      productId: real?.id || r.productId, sku: String(real?.sku || g?.sku || ""), name: real?.name || r.name, unit: real?.unit || (direct ? r.baseUnit || g?.unit || r.unit : r.unit), qty: qtyIn, unitCost, mapped: !!real || direct, ...(r.missing ? { missing: true } : {}),
     });
   }
   return [...out.values()].map((p) => ({ ...p, qty: p.mapped ? Math.ceil(p.qty - 1e-9) : r2(p.qty) }));

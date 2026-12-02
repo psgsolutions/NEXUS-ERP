@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useProducts } from "@/hooks/useProducts";
 import { apiFetch } from "@/lib/api-client";
-import { DEFAULT_BOM_SETTINGS, normalizeBomSettings, type BomSettings, type CodeResolver } from "@/lib/bom";
-import { bomUnitCost } from "@/lib/ref-prices";
+import { DEFAULT_BOM_SETTINGS, PRODUCT_CODE_PREFIX, normalizeBomSettings, type BomSettings, type CodeResolver } from "@/lib/bom";
+import { bomRefUnitCost } from "@/lib/ref-prices";
 
 /** ตั้งค่า BOM ของบริษัท (โหลดครั้งเดียวต่อบริษัท) + ตัวแปลงรหัสราคากลาง → สินค้า (bomCode) พร้อมต้นทุน */
 const cache = new Map<string, BomSettings>();
@@ -22,12 +22,15 @@ export function useBom() {
   }, [companyId]);
   useEffect(() => { if (companyId && !cache.has(companyId)) reload(); else if (companyId) setSettings(cache.get(companyId)!); }, [companyId, reload]);
   const byCode = useMemo(() => new Map(products.filter((p: any) => p.bomCode && p.isDeleted !== true).map((p: any) => [String(p.bomCode), p])), [products]);
+  const byId = useMemo(() => new Map(products.filter((p: any) => p.isDeleted !== true).map((p: any) => [String(p.id), p])), [products]);
   const resolve: CodeResolver = useCallback((code: string) => {
-    const p = byCode.get(code);
+    // "@รหัสสินค้า" = สินค้าที่เพิ่มเองจากตารางขยาย (ไม่มีราคากลาง ใช้ต้นทุนเฉลี่ย)
+    const p = code.startsWith(PRODUCT_CODE_PREFIX) ? byId.get(code.slice(PRODUCT_CODE_PREFIX.length)) : byCode.get(code);
     if (!p) return null;
-    const c = bomUnitCost(p);
-    return { productId: p.id, sku: p.sku, name: p.name, unit: p.unit, cost: c.cost, status: p.refCostStatus || "" };
-  }, [byCode]);
+    // ต่อหน่วยราคากลาง (สูตรนับหน่วยนี้) · สินค้าคนละหน่วย (กล่อง 305 ม.) ส่ง per/baseUnit ให้สูตรงานบริการ/ใบขอซื้อแปลงกลับ
+    const c = bomRefUnitCost(p);
+    return { productId: p.id, sku: p.sku, name: p.name, unit: c.unit, cost: c.cost, status: p.refCostStatus || "", ...(c.per > 1 ? { per: c.per, baseUnit: p.unit } : {}) };
+  }, [byCode, byId]);
   const setLocal = (s: BomSettings) => { if (companyId) cache.set(companyId, s); setSettings(s); };
   return { settings, resolve, byCode, reload, setLocal };
 }

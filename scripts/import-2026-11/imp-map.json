@@ -1,0 +1,6157 @@
+{
+ "map": {
+  "CB-LNK-9015LSZH": [
+   "PROD-1795509594725-2",
+   "รุ่น",
+   "CB-LNK-9015LSZH-WH",
+   "สาย CAT5E UTP Enhanced CABLE (350 MHz), LSZH White"
+  ],
+  "CB-LNK-9015LSZH-1": [
+   "PROD-1795509602328-3",
+   "รุ่น",
+   "CB-LNK-9015LSZH1-WH",
+   "สาย CAT5E UTP Enhanced CABLE (350 MHz), LSZH White"
+  ],
+  "CB-LNK-9015M": [
+   "PROD-1795509608296-4",
+   "รุ่น",
+   "CB-LNK-9015M-BK",
+   "สาย CAT5E UTP, PE OUTDOOR w/Drop Wire [Single Jacket) Black"
+  ],
+  "CB-LNK-9015M-1": [
+   "PROD-1795509612107-5",
+   "รุ่น",
+   "CB-LNK-9015M1-BK",
+   "สาย CAT5E UTP, PE OUTDOOR w/Drop Wire (Single Jacket] Black"
+  ],
+  "CB-LNK-9015MW": [
+   "PROD-1795509615693-6",
+   "รุ่น",
+   "CB-LNK-9015MW",
+   "สาย CAT5E UTP, PE OUTDOOR w/Drop Wire & Power wire Slack"
+  ],
+  "CB-LNK-9015MW-1": [
+   "PROD-1795509619324-7",
+   "รุ่น",
+   "CB-LNK-9015MW1-BK",
+   "สาย CAT5E UTP, PE OUTDOOR w/Drop Wire & Power wire Black"
+  ],
+  "CB-LNK-9015PW": [
+   "PROD-1795509622882-8",
+   "รุ่น",
+   "CB-LNK-9015PW-BK",
+   "สาย CAT5E UTP, PE OUTDOOR w/Power wire Black"
+  ],
+  "CB-LNK-9015PW-1": [
+   "PROD-1795509626427-9",
+   "รุ่น",
+   "CB-LNK-9015PW1-BK",
+   "สาย CAT5E UTP, PE OUTDOOR w/Power wire Black"
+  ],
+  "CB-LNK-9025LSZH": [
+   "PROD-1795509630018-10",
+   "รุ่น",
+   "CB-LNK-9025LSZH-WH",
+   "สาย Patch Cord CAT5E STRANDED PATCH CORD, LSZH White"
+  ],
+  "CB-LNK-9035": [
+   "PROD-1795509633605-11",
+   "รุ่น",
+   "CB-LNK-9035-WH",
+   "สาย CAT5E F/UTP Enhanced CABLE (350 MHz), CMR, UL White"
+  ],
+  "CB-LNK-9035PE": [
+   "PROD-1795509638398-12",
+   "รุ่น",
+   "CB-LNK-9035PE-BK",
+   "สาย CAT 5E F/UTP PE OUTDOOR CABLE (Single Jacket) Black"
+  ],
+  "CB-LNK-9045": [
+   "PROD-1795509641956-13",
+   "รุ่น",
+   "CB-LNK-9045-BK",
+   "CAT5E UTP, PE OUTDOOR (Double Jacket) Black"
+  ],
+  "CB-LNK-9045-1": [
+   "PROD-1795509645561-14",
+   "รุ่น",
+   "CB-LNK-90451-BK",
+   "CAT5E UTP, PE OUTDOOR (Double Jacket) Black 100°. /Reelink"
+  ],
+  "CB-LNK-9055E": [
+   "PROD-1795509649553-15",
+   "รุ่น",
+   "CB-LNK-9055E-WH",
+   "สาย CAT5E UTP 25 Pairs Power Sum CABLE, CMR, UL White"
+  ],
+  "CB-LNK-9106A": [
+   "PROD-1795509653127-16",
+   "รุ่น",
+   "CB-LNK-9106A",
+   "CAT6 UTP (250MHz) w/Cross Filler, 24 AWG, CM , UL"
+  ],
+  "CB-LNK-9106A-1": [
+   "PROD-1795509656878-17",
+   "รุ่น",
+   "CB-LNK-9106A1",
+   "CAT6 UTP (250 MHz) w/Cross Filler, 24 AWG, CM, UL"
+  ],
+  "CB-LNK-9106BLSZH": [
+   "PROD-1795509660438-18",
+   "รุ่น",
+   "CB-LNK-9106BLSZH",
+   "CAT6 UTP (250MHz) w/Cross Filler, 23 AWG, LSZH"
+  ],
+  "CB-LNK-9106BLSZH-1": [
+   "PROD-1795509663997-19",
+   "รุ่น",
+   "CB-LNK-9106BLSZH1",
+   "CAT6 UTP [250 MHz) w/Cross Filler, 23 AWG, LSZH"
+  ],
+  "CB-LNK-9106LSZH": [
+   "PROD-1795509668726-20",
+   "รุ่น",
+   "CB-LNK-9106LSZH-WH",
+   "CAT6 UTP (250MHz) w/Cross Filler, 23 AWG, LSZH White"
+  ],
+  "CB-LNK-9106LSZH-1": [
+   "PROD-1795509672332-21",
+   "รุ่น",
+   "CB-LNK-9106LSZH1-WH",
+   "CAT6 UTP (250 MHz) w/Cross Filler, 23 AWG, LSZH White"
+  ],
+  "CB-LNK-9106MD": [
+   "PROD-1795509675890-22",
+   "รุ่น",
+   "CB-LNK-9106MD",
+   "สาย CAT6 UTP ULTRA, PE OUTDOOR, 23 AWG, w/Drop Wire (Double Jacket)"
+  ],
+  "CB-LNK-9106MD-1": [
+   "PROD-1795509679610-23",
+   "รุ่น",
+   "CB-LNK-9106MD1-BK",
+   "สาย CAT6 UTP. PE OUTDOOR 23 AWG w/Drop wire (Double Jacket) Black"
+  ],
+  "CB-LNK-9106MW": [
+   "PROD-1795509683405-24",
+   "รุ่น",
+   "CB-LNK-9106MW-BK",
+   "สาย CAT6 UTP ULTRA, PE OUTDOOR w/Drop wire & Power wire Black"
+  ],
+  "CB-LNK-9106MW-1": [
+   "PROD-1795509687054-25",
+   "รุ่น",
+   "CB-LNK-9106MW1-BK",
+   "สาย CAT6 UTP, PE OUTDOOR w/Drop wire & Power wire Black"
+  ],
+  "CB-LNK-9106OUT": [
+   "PROD-1795509690616-26",
+   "รุ่น",
+   "CB-LNK-9106OUT",
+   "CAT6 UTP ULTRA, PE OUTDOOR w/Cross Filler, 23 AWG (Double Jacket)"
+  ],
+  "CB-LNK-9106OUT-1": [
+   "PROD-1795509694171-27",
+   "รุ่น",
+   "CB-LNK-9106OUT1-BK",
+   "CAT6 UTP, PE OUTDOOR w/Cross Filler, 23 AWG (Double Jacket) Black"
+  ],
+  "CB-LNK-9106PW": [
+   "PROD-1795509697717-28",
+   "รุ่น",
+   "CB-LNK-9106PW-BK",
+   "สาย CAT6 UTP ULTRA, PE OUTDOOR w/Power wire Black"
+  ],
+  "CB-LNK-9106PW-1": [
+   "PROD-1795509701496-29",
+   "รุ่น",
+   "CB-LNK-9106PW1-BK",
+   "สาย CAT6 UTP, PE OUTDOOR w/Power wire Black"
+  ],
+  "CB-LNK-9116LSZH": [
+   "PROD-1795509705005-30",
+   "รุ่น",
+   "CB-LNK-9116LSZH-WH",
+   "CAT6 UTP ULTRA (600 MHz) w/Cross Filler, 23 AWG, LSZH White"
+  ],
+  "CB-LNK-9126LSZH": [
+   "PROD-1795509708538-31",
+   "รุ่น",
+   "CB-LNK-9126LSZH",
+   "สาย Patch Cord CAT6 UTP STRANDED [600 MHz) Patch Cord, 24 AWG, LSZH"
+  ],
+  "CB-LNK-9136LSZH": [
+   "PROD-1795509712307-32",
+   "รุ่น",
+   "CB-LNK-9136LSZH-WH",
+   "CAT6 F/UTP ULTRASHIELDED w/Cross Filler, 23 AWG, LSZH White"
+  ],
+  "CB-LNK-9136PE": [
+   "PROD-1795509716037-33",
+   "รุ่น",
+   "CB-LNK-9136PE-BK",
+   "CAT 6 F/UTP ULTRA, PE OUTDOOR w/Cross Filler, 23 AWG Black"
+  ],
+  "CB-LNK-9138EF": [
+   "PROD-1795509719574-34",
+   "รุ่น",
+   "CB-LNK-9138EF-BK",
+   "สาย CAT6 ELEVATOR EXTRA FLEX CABLE 0 Black"
+  ],
+  "CB-LNK-9156ALSZH": [
+   "PROD-1795509723100-35",
+   "รุ่น",
+   "CB-LNK-9156ALSZH",
+   "สาย CAT 6A UTP SUPER-S SERIES CABLE, LSZH ( ø 7.0 mm.)"
+  ],
+  "CB-LNK-9156ALSZH-1": [
+   "PROD-1795509727001-36",
+   "รุ่น",
+   "CB-LNK-9156ALSZH1",
+   "สาย CAT 6A UTP SUPER-S SERIES CABLE, LSZH ( ø 7.0 mm.)"
+  ],
+  "CB-LNK-9156AOUT": [
+   "PROD-1795509730570-37",
+   "รุ่น",
+   "CB-LNK-9156AOUT",
+   "สาย CAT 6A UTP SUPER-S OUTDOOR CABLE, Double Jacket"
+  ],
+  "CB-LNK-9157LSZH": [
+   "PROD-1795509734128-38",
+   "รุ่น",
+   "CB-LNK-9157LSZH",
+   "สาย CAT 6A UTP SUPER XG ( 750 MHz ) CABLE, LSZH ( ø 7.3 mm.)"
+  ],
+  "CB-LNK-9256ALSZH": [
+   "PROD-1795509737653-39",
+   "รุ่น",
+   "CB-LNK-9256ALSZH",
+   "สาย CAT 6A U/FTP SUPER-S SERIES CABLE, LSZH ( ø 6.8 mm.)"
+  ],
+  "CB-LNK-9256AOUT": [
+   "PROD-1795509741213-40",
+   "รุ่น",
+   "CB-LNK-9256AOUT",
+   "สาย CAT 6A U/FTP SUPER-S OUTDOOR CABLE, Double Jacket"
+  ],
+  "CB-LNK-9266LSZH": [
+   "PROD-1795509744785-41",
+   "รุ่น",
+   "CB-LNK-9266LSZH",
+   "สาย CAT 6A F/UTP SUPER XG ( 650 MHz ) CABLE, LSZH ( ø 7.4 mm.)"
+  ],
+  "CB-LNK-9266LSZH-1": [
+   "PROD-1795509748356-42",
+   "รุ่น",
+   "CB-LNK-9266LSZH1",
+   "สาย CAT 6A F/UTP SUPER XG ( 650 MHz ) CABLE, LSZH ( ø 7.4 mm.)"
+  ],
+  "CB-LNK-9267ALSZH": [
+   "PROD-1795509751879-43",
+   "รุ่น",
+   "CB-LNK-9267ALSZH",
+   "สาย CAT 6A F/FTP SUPER-S SERIES CABLE, LSZH ( ø 6.9 mm.)"
+  ],
+  "CB-LNK-1001": [
+   "PROD-1795509755472-44",
+   "รุ่น",
+   "CB-LNK-1001",
+   "หัว CAT5E RJ45 PLUG [ Transparent Clear) 10 Pcs /Pkg"
+  ],
+  "CB-LNK-1003": [
+   "PROD-1795509759447-45",
+   "รุ่น",
+   "CB-LNK-1003",
+   "หัว Shielded CAT5E RJ45 PLUG ([codzad) 1 Pc /Pkg"
+  ],
+  "CB-LNK-1005SC1": [
+   "PROD-1795509762984-46",
+   "รุ่น",
+   "CB-LNK-1005SC1-WH",
+   "เต้ารับ (Jack) CAT 5E RJ45 Colorful JACK, Slim, White daweaevaodeu Gdanudu"
+  ],
+  "CB-LNK-1005SCX": [
+   "PROD-1795509766543-47",
+   "รุ่น",
+   "CB-LNK-1005SCX-BL",
+   "เต้ารับ (Jack) CAT 5E RJ45 Colorful JACK, Slim (X= 2Red/3Green/4 Blue/s ) dawWenaina Geaudu"
+  ],
+  "CB-LNK-1005STF": [
+   "PROD-1795509770092-48",
+   "รุ่น",
+   "CB-LNK-1005STF-BL",
+   "เต้ารับ (Jack) CAT5E RJ45 JACK, Slim , Tool Free, Blue cowWeluiciastinSasio"
+  ],
+  "CB-LNK-1013": [
+   "PROD-1795509773543-49",
+   "รุ่น",
+   "CB-LNK-1013",
+   "เต้ารับ (Jack) Shielded CAT5E RJ45 Modular JACK, [dotietad) [Recommend US-1014A) cowWesutad"
+  ],
+  "CB-LNK-1051-X": [
+   "PROD-1795509777115-50",
+   "รุ่น",
+   "CB-LNK-1051X",
+   "หัว CAT5E RJ45 PLUG [doGj, (CRYSTAL) (X=2Red/3Green/4Blue/5\\ = \\\\>» /6Black) 10 Pcs /Pkg"
+  ],
+  "CB-LNK-2021A": [
+   "PROD-1795509780835-51",
+   "รุ่น",
+   "CB-LNK-2021A",
+   "อุปกรณ์กระจายสาย CAT 5E NEW POP-UP STAINLESS 1 PORT OUTLET w/Damping insucwuDamping"
+  ],
+  "CB-LNK-2022A": [
+   "PROD-1795509784012-52",
+   "รุ่น",
+   "CB-LNK-2022A",
+   "อุปกรณ์กระจายสาย CAT 5E NEW POP-UP STAINLESS 2 PORT OUTLET w/Damping insucivuiDamping"
+  ],
+  "CB-LNK-2023A": [
+   "PROD-1795509787561-53",
+   "รุ่น",
+   "CB-LNK-2023A",
+   "อุปกรณ์กระจายสาย CAT 5E NEW POP-UP STAINLESS 3 PORT OUTLET w/Damping insudwutDamping"
+  ],
+  "CB-LNK-2030": [
+   "PROD-1795509791317-54",
+   "รุ่น",
+   "NW-LNK-2030",
+   "BLANK RJé5 POP-UP STAINLESS 1-3 PORT w/Damping isudymuwawDamping"
+  ],
+  "CB-LNK-2200": [
+   "PROD-1795509794863-55",
+   "รุ่น",
+   "NW-LNK-2200",
+   "RJ45 Socket Protector (fsanUasfAududaiie) 10 Pcs /Pkg"
+  ],
+  "CB-LNK-3024": [
+   "PROD-1795509798516-56",
+   "รุ่น",
+   "CB-LNK-3024",
+   "Patch Panel CAT5E PATCH PANEL 24 PORT (1U) w/Support = cuns:719a win Ina wua:iatwaald"
+  ],
+  "CB-LNK-3048": [
+   "PROD-1795509802042-57",
+   "รุ่น",
+   "CB-LNK-3048",
+   "Patch Panel CAT5E PATCH PANEL 48 PORT (2U) w/Support = uouns:nwaediManinawua:Aadwaala"
+  ],
+  "CB-LNK-4005": [
+   "PROD-1795509805601-58",
+   "รุ่น",
+   "CB-LNK-4005",
+   "ตัวต่อกลาง (Coupler) CAT5E RJ45 COUPLER In-Line dociaanwdaaiy 2 Mu"
+  ],
+  "CB-LNK-4005IL": [
+   "PROD-1795509809168-59",
+   "รุ่น",
+   "CB-LNK-4005IL",
+   "Patch Panel CAT5E RJ45 COUPLER In-Line or Patch Panel Insert ciaciagerioie 2 a1 , fa Patch Panel Ta"
+  ],
+  "CB-LNK-4005S": [
+   "PROD-1795509812680-60",
+   "รุ่น",
+   "CB-LNK-4005S",
+   "ตัวต่อกลาง (Coupler) Shielded CAT 5E In-Line COUPLER Most weadaowye 2 Mu"
+  ],
+  "CB-LNK-5003LZ-X": [
+   "PROD-1795509816208-61",
+   "รุ่น",
+   "CB-LNK-5003LZX-1MWH",
+   "สาย Patch Cord CAT5E RJ45-RJ45 PATCH CORD 24 AWG, LSZH 1 M. [x=1 White/2Red/3Green/4 Blue/5 )"
+  ],
+  "CB-LNK-5003SLZ-6": [
+   "PROD-1795509819823-62",
+   "รุ่น",
+   "CB-LNK-5003SLZ6-1MBK",
+   "สาย Patch Cord Shielded CAT5E RJ45 - RJ45 PATCH CORD 26AWG, LSZH 1 M , Black am"
+  ],
+  "CB-LNK-5006LZ-X": [
+   "PROD-1795509823368-63",
+   "รุ่น",
+   "CB-LNK-5006LZX-2MWH",
+   "สาย Patch Cord CAT5E RJ45-RJ45 PATCH CORD 24 AWG, LSZH 2 M. [x=1 White/2Red/3Green/4 Blue/5 )"
+  ],
+  "CB-LNK-5006SLZ-6": [
+   "PROD-1795509826952-64",
+   "รุ่น",
+   "CB-LNK-5006SLZ6-2MBK",
+   "สาย Patch Cord Shielded CAT5E RJ45 - RJ45 PATCH CORD 26AWG, LSZH 2 M , Black am"
+  ],
+  "CB-LNK-5010LZ-X": [
+   "PROD-1795509830513-65",
+   "รุ่น",
+   "CB-LNK-5010LZX-3MWH",
+   "สาย Patch Cord CAT5E RJ45-RJ45 PATCH CORD 24 AWG, LSZH 3 M. [x=1 White/2Red/3Green/4 Blue/5 )"
+  ],
+  "CB-LNK-5010SLZ-6": [
+   "PROD-1795509834195-66",
+   "รุ่น",
+   "CB-LNK-5010SLZ6-3MBK",
+   "สาย Patch Cord Shielded CAT5E RJ45 - RJ45 PATCH CORD 26AWG, LSZH 3 M , Black am"
+  ],
+  "CB-LNK-5015LZ-X": [
+   "PROD-1795509837740-67",
+   "รุ่น",
+   "CB-LNK-5015LZX-5MWH",
+   "สาย Patch Cord CAT5E RJ45-RJ45 PATCH CORD 24 AWG, LSZH 5 M. [x=1 White/2Red/3Green/4 Blue/5 )"
+  ],
+  "CB-LNK-5015SLZ-6": [
+   "PROD-1795509848098-68",
+   "รุ่น",
+   "CB-LNK-5015SLZ6-5MBK",
+   "สาย Patch Cord Shielded CAT5E RJ45 - RJ45 PATCH CORD 26AWG, LSZH 5 M , Black am"
+  ],
+  "CB-LNK-5020LZ-X": [
+   "PROD-1795509857997-69",
+   "รุ่น",
+   "CB-LNK-5020LZX-10MWH",
+   "สาย Patch Cord CAT5E RJ45-RJ45 PATCH CORD 24 AWG, LSZH 10 M. [x=1 White/2Red/3Green/4 Blue/5 )"
+  ],
+  "CB-LNK-5020SLZ-6": [
+   "PROD-1795509868593-70",
+   "รุ่น",
+   "CB-LNK-5020SLZ6-10MBK",
+   "สาย Patch Cord Shielded CAT5E RJ45 - RJ45 PATCH CORD 26AWG, LSZH 10 M , Black am"
+  ],
+  "CB-LNK-5025LZ-X": [
+   "PROD-1795509875693-71",
+   "รุ่น",
+   "CB-LNK-5025LZX-15MWH",
+   "สาย Patch Cord CAT5E RJ45-RJ45 PATCH CORD 24 AWG, LSZH 15 M. [x=1 White/2Red/3Green/4 Blue/5 )"
+  ],
+  "CB-LNK-5030LZ-X": [
+   "PROD-1795509879564-72",
+   "รุ่น",
+   "CB-LNK-5030LZX-20MWH",
+   "สาย Patch Cord CAT5E RJ45-RJ45 PATCH CORD 24 AWG, LSZH 20 M. [x=1 White/2Red/3Green/4 Blue/5 )"
+  ],
+  "CB-LNK-600X": [
+   "PROD-1795509888923-73",
+   "รุ่น",
+   "CB-LNK-600X",
+   "ปลอกหุ้มหัว (Boot) CAT5E Plug BOOT [X=1Ivory/2Red/3Green/4Blue/5 ) 10 Pcs /Pkg"
+  ],
+  "CB-LNK-651X": [
+   "PROD-1795509898468-74",
+   "รุ่น",
+   "CB-LNK-651X-WH",
+   "ปลอกหุ้มหัว (Boot) CAT 5E Locking Plug BOOT (X=0Clear/1 White/2Red/3Green/& Blue/5 ) 10 Pcs /Pkg"
+  ],
+  "TL-LNK-8061": [
+   "PROD-1795509907749-75",
+   "รุ่น",
+   "CB-LNK-8061",
+   "เต้ารับ (Jack) FAST JACK and PLUG Termination TOOL (Two in one For CAT 6 and CAT 5E Slim)"
+  ],
+  "CB-LNK-1002AA": [
+   "PROD-1795509926454-77",
+   "รุ่น",
+   "CB-LNK-1002AA",
+   "หัว CAT 6 New RJ45 PLUG 2 Layer TRANSPARENT CLEAR / One Piece 2 Layer, New Technology} 10 Pcs /Pka"
+  ],
+  "CB-LNK-1004A": [
+   "PROD-1795509935838-78",
+   "รุ่น",
+   "CB-LNK-1004A-BL",
+   "ปลอกหุ้มหัว (Boot) Shielded CAT6 RJ45 PLUG w/Blue Boot { Used Too! TL-1106AGA } 1 Pc. / Pkg"
+  ],
+  "CB-LNK-1006A": [
+   "PROD-1795509945029-79",
+   "รุ่น",
+   "CB-LNK-1006A-WH",
+   "เต้ารับ (Jack) CAT6 RJ45 Modular JACK (5 Color Changeable ), White / Used Fast Too! TL-2106"
+  ],
+  "CB-LNK-1006TFAS": [
+   "PROD-1795509973044-82",
+   "รุ่น",
+   "CB-LNK-1006TFAS-WH",
+   "เต้ารับ (Jack) CAT6 RJ45 Modular JACK, Auto Shutter, White"
+  ],
+  "CB-LNK-1014A": [
+   "PROD-1795509982304-83",
+   "รุ่น",
+   "CB-LNK-1014A",
+   "เต้ารับ (Jack) Shielded CAT 6 RJ45 Modular JACK , Tool Free { Replace US-1014)"
+  ],
+  "CB-LNK-1062AA-X": [
+   "PROD-1795509991578-84",
+   "รุ่น",
+   "PW-LNK-1062AAX",
+   "หัว CRYSTAL PLUG 2 Layer (transparent x=2Red/3Green/Amllue/5¥oll0//OBlack] 10 Pcs /Pkg"
+  ],
+  "CB-LNK-2031A": [
+   "PROD-1795510000740-85",
+   "รุ่น",
+   "CB-LNK-2031A",
+   "อุปกรณ์กระจายสาย CAT6 NEW POP-UP STAINLESS 1 PORT OUTLET w/DAMPING iiSucviWui Damping"
+  ],
+  "CB-LNK-2032A": [
+   "PROD-1795510010135-86",
+   "รุ่น",
+   "CB-LNK-2032A",
+   "อุปกรณ์กระจายสาย CAT6 NEW POP-UP STAINLESS 2 PORT OUTLET w/DAMPING iciSucuivui Damping"
+  ],
+  "CB-LNK-2033A": [
+   "PROD-1795510019204-87",
+   "รุ่น",
+   "CB-LNK-2033A",
+   "อุปกรณ์กระจายสาย CAT6 NEW POP-UP STAINLESS 3 PORT OUTLET w/DAMPING iciiSudvivui Damping"
+  ],
+  "CB-LNK-3002SA": [
+   "PROD-1795510028958-88",
+   "รุ่น",
+   "NW-LNK-3002SA",
+   "Patch Panel HYBRID UNLOAD SUPER-S STAGGERED PATCH PANEL 24 PORT (1U) w/label, management"
+  ],
+  "CB-LNK-3124A": [
+   "PROD-1795510038448-89",
+   "รุ่น",
+   "CB-LNK-3124A",
+   "Patch Panel CAT 6+ PATCH PANEL 24 PORT (1U) w/Management, Dust Cover, Labeling"
+  ],
+  "CB-LNK-3148A": [
+   "PROD-1795510048058-90",
+   "รุ่น",
+   "CB-LNK-3148A",
+   "Patch Panel CAT 6+ PATCH PANEL 48 PORT (2U) w/Management, Dust Cover, Labeling"
+  ],
+  "CB-LNK-4006": [
+   "PROD-1795510057375-91",
+   "รุ่น",
+   "CB-LNK-4006",
+   "ตัวต่อกลาง (Coupler) CAT 6 RJ45 COUPLER In-Line {Recommend US-4006IL }"
+  ],
+  "CB-LNK-4006IL": [
+   "PROD-1795510066748-92",
+   "รุ่น",
+   "CB-LNK-4006IL",
+   "ตัวต่อกลาง (Coupler) CAT 6 RJ45 COUPLER In-Line Useable in Panel [ Relace US-4006)"
+  ],
+  "CB-LNK-4006S": [
+   "PROD-1795510076026-93",
+   "รุ่น",
+   "CB-LNK-4006S",
+   "ตัวต่อกลาง (Coupler) Shielded CAT 6 In-Line COUPLER {Recommend US-4006SIL"
+  ],
+  "CB-LNK-4006SIL": [
+   "PROD-1795510085458-94",
+   "รุ่น",
+   "CB-LNK-4006SIL",
+   "ตัวต่อกลาง (Coupler) Shielded CAT 6 In-Line COUPLER Useable in Panel [ Relace US-40065 }"
+  ],
+  "CB-LNK-5101LZ-X": [
+   "PROD-1795510093628-95",
+   "รุ่น",
+   "CB-LNK-5101LZX-1MWH",
+   "สาย Patch Cord CAT6 RJ45-RJ45 PATCHCORD 24AWG, LSZH 1 M. [X-1 White/2Red/3Green/4 Blue/5 )"
+  ],
+  "CB-LNK-5101SLZ-1": [
+   "PROD-1795510097278-96",
+   "รุ่น",
+   "CB-LNK-5101SLZ1-1MWH",
+   "สาย Patch Cord Shielded CAT6 RJ45 - RJ45 Patch Cord 26AWG, LSZH 1 M. , White"
+  ],
+  "CB-LNK-5102LZ-X": [
+   "PROD-1795510100796-97",
+   "รุ่น",
+   "CB-LNK-5102LZX-2MWH",
+   "สาย Patch Cord CAT6 RJ45-RJ45 PATCHCORD 24AWG, LSZH 2 M. [X-1 White/2Red/3Green/4 Blue/5 )"
+  ],
+  "CB-LNK-5102SLZ-1": [
+   "PROD-1795510104532-98",
+   "รุ่น",
+   "CB-LNK-5102SLZ1-2MWH",
+   "สาย Patch Cord Shielded CAT6 RJ45 - RJ45 Patch Cord 26AWG, LSZH 2 M. ,White"
+  ],
+  "CB-LNK-5103LZ-X": [
+   "PROD-1795510108016-99",
+   "รุ่น",
+   "CB-LNK-5103LZX-WH",
+   "สาย Patch Cord CAT6 RJ45-RJ45 PATCHCORD 24AWG, LSZH 3 Mz [X-1 White/2Red/2Green/4 Blue/s )"
+  ],
+  "CB-LNK-5103SLZ-1": [
+   "PROD-1795510111546-100",
+   "รุ่น",
+   "CB-LNK-5103SLZ1-3MWH",
+   "สาย Patch Cord Shielded CAT6 RJ45 - RJ45 Patch Cord 26AWG, LSZH 3 M. , White"
+  ],
+  "CB-LNK-5105LZ-X": [
+   "PROD-1795510115209-101",
+   "รุ่น",
+   "CB-LNK-5105LZX-5MWH",
+   "สาย Patch Cord CAT6 RJ45-RJ45 PATCHCORD 24AWG, LSZH 5M. [X-1 White/2Red/3Green/4 Blue/S )"
+  ],
+  "CB-LNK-5105SLZ-1": [
+   "PROD-1795510118701-102",
+   "รุ่น",
+   "CB-LNK-5105SLZ1-5MWH",
+   "สาย Patch Cord Shielded CAT6 RJ45 - RJ45 Patch Cord 20AWG, LSZH 5 M. ,White"
+  ],
+  "CB-LNK-5110LZ-X": [
+   "PROD-1795510122178-103",
+   "รุ่น",
+   "CB-LNK-5110LZX-10MWH",
+   "สาย Patch Cord CAT6 RJ45-RJ45 PATCHCORD 24AWG, LSZH 10 M. [X-1 White/2Red/3Green/4 Blue/S )"
+  ],
+  "CB-LNK-5110SLZ-1": [
+   "PROD-1795510125654-104",
+   "รุ่น",
+   "CB-LNK-5110SLZ1-10MWH",
+   "สาย Patch Cord Shielded CAT6 RJ45 - RJ45 Patch Cord 26AWG, LSZH 10 M. , White"
+  ],
+  "CB-LNK-5115LZ-X": [
+   "PROD-1795510129360-105",
+   "รุ่น",
+   "CB-LNK-5115LZX-15MWH",
+   "สาย Patch Cord CAT6 RJ45-RJ45 PATCHCORD 24AWG, LSZH 15 M. [X-1 White/2Red/3Green/4 Blue/5 )"
+  ],
+  "CB-LNK-5120LZ-X": [
+   "PROD-1795510132869-106",
+   "รุ่น",
+   "CB-LNK-5120LZX-20MWH",
+   "สาย Patch Cord CAT6 RJ45-RJ45 PATCHCORD 24AWG, LSZH 20 M. [X-1 White/2Red/3Green/4 Blue/S )"
+  ],
+  "CB-LNK-5125LZ-X": [
+   "PROD-1795510136347-107",
+   "รุ่น",
+   "CB-LNK-5125LZX-25MWH",
+   "สาย Patch Cord CAT6 RJ45-RJ45 PATCHCORD 24AWG, LSZH 25 M. [X=1 White/2Red/3Green/é Blue/5 }"
+  ],
+  "CB-LNK-5130LZ-X": [
+   "PROD-1795510140031-108",
+   "รุ่น",
+   "CB-LNK-5130LZX-30MWH",
+   "สาย Patch Cord CAT6 RJ45-RJ45 PATCHCORD 24AWG, LSZH 30 M. [X-1 White/2Red/3Green/é Blue/5 })"
+  ],
+  "CB-LNK-5139SS-X": [
+   "PROD-1795510143733-109",
+   "รุ่น",
+   "CB-LNK-5139SSX-03MBK",
+   "สาย Patch Cord CAT6 Small 0.D PATCHCORD 28AWG, LSZH 0.3 M. [x=48lue/6 Black)"
+  ],
+  "CB-LNK-5140SS-X": [
+   "PROD-1795510147288-110",
+   "รุ่น",
+   "CB-LNK-5140SSX-05MBK",
+   "สาย Patch Cord CAT6 Small 0.D PATCHCORD 28 AWG, LSZH 05M. [x=48lue/6 Black)"
+  ],
+  "CB-LNK-5141SS-X": [
+   "PROD-1795510150945-111",
+   "รุ่น",
+   "CB-LNK-5141SSX-1MBK",
+   "สาย Patch Cord CAT6 Small 0.D PATCHCORD 28AWG, LSZH 1 M. [x=48luc/6 Black)"
+  ],
+  "CB-LNK-5142SS-X": [
+   "PROD-1795510154441-112",
+   "รุ่น",
+   "CB-LNK-5142SSX-2MBK",
+   "สาย Patch Cord CAT6 Small 0.D PATCHCORD 28AWG, LSZH 2 M. (x=48luc/6 Black)"
+  ],
+  "CB-LNK-5143SS-X": [
+   "PROD-1795510158151-113",
+   "รุ่น",
+   "CB-LNK-5143SSX-3M",
+   "สาย Patch Cord CAT6 Small 0.D PATCHCORD 28AWG, LSZH 3 M. [x=48lue/6Black)"
+  ],
+  "CB-LNK-5145SS-X": [
+   "PROD-1795510161619-114",
+   "รุ่น",
+   "CB-LNK-5145SSX-5M",
+   "สาย Patch Cord CAT6 Small 0.D PATCHCORD 28AWG, LSZH 5 M. [x=48lue/6Black)"
+  ],
+  "CB-LNK-5150SS-X": [
+   "PROD-1795510165309-115",
+   "รุ่น",
+   "CB-LNK-5150SSX-10MBK",
+   "สาย Patch Cord CAT6 Small 0.D PATCHCORD 28AWG, LSZH 10 M. [x=48lue/6 Black)"
+  ],
+  "CB-LNK-662XA": [
+   "PROD-1795510168791-116",
+   "รุ่น",
+   "CB-LNK-662XA",
+   "ปลอกหุ้มหัว (Boot) CAT 6 New CRYSTAL LOCKING PLUG BOOT (X=0Clear/2Red/3Green/4Blue/5../6Black) 10 Pcs/Pkg"
+  ],
+  "CB-LNK-1022TFAS": [
+   "PROD-1795510172280-117",
+   "รุ่น",
+   "CB-LNK-1022TFAS",
+   "เต้ารับ (Jack) CAT 6A UTP RJ45 JACK , TOOL FREE , Auto Shutter"
+  ],
+  "CB-LNK-1026A": [
+   "PROD-1795510175744-118",
+   "รุ่น",
+   "CB-LNK-1026A",
+   "เต้ารับ (Jack) CAT 6A UTP SUPER-S RJ45 JACK, FREE DIRECTION / Used TL-5020A or TL-3116 Tool)"
+  ],
+  "CB-LNK-1034TFAS": [
+   "PROD-1795510179475-119",
+   "รุ่น",
+   "CB-LNK-1034TFAS",
+   "เต้ารับ (Jack) § Shielded CAT 6A RJ45 JACK, Super Slim, Auto Shutter, Tool Free"
+  ],
+  "CB-LNK-1070A": [
+   "PROD-1795510182976-120",
+   "รุ่น",
+   "CB-LNK-1070A",
+   "ปลอกหุ้มหัว (Boot) CAT 6A UTP RJ45 PLUG w / Two Boots , Field Terminate"
+  ],
+  "CB-LNK-1070SG": [
+   "PROD-1795510186444-121",
+   "รุ่น",
+   "CB-LNK-1070SG",
+   "ปลอกหุ้มหัว (Boot) CAT 6A RJ45 GOLD PLUG HYBRID, SUPER-S , w/ Boot [ Used TL-1106AGA Tool"
+  ],
+  "CB-LNK-1071S": [
+   "PROD-1795510189957-122",
+   "รุ่น",
+   "CB-LNK-1071S",
+   "หัว Shielded CAT 6A RJ45 Modular PLUG, Field Terminate , Tool free 1 Pc. / Pkg"
+  ],
+  "CB-LNK-3002AG": [
+   "PROD-1795510193436-123",
+   "รุ่น",
+   "NW-LNK-3002AG",
+   "Patch Panel HYBRID UNLOAD ANGLE PATCH PANEL 24 PORT (Choose US-6722TFS LOAD )"
+  ],
+  "CB-LNK-3224A": [
+   "PROD-1795510197088-124",
+   "รุ่น",
+   "CB-LNK-3224A",
+   "Patch Panel CAT 6A PATCH PANEL 24 Port , Auto Shutter w / Cable Management"
+  ],
+  "CB-LNK-3226A": [
+   "PROD-1795510200790-125",
+   "รุ่น",
+   "CB-LNK-3226A",
+   "Patch Panel CAT6A UTP SUPER-S STAGGERED PATCH PANEL 24 PORT w/ Cable Management"
+  ],
+  "CB-LNK-3324S": [
+   "PROD-1795510204278-126",
+   "รุ่น",
+   "CB-LNK-3324S",
+   "Patch Panel Shielded CAT 6A PATCH PANEL 24 PORT, Auto Shutter w/Cable Management"
+  ],
+  "CB-LNK-3324TFAS": [
+   "PROD-1795510207971-127",
+   "รุ่น",
+   "CB-LNK-3324TFAS",
+   "Patch Panel Shielded CAT 6A ANGLE PATCH PANEL 24 PORT, Auto Shutter Jack"
+  ],
+  "CB-LNK-4007IL": [
+   "PROD-1795510218217-128",
+   "รุ่น",
+   "CB-LNK-4007IL",
+   "Patch Panel CAT 6A In-Line COUPLER , Usable for Patch Panel"
+  ],
+  "CB-LNK-4007SIL": [
+   "PROD-1795510227561-129",
+   "รุ่น",
+   "CB-LNK-4007SIL",
+   "Patch Panel Shielded CAT 6A In-Line COUPLER, usable for Patch Panel"
+  ],
+  "CB-LNK-6110TF": [
+   "PROD-1795510236802-130",
+   "รุ่น",
+   "CB-LNK-6110TF",
+   "หัว CAT 6A UTP RJ45 PLUG , SUPER-S , Field Terminate"
+  ],
+  "CB-LNK-6222TFS": [
+   "PROD-1795510246205-131",
+   "รุ่น",
+   "CB-LNK-6222TFS",
+   "เต้ารับ (Jack) CAT 6A UTP SUPER-S RJ45 JACK , SHORT BODY , Tool Free , Auto Shutter"
+  ],
+  "CB-LNK-6405LZ-X": [
+   "PROD-1795510249931-132",
+   "รุ่น",
+   "CB-LNK-6405LZX-05MWH",
+   "CAT 6A UTP SUPER-S 28 AWG , 0.5 M. LSZH, (x= 1 white / 9 Aqua Blue} [Replace US-5200ALZ-9 }"
+  ],
+  "CB-LNK-6410LZ-X": [
+   "PROD-1795510253551-133",
+   "รุ่น",
+   "CB-LNK-6410LZX-1MWH",
+   "CAT 6A UTP SUPER-S 28 AWG , 1 M. LSZH, [x= 71 White /9 Aqua Blue! [Replace US-5201ALZ-9 }"
+  ],
+  "CB-LNK-6420LZ-X": [
+   "PROD-1795510257198-134",
+   "รุ่น",
+   "CB-LNK-6420LZX-2MWH",
+   "CAT 6A UTP SUPER-S 28 AWG » 2 M. LSZH, [x= 1 White /9 Aqua Blue) [Replace US-5202ALZ-9 }"
+  ],
+  "CB-LNK-6430LZ-X": [
+   "PROD-1795510266564-135",
+   "รุ่น",
+   "CB-LNK-6430LZX-3MWH",
+   "CAT 6A UTP SUPER-S 28 AWG » 3 M. LSZH, [x= 1 white /9 Aqua Blue) (Replace US-5203ALZ-9 }"
+  ],
+  "CB-LNK-6440LZ2-X": [
+   "PROD-1795510275994-136",
+   "รุ่น",
+   "CB-LNK-6440LZ2X-5MWH",
+   "CAT 6A UTP SUPER-S 28AWG, 5 M. LSZH, (x= 1 White / 9 Aqua Blue) (Replace US-5205ALZ-9 )"
+  ],
+  "CB-LNK-6510LZ-X": [
+   "PROD-1795510285182-137",
+   "รุ่น",
+   "CB-LNK-6510LZX-10MWH",
+   "CAT 6A UTP SUPER-S 28AWG, 10 M. LSZH, [x= 7 White / 9 Agua Blue! (Replace US-5210ALZ-9 }"
+  ],
+  "CB-LNK-6515LZ-X": [
+   "PROD-1795510294508-138",
+   "รุ่น",
+   "CB-LNK-6515LZX-15MWH",
+   "CAT6A UTP SUPER-S 28 AWG, 15 M. LSZH, (x= 71 White /9 Agua Blue! (Replace US-5215ALZ-9 }"
+  ],
+  "CB-LNK-6520LZ-X": [
+   "PROD-1795510303883-139",
+   "รุ่น",
+   "CB-LNK-6520LZX-20MWH",
+   "CAT 6A UTP SUPER-S 28 AWG, 20 M. LSZH, [x= 1 White /9 Agua Blue! (Replace US-5220ALZ-9 }"
+  ],
+  "CB-LNK-6722TFS": [
+   "PROD-1795510313467-140",
+   "รุ่น",
+   "CB-LNK-6722TFS",
+   "เต้ารับ (Jack) CAT 6A SHIELDED , SUPER-S RJ45 JACK , SHORT BODY , Tool Free , Auto Shutter"
+  ],
+  "CB-LNK-6901SLZ-X": [
+   "PROD-1795510324196-141",
+   "รุ่น",
+   "CB-LNK-6901SLZX-1MWH",
+   "Shielded CAT 6A Super-S 28AWG, 1 M., XG, LSZH (x= 1 White /0 Aqua Blue! Replace US-S201SLZ)"
+  ],
+  "CB-LNK-6902SLZ-X": [
+   "PROD-1795510330783-142",
+   "รุ่น",
+   "CB-LNK-6902SLZX-2MWH",
+   "Shielded CAT 6A Super-S 28AWG, 2 M., XG, LSZH (x=! white /o Aqua Blue} Replace US-8202SLZ]"
+  ],
+  "CB-LNK-6903SLZ-X": [
+   "PROD-1795510334399-143",
+   "รุ่น",
+   "CB-LNK-6903SLZX-3MWH",
+   "Shielded CAT 6A Super-S 28AWG, 3 M., XG, LSZH (X=! White /0 Aqua Blue) Replace US-5209S1Z]"
+  ],
+  "CB-LNK-6905SLZ-X": [
+   "PROD-1795510344786-144",
+   "รุ่น",
+   "CB-LNK-6905SLZX-5MWH",
+   "Shielded CAT 6A Super-S 28 AWG, 5 M., XG, LSZH (X=! white /o Aque Glue} Replace US-S208SLZ )"
+  ],
+  "CB-LNK-6910SLZ-X": [
+   "PROD-1795510354755-145",
+   "รุ่น",
+   "CB-LNK-6910SLZX-10MWH",
+   "Shielded CAT 6A Super-S 28AWG,10M., XG, LSZH (x= 1 white /9 Aqua Blue] Replace US-S2105Lz )"
+  ],
+  "CB-LNK-6915SLZ-X": [
+   "PROD-1795510364140-146",
+   "รุ่น",
+   "CB-LNK-6915SLZX-15MWH",
+   "Shielded CAT 6A Super-S 28AWG,15M., XG, LSZH (x= 1 white /9 Aqua Glue] Replace US-5215SLZ)"
+  ],
+  "CB-LNK-6920SLZ-X": [
+   "PROD-1795510373955-147",
+   "รุ่น",
+   "CB-LNK-6920SLZX-20MWH",
+   "Shielded CAT 6A Super-S 28 AWG, 20M., XG, LSZH (X=! White /0 Aque Glue] Replace US-822051Z )"
+  ],
+  "CB-LNK-2001A": [
+   "PROD-1795510383625-148",
+   "รุ่น",
+   "NW-LNK-2001A",
+   "หน้ากาก FACE PLATE 1 PORT With Icon & LabelID [Ivory) 1 Pc. / Pkg"
+  ],
+  "CB-LNK-2002A": [
+   "PROD-1795510397325-150",
+   "รุ่น",
+   "NW-LNK-2002A",
+   "หน้ากาก FACE PLATE 2 PORT With Icon & Label ID [Ivory] 1 Pc. / Pkg"
+  ],
+  "CB-LNK-2005": [
+   "PROD-1795510416926-152",
+   "รุ่น",
+   "NW-LNK-2005",
+   "ตัวแปลงหน้ากาก PANASONIC # Full Color JACK CHANGER 10Pcs./Pkg"
+  ],
+  "CB-LNK-2006B": [
+   "PROD-1795510436964-154",
+   "รุ่น",
+   "NW-LNK-2006B-BK",
+   "ตัวแปลงหน้ากาก PANASONIC # INITIO, WIDE Series JACK CHANGER , Black 10 Pcs. /Pkg"
+  ],
+  "CB-LNK-2015": [
+   "PROD-1795510446625-155",
+   "รุ่น",
+   "PC-LNK-2015",
+   "บล็อก Plastic WALL BOX 2X4\" (Deep 38 mm} [Ivory] 1 Pc. / Pkg"
+  ],
+  "CB-LNK-2015SQ": [
+   "PROD-1795510456634-156",
+   "รุ่น",
+   "PC-LNK-2015SQ-WH",
+   "บล็อก LINK SQUARE WALL BOX, WHITE [ 86*85*37 mm.) 1 Pc. / Pkg"
+  ],
+  "CB-LNK-2016": [
+   "PROD-1795510475749-158",
+   "รุ่น",
+   "PC-LNK-2016-WH",
+   "บล็อก Plastic WALLBOX 2X4\" (Deep 47 mm.) (White) 1 Pc. / Pg"
+  ],
+  "CB-LNK-2109": [
+   "PROD-1795510484996-159",
+   "รุ่น",
+   "NW-LNK-2109",
+   "ตัวแปลงหน้ากาก CLIPSAL # 30VA, 31VA, 32VA JACK CHANGER 1Pc./Pkg"
+  ],
+  "CB-LNK-2118": [
+   "PROD-1795510494384-160",
+   "รุ่น",
+   "NW-LNK-2118",
+   "บล็อก SURFACE MOUNT BOX 1 PORT with Shutter { BOX"
+  ],
+  "CB-LNK-2119": [
+   "PROD-1795510503643-161",
+   "รุ่น",
+   "NW-LNK-2119",
+   "บล็อก SURFACE MOUNT BOX 2 PORT with Shutter [ BOX daiiefinwu Se uty 2 doy G Shutter) 1 Pc. / Pkg"
+  ],
+  "CB-LNK-2121A": [
+   "PROD-1795510512898-162",
+   "รุ่น",
+   "NW-LNK-2121A-WH",
+   "หน้ากาก FACE PLATE 1 PORT With Shutter & Label ID (White) 1 Pc. / Pkg"
+  ],
+  "CB-LNK-2122A": [
+   "PROD-1795510522065-163",
+   "รุ่น",
+   "NW-LNK-2122A-WH",
+   "หน้ากาก FACE PLATE 2 PORT With Shutter & Label ID (White) 1 Pc. / Pkg"
+  ],
+  "CB-LNK-2311": [
+   "PROD-1795510531364-164",
+   "รุ่น",
+   "NW-LNK-2311-WH",
+   "หน้ากาก SHINY FACE PLATE 1 PORT (White) 1 Pc. / Pkg"
+  ],
+  "CB-LNK-2312": [
+   "PROD-1795510540470-165",
+   "รุ่น",
+   "NW-LNK-2312-WH",
+   "หน้ากาก SHINY FACE PLATE 2 PORT (White) 1 Pc. / Pkg"
+  ],
+  "CB-LNK-2313": [
+   "PROD-1795510549749-166",
+   "รุ่น",
+   "NW-LNK-2313-WH",
+   "หน้ากาก SHINY FACE PLATE 3 PORT [White] 1 Pc. / Pkg"
+  ],
+  "CB-LNK-2314": [
+   "PROD-1795510559161-167",
+   "รุ่น",
+   "NW-LNK-2314-WH",
+   "หน้ากาก SHINY FACE PLATE 4 PORT [White] 1 Pc. / Pkg"
+  ],
+  "CB-LNK-2316": [
+   "PROD-1795510565599-168",
+   "รุ่น",
+   "NW-LNK-2316-WH",
+   "หน้ากาก SHINY FACE PLATE 6 PORT [White] 1 Pc. / Pkg"
+  ],
+  "CB-LNK-2331": [
+   "PROD-1795510571994-169",
+   "รุ่น",
+   "NW-LNK-2331-WH",
+   "หน้ากาก SHINY EXCLUSIVE FACEPLATE 1 PORT w/Shutter [White] 1Pc./Pkg"
+  ],
+  "CB-LNK-2331SQ": [
+   "PROD-1795510581477-170",
+   "รุ่น",
+   "NW-LNK-2331SQ",
+   "หน้ากาก SHINY SHUTTER SQUARE FACE PLATE 1 PORT w/Label 1 Pc. / Pkg"
+  ],
+  "CB-LNK-2332": [
+   "PROD-1795510588050-171",
+   "รุ่น",
+   "NW-LNK-2332-WH",
+   "หน้ากาก SHINY EXCLUSIVE FACEPLATE 2 PORT w/Shutter [White] 1Pc./Pkg"
+  ],
+  "CB-LNK-2332SQ": [
+   "PROD-1795510594837-172",
+   "รุ่น",
+   "NW-LNK-2332SQ",
+   "หน้ากาก SHINY SHUTTER SQUARE FACE PLATE 2 PORT w/Label 1 Pc. / Pkg"
+  ],
+  "CB-LNK-2333": [
+   "PROD-1795510604470-173",
+   "รุ่น",
+   "NW-LNK-2333-WH",
+   "หน้ากาก SHINY EXCLUSIVE FACE PLATE 3 PORT w/Shutter [White] 1Pc./Pkg"
+  ],
+  "CB-LNK-2334": [
+   "PROD-1795510607971-174",
+   "รุ่น",
+   "NW-LNK-2334-WH",
+   "หน้ากาก SHINY EXCLUSIVE FACE PLATE 4 PORT w/Shutter [White] 1Pc./Pkg"
+  ],
+  "CB-LNK-2342A": [
+   "PROD-1795510614308-175",
+   "รุ่น",
+   "NW-LNK-2342A",
+   "หน้ากาก ANGLE FACE PLATE 2 PORT with Label ID 1 Pc. / Pkg"
+  ],
+  "CB-LNK-2401": [
+   "PROD-1795510623470-176",
+   "รุ่น",
+   "NW-LNK-2401-WH",
+   "บล็อก SURFACE WHITE MOUNT BOX 1 PORT 1 Pc. / Pkg"
+  ],
+  "CB-LNK-2402": [
+   "PROD-1795510629783-177",
+   "รุ่น",
+   "NW-LNK-2402-WH",
+   "บล็อก SURFACE WHITE MOUNT BOX 2 PORT 1 Pc. / Pkg"
+  ],
+  "CB-LNK-2406": [
+   "PROD-1795510636177-178",
+   "รุ่น",
+   "NW-LNK-2406-WH",
+   "บล็อก SURFACE WHITE MOUNT BOX 6 PORT 1Pc./Pkg"
+  ],
+  "CB-LNK-1044TF": [
+   "PROD-1795510645719-179",
+   "รุ่น",
+   "NW-LNK-1044TF",
+   "เต้ารับ (Jack) CATS SHIELDED ,JACK, TOOL FREE"
+  ],
+  "CB-LNK-1081": [
+   "PROD-1795510652125-180",
+   "รุ่น",
+   "PW-LNK-1081",
+   "หัว CATS SHIELDED, PLUG, FIELDED TERMINATE 1Pc./Pkg"
+  ],
+  "CB-LNK-3051": [
+   "PROD-1795510661455-181",
+   "รุ่น",
+   "CB-LNK-3051",
+   "Cable Management Cable Management PANEL 1 U [ Plastic 5 Ring )"
+  ],
+  "CB-LNK-3053A": [
+   "PROD-1795510667968-182",
+   "รุ่น",
+   "CB-LNK-3053A",
+   "Cable Management Cable Management PANEL 1U with Cover"
+  ],
+  "CB-LNK-3057": [
+   "PROD-1795510674529-183",
+   "รุ่น",
+   "CB-LNK-3057",
+   "สาย Vertical Cable Routing Hanger, Small"
+  ],
+  "CB-LNK-3058": [
+   "PROD-1795510678033-184",
+   "รุ่น",
+   "CB-LNK-3058",
+   "สาย Vertical Cable Routing Hanger, Medium"
+  ],
+  "CB-LNK-5400SLZ-5": [
+   "PROD-1795510687404-185",
+   "รุ่น",
+   "CB-LNK-5400SLZ5-05M",
+   "สาย Patch Cord CATS SHIELDED RJ45-RJ45 PatchCord 0.5 M., LSZH, 24AWG"
+  ],
+  "CB-LNK-5401SLZ-5": [
+   "PROD-1795510696979-186",
+   "รุ่น",
+   "CB-LNK-5401SLZ5-1M",
+   "สาย Patch Cord CATS SHIELDED RJ45-RJ45 PatchCord 1 M., LSZH, 24AWG"
+  ],
+  "CB-LNK-5402SLZ-5": [
+   "PROD-1795510703488-187",
+   "รุ่น",
+   "CB-LNK-5402SLZ5-2M",
+   "สาย Patch Cord CATS SHIELDED RJ45-RJ45 PatchCord 2 M., LSZH, 24AWG"
+  ],
+  "CB-LNK-5403SLZ-5": [
+   "PROD-1795510713103-188",
+   "รุ่น",
+   "CB-LNK-5403SLZ5-3M",
+   "สาย Patch Cord CATS SHIELDED RJ45-RJ45 PatchCord 3 M., LSZH, 24AWG"
+  ],
+  "CB-LNK-5405SLZ-5": [
+   "PROD-1795510719466-189",
+   "รุ่น",
+   "CB-LNK-5405SLZ5-5M",
+   "สาย Patch Cord CATS SHIELDED RJ45-RJ45 PatchCord 5 M., LSZH, 24AWG"
+  ],
+  "CB-LNK-9488LSZH": [
+   "PROD-1795510725811-190",
+   "รุ่น",
+   "CB-LNK-9488LSZH",
+   "สาย CATS S/FTP [ Braid & Foil Shielded } 22 AWG CABLE, LSZH"
+  ],
+  "CB-LNK-2201": [
+   "PROD-1795510732229-191",
+   "รุ่น",
+   "NW-LNK-2201",
+   "Blank Insert Govan RJ45"
+  ],
+  "CB-LNK-2204": [
+   "PROD-1795510738632-192",
+   "รุ่น",
+   "NW-LNK-2204",
+   "BNC Modular Insert eote BNC 2"
+  ],
+  "CB-LNK-2207A": [
+   "PROD-1795510745030-193",
+   "รุ่น",
+   "NW-LNK-2207A",
+   "TV Socket Modular Insert folly TV"
+  ],
+  "CB-LNK-2209": [
+   "PROD-1795510751410-194",
+   "รุ่น",
+   "NW-LNK-2209",
+   "F-Type Modular Insert dodie F type 2"
+  ],
+  "CB-LNK-2503A": [
+   "PROD-1795510757855-195",
+   "รุ่น",
+   "NW-LNK-2503A",
+   "ตู้ CONSOLIDATION CABINET 30 Port (W30xD17xH 45cm.) CP chrsuid MINI PANEL"
+  ],
+  "CB-LNK-2510A": [
+   "PROD-1795510764287-196",
+   "รุ่น",
+   "NW-LNK-2510A",
+   "10 Port MINI PANEL Insert w/Support Box (W26xD6.0xH65cm ) tu 10 day wSau Box"
+  ],
+  "CB-LNK-7006": [
+   "PROD-1795510773592-197",
+   "รุ่น",
+   "NW-LNK-7006",
+   "เต้ารับ (Jack) WATERPROOF / INDUSTRIAL RJ45 JACK"
+  ],
+  "CB-LNK-7016": [
+   "PROD-1795510782967-198",
+   "รุ่น",
+   "NW-LNK-7016",
+   "ตัวต่อกลาง (Coupler) WATERPROOF / INDUSTRIAL RJ45 COUPLER"
+  ],
+  "TL-LNK-7060": [
+   "PROD-1795510792395-199",
+   "รุ่น",
+   "PW-LNK-7060",
+   "หัว WATERPROOF / INDUSTRIAL COVER PLUG KIT Used for"
+  ],
+  "CB-LNK-706X": [
+   "PROD-1795510801641-200",
+   "รุ่น",
+   "CB-LNK-706X",
+   "สาย Patch Cord CAT 6 RJ45-RJ45 WATERPROOF / INDUSTRIAL PATCHCORD X= Meter 400+"
+  ],
+  "CB-LNK-7080": [
+   "PROD-1795510808052-201",
+   "รุ่น",
+   "PW-LNK-7080",
+   "บล็อก WATERPROOF / INDUSTRIAL SURFACE MOUNT BOX"
+  ],
+  "CB-LNK-7086": [
+   "PROD-1795510820669-202",
+   "รุ่น",
+   "NW-LNK-7086",
+   "เต้ารับ (Jack) 6 PORT INDUSTRIAL JACK INSERT PANEL w/ Support Box"
+  ],
+  "CB-LNK-2276": [
+   "PROD-1795510830307-203",
+   "รุ่น",
+   "OT-LNK-2276-BK",
+   "VERSATILE STRAP 10X 100 MM., 20 pcs./bag, Black"
+  ],
+  "CB-LNK-2286": [
+   "PROD-1795510839928-204",
+   "รุ่น",
+   "OT-LNK-2286-BK",
+   "VERSATILE STRAP 10X 150 MM., 20 pcs./bag, Black"
+  ],
+  "CB-LNK-2296": [
+   "PROD-1795510843457-205",
+   "รุ่น",
+   "OT-LNK-2296-BK",
+   "VERSATILE STRAP 10X 250 MM., 20 pcs./bag, Black"
+  ],
+  "CB-LNK-3054": [
+   "PROD-1795510856635-207",
+   "รุ่น",
+   "CB-LNK-3054",
+   "Cable Management CABLE MANAGEMENT PANEL 2U with Cover wu 3nawonuKUUWUDChAsoU"
+  ],
+  "CB-LNK-3055": [
+   "PROD-1795510863242-208",
+   "รุ่น",
+   "CB-LNK-3055",
+   "Cable Management Brush CABLE MANAGEMENT PANEL 1 U with Management bar \\c0Socywouuss Uoornaericd"
+  ],
+  "CB-LNK-3059": [
+   "PROD-1795510872701-209",
+   "รุ่น",
+   "CB-LNK-3059",
+   "สาย Vertical Cable Routing Hanger, Large Yovinneuuocy"
+  ],
+  "CB-LNK-3061": [
+   "PROD-1795510879352-210",
+   "รุ่น",
+   "OT-LNK-3061",
+   "ตู้ 19° Extensible WALL MOUNTED BRACKET 1U [Deep Extend y 5 cm)"
+  ],
+  "CB-LNK-3062": [
+   "PROD-1795510889886-211",
+   "รุ่น",
+   "OT-LNK-3062",
+   "ตู้ 19” Extensible WALL MOUNTED BRACKET 2U [Deep Extend z= cm)"
+  ],
+  "CB-LNK-3064": [
+   "PROD-1795510899582-212",
+   "รุ่น",
+   "OT-LNK-3064",
+   "ตู้ 19° Extensible WALL MOUNTED BRACKET 4U (Deep Extend a cm)"
+  ],
+  "TL-LNK-1101R": [
+   "PROD-1795510909482-213",
+   "รุ่น",
+   "NW-LNK-1101R",
+   "หัว RJ45,RJ11,HS PLUG PROFESSIONAL CRIMP TOOL / Recommended for Contractors"
+  ],
+  "TL-LNK-1103R": [
+   "PROD-1795510919154-214",
+   "รุ่น",
+   "NW-LNK-1103R",
+   "หัว RJ45,RJ11,HS PLUG CRIMP TOOL"
+  ],
+  "TL-LNK-1106AGA": [
+   "PROD-1795510925736-215",
+   "รุ่น",
+   "NW-LNK-1106AGA",
+   "หัว RJ45 SHIELDED PLUG CRIMP and CLAMP TOOL for US-1070SG & US-1004A ]"
+  ],
+  "TL-LNK-2070A": [
+   "PROD-1795510935274-216",
+   "รุ่น",
+   "NW-LNK-2070A",
+   "หัว RJ45 CATOA PLUG [Field Termination) CRIMP TOOL [ for US-1070A Only J"
+  ],
+  "TL-LNK-2106": [
+   "PROD-1795510941674-217",
+   "รุ่น",
+   "CB-LNK-2106",
+   "เต้ารับ (Jack) FAST JACK CAT6 Color-Changeable TERMINATION TOOL for US-1006A Only J"
+  ],
+  "TL-LNK-3116": [
+   "PROD-1795510948145-218",
+   "รุ่น",
+   "NW-LNK-3116",
+   "Patch Panel IMPACT TOOL with BLADE for AIlLJACK & PATCH PANEL"
+  ],
+  "TL-LNK-5026A": [
+   "PROD-1795510954513-219",
+   "รุ่น",
+   "CB-LNK-5026A",
+   "เต้ารับ (Jack) FAST JACK CAT6A Free Direction TERMINATION TOOL [ for US-1026A Only]"
+  ],
+  "CB-LNK-5070A": [
+   "PROD-1795510960911-220",
+   "รุ่น",
+   "NW-LNK-5070A",
+   "เต้ารับ (Jack) PARALLEL CRIMP TOOL For Tool free JACK & Filed Terminated PLUG"
+  ],
+  "TL-LNK-1302": [
+   "PROD-1795510967265-221",
+   "รุ่น",
+   "CB-LNK-1302",
+   "เครื่องมือ UTP CABLE TESTER"
+  ],
+  "TL-LNK-1302A": [
+   "PROD-1795510973675-222",
+   "รุ่น",
+   "CB-LNK-1302A",
+   "เครื่องมือ UTP CABLE QUICK SMART TESTER"
+  ],
+  "TL-LNK-8145": [
+   "PROD-1795510983186-223",
+   "รุ่น",
+   "CB-LNK-8145",
+   "เครื่องมือ UTP / STP / COAXIAL CABLE STRIPPER"
+  ],
+  "TL-LNK-8012": [
+   "PROD-1795510992736-224",
+   "รุ่น",
+   "TL-LNK-8012",
+   "เครื่องมือ NET FINDER 25 & TESTER [ Included 25 remote }"
+  ],
+  "TL-LNK-8015": [
+   "PROD-1795510999301-225",
+   "รุ่น",
+   "PC-LNK-8015",
+   "NET TONER & PROBE KIT"
+  ],
+  "TL-LNK-8030": [
+   "PROD-1795511005913-226",
+   "รุ่น",
+   "NW-LNK-8030",
+   "เครื่องมือ LAN PROFESSIONAL SETOF TOOL & TESTER"
+  ],
+  "CB-LNK-8060": [
+   "PROD-1795511015223-227",
+   "รุ่น",
+   "NW-LNK-8060",
+   "เต้ารับ (Jack) RJ45 JACK HOLDER"
+  ],
+  "CB-LNK-UFC3304": [
+   "PROD-1795511024837-228",
+   "รุ่น",
+   "CB-LNK-UFC3304",
+   "F.O. Outdoor / Indoor, All-Dielectric 4 Core, LSZH-FR, OM4"
+  ],
+  "CB-LNK-UFC3306": [
+   "PROD-1795511034070-229",
+   "รุ่น",
+   "CB-LNK-UFC3306",
+   "F.O. Outdoor / Indoor, All-Dielectric 6 Core, LSZH-FR, OM4"
+  ],
+  "CB-LNK-UFC3312": [
+   "PROD-1795511043631-230",
+   "รุ่น",
+   "CB-LNK-UFC3312",
+   "F.O. Outdoor / Indoor, All-Dielectric 12 Core, LSZH-FR, OM4"
+  ],
+  "CB-LNK-UFC3324M": [
+   "PROD-1795511052910-231",
+   "รุ่น",
+   "CB-LNK-UFC3324M",
+   "F.O. Outdoor / Indoor, All-Dielectric 24 Core, LSZH-FR, OMA, Multi-Tube"
+  ],
+  "CB-LNK-UFC4304": [
+   "PROD-1795511062427-232",
+   "รุ่น",
+   "CB-LNK-UFC4304",
+   "F.O. Outdoor / Indoor, All-Dielectric 4 Core, LSZH-FR, OM3"
+  ],
+  "CB-LNK-UFC4306": [
+   "PROD-1795511071724-233",
+   "รุ่น",
+   "CB-LNK-UFC4306",
+   "F.O. Outdoor / Indoor, All-Dielectric 6 Core, LSZH-FR, OM3"
+  ],
+  "CB-LNK-UFC4312": [
+   "PROD-1795511081143-234",
+   "รุ่น",
+   "CB-LNK-UFC4312",
+   "F.O. Outdoor / Indoor, All-Dielectric 12 Core, LSZH-FR, OM3"
+  ],
+  "CB-LNK-UFC4324M": [
+   "PROD-1795511090470-235",
+   "รุ่น",
+   "CB-LNK-UFC4324M",
+   "F.O. Outdoor / Indoor, All-Dielectric 24 Core, LSZH-FR, OM3, Multi-Tube"
+  ],
+  "CB-LNK-UFC5304": [
+   "PROD-1795511096849-236",
+   "รุ่น",
+   "CB-LNK-UFC5304",
+   "F.O. Outdoor / Indoor, All-Dielectric 4 Core, LSZH-FR, OM2"
+  ],
+  "CB-LNK-UFC5306": [
+   "PROD-1795511103611-237",
+   "รุ่น",
+   "CB-LNK-UFC5306",
+   "F.O. Outdoor / Indoor, All-Dielectric 6 Core, LSZH-FR, OM2"
+  ],
+  "CB-LNK-UFC5312": [
+   "PROD-1795511113321-238",
+   "รุ่น",
+   "CB-LNK-UFC5312",
+   "F.O. Outdoor / Indoor, All-Dielectric 12 Core, LSZH-FR, OM2"
+  ],
+  "CB-LNK-UFC5324M": [
+   "PROD-1795511122806-239",
+   "รุ่น",
+   "CB-LNK-UFC5324M",
+   "F.O. Outdoor / Indoor, All-Dielectric 24 Core, LSZH-FR, OM2, Mutti-Tube"
+  ],
+  "CB-LNK-UFC9304": [
+   "PROD-1795511132393-240",
+   "รุ่น",
+   "CB-LNK-UFC9304",
+   "F.O. Outdoor / Indoor, All-Dielectric 4 Core, LSZH-FR, OS2"
+  ],
+  "CB-LNK-UFC9306": [
+   "PROD-1795511138899-241",
+   "รุ่น",
+   "CB-LNK-UFC9306",
+   "F.O. Outdoor / Indoor, All-Dielectric 6 Core, LSZH-FR, OS2"
+  ],
+  "CB-LNK-UFC9312": [
+   "PROD-1795511148519-242",
+   "รุ่น",
+   "CB-LNK-UFC9312",
+   "F.O. Outdoor / Indoor, All-Dielectric 12 Core, LSZH-FR, OS2"
+  ],
+  "CB-LNK-UFC9324M": [
+   "PROD-1795511155016-243",
+   "รุ่น",
+   "CB-LNK-UFC9324M",
+   "F.O. Outdoor / Indoor, All-Dielectric 24 Core, LSZH-FR, OS2, Multi-Tube"
+  ],
+  "CB-LNK-UFC9348M": [
+   "PROD-1795511161587-244",
+   "รุ่น",
+   "CB-LNK-UFC9348M",
+   "F.O. Outdoor / Indoor, All-Dielectric 48 Core, LSZH-FR, OS2, Multi-Tube 2/3/"
+  ],
+  "CB-LNK-UFC9360M": [
+   "PROD-1795511168100-245",
+   "รุ่น",
+   "CB-LNK-UFC9360M",
+   "F.O. Outdoor / Indoor, All-Dielectric 60 Core, LSZH-FR, OS2, Multi-Tube 4,000° M"
+  ],
+  "CB-LNK-UFC9372M": [
+   "PROD-1795511174779-246",
+   "รุ่น",
+   "CB-LNK-UFC9372M",
+   "F.O. Outdoor / Indoor, All-Dielectric 72 Core, LSZH-FR, OS2, Mutti-Tube"
+  ],
+  "CB-LNK-UFC9396M": [
+   "PROD-1795511184513-247",
+   "รุ่น",
+   "CB-LNK-UFC9396M",
+   "F.O. Outdoor / Indoor, All-Dielectric 96 Core, LSZH-FR, OS2, Multi-Tube"
+  ],
+  "CB-LNK-UFC3304A": [
+   "PROD-1795511193933-248",
+   "รุ่น",
+   "CB-LNK-UFC3304A",
+   "F.O. Outdoor / Indoor, Armored 4 Core, LSZH-FR, OM4"
+  ],
+  "CB-LNK-UFC3306A": [
+   "PROD-1795511200325-249",
+   "รุ่น",
+   "CB-LNK-UFC3306A",
+   "F.O. Outdoor / Indoor, Armored 6 Core, LSZH-FR, OM4"
+  ],
+  "CB-LNK-UFC3312A": [
+   "PROD-1795511210445-250",
+   "รุ่น",
+   "CB-LNK-UFC3312A",
+   "F.O. Outdoor / Indoor, Armored 12 Core, LSZH-FR, OM4"
+  ],
+  "CB-LNK-UFC3324MA": [
+   "PROD-1795511220196-251",
+   "รุ่น",
+   "CB-LNK-UFC3324MA",
+   "F.O. Outdoor / Indoor, Armored 24 Core, LSZH-FR, OM4, Multi-Tube"
+  ],
+  "CB-LNK-UFC4304A": [
+   "PROD-1795511229914-252",
+   "รุ่น",
+   "CB-LNK-UFC4304A",
+   "F.O. Outdoor / Indoor, Armored 4 Core, LSZH-FR, OM3"
+  ],
+  "CB-LNK-UFC4312A": [
+   "PROD-1795511249126-254",
+   "รุ่น",
+   "CB-LNK-UFC4312A",
+   "F.O. Outdoor / Indoor, Armored 12 Core, LSZH-FR, OM3"
+  ],
+  "CB-LNK-UFC4324MA": [
+   "PROD-1795511258907-255",
+   "รุ่น",
+   "CB-LNK-UFC4324MA",
+   "F.O. Outdoor / Indoor, Armored 24 Core, LSZH-FR, OM3, Multi-Tube"
+  ],
+  "CB-LNK-UFC5304A": [
+   "PROD-1795511269666-256",
+   "รุ่น",
+   "CB-LNK-UFC5304A",
+   "F.O. Outdoor / Indoor, Armored 4 Core, LSZH-FR, OM2"
+  ],
+  "CB-LNK-UFC5306A": [
+   "PROD-1795511279450-257",
+   "รุ่น",
+   "CB-LNK-UFC5306A",
+   "F.O. Outdoor / Indoor, Armored 6 Core, LSZH - FR, OM2"
+  ],
+  "CB-LNK-UFC5312A": [
+   "PROD-1795511289617-258",
+   "รุ่น",
+   "CB-LNK-UFC5312A",
+   "F.O. Outdoor / Indoor, Armored 12 Core, LSZH - FR, OM2"
+  ],
+  "CB-LNK-UFC5324MA": [
+   "PROD-1795511299364-259",
+   "รุ่น",
+   "CB-LNK-UFC5324MA",
+   "F.O. Outdoor / Indoor, Armored 24 Core, LSZH-FR, OM2, Multi-Tube"
+  ],
+  "CB-LNK-UFC9304A": [
+   "PROD-1795511310074-260",
+   "รุ่น",
+   "CB-LNK-UFC9304A",
+   "F.O. Outdoor / Indoor, Armored 4 Core, LSZH - FR, OS2"
+  ],
+  "CB-LNK-UFC9306A": [
+   "PROD-1795511319744-261",
+   "รุ่น",
+   "CB-LNK-UFC9306A",
+   "F.O. Outdoor / Indoor, Armored 6 Core, LSZH - FR, OS2"
+  ],
+  "CB-LNK-UFC9312A": [
+   "PROD-1795511329478-262",
+   "รุ่น",
+   "CB-LNK-UFC9312A",
+   "F.O. Outdoor / Indoor, Armored 12 Core, LSZH - FR, OS2"
+  ],
+  "CB-LNK-UFC9324MA": [
+   "PROD-1795511339183-263",
+   "รุ่น",
+   "CB-LNK-UFC9324MA",
+   "F.O. Outdoor / Indoor, Armored 24 Core, LSZH - FR, OS2, Multi-Tube"
+  ],
+  "CB-LNK-UFC9348MA": [
+   "PROD-1795511348828-264",
+   "รุ่น",
+   "CB-LNK-UFC9348MA",
+   "F.O. Outdoor / Indoor, Armored 48 Core, LSZH - FR, OS2, Multi-Tube 2/3/"
+  ],
+  "CB-LNK-UFC9360MA": [
+   "PROD-1795511358382-265",
+   "รุ่น",
+   "CB-LNK-UFC9360MA",
+   "F.O. Outdoor / Indoor, Armored 60 Core, LSZH - FR, OS2, Multi-Tube"
+  ],
+  "CB-LNK-UFC9372MA": [
+   "PROD-1795511367977-266",
+   "รุ่น",
+   "CB-LNK-UFC9372MA",
+   "F.O. Outdoor / Indoor, Armored 72 Core, LSZH - FR, OS2, Multi-Tube"
+  ],
+  "CB-LNK-UFC9396MA": [
+   "PROD-1795511374507-267",
+   "รุ่น",
+   "CB-LNK-UFC9396MA",
+   "F.O. Outdoor / Indoor, Armored 96 Core, LSZH - FR, OS2, Multi-Tube"
+  ],
+  "CB-LNK-UFC9606M": [
+   "PROD-1795511384101-268",
+   "รุ่น",
+   "CB-LNK-UFC9606M",
+   "F.O. Armored, Multi-Tube 6 Core, OS2, Single Jacket"
+  ],
+  "CB-LNK-UFC9612M": [
+   "PROD-1795511393755-269",
+   "รุ่น",
+   "CB-LNK-UFC9612M",
+   "F.O. Armored, Multi-Tube 12 Core, OS2, Single Jacket"
+  ],
+  "CB-LNK-UFC9612MD": [
+   "PROD-1795511403115-270",
+   "รุ่น",
+   "CB-LNK-UFC9612MD",
+   "F.O. Armored, Multi-Tube 12 Core, OS2, Double Jacket"
+  ],
+  "CB-LNK-UFC9624M": [
+   "PROD-1795511412564-271",
+   "รุ่น",
+   "CB-LNK-UFC9624M",
+   "F.O. Armored, Multi-Tube 24 Core, OS2, Single Jacket"
+  ],
+  "CB-LNK-UFC9624MD": [
+   "PROD-1795511422120-272",
+   "รุ่น",
+   "CB-LNK-UFC9624MD",
+   "F.O. Armored, Multi-Tube 24 Core, OS2, Double Jacket"
+  ],
+  "CB-LNK-UFC9648M": [
+   "PROD-1795511431550-273",
+   "รุ่น",
+   "CB-LNK-UFC9648M",
+   "F.O. Armored, Multi-Tube 48 Core, OS2, Single Jacket"
+  ],
+  "CB-LNK-UFC9648MD": [
+   "PROD-1795511441184-274",
+   "รุ่น",
+   "CB-LNK-UFC9648MD",
+   "F.O. Armored, Multi-Tube 48 Core, OS2, Double Jacket"
+  ],
+  "CB-LNK-UFC9660M": [
+   "PROD-1795511450579-275",
+   "รุ่น",
+   "CB-LNK-UFC9660M",
+   "F.O. Armored, Multi-Tube 60 Core, OS2, Single Jacket"
+  ],
+  "CB-LNK-UFC9660MD": [
+   "PROD-1795511460207-276",
+   "รุ่น",
+   "CB-LNK-UFC9660MD",
+   "F.O. Armored, Multi-Tube 60 Core, OS2, Double Jacket"
+  ],
+  "CB-LNK-UFC9672M": [
+   "PROD-1795511469639-277",
+   "รุ่น",
+   "CB-LNK-UFC9672M",
+   "F.O. Armored, Multi-Tube 72 Core, OS2, Single Jacket"
+  ],
+  "CB-LNK-UFC9672MD": [
+   "PROD-1795511479365-278",
+   "รุ่น",
+   "CB-LNK-UFC9672MD",
+   "F.O. Armored, Multi-Tube 72 Core, OS2, Double Jacket"
+  ],
+  "CB-LNK-UFC9696M": [
+   "PROD-1795511488999-279",
+   "รุ่น",
+   "CB-LNK-UFC9696M",
+   "F.O. Armored, Multi-Tube 96 Core, OS2, Single Jacket"
+  ],
+  "CB-LNK-UFC9696MD": [
+   "PROD-1795511498939-280",
+   "รุ่น",
+   "CB-LNK-UFC9696MD",
+   "F.O. Armored, Multi-Tube 96 Core, OS2, Double Jacket"
+  ],
+  "CB-LNK-UFC550401": [
+   "PROD-1795511508485-281",
+   "รุ่น",
+   "CB-LNK-UFC550401",
+   "สาย F.O. Outdoor / Indoor, Drop Wire 4 Core, LSZH-FR, OM2"
+  ],
+  "CB-LNK-UFC550601": [
+   "PROD-1795511515159-282",
+   "รุ่น",
+   "CB-LNK-UFC550601",
+   "สาย F.O. Outdoor / Indoor, Drop Wire 6 Core, LSZH-FR, OM2"
+  ],
+  "CB-LNK-UFC551201": [
+   "PROD-1795511528274-283",
+   "รุ่น",
+   "CB-LNK-UFC551201",
+   "สาย F.O. Outdoor / Indoor, Drop Wire 12 Core, LSZH-FR, OM2"
+  ],
+  "CB-LNK-UFC950401": [
+   "PROD-1795511537956-284",
+   "รุ่น",
+   "CB-LNK-UFC950401",
+   "สาย ! F.O. Outdoor / Indoor, Drop Wire 4 Core, LSZH-FR, OS2 2/3/"
+  ],
+  "CB-LNK-UFC950601": [
+   "PROD-1795511547371-285",
+   "รุ่น",
+   "CB-LNK-UFC950601",
+   "สาย F.O. Outdoor/ Indoor, Drop Wire 6 Core, LSZH-FR, OS2"
+  ],
+  "CB-LNK-UFC951201": [
+   "PROD-1795511557210-286",
+   "รุ่น",
+   "CB-LNK-UFC951201",
+   "สาย F.O. Outdoor/ Indoor, Drop Wire 12 Core, LSZH-FR, OS2"
+  ],
+  "CB-LNK-UFC5504DSA": [
+   "PROD-1795511566650-287",
+   "รุ่น",
+   "CB-LNK-UFC5504DSA",
+   "สาย F.O.CTV Drop Wire, Stranded, Armored 4 Core, OM2"
+  ],
+  "CB-LNK-UFC5506DSA": [
+   "PROD-1795511576253-288",
+   "รุ่น",
+   "CB-LNK-UFC5506DSA",
+   "สาย F.O.CTV Drop Wire, Stranded, Armored 6 Core, OM2"
+  ],
+  "CB-LNK-UFC5512DSA": [
+   "PROD-1795511585649-289",
+   "รุ่น",
+   "CB-LNK-UFC5512DSA",
+   "สาย F.O.CTV Drop Wire, Stranded, Armored 12 Core, OM2"
+  ],
+  "CB-LNK-UFC9504DSA": [
+   "PROD-1795511595200-290",
+   "รุ่น",
+   "CB-LNK-UFC9504DSA",
+   "สาย F.O.CTV Drop Wire, Stranded, Armored 4 Core, OS2"
+  ],
+  "CB-LNK-UFC9504MDA": [
+   "PROD-1795511604732-291",
+   "รุ่น",
+   "CB-LNK-UFC9504MDA",
+   "สาย F.O.CTV Drop Wire, Solid, 3-Twisted Tube, Armored 4 Core, OS2"
+  ],
+  "CB-LNK-UFC9506DSA": [
+   "PROD-1795511614613-292",
+   "รุ่น",
+   "CB-LNK-UFC9506DSA",
+   "สาย F.O.CTV Drop Wire, Stranded, Armored 6 Core, OS2"
+  ],
+  "CB-LNK-UFC9506MDA": [
+   "PROD-1795511624213-293",
+   "รุ่น",
+   "CB-LNK-UFC9506MDA",
+   "สาย F.O.CTV Drop Wire, Solid, 3-Twisted Tube, Armored 6 Core, OS2"
+  ],
+  "CB-LNK-UFC9512DSA": [
+   "PROD-1795511634074-294",
+   "รุ่น",
+   "CB-LNK-UFC9512DSA",
+   "สาย F.O.CTV Drop Wire, Stranded, Armored 12 Core, OS2"
+  ],
+  "CB-LNK-UFC9512MDA": [
+   "PROD-1795511641495-295",
+   "รุ่น",
+   "CB-LNK-UFC9512MDA",
+   "สาย F.O.CTV Drop Wire, Solid, 3-Twisted Tube, Armored 12 Core, OS2"
+  ],
+  "CB-LNK-UFC9524MDA": [
+   "PROD-1795511650253-296",
+   "รุ่น",
+   "CB-LNK-UFC9524MDA",
+   "สาย F.O.CTV Drop Wire, Solid, 3-Twisted Tube, Armored 24 Core,OS2 = 2/3/"
+  ],
+  "CB-LNK-UFC9824MA": [
+   "PROD-1795511660497-297",
+   "รุ่น",
+   "CB-LNK-UFC9824MA",
+   "F.O. FIG.8, Multi-Tube , Armored 24 Core, OS2, Single Jacket"
+  ],
+  "CB-LNK-UFC9824MAD": [
+   "PROD-1795511669965-298",
+   "รุ่น",
+   "CB-LNK-UFC9824MAD",
+   "F.O. FIG.8, Multi-Tube, Armored 24 Core, OS2, Double Jacket"
+  ],
+  "CB-LNK-UFC9848MA": [
+   "PROD-1795511679914-299",
+   "รุ่น",
+   "CB-LNK-UFC9848MA",
+   "F.O. FIG.8, Multi-Tube , Armored 48 Core, OS2, Single Jacket"
+  ],
+  "CB-LNK-UFC9848MAD": [
+   "PROD-1795511689488-300",
+   "รุ่น",
+   "CB-LNK-UFC9848MAD",
+   "F.O. FIG.8, Multi-Tube , Armored 48 Core, OS2, Double Jacket"
+  ],
+  "CB-LNK-UFC9860MA": [
+   "PROD-1795511699296-301",
+   "รุ่น",
+   "CB-LNK-UFC9860MA",
+   "F.O. FIG.8, Multi-Tube , Armored 60 Core, OS2, Single Jacket"
+  ],
+  "CB-LNK-UFC9860MAD": [
+   "PROD-1795511708786-302",
+   "รุ่น",
+   "CB-LNK-UFC9860MAD",
+   "F.O. FIG.8, Multi-Tube , Armored 60 Core, OS2, Double Jacket"
+  ],
+  "CB-LNK-UFC9872MA": [
+   "PROD-1795511718724-303",
+   "รุ่น",
+   "CB-LNK-UFC9872MA",
+   "F.O. FIG.8, Multi-Tube , Armored 72 Core, OS2, Single Jacket"
+  ],
+  "CB-LNK-UFC9872MAD": [
+   "PROD-1795511728410-304",
+   "รุ่น",
+   "CB-LNK-UFC9872MAD",
+   "F.O. FIG.8, Multi-Tube , Armored 72 Core, OS2, Double Jacket"
+  ],
+  "CB-LNK-UFC9704A": [
+   "PROD-1795511738185-305",
+   "รุ่น",
+   "CB-LNK-UFC9704A",
+   "F.O. MINI-ARSS, Armored 4 Core, OS2, 3-Twisted Tube 2/3/"
+  ],
+  "CB-LNK-UFC9706MA": [
+   "PROD-1795511747605-306",
+   "รุ่น",
+   "CB-LNK-UFC9706MA",
+   "F.O. ARSS, Multi-Tube, Armored 6 Core, OOS2, Single Jacket 2/3/"
+  ],
+  "CB-LNK-UFC9712A": [
+   "PROD-1795511757236-307",
+   "รุ่น",
+   "CB-LNK-UFC9712A",
+   "F.O. MINI-ARSS, Armored 12 Core, OS2, 3-Twisted Tube"
+  ],
+  "CB-LNK-UFC9712MA": [
+   "PROD-1795511766830-308",
+   "รุ่น",
+   "CB-LNK-UFC9712MA",
+   "F.O. ARSS, Multi-Tube, Armored 12 Core, OS2, Single Jacket"
+  ],
+  "CB-LNK-UFC9724A": [
+   "PROD-1795511776447-309",
+   "รุ่น",
+   "CB-LNK-UFC9724A",
+   "F.O. MINI-ARSS, Armored 24 Core, OS2, 3-Twisted Tube"
+  ],
+  "CB-LNK-UFC9724MA": [
+   "PROD-1795511785924-310",
+   "รุ่น",
+   "CB-LNK-UFC9724MA",
+   "F.O. ARSS, Multi-Tube, Armored 24 Core, 052, Single Jacket"
+  ],
+  "CB-LNK-UFC9724MAD": [
+   "PROD-1795511795558-311",
+   "รุ่น",
+   "CB-LNK-UFC9724MAD",
+   "F.O. ARSS, Multi-Tube, Armored 24 Core, OS2, Double Jacket 2/3/"
+  ],
+  "CB-LNK-UFC9748MA": [
+   "PROD-1795511804951-312",
+   "รุ่น",
+   "CB-LNK-UFC9748MA",
+   "F.O. ARSS, Multi-Tube, Armored 48 Core, OS2, Single Jacket"
+  ],
+  "CB-LNK-UFC9748MAD": [
+   "PROD-1795511814564-313",
+   "รุ่น",
+   "CB-LNK-UFC9748MAD",
+   "F.O. ARSS, Multi-Tube, Armored 48 Core, OS2, Double Jacket 2/3/"
+  ],
+  "CB-LNK-UFC9760MA": [
+   "PROD-1795511823891-314",
+   "รุ่น",
+   "CB-LNK-UFC9760MA",
+   "F.O. ARSS, Multi-Tube, Armored 60 Core, OS2, Single Jacket"
+  ],
+  "CB-LNK-UFC9760MAD": [
+   "PROD-1795511833317-315",
+   "รุ่น",
+   "CB-LNK-UFC9760MAD",
+   "F.O. ARSS, Multi-Tube, Armored 60 Core, OS2, Double Jacket"
+  ],
+  "CB-LNK-UFC9772MA": [
+   "PROD-1795511842656-316",
+   "รุ่น",
+   "CB-LNK-UFC9772MA",
+   "F.O. ARSS, Multi-Tube, Armored 72 Core, OS2, Single Jacket"
+  ],
+  "CB-LNK-UFC9772MAD": [
+   "PROD-1795511852132-317",
+   "รุ่น",
+   "CB-LNK-UFC9772MAD",
+   "F.O. ARSS, Multi-Tube, Armored 72 Core, OS2, Double Jacket"
+  ],
+  "CB-LNK-UFC9796MA": [
+   "PROD-1795511861734-318",
+   "รุ่น",
+   "CB-LNK-UFC9796MA",
+   "F.O. ARSS, Multi-Tube, Armored 96 Core, OS2, Single Jacket"
+  ],
+  "CB-LNK-UFC9796MAD": [
+   "PROD-1795511871259-319",
+   "รุ่น",
+   "CB-LNK-UFC9796MAD",
+   "F.O. ARSS, Multi-Tube, Armored 96 Core, OS2, Double Jacket"
+  ],
+  "CB-LNK-UFCI706A": [
+   "PROD-1795511880748-320",
+   "รุ่น",
+   "CB-LNK-UFCI706A",
+   "F.O. MINI-ARSS, Armored 6 Core, 052, 3-Twisted Tube"
+  ],
+  "CB-LNK-UFC9704MN": [
+   "PROD-1795511890358-321",
+   "รุ่น",
+   "CB-LNK-UFC9704MN",
+   "F.O. MINI-ADSS, 3-Twisted Tube, 4 Core, OS2 2/3/"
+  ],
+  "CB-LNK-UFC9706CM": [
+   "PROD-1795511899624-322",
+   "รุ่น",
+   "CB-LNK-UFC9706CM",
+   "F.O.ADSS, Multi-Tube, Single Jacket 6 Core, OS2"
+  ],
+  "CB-LNK-UFC9706MN": [
+   "PROD-1795511909143-323",
+   "รุ่น",
+   "CB-LNK-UFC9706MN",
+   "F.O. MINI-ADSS, 3-Twisted Tube, 6 Core, 052"
+  ],
+  "CB-LNK-UFC9712CM": [
+   "PROD-1795511919772-324",
+   "รุ่น",
+   "CB-LNK-UFC9712CM",
+   "F.O.ADSS, Multi-Tube, Single Jacket 12 Core, OS2"
+  ],
+  "CB-LNK-UFC9712MN": [
+   "PROD-1795511933070-325",
+   "รุ่น",
+   "CB-LNK-UFC9712MN",
+   "F.O. MINI-ADSS, 3-Twisted Tube, 12 Core, OS2"
+  ],
+  "CB-LNK-UFC9724CM": [
+   "PROD-1795511940619-326",
+   "รุ่น",
+   "CB-LNK-UFC9724CM",
+   "F.O.ADSS, Multi-Tube, Single Jacket 24 Core, OS2"
+  ],
+  "CB-LNK-UFC9724MN": [
+   "PROD-1795511957708-327",
+   "รุ่น",
+   "CB-LNK-UFC9724MN",
+   "F.O. MINI-ADSS, 3-Twisted Tube, 24 Core, OS2"
+  ],
+  "CB-LNK-UFC9748CM": [
+   "PROD-1795511968722-328",
+   "รุ่น",
+   "CB-LNK-UFC9748CM",
+   "F.O.ADSS, Multi-Tube, Single Jacket 48 Core, OS2 2/3/"
+  ],
+  "CB-LNK-UFC9760CM": [
+   "PROD-1795511982491-329",
+   "รุ่น",
+   "CB-LNK-UFC9760CM",
+   "F.O.ADSS, Multi-Tube, Single Jacket 60 Core, OS2"
+  ],
+  "CB-LNK-UFC9772CM": [
+   "PROD-1795511992334-330",
+   "รุ่น",
+   "CB-LNK-UFC9772CM",
+   "F.O.ADSS, Multi-Tube, Single Jacket 72 Core, OS2"
+  ],
+  "CB-LNK-UFC9796CM": [
+   "PROD-1795512001994-331",
+   "รุ่น",
+   "CB-LNK-UFC9796CM",
+   "F.O.ADSS, Multi-Tube, Single Jacket 96 Core, OS2"
+  ],
+  "CB-LNK-UFC2204": [
+   "PROD-1795512011550-332",
+   "รุ่น",
+   "CB-LNK-UFC2204",
+   "F.O. Distribution 4 Core, OM5 50/125 um, LSZH-FR, OM5 1/"
+  ],
+  "CB-LNK-UFC2206": [
+   "PROD-1795512018338-333",
+   "รุ่น",
+   "CB-LNK-UFC2206",
+   "F.O. Distribution 6 Core, OM5 50/125 um, LSZH-FR, OM5 1/"
+  ],
+  "CB-LNK-UFC2212": [
+   "PROD-1795512031106-334",
+   "รุ่น",
+   "CB-LNK-UFC2212",
+   "F.O. Distribution 12 Core, OM5 50/125 wm, LSZH-FR, OM5 1/"
+  ],
+  "CB-LNK-UFC3202": [
+   "PROD-1795512040559-335",
+   "รุ่น",
+   "CB-LNK-UFC3202",
+   "F.O. Zipcord 3.0 mm. 2 Core, OM4 50/125 wm, LSZH-FR, OM4 1/"
+  ],
+  "CB-LNK-UFC3202-2": [
+   "PROD-1795512044831-336",
+   "รุ่น",
+   "CB-LNK-UFC32022",
+   "F.O. Zipcord 2.0mm. 2 Core, OM4 50/125 um, LSZH-FR, OM4 1/"
+  ],
+  "CB-LNK-UFC3204": [
+   "PROD-1795512055233-337",
+   "รุ่น",
+   "CB-LNK-UFC3204",
+   "F.O. Distribution 4 Core, OM4 50/125 wm, LSZH-FR, OM4 1/"
+  ],
+  "CB-LNK-UFC3206": [
+   "PROD-1795512066079-338",
+   "รุ่น",
+   "CB-LNK-UFC3206",
+   "F.O. Distribution 6 Core, OM4 50/125 um, LSZH-FR, OM4 1/"
+  ],
+  "CB-LNK-UFC3212": [
+   "PROD-1795512076273-339",
+   "รุ่น",
+   "CB-LNK-UFC3212",
+   "F.O. Distribution 12 Core, OM4 50/125 um, LSZH-FR, OM4 1/"
+  ],
+  "CB-LNK-UFC4202": [
+   "PROD-1795512082545-340",
+   "รุ่น",
+   "CB-LNK-UFC4202",
+   "F.O. Zipcord 3.0mm. 2 Core, XG 50/125 um, LSZH-FR, OM3 1/"
+  ],
+  "CB-LNK-UFC4202-2": [
+   "PROD-1795512086642-341",
+   "รุ่น",
+   "CB-LNK-UFC42022",
+   "F.O. Zipcord 2.0mm. 2 Core, XG 50/125 um, LSZH-FR, OM3 1/"
+  ],
+  "CB-LNK-UFC4204": [
+   "PROD-1795512090734-342",
+   "รุ่น",
+   "CB-LNK-UFC4204",
+   "F.O. Distribution 4 Core, XG 50/125 um, LSZH-FR, OM3 1/"
+  ],
+  "CB-LNK-UFC4206": [
+   "PROD-1795512094317-343",
+   "รุ่น",
+   "CB-LNK-UFC4206",
+   "F.O. Distribution 6 Core, XG 50/125 um, LSZH-FR, OM3"
+  ],
+  "CB-LNK-UFC4212": [
+   "PROD-1795512098135-344",
+   "รุ่น",
+   "CB-LNK-UFC4212",
+   "F.O. Distribution 12Core, XG 50/125 um, LSZH-FR, OM3"
+  ],
+  "CB-LNK-UFC5202-2LSZH": [
+   "PROD-1795512101806-345",
+   "รุ่น",
+   "CB-LNK-UFC52022LS-GY",
+   "F.O. Zipcord 20mm. 2 Core, MM 50/125 um, LSZH-FR, OM2,Grey 1/"
+  ],
+  "CB-LNK-UFC5204LSZH": [
+   "PROD-1795512105561-346",
+   "รุ่น",
+   "CB-LNK-UFC5204LSZ-OR",
+   "F.O. Distribution 4 Core, MM 50/125 wm, LSZH-FR, OM2, Orange"
+  ],
+  "CB-LNK-UFC5206LSZH": [
+   "PROD-1795512109142-347",
+   "รุ่น",
+   "CB-LNK-UFC5206LSZ-OR",
+   "F.O. Distribution 6 Core, MM 50/125 um, LSZH-FR, OM2, orange"
+  ],
+  "CB-LNK-UFC9201-2LSZH": [
+   "PROD-1795512112956-348",
+   "รุ่น",
+   "CB-LNK-UFC92012LS",
+   "F.O. Simplex 2.0mm. 1 Core, SM 9/125 um, LSZH-FR, OS2 1/"
+  ],
+  "CB-LNK-UFC9201B": [
+   "PROD-1795512116762-349",
+   "รุ่น",
+   "CB-LNK-UFC9201B",
+   "Pigtail F.O. Simplex 0.9mm 1 Core, SM 9/125 um, for pigtail , OS2 1/"
+  ],
+  "CB-LNK-UFC9201LSZH": [
+   "PROD-1795512120337-350",
+   "รุ่น",
+   "CB-LNK-UFC9201LSZ",
+   "F.O.Simplex3.0mm. 1 Core, SM 9/125 um, LSZH-FR, OS2 1/"
+  ],
+  "CB-LNK-UFC9202-2LSZH": [
+   "PROD-1795512123849-351",
+   "รุ่น",
+   "CB-LNK-UFC92022LS",
+   "F.O. Zipcord 2.0mm. 2 Core, SM 9/125 um, LSZH-FR, OS2 1/"
+  ],
+  "CB-LNK-UFC9202LSZH": [
+   "PROD-1795512127619-352",
+   "รุ่น",
+   "CB-LNK-UFC9202LSZ",
+   "F.O.Zipcord3.0mm. 2 Core, SM 9/125 um, LSZH-FR, OS2 1/"
+  ],
+  "CB-LNK-UFC9204LSZH": [
+   "PROD-1795512131485-353",
+   "รุ่น",
+   "CB-LNK-UFC9204LSZ",
+   "F.O. Distribution 4 Core, SM 9/125 um, LSZH-FR, OS2"
+  ],
+  "CB-LNK-UFC9206LSZH": [
+   "PROD-1795512135251-354",
+   "รุ่น",
+   "CB-LNK-UFC9206LSZ",
+   "F.O. Distribution 6 Core, SM 9/125 um, LSZH-FR, OS2"
+  ],
+  "CB-LNK-UFC9212LSZH": [
+   "PROD-1795512138801-355",
+   "รุ่น",
+   "CB-LNK-UFC9212LSZ",
+   "F.O. Distribution 12Core, SM 9/125 um, LSZH-FR, OS2"
+  ],
+  "CB-LNK-UFC9224LSZH": [
+   "PROD-1795512142336-356",
+   "รุ่น",
+   "CB-LNK-UFC9224LSZ",
+   "F.O. Distribution 24 Core, SM 9/125 um, LSZH-FR, OOS2 1/"
+  ],
+  "CB-LNK-UFCS212LSZH": [
+   "PROD-1795512145856-357",
+   "รุ่น",
+   "CB-LNK-UFCS212LSZ-OR",
+   "F.O. Distribution 12 Core, MM 50/125 um, LSZH-FR, OM2, Orange"
+  ],
+  "CB-LNK-UFCS5202LSZH": [
+   "PROD-1795512149470-358",
+   "รุ่น",
+   "CB-LNK-UFCS5202LS-GY",
+   "F.O.Zipcord3.0mm. 2 Core, MM 50/125 um, LSZH-FR, OM2,Grey"
+  ],
+  "CB-LNK-2010": [
+   "PROD-1795512153033-359",
+   "รุ่น",
+   "NW-LNK-2010",
+   "ตู้ 6-24F (2 Snap-In) RACK mount SLIDE, D=19cm (1U), Unloaded Shallow Slide"
+  ],
+  "CB-LNK-2011A": [
+   "PROD-1795512160095-361",
+   "รุ่น",
+   "NW-LNK-2011A",
+   "ตู้ 6-36F (3 Snap-In} RACK mount SLIDE, D=25cm [1U), Unloaded Shallow Slide"
+  ],
+  "CB-LNK-2012A": [
+   "PROD-1795512163637-362",
+   "รุ่น",
+   "CB-LNK-2012A",
+   "อุปกรณ์กระจายสาย 6-24F (2 Snap-In}) RACK mount DRAWER, D = 33.20cm(1U), Unloaded Bearing Slide"
+  ],
+  "CB-LNK-2013A": [
+   "PROD-1795512167207-363",
+   "รุ่น",
+   "CB-LNK-2013A",
+   "อุปกรณ์กระจายสาย 6-36F [3 Snap-In) RACK mount DRAWER, D=40.20cm(1U), Unloaded Bearing Slide"
+  ],
+  "CB-LNK-2014A": [
+   "PROD-1795512170763-364",
+   "รุ่น",
+   "CB-LNK-2014A",
+   "อุปกรณ์กระจายสาย 6-48F (4 Snap-In) RACK mount FIX FDU, D = 33.60 cm (2U), Unloaded Fix"
+  ],
+  "CB-LNK-2016A": [
+   "PROD-1795512174311-365",
+   "รุ่น",
+   "CB-LNK-2016A",
+   "อุปกรณ์กระจายสาย 6-96F [8 Snap-In) RACK mount FIX FDU, D = 33.60 cm (3U), Unloaded Fix"
+  ],
+  "CB-LNK-UF2022A": [
+   "PROD-1795512177853-366",
+   "รุ่น",
+   "PW-LNK-2022A",
+   "บล็อก 6-24F (2Snap-In) WALL mount BOX, Unloaded , 2 Part (H21.4 x W33 x D9.2 cm)"
+  ],
+  "CB-LNK-2024A": [
+   "PROD-1795512181616-367",
+   "รุ่น",
+   "PW-LNK-2024A",
+   "บล็อก 6-48 F (4Snap-In) WALL mount BOX, Unloaded , 2 Part (H31.6 x W33.1 x D9.2.cm )"
+  ],
+  "CB-LNK-4112A": [
+   "PROD-1795512185135-368",
+   "รุ่น",
+   "CB-LNK-4112A",
+   "อุปกรณ์กระจายสาย F.O. OUTDOORTERMINAL 12-24F, CABINET, Unloaded (H40.35 x W35 x D12. cm.)"
+  ],
+  "CB-LNK-4114A": [
+   "PROD-1795512188670-369",
+   "รุ่น",
+   "CB-LNK-4114A",
+   "อุปกรณ์กระจายสาย FQ. OUTDOORTERMINAL 24-48F, CABINET, Unloaded (H40.35 x W35 x D12. cm.)"
+  ],
+  "CB-LNK-4116A": [
+   "PROD-1795512192231-370",
+   "รุ่น",
+   "CB-LNK-4116A",
+   "อุปกรณ์กระจายสาย F.O. OUTDOOR TERMINAL 48-72F, CABINET, Unloaded (H46xW39xD15cm)"
+  ],
+  "CB-LNK-4119A": [
+   "PROD-1795512195984-371",
+   "รุ่น",
+   "CB-LNK-4119A",
+   "อุปกรณ์กระจายสาย F.O. OUTDOOR TERMINAL 72-96F, CABINET, Unloaded (H55 x W49xD20cm.)"
+  ],
+  "CB-LNK-4120A": [
+   "PROD-1795512199546-372",
+   "รุ่น",
+   "CB-LNK-4120A",
+   "อุปกรณ์กระจายสาย F.O. OUTDOOR TERMINAL 120F, CABINET, Unloaded (H55 x W49 x D22.50cm)"
+  ],
+  "CB-LNK-2122": [
+   "PROD-1795512203341-373",
+   "รุ่น",
+   "CB-LNK-2122",
+   "Snap-in Plate 3LC Duplex Snap-In Adapter PLATE (MM ) (SNAP PLATE MM, LC 6 F]"
+  ],
+  "CB-LNK-2122SM": [
+   "PROD-1795512206882-374",
+   "รุ่น",
+   "CB-LNK-2122SM",
+   "Snap-in Plate 3LC Duplex Snap-In Adapter PLATE {SM & MM.) [SNAP PLATE SM, LC 6 F]"
+  ],
+  "CB-LNK-2144": [
+   "PROD-1795512210405-375",
+   "รุ่น",
+   "OT-LNK-2144",
+   "Snap-in Plate 6 ST Snap-In Adapter PLATE (MM ) [SNAP PLATE MM, ST 6 F]"
+  ],
+  "CB-LNK-2144SM": [
+   "PROD-1795512213938-376",
+   "รุ่น",
+   "OT-LNK-2144SM",
+   "Snap-in Plate 6 ST Snap-In Adapter PLATE (SM & MM) (SNAP PLATE SM, ST 6 F]"
+  ],
+  "CB-LNK-2166SM": [
+   "PROD-1795512221296-378",
+   "รุ่น",
+   "CB-LNK-2166SM-BL",
+   "Snap-in Plate 3SC(6F) Duplex Snap-In Adapter PLATE (SM &MM.),Blue = (SIVAP PLATESM, SC 6 F)"
+  ],
+  "CB-LNK-2166SM-APC": [
+   "PROD-1795512224834-379",
+   "รุ่น",
+   "CB-LNK-2166SMAPC-GN",
+   "Snap-in Plate 3SC(6F] Duplex Snap-In Adapter PLATE (SM /apc],Green (SNAP PLATE SM, SC 6 F)"
+  ],
+  "CB-LNK-2188SM": [
+   "PROD-1795512228445-380",
+   "รุ่น",
+   "OT-LNK-2188SM",
+   "Snap-in Plate 6 FC Snap-In Adapter PLATE (SM & MM.) (SNAP PLATE SM, FC 6 F]"
+  ],
+  "CB-LNK-UF2200": [
+   "PROD-1795512231983-381",
+   "รุ่น",
+   "OT-LNK-2200",
+   "Snap-in Plate BLANK Snap-In Adapter PLATE [BLANK PLATE]"
+  ],
+  "CB-LNK-2222": [
+   "PROD-1795512235757-382",
+   "รุ่น",
+   "CB-LNK-2222",
+   "Snap-in Plate 6LC Duplex Snap-In Adapter PLATE (MM) (SNAP PLATE MM, LC 12 F}"
+  ],
+  "CB-LNK-2222Q": [
+   "PROD-1795512239295-383",
+   "รุ่น",
+   "CB-LNK-2222Q",
+   "Snap-in Plate 6LC QUAD Snap-in Adapter PLATE (MM) (SNAP PLATE MM, LC 2éF1"
+  ],
+  "CB-LNK-2222QSM": [
+   "PROD-1795512242842-384",
+   "รุ่น",
+   "CB-LNK-2222QSM",
+   "Snap-in Plate 6LC QUAD Snap-In Adapter PLATE (SM & MM.) (SNAP PLATE SM, LC 24F]"
+  ],
+  "CB-LNK-2222SM": [
+   "PROD-1795512246362-385",
+   "รุ่น",
+   "CB-LNK-2222SM",
+   "Snap-in Plate 6LC Duplex Snap-In Adapter PLATE (SM & MM.) (SNAP PLATESM,LC12Fl"
+  ],
+  "CB-LNK-2244": [
+   "PROD-1795512249914-386",
+   "รุ่น",
+   "OT-LNK-2244",
+   "Snap-in Plate 12ST Snap-In Adapter PLATE (MM) [SNAP PLATE MM, ST 12 F]"
+  ],
+  "CB-LNK-2244SM": [
+   "PROD-1795512332978-387",
+   "รุ่น",
+   "OT-LNK-2244SM",
+   "Snap-in Plate 12ST Snap-In Adapter PLATE (SM &MM ) (SNAP PLATE SM, ST 12 F]"
+  ],
+  "CB-LNK-2255SM-APC": [
+   "PROD-1795512337880-388",
+   "รุ่น",
+   "CB-LNK-2255SMAPC",
+   "Snap-in Plate 12SC(12F) Simplex Snap-In Adapter PLATE (SM /arc] [SNAP PLATE SM, SC 12 F]"
+  ],
+  "CB-LNK-2266": [
+   "PROD-1795512341685-389",
+   "รุ่น",
+   "CB-LNK-2266",
+   "Snap-in Plate 6SC(6F) Duplex Snap-In Adapter PLATE (MM.], Biege (SNAP PLATE MM, SC 12 F]"
+  ],
+  "CB-LNK-2266SM": [
+   "PROD-1795512345427-390",
+   "รุ่น",
+   "CB-LNK-2266SM",
+   "Snap-in Plate 6SC (12F) Duplex Snap-In Adapter PLATE (SM & MM.] (SNAP PLATE SM, SC 12 Fi"
+  ],
+  "CB-LNK-2266SM-APC": [
+   "PROD-1795512348951-391",
+   "รุ่น",
+   "CB-LNK-2266SMAPC",
+   "Snap-in Plate 6SC (12F) Duplex Snap-In Adapter PLATE [SM /aPc] [SNAP PLATE SM, SC 12 F]"
+  ],
+  "CB-LNK-2288SM": [
+   "PROD-1795512352535-392",
+   "รุ่น",
+   "OT-LNK-2288SM",
+   "Snap-in Plate 12FC Snap-In Adapter PLATE (SM & MM.) [SNAP PLATESM, FC 12FI 4"
+  ],
+  "CB-LNK-3022A": [
+   "PROD-1795512356266-393",
+   "รุ่น",
+   "CT-LNK-3022A",
+   "กล่องต่อสาย (Closure) 24 Core F.O. Splice Closure, Dome Type [Vertical] / 2 Tray (12F] @ 19xH415cm"
+  ],
+  "CB-LNK-3024A": [
+   "PROD-1795512359995-394",
+   "รุ่น",
+   "CT-LNK-3024A",
+   "กล่องต่อสาย (Closure) 48 Core F.O. Splice Closure, Dome Type [Vertical] / 4 Tray [12F] @ 19xH415cm"
+  ],
+  "CB-LNK-3027A": [
+   "PROD-1795512363722-395",
+   "รุ่น",
+   "CT-LNK-3027A",
+   "กล่องต่อสาย (Closure) 72 Core F.O. Splice Closure, Dome Type [Vertical] / 6 Tray (12F] @ 19xH415cm"
+  ],
+  "CB-LNK-3029A": [
+   "PROD-1795512367220-396",
+   "รุ่น",
+   "CT-LNK-3029A",
+   "กล่องต่อสาย (Closure) 96 Core F.O. Splice Closure, Dome Type [Vertical] / 4 Tray (24F] @ 19xH41.5cm"
+  ],
+  "CB-LNK-3041": [
+   "PROD-1795512370994-397",
+   "รุ่น",
+   "CB-LNK-3041",
+   "กล่องต่อสาย (Closure) 12Core F.O. Splice Closure, Horizontal Type / 1 Tray [12F] L21xW15xH3.0cm"
+  ],
+  "CB-LNK-3042A": [
+   "PROD-1795512375536-398",
+   "รุ่น",
+   "CB-LNK-3042A",
+   "กล่องต่อสาย (Closure) 24 Core F.O. Splice Closure, Horizontal Type / 2 Tray (12F) L40xW19xH126cm"
+  ],
+  "CB-LNK-3044A": [
+   "PROD-1795512379073-399",
+   "รุ่น",
+   "CB-LNK-3044A-1260M",
+   "กล่องต่อสาย (Closure) 48 Core F.O. Splice Closure, Horizontal Type / 4 Tray [12F] L4OxW19xH1260m"
+  ],
+  "CB-LNK-3047A": [
+   "PROD-1795512382784-400",
+   "รุ่น",
+   "CB-LNK-3047A",
+   "กล่องต่อสาย (Closure) 72Core F.O. Splice Closure, Horizontal Type / 6 Tray (12F) L40xW19xH12.6cm"
+  ],
+  "CB-LNK-3049A": [
+   "PROD-1795512386292-401",
+   "รุ่น",
+   "CB-LNK-3049A",
+   "กล่องต่อสาย (Closure) 96 Core F.O. Splice Closure, Horizontal Type / 4 Tray (24F] LAO xW19xH126cm"
+  ],
+  "CB-LNK-3061A": [
+   "PROD-1795512389802-402",
+   "รุ่น",
+   "CB-LNK-3061A",
+   "ถาดต่อสาย (Splice Tray) Spare Splice Tray (Plastic) 12 Fiberused for DomeClosure , Spare Part"
+  ],
+  "CB-LNK-3062A": [
+   "PROD-1795512393311-403",
+   "รุ่น",
+   "CT-LNK-3062A",
+   "ถาดต่อสาย (Splice Tray) Spare Splice Tray (Plastic) 24 Fiberused for Dome Closure , Spare Part"
+  ],
+  "CB-LNK-3063A": [
+   "PROD-1795512396823-404",
+   "รุ่น",
+   "CB-LNK-3063A",
+   "ถาดต่อสาย (Splice Tray) Spare Splice Tray (Plastic) 12 Fiberused for Horizontal Closure , Spare Part"
+  ],
+  "CB-LNK-3064A": [
+   "PROD-1795512400291-405",
+   "รุ่น",
+   "CB-LNK-3064A",
+   "ถาดต่อสาย (Splice Tray) Spare Splice Tray (Plastic) 24 Fiberused for Horizontal Closure , Spare Part"
+  ],
+  "CB-LNK-2250": [
+   "PROD-1795512404041-406",
+   "รุ่น",
+   "CB-LNK-2250",
+   "สาย Spare Full Moon Cable Routing SparePart"
+  ],
+  "CB-LNK-2252A-12": [
+   "PROD-1795512407498-407",
+   "รุ่น",
+   "OT-LNK-2252A12",
+   "ปลอกหุ้มจุดต่อ Fusion Splice Protector Sleeve, (0.D.= 2.5mm.) L= 60 mm. 12 Pes. /Pkg"
+  ],
+  "CB-LNK-2253-10": [
+   "PROD-1795512410917-408",
+   "รุ่น",
+   "OT-LNK-225310",
+   "ปลอกหุ้มจุดต่อ Fusion Splice Protector Sleeve, (0.D.= 5.0 mm.) L= 60 mm. 10 Pcs. /Pkg"
+  ],
+  "CB-LNK-0002D": [
+   "PROD-1795512414410-409",
+   "รุ่น",
+   "CB-LNK-0002D",
+   "ปลอกหุ้มหัว (Boot) LC Duplex MM, Ivory, Zirconia Connector Beige Boot 0.9 & 3.0mm"
+  ],
+  "CB-LNK-0002DSM": [
+   "PROD-1795512417902-410",
+   "รุ่น",
+   "CB-LNK-0002DSM-BL",
+   "ปลอกหุ้มหัว (Boot) LC Duplex SM, Blue, Zirconia Connector Beige Boot 0.9 & 3.0mm"
+  ],
+  "CB-LNK-0004": [
+   "PROD-1795512421387-411",
+   "รุ่น",
+   "OT-LNK-0004-BK",
+   "ปลอกหุ้มหัว (Boot) ST Multimode , Zirconia Connector Black Boot 0.9 &3.0mm"
+  ],
+  "CB-LNK-0004SM": [
+   "PROD-1795512424880-412",
+   "รุ่น",
+   "OT-LNK-0004SM-YL",
+   "ปลอกหุ้มหัว (Boot) ST Singlemode , Zirconia Connector Yellow Boot 0.9 & 3.0mm"
+  ],
+  "CB-LNK-0005SM": [
+   "PROD-1795512428335-413",
+   "รุ่น",
+   "CB-LNK-0005SM-BL",
+   "ปลอกหุ้มหัว (Boot) SC Simplex SM,Blue, Zirconia Connector Blue Boot 0.9 &3.0mm"
+  ],
+  "CB-LNK-0006": [
+   "PROD-1795512431814-414",
+   "รุ่น",
+   "CB-LNK-0006-BK",
+   "ปลอกหุ้มหัว (Boot) SC Duplex MM, Ivory, Zirconia Connector Black Boot 0.9 &3.0mm"
+  ],
+  "CB-LNK-0006SM": [
+   "PROD-1795512435289-415",
+   "รุ่น",
+   "CB-LNK-0006SM-BL",
+   "ปลอกหุ้มหัว (Boot) SC Duplex SM, Blue, = Zirconia Connector Blue Boot 0.9&3.0mm"
+  ],
+  "CB-LNK-0008": [
+   "PROD-1795512438766-416",
+   "รุ่น",
+   "OT-LNK-0008-BK",
+   "ปลอกหุ้มหัว (Boot) FC Multimode , Zirconia Connector Black Boot 0.9 &3.0mm"
+  ],
+  "CB-LNK-0008SM": [
+   "PROD-1795512442260-417",
+   "รุ่น",
+   "OT-LNK-0008SM-YL",
+   "ปลอกหุ้มหัว (Boot) FC Singlemode, Zirconia Connector Yellow Boot 0.9&3.0mm"
+  ],
+  "CB-LNK-0022D": [
+   "PROD-1795512445799-418",
+   "รุ่น",
+   "CB-LNK-0022D",
+   "อะแดปเตอร์ LC DUPLEX ADAPTER MM, Ceramic Sleeve Ivory Housing"
+  ],
+  "CB-LNK-0022DSM": [
+   "PROD-1795512449281-419",
+   "รุ่น",
+   "CB-LNK-0022DSM-BL",
+   "อะแดปเตอร์ LC DUPLEX ADAPTER SM, Ceramic Sleeve Blue Housing"
+  ],
+  "CB-LNK-0022Q": [
+   "PROD-1795512452848-420",
+   "รุ่น",
+   "CB-LNK-0022Q",
+   "อะแดปเตอร์ LC QUAD ADAPTER MM, Ceramic Sleeve Ivory Housing"
+  ],
+  "CB-LNK-0022QSM": [
+   "PROD-1795512456332-421",
+   "รุ่น",
+   "CB-LNK-0022QSM-BL",
+   "อะแดปเตอร์ LC QUAD ADAPTER SM, Ceramic Sleeve Blue Housing"
+  ],
+  "CB-LNK-0044": [
+   "PROD-1795512459808-422",
+   "รุ่น",
+   "OT-LNK-0044",
+   "อะแดปเตอร์ ST ADAPTER, Coupling MM, Ceramic Sleeve Metal Housing"
+  ],
+  "CB-LNK-0044SM": [
+   "PROD-1795512463517-423",
+   "รุ่น",
+   "OT-LNK-0044SM",
+   "อะแดปเตอร์ ST ADAPTER, Coupling SM, Ceramic Sleeve Metal Housing"
+  ],
+  "CB-LNK-0055SM": [
+   "PROD-1795512467046-424",
+   "รุ่น",
+   "CB-LNK-0055SM-BL",
+   "อะแดปเตอร์ SC SIMPLEX ADAPTER, SM, Ceramic Sleeve Blue Housing"
+  ],
+  "CB-LNK-0055SM-APC": [
+   "PROD-1795512470520-425",
+   "รุ่น",
+   "CB-LNK-0055SMAPC-GN",
+   "อะแดปเตอร์ SC /aPc SIMPLEX ADAPTER SM /aPc, Ceramic Sleeve Green Housing"
+  ],
+  "CB-LNK-0066": [
+   "PROD-1795512474269-426",
+   "รุ่น",
+   "CB-LNK-0066",
+   "อะแดปเตอร์ SC DUPLEX ADAPTER, MM, Ceramic Sleeve lwory Housing"
+  ],
+  "CB-LNK-0066SM": [
+   "PROD-1795512477868-427",
+   "รุ่น",
+   "CB-LNK-0066SM-BL",
+   "อะแดปเตอร์ SC DUPLEX ADAPTER, SM, Ceramic Sleeve Blue Housing"
+  ],
+  "CB-LNK-0066SM-APC": [
+   "PROD-1795512481358-428",
+   "รุ่น",
+   "CB-LNK-0066SMAPC-GN",
+   "อะแดปเตอร์ SC /APC DUPLEX ADAPTER, SM /aPc, Ceramic Sleeve Green Housing"
+  ],
+  "CB-LNK-0088": [
+   "PROD-1795512484914-429",
+   "รุ่น",
+   "OT-LNK-0088",
+   "อะแดปเตอร์ FC D-type ADAPTER, MM, PB Sleeve Metal Housing"
+  ],
+  "CB-LNK-0088SM": [
+   "PROD-1795512488637-430",
+   "รุ่น",
+   "OT-LNK-0088SM",
+   "อะแดปเตอร์ FC D-type ADAPTER, SM, Ceramic Sleeve Metal Housing"
+  ],
+  "CB-LNK-0088SM-APC": [
+   "PROD-1795512492112-431",
+   "รุ่น",
+   "OT-LNK-0088SMAPC",
+   "อะแดปเตอร์ FC /APC ADAPTER, SM /aPc, Ceramic Sleeve Metal Housing"
+  ],
+  "CB-LNK-2082": [
+   "PROD-1795512495603-432",
+   "รุ่น",
+   "CB-LNK-2082",
+   "ถาดต่อสาย (Splice Tray) Spare Splice Tray 24F [Plastic] (Use For FDU , UF-20XXA Series} iaunu Splice"
+  ],
+  "CB-LNK-H025": [
+   "PROD-1795512499079-433",
+   "รุ่น",
+   "CB-LNK-H025",
+   "อะแดปเตอร์ LC to SC HYBRID ADAPTER SM, Ceramic Sleeve Metal Housing"
+  ],
+  "CB-LNK-H028": [
+   "PROD-1795512502556-434",
+   "รุ่น",
+   "CB-LNK-H028",
+   "อะแดปเตอร์ LC to FC HYBRID ADAPTER SM, Ceramic Sleeve Metal Housing"
+  ],
+  "CB-LNK-H045": [
+   "PROD-1795512506048-435",
+   "รุ่น",
+   "CB-LNK-H045",
+   "อะแดปเตอร์ ST to SC HYBRID ADAPTER SM, Ceramic Sleeve Metal Housing"
+  ],
+  "CB-LNK-H046": [
+   "PROD-1795512509782-436",
+   "รุ่น",
+   "CB-LNK-H046",
+   "อะแดปเตอร์ ST to SC DUPLEX HYBRID ADAPTER’ SM, Ceramic Sleeve Metal Housing"
+  ],
+  "CB-LNK-H048": [
+   "PROD-1795512513552-437",
+   "รุ่น",
+   "OT-LNK-H048",
+   "อะแดปเตอร์ ST to FC HYBRID ADAPTER SM, Ceramic Sleeve Metal Housing"
+  ],
+  "CB-LNK-H058": [
+   "PROD-1795512517042-438",
+   "รุ่น",
+   "CB-LNK-H058",
+   "อะแดปเตอร์ SC to FC HYBRID ADAPTER SM, Ceramic Sleeve Metal Housing"
+  ],
+  "CB-LNK-UFC6200": [
+   "PROD-1795512520536-439",
+   "รุ่น",
+   "CB-LNK-UFC6200-11M",
+   "CLEAR 900 11m, Buffer TUBE { 1,000 M. /Reel ) nolaGosnud"
+  ],
+  "CB-LNK-UFP320S01-15": [
+   "PROD-1795512524271-440",
+   "รุ่น",
+   "CB-LNK-UFP320S011",
+   "Pigtail LC/UPC PIGTAIL MM/OM4, Simplex, 1.50 m. (900 um Jacket)"
+  ],
+  "CB-LNK-UFP320S21-15": [
+   "PROD-1795512527770-441",
+   "รุ่น",
+   "CB-LNK-UFP320S211",
+   "Pigtail LC/UPC PIGTAIL MM/OM4, Simplex, 1.50 m. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP320S31-15": [
+   "PROD-1795512531276-442",
+   "รุ่น",
+   "CB-LNK-UFP320S311",
+   "Pigtail LC/UPC PIGTAIL MM/OM4, Simplex, 1.50 m. (3.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP360S01-15": [
+   "PROD-1795512534815-443",
+   "รุ่น",
+   "CB-LNK-UFP360S011",
+   "Pigtail SC/UPC PIGTAIL MM/OM4, Simplex, 1.50 m. (900 um Jacket)"
+  ],
+  "CB-LNK-UFP360S21-15": [
+   "PROD-1795512538303-444",
+   "รุ่น",
+   "CB-LNK-UFP360S211",
+   "Pigtail SC/UPC PIGTAIL MM/OM4, Simplex, 1.50 m. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP360S31-15": [
+   "PROD-1795512542029-445",
+   "รุ่น",
+   "CB-LNK-UFP360S311",
+   "Pigtail SC/UPC PIGTAIL MM/OM4, Simplex, 1.50 m. (3.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP420S01-15": [
+   "PROD-1795512545704-446",
+   "รุ่น",
+   "CB-LNK-UFP420S011",
+   "Pigtail LC/UPC PIGTAIL MM/OM3, Simplex, 1.50 m. (900 um Jacket)"
+  ],
+  "CB-LNK-UFP420S21-15": [
+   "PROD-1795512549208-447",
+   "รุ่น",
+   "CB-LNK-UFP420S211",
+   "Pigtail LC/UPC PIGTAIL MM/OM3, Simplex, 1.50 m. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP420S31-15": [
+   "PROD-1795512552684-448",
+   "รุ่น",
+   "CB-LNK-UFP420S311",
+   "Pigtail LC/UPC PIGTAIL MM/OM3, Simplex, 1.50 m. (3.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP460S31-15": [
+   "PROD-1795512563467-451",
+   "รุ่น",
+   "CB-LNK-UFP460S311",
+   "Pigtail SC/UPC PIGTAIL MM/OM3, Simplex, 1.50 m. (3.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP520S01-15": [
+   "PROD-1795512566954-452",
+   "รุ่น",
+   "CB-LNK-UFP520S011",
+   "Pigtail LC/UPC PIGTAIL MM/OM2, Simplex, 1.50 m. (900 um Jacket)"
+  ],
+  "CB-LNK-UFP520S21-15": [
+   "PROD-1795512570434-453",
+   "รุ่น",
+   "CB-LNK-UFP520S211",
+   "Pigtail LC/UPC PIGTAIL MM/OM2, Simplex, 1.50 m. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP540S01-15": [
+   "PROD-1795512573915-454",
+   "รุ่น",
+   "CB-LNK-UFP540S011",
+   "Pigtail ST/UPC PIGTAIL MM/OM2, Simplex, 1.50 m. (900 um Jacket)"
+  ],
+  "CB-LNK-UFP540S21-15": [
+   "PROD-1795512577413-455",
+   "รุ่น",
+   "CB-LNK-UFP540S211",
+   "Pigtail ST/UPC PIGTAIL MM/OM2, Simplex, 1.50 m. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP560S01-15": [
+   "PROD-1795512580905-456",
+   "รุ่น",
+   "CB-LNK-UFP560S011",
+   "Pigtail SC/UPC PIGTAIL MM/OM2, Simplex, 1.50 m. (900 um Jacket)"
+  ],
+  "CB-LNK-UFP560S21-15": [
+   "PROD-1795512584480-457",
+   "รุ่น",
+   "CB-LNK-UFP560S211",
+   "Pigtail SC/UPC PIGTAIL MM/OM2, Simplex, 1.50 m. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP920S01-15": [
+   "PROD-1795512588197-458",
+   "รุ่น",
+   "CB-LNK-UFP920S011",
+   "Pigtail LC/UPC PIGTAIL SM/OS2, Simplex, 1.50 m. (900 um Jacket)"
+  ],
+  "CB-LNK-UFP920S21-15": [
+   "PROD-1795512591733-459",
+   "รุ่น",
+   "CB-LNK-UFP920S211",
+   "Pigtail LC/UPC PIGTAIL SM/OS2, Simplex, 1.50 m. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP920S31-15": [
+   "PROD-1795512595204-460",
+   "รุ่น",
+   "CB-LNK-UFP920S311",
+   "Pigtail LC/UPC PIGTAIL SM/OS2, Simplex, 1.50 m. (3.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP940S01-15": [
+   "PROD-1795512598697-461",
+   "รุ่น",
+   "CB-LNK-UFP940S011",
+   "Pigtail ST/UPC PIGTAIL SM/OS2, Simplex, 1.50 m. (900 um Jacket)"
+  ],
+  "CB-LNK-UFP940S21-15": [
+   "PROD-1795512602192-462",
+   "รุ่น",
+   "CB-LNK-UFP940S211",
+   "Pigtail ST/UPC PIGTAIL SM/OS2, Simplex, 1.50 m. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP940S31-15": [
+   "PROD-1795512605724-463",
+   "รุ่น",
+   "CB-LNK-UFP940S311",
+   "Pigtail ST/UPC PIGTAIL SM/OS2, Simplex, 1.50 m. (3.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP960S01-15": [
+   "PROD-1795512609208-464",
+   "รุ่น",
+   "CB-LNK-UFP960S011",
+   "Pigtail SC/UPC PIGTAIL SM/OS2, Simplex, 1.50 m. (900 um Jacket)"
+  ],
+  "CB-LNK-UFP960S02-15": [
+   "PROD-1795512612707-465",
+   "รุ่น",
+   "CB-LNK-UFP960S021",
+   "Pigtail SC/APC PIGTAIL SM/OS2, Simplex, 1.50 m. (900 um Jacket)"
+  ],
+  "CB-LNK-UFP960S21-15": [
+   "PROD-1795512616205-466",
+   "รุ่น",
+   "CB-LNK-UFP960S211",
+   "Pigtail SC/UPC PIGTAIL SM/OS2, Simplex, 1.50 m. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP960S22-15": [
+   "PROD-1795512619755-467",
+   "รุ่น",
+   "CB-LNK-UFP960S221",
+   "Pigtail SC/APC PIGTAIL SM/OS2, Simplex, 1.50 m. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP960S31-15": [
+   "PROD-1795512623477-468",
+   "รุ่น",
+   "CB-LNK-UFP960S311",
+   "Pigtail SC/UPC PIGTAIL SM/OS2, Simplex, 1.50 m. (3.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP960S32-15": [
+   "PROD-1795512626959-469",
+   "รุ่น",
+   "CB-LNK-UFP960S321",
+   "Pigtail SC/APC PIGTAIL SM/OS2, Simplex, 1.50 m. (3.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP980S02-15": [
+   "PROD-1795512630667-470",
+   "รุ่น",
+   "CB-LNK-UFP980S021",
+   "Pigtail FC/APC PIGTAIL SM/OS2, Simplex, 1.50 m. (900 um Jacket)"
+  ],
+  "CB-LNK-UFP980S21-15": [
+   "PROD-1795512634136-471",
+   "รุ่น",
+   "CB-LNK-UFP980S211",
+   "Pigtail FC/UPC PIGTAIL SM/OS2, Simplex, 1.50 m. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP980S22-15": [
+   "PROD-1795512637636-472",
+   "รุ่น",
+   "CB-LNK-UFP980S221",
+   "Pigtail FC/APC PIGTAIL SM/OS2, Simplex, 1.50 m. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP980S31-15": [
+   "PROD-1795512641173-473",
+   "รุ่น",
+   "CB-LNK-UFP980S311",
+   "Pigtail FC/UPC PIGTAIL SM/OS2, Simplex, 1.50 m. (3.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP980S32-15": [
+   "PROD-1795512644248-474",
+   "รุ่น",
+   "CB-LNK-UFP980S321",
+   "Pigtail FC/APC PIGTAIL SM/OS2, Simplex, 1.50 m. (3.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP922D21-01": [
+   "PROD-1795512647734-475",
+   "รุ่น",
+   "CB-LNK-UFP922D210-1M",
+   "สาย Fiber Patch Cord LC/UPC-LC/UPC PATCH CORD OS2, Duplex 1 M. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP922D21-YY": [
+   "PROD-1795512655040-477",
+   "รุ่น",
+   "CB-LNK-UFP922D21Y",
+   "สาย Fiber Patch Cord LC/UPC-LC/UPC PATCH CORD OS2, Duplex, Length per Request (2.0 mm.) 215/Pc + 10.65/m"
+  ],
+  "CB-LNK-UFP922D31-03": [
+   "PROD-1795512658538-478",
+   "รุ่น",
+   "CB-LNK-UFP922D310-3M",
+   "สาย Fiber Patch Cord LC/UPC-LC/UPC PATCH CORD OS2, Duplex 3 M. (3.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP922S21-03": [
+   "PROD-1795512662041-479",
+   "รุ่น",
+   "CB-LNK-UFP922S210-3M",
+   "สาย Fiber Patch Cord LC/UPC-LC/UPC PATCH CORD OS2, Simplex 3 M. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP922S21-YY": [
+   "PROD-1795512665562-480",
+   "รุ่น",
+   "CB-LNK-UFP922S21Y",
+   "สาย Fiber Patch Cord LC/UPC-LC/UPC PATCH CORD OS2, Simplex, Length per Request (2.0 mm.) 110/Pc + 6.50/m"
+  ],
+  "CB-LNK-UFP922S31-03": [
+   "PROD-1795512669046-481",
+   "รุ่น",
+   "CB-LNK-UFP922S310-3M",
+   "สาย Fiber Patch Cord LC/UPC-LC/UPC PATCH CORD OS2, Simplex 3 M. (3.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP962D21-01": [
+   "PROD-1795512672536-482",
+   "รุ่น",
+   "CB-LNK-UFP962D210-1M",
+   "สาย Fiber Patch Cord SC/UPC-LC/UPC PATCH CORD OS2, Duplex 1 M. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP962D21-YY": [
+   "PROD-1795512679722-484",
+   "รุ่น",
+   "CB-LNK-UFP962D21Y",
+   "สาย Fiber Patch Cord SC/UPC-LC/UPC PATCH CORD OS2, Duplex, Length per Request (2.0 mm.) 210/Pc + 10.60/m"
+  ],
+  "CB-LNK-UFP962S21-03": [
+   "PROD-1795512686917-486",
+   "รุ่น",
+   "CB-LNK-UFP962S210-3M",
+   "สาย Fiber Patch Cord SC/UPC-LC/UPC PATCH CORD OS2, Simplex 3 M. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP962S21-YY": [
+   "PROD-1795512690589-487",
+   "รุ่น",
+   "CB-LNK-UFP962S21Y",
+   "สาย Fiber Patch Cord SC/UPC-LC/UPC PATCH CORD OS2, Simplex, Length per Request (2.0 mm.) 108/Pc + 6.50/m"
+  ],
+  "CB-LNK-UFP962S28-03": [
+   "PROD-1795512694070-488",
+   "รุ่น",
+   "CB-LNK-UFP962S280-3M",
+   "สาย Fiber Patch Cord SC/APC-LC/UPC PATCH CORD OS2, Simplex 3 M. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP962S28-YY": [
+   "PROD-1795512697599-489",
+   "รุ่น",
+   "CB-LNK-UFP962S28Y",
+   "สาย Fiber Patch Cord SC/APC-LC/UPC PATCH CORD OS2, Simplex, Length per Request (2.0 mm.) 114/Pc + 6.50/m"
+  ],
+  "CB-LNK-UFP962S31-03": [
+   "PROD-1795512701272-490",
+   "รุ่น",
+   "CB-LNK-UFP962S310-3M",
+   "สาย Fiber Patch Cord SC/UPC-LC/UPC PATCH CORD OS2, Simplex 3 M. (3.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP962S38-03": [
+   "PROD-1795512704761-491",
+   "รุ่น",
+   "CB-LNK-UFP962S380-3M",
+   "สาย Fiber Patch Cord SC/APC-LC/UPC PATCH CORD OS2, Simplex 3 M. (3.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP966D21-01": [
+   "PROD-1795512708211-492",
+   "รุ่น",
+   "CB-LNK-UFP966D210-1M",
+   "สาย Fiber Patch Cord SC/UPC-SC/UPC PATCH CORD OS2, Duplex 1 M. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP966D21-03": [
+   "PROD-1795512711681-493",
+   "รุ่น",
+   "CB-LNK-UFP966D210-3M",
+   "สาย Fiber Patch Cord SC/UPC-SC/UPC PATCH CORD OS2, Duplex 3 M. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP966D21-YY": [
+   "PROD-1795512715176-494",
+   "รุ่น",
+   "CB-LNK-UFP966D21Y",
+   "สาย Fiber Patch Cord SC/UPC-SC/UPC PATCH CORD OS2, Duplex, Length per Request (2.0 mm.) 205/Pc + 10.60/m"
+  ],
+  "CB-LNK-UFP966D31-03": [
+   "PROD-1795512718668-495",
+   "รุ่น",
+   "CB-LNK-UFP966D310-3M",
+   "สาย Fiber Patch Cord SC/UPC-SC/UPC PATCH CORD OS2, Duplex 3 M. (3.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP966S21-03": [
+   "PROD-1795512722352-496",
+   "รุ่น",
+   "CB-LNK-UFP966S210-3M",
+   "สาย Fiber Patch Cord SC/UPC-SC/UPC PATCH CORD OS2, Simplex 3 M. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP966S21-YY": [
+   "PROD-1795512725822-497",
+   "รุ่น",
+   "CB-LNK-UFP966S21Y",
+   "สาย Fiber Patch Cord SC/UPC-SC/UPC PATCH CORD OS2, Simplex, Length per Request (2.0 mm.) 104/Pc + 6.50/m"
+  ],
+  "CB-LNK-UFP966S22-03": [
+   "PROD-1795512729347-498",
+   "รุ่น",
+   "CB-LNK-UFP966S220-3M",
+   "สาย Fiber Patch Cord SC/APC-SC/APC PATCH CORD OS2, Simplex 3 M. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP966S22-YY": [
+   "PROD-1795512735368-499",
+   "รุ่น",
+   "CB-LNK-UFP966S22Y",
+   "สาย Fiber Patch Cord SC/APC-SC/APC PATCH CORD OS2, Simplex, Length per Request (2.0 mm.) 120/Pc + 6.50/m"
+  ],
+  "CB-LNK-UFP966S31-03": [
+   "PROD-1795512739980-500",
+   "รุ่น",
+   "CB-LNK-UFP966S310-3M",
+   "สาย Fiber Patch Cord SC/UPC-SC/UPC PATCH CORD OS2, Simplex 3 M. (3.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP966S32-03": [
+   "PROD-1795512743890-501",
+   "รุ่น",
+   "CB-LNK-UFP966S320-3M",
+   "สาย Fiber Patch Cord SC/APC-SC/APC PATCH CORD OS2, Simplex 3 M. (3.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP968S22-03": [
+   "PROD-1795512747619-502",
+   "รุ่น",
+   "CB-LNK-UFP968S220-3M",
+   "สาย Fiber Patch Cord SC/APC-FC/APC PATCH CORD OS2, Simplex 3 M. (2.0 mm. Jacket)"
+  ],
+  "CB-LNK-UFP942D21": [
+   "PROD-1795512752247-503",
+   "รุ่น",
+   "CB-LNK-UFP942D21",
+   "สาย Fiber Patch Cord yy STjurc- LC upc PATCH CORD OS2, Duplex , Length per Request (2.0 mm.] 215.-/Pc +"
+  ],
+  "CB-LNK-UFP942D21-03": [
+   "PROD-1795512755940-504",
+   "รุ่น",
+   "CB-LNK-UFP942D210-3M",
+   "สาย Fiber Patch Cord ST/upc-LCsupc PATCH CORD OS2, Duplex 3M. [2.0mm. Jacket (Better 3.0 mm)"
+  ],
+  "CB-LNK-UFP942D31-03": [
+   "PROD-1795512759403-505",
+   "รุ่น",
+   "CB-LNK-UFP942D310-3M",
+   "สาย Fiber Patch Cord STyupc- LC upc PATCH CORD OS2, Duplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP944D21": [
+   "PROD-1795512762948-506",
+   "รุ่น",
+   "CB-LNK-UFP944D21",
+   "สาย Fiber Patch Cord vy STyurc- ST jurc PATCH CORD OS2, Duplex , Length per Request [2.0 mm ] 220.-/Pc +"
+  ],
+  "CB-LNK-UFP944D21-03": [
+   "PROD-1795512766449-507",
+   "รุ่น",
+   "CB-LNK-UFP944D210-3M",
+   "สาย Fiber Patch Cord ST/upc-STsurc PATCH CORD OS2, Duplex 3M. [2.0 mm. Jacket] (Better 3.0 mm.)"
+  ],
+  "CB-LNK-UFP944D31-08": [
+   "PROD-1795512769933-508",
+   "รุ่น",
+   "CB-LNK-UFP944D310-3M",
+   "สาย Fiber Patch Cord STjupc-STsupc PATCH CORD OS2, Duplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP946D21": [
+   "PROD-1795512773429-509",
+   "รุ่น",
+   "CB-LNK-UFP946D21",
+   "สาย Fiber Patch Cord vy ST,upc- SC upc PATCH CORD OS2, Duplex , Length per Request [20mm ] 210.-/Pc +"
+  ],
+  "CB-LNK-UFP946D21-03": [
+   "PROD-1795512777144-510",
+   "รุ่น",
+   "CB-LNK-UFP946D210-3M",
+   "สาย Fiber Patch Cord STjurc- SC jurc PATCH CORD OS2, Duplex 3M. (20mm. Jacket] (Better 3.0 mm)"
+  ],
+  "CB-LNK-UFP946D31-03": [
+   "PROD-1795512780633-511",
+   "รุ่น",
+   "CB-LNK-UFP946D310-3M",
+   "สาย Fiber Patch Cord STyupc- SC upc PATCH CORD OS2, Duplex 3M. (3.0mm. Jacket)"
+  ],
+  "CB-LNK-UFP948D21": [
+   "PROD-1795512784322-512",
+   "รุ่น",
+   "CB-LNK-UFP948D21",
+   "สาย Fiber Patch Cord vy STyurc - FC upc PATCH CORD OS2, Duplex , Length per Request [2.0mm.] 235.-/Pc +"
+  ],
+  "CB-LNK-UFP948D21-03": [
+   "PROD-1795512787812-513",
+   "รุ่น",
+   "CB-LNK-UFP948D210-3M",
+   "สาย Fiber Patch Cord STjurc- FC jurc PATCH CORD OS2, Duplex 3M. (20mm. Jacket] (Better 3.0 mm)"
+  ],
+  "CB-LNK-UFP948D31-03": [
+   "PROD-1795512791279-514",
+   "รุ่น",
+   "CB-LNK-UFP948D310-3M",
+   "สาย Fiber Patch Cord STyupc- FC upc PATCH CORD OS2, Duplex 3M. (3.0mm. Jacket)"
+  ],
+  "CB-LNK-UFP966D22": [
+   "PROD-1795512795167-515",
+   "รุ่น",
+   "CB-LNK-UFP966D22",
+   "สาย Fiber Patch Cord v SC japc-SC apc PATCH CORD OS2, Duplex , Length per Request [20 mm ] 210.-/Pc +"
+  ],
+  "CB-LNK-UFP966D22-03": [
+   "PROD-1795512798685-516",
+   "รุ่น",
+   "CB-LNK-UFP966D220-3M",
+   "สาย Fiber Patch Cord SC apc - SC apc PATCH CORD OS2, Duplex 3M. (2.0mm. Jacket] (Better 3.0 mm)"
+  ],
+  "CB-LNK-UFP966D26": [
+   "PROD-1795512802226-517",
+   "รุ่น",
+   "CB-LNK-UFP966D26",
+   "สาย Fiber Patch Cord vY SC jupc - SC apc PATCH CORD OS2, Duplex , Length per Request (2.0 mm.] 205.-/Pc +"
+  ],
+  "CB-LNK-UFP966D32-03": [
+   "PROD-1795512805694-518",
+   "รุ่น",
+   "CB-LNK-UFP966D320-3M",
+   "สาย Fiber Patch Cord SC sapc - SC apc PATCH CORD OS2, Duplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP9688D32-03": [
+   "PROD-1795512809182-519",
+   "รุ่น",
+   "CB-LNK-UFP9688D32-3M",
+   "สาย Fiber Patch Cord FC yapc- FC apc PATCH CORD OS2, Duplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP968D21": [
+   "PROD-1795512812659-520",
+   "รุ่น",
+   "CB-LNK-UFP968D21",
+   "สาย Fiber Patch Cord yy SC supe - FC jupc PATCH CORD 082, Duplex , Length per Request (20 mm.] 220.-/Pc +"
+  ],
+  "CB-LNK-UFP968D21-03": [
+   "PROD-1795512816141-521",
+   "รุ่น",
+   "CB-LNK-UFP968D210-3M",
+   "สาย Fiber Patch Cord SC supc - FC jupc PATCH CORD OS2, Duplex 3M. (2.0mm. Jacket] (Better 3.0 mm)"
+  ],
+  "CB-LNK-UFP968D26": [
+   "PROD-1795512819617-522",
+   "รุ่น",
+   "CB-LNK-UFP968D26",
+   "สาย Fiber Patch Cord vy SC upc - FC sapc PATCH CORD OS2, Duplex , Length per Request 245.-/Pc +"
+  ],
+  "CB-LNK-UFP968D31-03": [
+   "PROD-1795512823101-523",
+   "รุ่น",
+   "CB-LNK-UFP968D310-3M",
+   "สาย Fiber Patch Cord SC jupc - FC upc PATCH CORD OS2, Duplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP982D21": [
+   "PROD-1795512826797-524",
+   "รุ่น",
+   "CB-LNK-UFP982D21",
+   "สาย Fiber Patch Cord vY FC upc - LC upc PATCH CORD OS2, Duplex , Length per Request (2.0 mm.] 220.-/Pc +"
+  ],
+  "CB-LNK-UFP988D21": [
+   "PROD-1795512830270-525",
+   "รุ่น",
+   "CB-LNK-UFP988D21",
+   "สาย Fiber Patch Cord vy FC jupc- FC jure PATCH CORD OS2, Duplex , Length per Request (2.0 mm.] 240.-/Pc +"
+  ],
+  "CB-LNK-UFP988D21-03": [
+   "PROD-1795512833747-526",
+   "รุ่น",
+   "CB-LNK-UFP988D210-3M",
+   "สาย Fiber Patch Cord FC upc - FC upc PATCH CORD OS2, Duplex 3M. (2.0mm. Jacket] (Better 3.0mm)"
+  ],
+  "CB-LNK-UFP988D22": [
+   "PROD-1795512837432-527",
+   "รุ่น",
+   "CB-LNK-UFP988D22",
+   "สาย Fiber Patch Cord vy FC apc - FC /apc PATCH CORD OS2, Duplex , Length per Request (2.0 mm.] 265.-/Pc +"
+  ],
+  "CB-LNK-UFP988D22-02": [
+   "PROD-1795512840804-528",
+   "รุ่น",
+   "CB-LNK-UFP988D220-3M",
+   "สาย Fiber Patch Cord FC yapc - FC apc PATCH CORD OS2, Duplex 3M. (2.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP988D31-03": [
+   "PROD-1795512844279-529",
+   "รุ่น",
+   "CB-LNK-UFP988D310-3M",
+   "สาย Fiber Patch Cord FC,jurc- FC upc PATCH CORD OS2, Duplex 3M. (3.0mm. Jacket)"
+  ],
+  "CB-LNK-UFP322S21-03": [
+   "PROD-1795512847780-530",
+   "รุ่น",
+   "CB-LNK-UFP322S210-3M",
+   "สาย Fiber Patch Cord LC /urc - LC /urc PATCH CORD OM4, Simplex 3M. (20mm. Jacket] (Better 3.0mm)"
+  ],
+  "CB-LNK-UFP322S31-09": [
+   "PROD-1795512851269-531",
+   "รุ่น",
+   "CB-LNK-UFP322S310",
+   "สาย Fiber Patch Cord vy LC fupc - LC /ure PATCH CORD OM4, Simplex tength per Request (2.0mm.] 116.-/Pc +"
+  ],
+  "CB-LNK-UFP362S21": [
+   "PROD-1795512854732-532",
+   "รุ่น",
+   "CB-LNK-UFP362S21",
+   "สาย Fiber Patch Cord yy SC /upc- LC /urc PATCH CORD OM4, Simplex jength per Request [2.0 mm ] 115.-/Pc +"
+  ],
+  "CB-LNK-UFP362S21-03": [
+   "PROD-1795512858208-533",
+   "รุ่น",
+   "CB-LNK-UFP362S210-3M",
+   "สาย Fiber Patch Cord SC /upc- LC /urc PATCH CORD OM4, Simplex 3M. (20mm. Jacket] (Setter 3.0 mm)"
+  ],
+  "CB-LNK-UFP362S31-03": [
+   "PROD-1795512861822-534",
+   "รุ่น",
+   "CB-LNK-UFP362S310-3M",
+   "สาย Fiber Patch Cord SC /upc- LC /upc PATCH CORD OM4, Simplex 3M. (3.0mm. Jacket!"
+  ],
+  "CB-LNK-UFP422S21": [
+   "PROD-1795512865289-535",
+   "รุ่น",
+   "CB-LNK-UFP422S21",
+   "สาย Fiber Patch Cord vy LC /upc- LC /upc PATCH CORD OM3, Simplex , Length per Request [2.0 mm ] 112.-/Pc +"
+  ],
+  "CB-LNK-UFP422S21-03": [
+   "PROD-1795512869004-536",
+   "รุ่น",
+   "CB-LNK-UFP422S210-3M",
+   "สาย Fiber Patch Cord LC /upc- LC /upc PATCH CORD OM3, Simplex 3M. (20mm. Jacket] (Better 3.0mm.)"
+  ],
+  "CB-LNK-UFP422S31-03": [
+   "PROD-1795512872494-537",
+   "รุ่น",
+   "CB-LNK-UFP422S310-0M",
+   "สาย Fiber Patch Cord LC /upc- LC /upc PATCH CORD 0M3, Simplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP462S21": [
+   "PROD-1795512875969-538",
+   "รุ่น",
+   "CB-LNK-UFP462S21",
+   "สาย Fiber Patch Cord vy SC /upc- LC /upc PATCH CORD OM3, Simplex , Length per Request [2.0 mm.] 110.-/Pc +"
+  ],
+  "CB-LNK-UFP462S21-03": [
+   "PROD-1795512879453-539",
+   "รุ่น",
+   "CB-LNK-UFP462S210-3M",
+   "สาย Fiber Patch Cord SC /upc - LC /upc PATCH CORD OM3, Simplex 3M. (20mm. Jacket] (Better 3.0mm.)"
+  ],
+  "CB-LNK-UFP462S31-03": [
+   "PROD-1795512882921-540",
+   "รุ่น",
+   "CB-LNK-UFP462S310-3M",
+   "สาย Fiber Patch Cord SC /upc- LC /upc PATCH CORD OM3, Simplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP466S21": [
+   "PROD-1795512886399-541",
+   "รุ่น",
+   "CB-LNK-UFP466S21",
+   "สาย Fiber Patch Cord vY SC /upc - SC /upc PATCH CORD OM3, Simplex , Length per Request [2.0 mm.] 108.-/Pc +"
+  ],
+  "CB-LNK-UFP466S21-03": [
+   "PROD-1795512889857-542",
+   "รุ่น",
+   "CB-LNK-UFP466S210-3M",
+   "สาย Fiber Patch Cord SC /upc-SC /upc PATCH CORD OM3, Simplex 3M. (2.0mm. Jacket] (Better 3.0 mm.)"
+  ],
+  "CB-LNK-UFP466S31-03": [
+   "PROD-1795512893394-543",
+   "รุ่น",
+   "CB-LNK-UFP466S310-3M",
+   "สาย Fiber Patch Cord SC /upc - SC /upc PATCH CORD OM3, Simplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP522S21": [
+   "PROD-1795512896899-544",
+   "รุ่น",
+   "CB-LNK-UFP522S21",
+   "สาย Fiber Patch Cord vy LC /upc- LC /upc PATCH CORD OM2, Simplex , Length per Request (20 mm ] 107.-/Pc+"
+  ],
+  "CB-LNK-UFP522S21-03": [
+   "PROD-1795512900383-545",
+   "รุ่น",
+   "CB-LNK-UFP522S210-3M",
+   "สาย Fiber Patch Cord LC /upc- LC /urc PATCH CORD OM2, Simplex 3M. (20mm. Jacket] (Better 3.0 mm.)"
+  ],
+  "CB-LNK-UFP522S31-03": [
+   "PROD-1795512903878-546",
+   "รุ่น",
+   "CB-LNK-UFP522S310-3M",
+   "สาย Fiber Patch Cord LC /urc-LC/urc PATCH CORD OM2, Simplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP562S21": [
+   "PROD-1795512907362-547",
+   "รุ่น",
+   "CB-LNK-UFP562S21",
+   "สาย Fiber Patch Cord vy SC /urpc- LC /urc PATCH CORD OM2, Simplex , Length per Request (2.0 mm.] 106.-/Pc +"
+  ],
+  "CB-LNK-UFP562S21-03": [
+   "PROD-1795512910853-548",
+   "รุ่น",
+   "CB-LNK-UFP562S210-3M",
+   "สาย Fiber Patch Cord SC /upc-LC/upc PATCHCORD OM2, Simplex 3M. (20mm. Jacket] (Better 3.0 mm.)"
+  ],
+  "CB-LNK-UFP562S31-03": [
+   "PROD-1795512914322-549",
+   "รุ่น",
+   "CB-LNK-UFP562S310-3M",
+   "สาย Fiber Patch Cord SC /upc-LC/upc PATCHCORD OM2, Simplex 3M. (3.0 mm. Jacket]"
+  ],
+  "CB-LNK-UFP566S21": [
+   "PROD-1795512917808-550",
+   "รุ่น",
+   "CB-LNK-UFP566S21",
+   "สาย Fiber Patch Cord vy SC /upc-SC /urc PATCH CORD OM2, Simplex , Length per Request [20mm ] 105.-/Pc +"
+  ],
+  "CB-LNK-UFP566S21-03": [
+   "PROD-1795512921285-551",
+   "รุ่น",
+   "CB-LNK-UFP566S210-3M",
+   "สาย Fiber Patch Cord SC /upc-SC /urc PATCHCORD OM2, Simplex 3M. (20mm. Jacket] (Setter 3.0 mm)"
+  ],
+  "CB-LNK-UFP566S31-03": [
+   "PROD-1795512924802-552",
+   "รุ่น",
+   "CB-LNK-UFP566S310-3M",
+   "สาย Fiber Patch Cord SC /upc-SC /urc PATCHCORD OM2, Simplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFPS2": [
+   "PROD-1795512928282-553",
+   "รุ่น",
+   "CB-LNK-UFPS2",
+   "สาย Fiber Patch Cord 2s2\\-yy L@/urc = LC /uro PATCH CORD M4, Simplex , Length per Request [2.0mm] 116.-/Pc +"
+  ],
+  "CB-LNK-UFP522D21": [
+   "PROD-1795512931744-554",
+   "รุ่น",
+   "CB-LNK-UFP522D21",
+   "สาย Fiber Patch Cord yY LC /upc- LC /upc PATCH CORD OM2, Duplex , Length per Request [2.0 mm.] 196.-/Pc +"
+  ],
+  "CB-LNK-UFP522D21-03": [
+   "PROD-1795512935216-555",
+   "รุ่น",
+   "CB-LNK-UFP522D210-3M",
+   "สาย Fiber Patch Cord LC /upc-LC/upc PATCHCORD OM2, Duplex 3M. (20mm. Jacket] (Better 3.0 mm)"
+  ],
+  "CB-LNK-UFP522D31-03": [
+   "PROD-1795512938705-556",
+   "รุ่น",
+   "CB-LNK-UFP522D310-3M",
+   "สาย Fiber Patch Cord 0g LC /upc-LC/upc PATCHCORD OM2, Duplex 3M. (3.0mm. Jacket}"
+  ],
+  "CB-LNK-UFP542D21": [
+   "PROD-1795512942441-557",
+   "รุ่น",
+   "CB-LNK-UFP542D21",
+   "สาย Fiber Patch Cord vY ST/urc-LC/uec PATCHCORD OM2, Duplex , Length per Request (2.0 mm.] 200.-/Pc +"
+  ],
+  "CB-LNK-UFP542D31-03": [
+   "PROD-1795512945906-558",
+   "รุ่น",
+   "CB-LNK-UFP542D310-3M",
+   "สาย Fiber Patch Cord ST/urc-LC/urc PATCHCORD OM2, Duplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP544D21": [
+   "PROD-1795512949387-559",
+   "รุ่น",
+   "CB-LNK-UFP544D21",
+   "สาย Fiber Patch Cord vy STjupc-STyjurc PATCHCORD OM2, Duplex , Length per Request (2.0 mm.] 205.-/Pc +"
+  ],
+  "CB-LNK-UFP544D21-03": [
+   "PROD-1795512952856-560",
+   "รุ่น",
+   "CB-LNK-UFP544D210-3M",
+   "สาย Fiber Patch Cord STjupc-STjupc PATCHCORD OM2, Duplex 3M. (20mm. Jacket] (Better 3.0 mm)"
+  ],
+  "CB-LNK-UFP544D31-03": [
+   "PROD-1795512956343-561",
+   "รุ่น",
+   "CB-LNK-UFP544D310-3M",
+   "สาย Fiber Patch Cord STjupc-STjupc PATCHCORD OM2, Duplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP546D21": [
+   "PROD-1795512959814-562",
+   "รุ่น",
+   "CB-LNK-UFP546D21",
+   "สาย Fiber Patch Cord vy ST/upc-SC /urc PATCHCORD OM2, Duplex , Length per Request [2.0 mm.]} 202.-/Pc +"
+  ],
+  "CB-LNK-UFP546D21-03": [
+   "PROD-1795512963314-563",
+   "รุ่น",
+   "CB-LNK-UFP546D210-3M",
+   "สาย Fiber Patch Cord ST/upc-SC /upc PATCHCORD OM2, Duplex 3M. (20mm. Jacket] (Better 3.0 mm.)"
+  ],
+  "CB-LNK-UFP546D31-02": [
+   "PROD-1795512966814-564",
+   "รุ่น",
+   "CB-LNK-UFP546D310-3M",
+   "สาย Fiber Patch Cord ST/upc-SC/urc PATCHCORD OM2, Duplex 3M. (3.0mm. Jacket}"
+  ],
+  "CB-LNK-UFP562D21": [
+   "PROD-1795512970301-565",
+   "รุ่น",
+   "CB-LNK-UFP562D21",
+   "สาย Fiber Patch Cord vY SC jurc- LC/ure PATCH CORD OM2, Duplex , Length per Request [2.0 mm.] 198.-/Pc +"
+  ],
+  "CB-LNK-UFP562D21-03": [
+   "PROD-1795512973813-566",
+   "รุ่น",
+   "CB-LNK-UFP562D210-3M",
+   "สาย Fiber Patch Cord SC /urc-LC/urc PATCH CORD OM2, Duplex 3M. (20mm. Jacket] (Better 3.0 mm)"
+  ],
+  "CB-LNK-UFP562D31-03": [
+   "PROD-1795512977285-567",
+   "รุ่น",
+   "CB-LNK-UFP562D310-3M",
+   "สาย Fiber Patch Cord SC /upc-LC/upc PATCH CORD OM2, Duplex 3M. (3.0mm. Jacket}"
+  ],
+  "CB-LNK-UFP566D21": [
+   "PROD-1795512980837-568",
+   "รุ่น",
+   "CB-LNK-UFP566D21",
+   "สาย Fiber Patch Cord yY SC /urc-SC /urpc PATCHCORD OM2, Duplex , Length per Request [2.0 mm.) 200.-/Pc +"
+  ],
+  "CB-LNK-UFP566D21-03": [
+   "PROD-1795512984553-569",
+   "รุ่น",
+   "CB-LNK-UFP566D210-3M",
+   "สาย Fiber Patch Cord SC /upc-SC/upc PATCHCORD OM2, Duplex 3M. (2.0mm. Jacket] (Better 3.0 mm)"
+  ],
+  "CB-LNK-UFP566D31-03": [
+   "PROD-1795512988067-570",
+   "รุ่น",
+   "CB-LNK-UFP566D310-3M",
+   "สาย Fiber Patch Cord SC /urc-SC /upc PATCHCORD OM2, Duplex 3M. (3.0mm. Jacket}"
+  ],
+  "CB-LNK-UFP322D21": [
+   "PROD-1795512991785-571",
+   "รุ่น",
+   "CB-LNK-UFP322D21",
+   "สาย Fiber Patch Cord vy L€/upc- LC /uec PATCH CORD OM4, Duplex Length per Request [2.0mm] 210.-/Pc +"
+  ],
+  "CB-LNK-UFP322D21-03": [
+   "PROD-1795512995298-572",
+   "รุ่น",
+   "CB-LNK-UFP322D210-3M",
+   "สาย Fiber Patch Cord LC /urc- LC /upc PATCH CORD OM4, Duplex 3M. [2.0 mm. Jacket] (Better 3.0 mm)"
+  ],
+  "CB-LNK-UFP322D31": [
+   "PROD-1795512998854-573",
+   "รุ่น",
+   "CB-LNK-UFP322D31-3M",
+   "สาย Fiber Patch Cord 0g LC /upc-LC /urc PATCHCORD OM4, Duplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP362D21": [
+   "PROD-1795513002364-574",
+   "รุ่น",
+   "CB-LNK-UFP362D21",
+   "สาย Fiber Patch Cord vy SC /upc- LC /upc PATCH CORD OM4, Duplex Length per Request [2.0 mm ] 210.-/Pc +"
+  ],
+  "CB-LNK-UFP362D21-09": [
+   "PROD-1795513005852-575",
+   "รุ่น",
+   "CB-LNK-UFP362D210-3M",
+   "สาย Fiber Patch Cord SC /upc-LC/upc PATCH CORD OM4, Duplex 3M. (2.0mm. Jacket] (Better 3.0mm)"
+  ],
+  "CB-LNK-UFP362D31-09": [
+   "PROD-1795513009310-576",
+   "รุ่น",
+   "CB-LNK-UFP362D310-3M",
+   "สาย Fiber Patch Cord SC /upc-LC/upc PATCH CORD OMé4, Duplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP422D21": [
+   "PROD-1795513012784-577",
+   "รุ่น",
+   "CB-LNK-UFP422D21",
+   "สาย Fiber Patch Cord YyY LC /urc- LC /upc PATCH CORD OM3, Duplex , Length per Request [2.0 mm.] 200.-/Pc +"
+  ],
+  "CB-LNK-UFP422D21-03": [
+   "PROD-1795513016251-578",
+   "รุ่น",
+   "CB-LNK-UFP422D210-3M",
+   "สาย Fiber Patch Cord 0a LC /upc-LC/upc PATCHCORD OM3, Duplex 3M. (2.0mm. Jacket] (Setter 3.0mm.)"
+  ],
+  "CB-LNK-UFP422D31-03": [
+   "PROD-1795513019727-579",
+   "รุ่น",
+   "CB-LNK-UFP422D310-3M",
+   "สาย Fiber Patch Cord LC/upc-LC/upc PATCH CORD OM3, Duplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP442D21": [
+   "PROD-1795513023207-580",
+   "รุ่น",
+   "CB-LNK-UFP442D21",
+   "สาย Fiber Patch Cord vy ST/upc- LC/upc PATCH CORD OM3, Duplex , Length per Request [2.0 mm.]"
+  ],
+  "CB-LNK-UFP442D21-03": [
+   "PROD-1795513026704-581",
+   "รุ่น",
+   "CB-LNK-UFP442D210-3M",
+   "สาย Fiber Patch Cord ST/upc-LC/urc PATCH CORD OM3, Duplex 3M. (2.0mm. Jacket] (Better 3.0mm)"
+  ],
+  "CB-LNK-UFP442D31-03": [
+   "PROD-1795513030178-582",
+   "รุ่น",
+   "CB-LNK-UFP442D310-3M",
+   "สาย Fiber Patch Cord ST /upc-LC/urc PATCH CORD OM3, Duplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP444D21": [
+   "PROD-1795513033655-583",
+   "รุ่น",
+   "CB-LNK-UFP444D21",
+   "สาย Fiber Patch Cord yY ST /upc- ST /upc PATCH CORD OM3, Duplex , Length per Request [2.0 mm.) 210.-/Pc +"
+  ],
+  "CB-LNK-UFP444D21-03": [
+   "PROD-1795513037125-584",
+   "รุ่น",
+   "CB-LNK-UFP444D210-3M",
+   "สาย Fiber Patch Cord ST/upc-ST/urc PATCH CORD OM3, Duplex 3M. (2.0mm. Jacket] (Better 3.0mm)"
+  ],
+  "CB-LNK-UFP444D31-03": [
+   "PROD-1795513040599-585",
+   "รุ่น",
+   "CB-LNK-UFP444D310-3M",
+   "สาย Fiber Patch Cord ST /upc-ST/upc PATCH CORD OM3, Duplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP4466D31-03": [
+   "PROD-1795513044076-586",
+   "รุ่น",
+   "CB-LNK-UFP4466D31-3M",
+   "สาย Fiber Patch Cord SC/upc-SC/upc PATCH CORD OM3, Duplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP446D21": [
+   "PROD-1795513047581-587",
+   "รุ่น",
+   "CB-LNK-UFP446D21",
+   "สาย Fiber Patch Cord yyY ST/urc - SC /urc PATCH CORD OM3, Duplex , Length per Request [2.0 mm.]"
+  ],
+  "CB-LNK-UFP446D21-09": [
+   "PROD-1795513051047-588",
+   "รุ่น",
+   "CB-LNK-UFP446D210-3M",
+   "สาย Fiber Patch Cord 0a ST /upc-SC/upc PATCH CORD OM3, Duplex 3M. [2.0 mm. Jacket] (Better 3.0 mm)"
+  ],
+  "CB-LNK-UFP446D31-03": [
+   "PROD-1795513054760-589",
+   "รุ่น",
+   "CB-LNK-UFP446D310-3M",
+   "สาย Fiber Patch Cord ST /urc - SC /upc PATCH CORD OM3, Duplex 3M. (3.0mm. Jacket]"
+  ],
+  "CB-LNK-UFP462D21": [
+   "PROD-1795513058250-590",
+   "รุ่น",
+   "CB-LNK-UFP462D21",
+   "สาย Fiber Patch Cord yY SC /ure- LC ure PATCH CORD OM3, Duplex , Length per Request [2.0 mm.] 203.-/Pc +"
+  ],
+  "CB-LNK-UFP462D31-03": [
+   "PROD-1795513065469-592",
+   "รุ่น",
+   "CB-LNK-UFP462D310-3M",
+   "สาย Fiber Patch Cord $SC/upc-LC/upc PATCH CORD OM3, Duplex 3M. (3.0 mm. Jacket]"
+  ],
+  "CB-LNK-UFP466D21": [
+   "PROD-1795513068926-593",
+   "รุ่น",
+   "CB-LNK-UFP466D21",
+   "สาย Fiber Patch Cord vY SC /urc- SC /upc PATCH CORD OM3, Duplex , Length per Request [2.0 mm ] 205.-/Pc +"
+  ],
+  "TL-LNK-2800": [
+   "PROD-1795513076104-595",
+   "รุ่น",
+   "CB-LNK-2800",
+   "เครื่องมือ 3 Hole Fiber STRIPPER [ 2-3 mm., 900 um., 250 pm.,] { Discount from 760.-/"
+  ],
+  "TL-LNK-2804": [
+   "PROD-1795513079591-596",
+   "รุ่น",
+   "OT-LNK-2804",
+   "KEVLAR SCISSORS, Original ssInsdiawawss"
+  ],
+  "TL-LNK-2805": [
+   "PROD-1795513083296-597",
+   "รุ่น",
+   "OT-LNK-2805",
+   "KEVLAR SCISSORS, New Style issInsdiawaws"
+  ],
+  "TL-LNK-2805A": [
+   "PROD-1795513086797-598",
+   "รุ่น",
+   "OT-LNK-2805A",
+   "Kevlar SCISSORS Rust Proof"
+  ],
+  "TL-LNK-2820": [
+   "PROD-1795513090278-599",
+   "รุ่น",
+   "CB-LNK-2820",
+   "เครื่องมือ FTTH Flat Drop Cable STRIPPER [ Reduce from 890.-]"
+  ],
+  "TL-LNK-2821A": [
+   "PROD-1795513093782-600",
+   "รุ่น",
+   "OF-LNK-2821A",
+   "Wipe PAPER [ Pre - Moistened Alcohol Wipes [ 100 pcs./Box )"
+  ],
+  "TL-LNK-2822": [
+   "PROD-1795513097248-601",
+   "รุ่น",
+   "OF-LNK-2822",
+   "Kimwipe Cleaning Wipe PAPER [ 280 pcs./Box) { Discount from 275.-)"
+  ],
+  "TL-LNK-2824A": [
+   "PROD-1795513101009-602",
+   "รุ่น",
+   "CB-LNK-2824A",
+   "เครื่องมือ Fiber Connector Cleaner CASSETTE [500connectors) { Discount from 2,280 -)"
+  ],
+  "TL-LNK-2828-1": [
+   "PROD-1795513104515-603",
+   "รุ่น",
+   "TL-LNK-28281",
+   "เครื่องมือ One Click 1.25mm. Ferrule Cleaner [800 connectors) / Discount from 1,265.-]"
+  ],
+  "TL-LNK-2828-2": [
+   "PROD-1795513108011-604",
+   "รุ่น",
+   "TL-LNK-28282",
+   "เครื่องมือ One Click 2.5 mm. Ferrule Cleaner (800 connectors) { Discount from 1,265.-)"
+  ],
+  "TL-LNK-2832": [
+   "PROD-1795513111506-605",
+   "รุ่น",
+   "TL-LNK-2832",
+   "เครื่องมือ MTP/MPO™ BULKHEAD Cleaner"
+  ],
+  "TL-LNK-2834": [
+   "PROD-1795513114975-606",
+   "รุ่น",
+   "TL-LNK-2834",
+   "เครื่องมือ F.O CLEANING FULL SET w/Field MICROSCOPE 400X"
+  ],
+  "TL-LNK-2841": [
+   "PROD-1795513118489-607",
+   "รุ่น",
+   "CB-LNK-2841",
+   "เครื่องมือ F.O. MINI ADVANCE FUSION SPLICER SET psa Fi plicer au1sn"
+  ],
+  "TL-LNK-2841B": [
+   "PROD-1795513121960-608",
+   "รุ่น",
+   "CB-LNK-2841B-BL",
+   "เครื่องมือ F.O. BLUE ADVANCE FUSION SPLICER SET"
+  ],
+  "TL-LNK-2842A": [
+   "PROD-1795513125450-609",
+   "รุ่น",
+   "CB-LNK-2842A",
+   "เครื่องมือ F.O. PROFESSIONAL FUSION SPLICER SET (unu UF-2842] ASau Fi plicer Gaaraw"
+  ],
+  "TL-LNK-2842AG": [
+   "PROD-1795513128945-610",
+   "รุ่น",
+   "CB-LNK-2842AG",
+   "เครื่องมือ F.O.GOLD PROFESIONAL FUSION SPLICER SET"
+  ],
+  "TL-LNK-2843B": [
+   "PROD-1795513132437-611",
+   "รุ่น",
+   "CB-LNK-2843B-BL",
+   "เครื่องมือ F.O. BLUE AUTO CLEAVER w/Trash"
+  ],
+  "TL-LNK-2844A": [
+   "PROD-1795513135907-612",
+   "รุ่น",
+   "CB-LNK-2844A",
+   "เครื่องมือ F.O. AUTO PRO CLEAVER W/Trash (unu UF-2844, UF-2845] ASauscia CLEAVER dqluia"
+  ],
+  "TL-LNK-2844AG": [
+   "PROD-1795513139400-613",
+   "รุ่น",
+   "CB-LNK-2844AG",
+   "เครื่องมือ F.O.GOLD PRO CLEAVER w/Trash"
+  ],
+  "CB-LNK-2846": [
+   "PROD-1795513142864-614",
+   "รุ่น",
+   "OT-LNK-2846",
+   "SPARE ELECTRODE FUSION SPLICE 1 Pair {3600 Splices Life }"
+  ],
+  "CB-LNK-2851": [
+   "PROD-1795513146557-615",
+   "รุ่น",
+   "CB-LNK-2851",
+   "อะแดปเตอร์ FIELD MICROSCOPE 400X w/ST , SC , FC & LC Adapter { Reduce from 5,330.-)"
+  ],
+  "CB-LNK-2877": [
+   "PROD-1795513150027-616",
+   "รุ่น",
+   "CB-LNK-2877",
+   "Fiber Optic Small Mid Span JACKET SLITTER [ Reduce from 1,140.-)"
+  ],
+  "CB-LNK-2852": [
+   "PROD-1795513153730-617",
+   "รุ่น",
+   "TL-LNK-2852",
+   "เครื่องมือ PRORESIONAL VIDEO MICROSCOPE 400X w/various Connector"
+  ],
+  "TL-LNK-2872": [
+   "PROD-1795513157430-618",
+   "รุ่น",
+   "CB-LNK-2872",
+   "F.O. HANDHELD OTDR 100 Km. (1310/1550 nm.j: SC/UPC"
+  ],
+  "TL-LNK-2872H": [
+   "PROD-1795513160885-619",
+   "รุ่น",
+   "CB-LNK-2872H",
+   "F.0 HANDHELD OTDR 22/20 dB [ 1310 / 1550 am SC/UPC (80 Km.)"
+  ],
+  "TL-LNK-2874": [
+   "PROD-1795513164344-620",
+   "รุ่น",
+   "CB-LNK-2874",
+   "F.O. PROFESSIONAL OTDR 100 Km. (1310/1550/1625 nm.] , Full Option"
+  ],
+  "TL-LNK-2874A": [
+   "PROD-1795513167817-621",
+   "รุ่น",
+   "CB-LNK-2874A",
+   "F.0 PRO OTDR 28/26/26 dB [ 1310 / 1550 / 1625 nm.] ; SC/UPC [ 80 Km.}"
+  ],
+  "TL-LNK-2874PMM": [
+   "PROD-1795513171278-622",
+   "รุ่น",
+   "OT-LNK-2874PMM",
+   "F.0 PRO MAX OTDR 28/26 dB [850 / 1300 nm] ; Full Option"
+  ],
+  "TL-LNK-2874PMQ": [
+   "PROD-1795513174741-623",
+   "รุ่น",
+   "OT-LNK-2874PMQ",
+   "F.0 PRO MAX OTDR 37/35/28/26 dB [ 850 / 1300 / 1310 / 1550 nm.]; Full Option"
+  ],
+  "TL-LNK-2874PMS": [
+   "PROD-1795513178191-624",
+   "รุ่น",
+   "OT-LNK-2874PMS",
+   "F.0 PRO MAX OTDR 37/35 dB [ 1310 / 1550 nm.] ; Full Option { 100 Km.]"
+  ],
+  "TL-LNK-2874QUAD": [
+   "PROD-1795513181641-625",
+   "รุ่น",
+   "CB-LNK-2874QUAD",
+   "F.O. PROFESSIONAL OTDR ( 850/1300/1310/1550 nm.] , Full Option 261"
+  ],
+  "CB-LNK-28800M2-05": [
+   "PROD-1795513185102-626",
+   "รุ่น",
+   "CB-LNK-28800M205-0M",
+   "สาย DUMMY Launch Cable Box,0M2;SC/SC 500m. ( Replace UF-SC-SC-5-0.5]"
+  ],
+  "CB-LNK-28800M3-05": [
+   "PROD-1795513188655-627",
+   "รุ่น",
+   "CB-LNK-28800M305-500M",
+   "สาย DUMMY Launch Cable Box , OM3; SC/SC 500 m. { Replace UF-SC-SC-4-0.5 }"
+  ],
+  "CB-LNK-28800M4-05": [
+   "PROD-1795513192101-628",
+   "รุ่น",
+   "CB-LNK-28800M405-500M",
+   "สาย DUMMY Launch Cable Box , OM4; SC /SC 500 m"
+  ],
+  "CB-LNK-28800M5-05": [
+   "PROD-1795513195572-629",
+   "รุ่น",
+   "CB-LNK-28800M505-500M",
+   "สาย DUMMY Launch Cable Box , OM5; SC /SC 500 m"
+  ],
+  "CB-LNK-28800S2-10": [
+   "PROD-1795513199258-630",
+   "รุ่น",
+   "CB-LNK-28800S210-000M",
+   "สาย DUMMY Launch Cable Box,OS2; SC/SC 1,000m. / Replace UF-SC-SC-9-10 }"
+  ],
+  "CB-LNK-28810S2-10": [
+   "PROD-1795513202713-631",
+   "รุ่น",
+   "CB-LNK-28810S210-000M",
+   "สาย DUMMY Launch Cable Box,OS2; SC/FC 1,000m. (Replace UF-SC-FC-9-10]"
+  ],
+  "CB-LNK-28820S2-10": [
+   "PROD-1795513206524-632",
+   "รุ่น",
+   "CB-LNK-28820S210-000M",
+   "สาย DUMMY Launch Cable Box,OS2; SC/LC 1,000m. / Replace UF-SC-LC-9-10)"
+  ],
+  "TL-LNK-2883": [
+   "PROD-1795513210084-633",
+   "รุ่น",
+   "CB-LNK-2883",
+   "VFL [Visual-Fault locator) 10 mw for 2.5 mm. FC, ST, SC, [7 Km.) / Discount from 1,650.-)"
+  ],
+  "TL-LNK-2884": [
+   "PROD-1795513213548-634",
+   "รุ่น",
+   "CB-LNK-2884",
+   "VFL (Visual-Fault locator) 10 mw for 1.25 mm. LC (7 Km.) / Discount from 2,750.-)"
+  ],
+  "CB-LNK-2888": [
+   "PROD-1795513217026-635",
+   "รุ่น",
+   "CB-LNK-2888",
+   "OPTICAL FIBER IDENTIFLER [ Identify direction & Power of core } { Discount from 6,300.-)"
+  ],
+  "TL-LNK-2889": [
+   "PROD-1795513220826-636",
+   "รุ่น",
+   "PW-LNK-2889",
+   "เครื่องมือ XG PON POWER METER ; Full Option"
+  ],
+  "TL-LNK-2890": [
+   "PROD-1795513224321-637",
+   "รุ่น",
+   "DP-LNK-2890",
+   "เครื่องมือ PON POWER METER, w/Power Meter Function, Color Display"
+  ],
+  "TL-LNK-2890A": [
+   "PROD-1795513229801-638",
+   "รุ่น",
+   "DP-LNK-2890A",
+   "เครื่องมือ PON POWER METER, v//Power Meter Function, Color Display"
+  ],
+  "TL-LNK-2891": [
+   "PROD-1795513233288-639",
+   "รุ่น",
+   "CB-LNK-2891",
+   "เครื่องมือ F.0 ADVANCE POWER METER for FC ,ST,SC {Discount from 4,850.-)"
+  ],
+  "CB-LNK-28920": [
+   "PROD-1795513236802-640",
+   "รุ่น",
+   "OT-LNK-28920",
+   "F.0 LIGHTSOURCE QUAD 850 / 1300 / 1310 / 1550 nm"
+  ],
+  "CB-LNK-2893": [
+   "PROD-1795513240476-641",
+   "รุ่น",
+   "OT-LNK-2893",
+   "F.0 LIGHTSOURCE MM = 850/1300nm. [ Discount from 11,350.-)"
+  ],
+  "CB-LNK-2894": [
+   "PROD-1795513243936-642",
+   "รุ่น",
+   "OT-LNK-2894",
+   "F.0 LIGHTSOURCE SM 1310 / 1550 nm. / Discount from 11,350.-)"
+  ],
+  "CB-LNK-UFH9162": [
+   "PROD-1795513247427-643",
+   "รุ่น",
+   "CB-LNK-UFH9162",
+   "สาย FTTR POWER FIBER OS2 CABLE, 2C, 2X16 AWG Conductors"
+  ],
+  "CB-LNK-UFH9221": [
+   "PROD-1795513250914-644",
+   "รุ่น",
+   "CB-LNK-UFH9221",
+   "สาย FITR OVAL 1C, CABLE, LSZH (Distribution) , Double-O"
+  ],
+  "CB-LNK-UFH9221-1": [
+   "PROD-1795513254393-645",
+   "รุ่น",
+   "CB-LNK-UFH92211",
+   "สาย FITR OVAL 1C, CABLE, LSZH (Distribution) , Double-O"
+  ],
+  "CB-LNK-UFH9221-3": [
+   "PROD-1795513257862-646",
+   "รุ่น",
+   "CB-LNK-UFH92213",
+   "สาย FTTR OVAL 1C, CABLE, LSZH [Distributicn) , Double-Q"
+  ],
+  "CB-LNK-UFH9222": [
+   "PROD-1795513261352-647",
+   "รุ่น",
+   "CB-LNK-UFH9222",
+   "สาย FITR OVAL 2C, CABLE, LSZH (Distribution) , Double-Q"
+  ],
+  "CB-LNK-UFH9222-1": [
+   "PROD-1795513264856-648",
+   "รุ่น",
+   "CB-LNK-UFH92221",
+   "สาย FITR OVAL 2C, CABLE, LSZH (Distribution) , Double-0"
+  ],
+  "CB-LNK-UFH9222-3": [
+   "PROD-1795513268351-649",
+   "รุ่น",
+   "CB-LNK-UFH92223",
+   "สาย FITR OVAL 2C, CABLE, LSZH (Distribution) , Double-Q"
+  ],
+  "CB-LNK-UFH9224": [
+   "PROD-1795513271903-650",
+   "รุ่น",
+   "CB-LNK-UFH9224",
+   "สาย FITR OVAL 4C, CABLE, LSZH (Distribution) , Double-Q"
+  ],
+  "CB-LNK-UFH9321": [
+   "PROD-1795513275586-651",
+   "รุ่น",
+   "CB-LNK-UFH9321",
+   "สาย FITR FLAT 1C, Non-Metallic Cable, LSZH [Distribution] (recommenduFHs221)"
+  ],
+  "CB-LNK-UFH9322": [
+   "PROD-1795513279086-652",
+   "รุ่น",
+   "CB-LNK-UFH9322",
+   "สาย FITR FLAT 2C, Non-Metallic Cable, LSZH (Distribution) (recommend UFH9222} 1,000® M. /Box"
+  ],
+  "CB-LNK-UFH9324": [
+   "PROD-1795513282701-653",
+   "รุ่น",
+   "CB-LNK-UFH9324",
+   "สาย FITR FLAT 4C, Non-Metallic Cable, LSZH (Distribution) (recommend UFH9224) 1,000® M. /Box"
+  ],
+  "CB-LNK-UFH9462": [
+   "PROD-1795513286175-654",
+   "รุ่น",
+   "CB-LNK-UFH9462",
+   "สาย FTTR POWER FIBER OM3 CABLE, 2C, 2X16 AWG Conductors"
+  ],
+  "CB-LNK-UFH9511M": [
+   "PROD-1795513289661-655",
+   "รุ่น",
+   "CB-LNK-UFH9511M",
+   "สาย FITH FLAT 1C, Solid Drop Cable, LSZH (Self-Support!"
+  ],
+  "CB-LNK-UFH9512M": [
+   "PROD-1795513293163-656",
+   "รุ่น",
+   "CB-LNK-UFH9512M",
+   "สาย FITH FLAT 2C, Solid Drop Cable, LSZH (Self- Support]"
+  ],
+  "CB-LNK-UFH9521": [
+   "PROD-1795513296837-657",
+   "รุ่น",
+   "CB-LNK-UFH9521",
+   "สาย FITH FLAT 1C, STRANDED DROP CABLE, LSZH [Setf-Support]"
+  ],
+  "CB-LNK-UFH9522": [
+   "PROD-1795513300353-658",
+   "รุ่น",
+   "CB-LNK-UFH9522",
+   "สาย FITH FLAT 2C, STRANDED DROP CABLE, LSZH {Self- Support)"
+  ],
+  "CB-LNK-UFH9522-1": [
+   "PROD-1795513304073-659",
+   "รุ่น",
+   "CB-LNK-UFH95221",
+   "สาย FITH FLAT 2C, STRANDED DROP CABLE, LSZH [Self -Support}"
+  ],
+  "CB-LNK-UFH9522-3": [
+   "PROD-1795513307763-660",
+   "รุ่น",
+   "CB-LNK-UFH95223",
+   "สาย FITH FLAT 2C, STRANDED DROP CABLE, LSZH [Self -Support}"
+  ],
+  "CB-LNK-UFH9524": [
+   "PROD-1795513311470-661",
+   "รุ่น",
+   "CB-LNK-UFH9524",
+   "สาย FTTH FLAT 4C, STRANDED DROP CABLE, LSZH (Self-Support)"
+  ],
+  "CB-LNK-UFH966SFS2-03": [
+   "PROD-1795513314987-662",
+   "รุ่น",
+   "CB-LNK-UFH966SFS2",
+   "สาย Fiber Patch Cord SC/apc to SC/apc PATCH CORD, SIMPLEX FLAT DROP CABLE [TRUE Compatible]"
+  ],
+  "CB-LNK-UFH9862-050": [
+   "PROD-1795513318474-663",
+   "รุ่น",
+   "CB-LNK-UFH9862050-50M",
+   "ITH FLAT ASSEMBLY 50 M., SC/apc to SC/apc"
+  ],
+  "CB-LNK-UFH9862-100": [
+   "PROD-1795513321981-664",
+   "รุ่น",
+   "CB-LNK-UFH9862100-100M",
+   "ITH FLAT ASSEMBLY 100M., SC/apc to SC/apc"
+  ],
+  "CB-LNK-UFH9862-150": [
+   "PROD-1795513325480-665",
+   "รุ่น",
+   "CB-LNK-UFH9862150-150M",
+   "ITH FLAT ASSEMBLY 150M., SC/apc to SC /apc"
+  ],
+  "CB-LNK-UFH9862-200": [
+   "PROD-1795513329025-666",
+   "รุ่น",
+   "CB-LNK-UFH9862200-200M",
+   "FITH FLAT ASSEMBLY 200M., SC/apc to SC/apc"
+  ],
+  "CB-LNK-UFH9862-300": [
+   "PROD-1795513332550-667",
+   "รุ่น",
+   "CB-LNK-UFH9862300-300M",
+   "FITH FLAT ASSEMBLY 300M. SC/apc to SC/apc"
+  ],
+  "CB-LNK-UFH9301R": [
+   "PROD-1795513336031-668",
+   "รุ่น",
+   "OT-LNK-UFH9301R",
+   "FITR/ FITH ROUND 1C, LSZH (Distribution)"
+  ],
+  "CB-LNK-UFH9301RA": [
+   "PROD-1795513339404-669",
+   "รุ่น",
+   "OT-LNK-UFH9301RA",
+   "FITR/FITH ROUND ARMORED 1C, LSZH (Distribution)"
+  ],
+  "CB-LNK-UFH9302R": [
+   "PROD-1795513343169-670",
+   "รุ่น",
+   "OT-LNK-UFH9302R",
+   "FTTR/ FITH ROUND 2C, LSZH (Distribution)"
+  ],
+  "CB-LNK-UFH9302RA": [
+   "PROD-1795513346630-671",
+   "รุ่น",
+   "OT-LNK-UFH9302RA",
+   "FTTR/FITH ROUND ARMORED 2C, LSZH (Distribution)"
+  ],
+  "CB-LNK-UFH9501R": [
+   "PROD-1795513350126-672",
+   "รุ่น",
+   "CB-LNK-UFH9501R",
+   "สาย FTTx ROUND 1C, Stranded Drop Cable, LSZH [Self- Support)"
+  ],
+  "CB-LNK-UFH9501R-TOT": [
+   "PROD-1795513353678-673",
+   "รุ่น",
+   "CB-LNK-UFH9501RTO",
+   "สาย FTTx ROUND 1C, Stranded Drop Cable, FR-PE (Self- Support]"
+  ],
+  "CB-LNK-UFH9501RA": [
+   "PROD-1795513357175-674",
+   "รุ่น",
+   "CB-LNK-UFH9501RA",
+   "สาย FTTx ROUND 1C, Stranded Drop Cable, LSZH [(Self- Support]"
+  ],
+  "CB-LNK-UFH9502R": [
+   "PROD-1795513360762-675",
+   "รุ่น",
+   "CB-LNK-UFH9502R",
+   "สาย FTTx ROUND 2C, Stranded Drop Cable, LSZH [Self- Support)"
+  ],
+  "CB-LNK-UFH9502R-TOT": [
+   "PROD-1795513364277-676",
+   "รุ่น",
+   "CB-LNK-UFH9502RTO",
+   "สาย FITx ROUND 2C, Stranded Drop Cable, FR-PE (Self- Support)"
+  ],
+  "CB-LNK-UFH9502RA-TOT": [
+   "PROD-1795513367970-677",
+   "รุ่น",
+   "CB-LNK-UFH9502RAT",
+   "สาย FTTx ROUND ARMORED 2C, Solid Drop Cable, LSZH [(Self- Support}"
+  ],
+  "CB-LNK-UFP966S42-03-01": [
+   "PROD-1795513371436-678",
+   "รุ่น",
+   "CB-LNK-UFP966S420",
+   "สาย Fiber Patch Cord OFTK, SC /APc to SC /apc Indoor/Outdoor Patch cord 3.5 mm., SM G.657B3, LSZH"
+  ],
+  "CB-LNK-2252SET": [
+   "PROD-1795513374920-679",
+   "รุ่น",
+   "OT-LNK-2252SET",
+   "ปลอกหุ้มจุดต่อ HEAT SHRINK with Protector Sleeve for FLAT FTTH (10 Shrink , 10x Sleeve )"
+  ],
+  "CB-LNK-1014": [
+   "PROD-1795513378411-680",
+   "รุ่น",
+   "CB-LNK-1014",
+   "อุปกรณ์กระจายสาย 4 Port Fiber Distribution Box w/o Adapter (W 152xH 112xD 30mm.)"
+  ],
+  "CB-LNK-2155SM-APC": [
+   "PROD-1795513381882-681",
+   "รุ่น",
+   "CB-LNK-2155SMAPC",
+   "Snap-in Plate 6SC Simplex Snap-In DOUBLE-Q Adapter PLATE (SC /arc, 6F)"
+  ],
+  "CB-LNK-4082A": [
+   "PROD-1795513385393-682",
+   "รุ่น",
+   "CB-LNK-4082A",
+   "อุปกรณ์กระจายสาย FDU SLIDE 12-24F, w/ Tray & Acc. , Unload"
+  ],
+  "CB-LNK-4084A": [
+   "PROD-1795513388879-683",
+   "รุ่น",
+   "CB-LNK-4084A",
+   "อุปกรณ์กระจายสาย FDU SLIDE 2é- 48F, Slide , w/ Tray & Acc. , Unload"
+  ],
+  "CB-LNK-4086A": [
+   "PROD-1795513392748-684",
+   "รุ่น",
+   "CB-LNK-4086A",
+   "อุปกรณ์กระจายสาย FDU SLIDE 48-72F, Slide , w/ Tray & Acc. , Unload"
+  ],
+  "CB-LNK-UFH3002": [
+   "PROD-1795513396437-685",
+   "รุ่น",
+   "CB-LNK-UFH3002",
+   "FTTR-1008 ACCESS TERMINAL BOX With , 2 SC/apc , Double-Q (complete Ser }"
+  ],
+  "CB-LNK-UFH3022": [
+   "PROD-1795513399901-686",
+   "รุ่น",
+   "CB-LNK-UFH3022",
+   "อุปกรณ์กระจายสาย FTTR Shutter Vertical OUTLET Wall Mount w/o Adapter (Wx H=85x129cm))"
+  ],
+  "CB-LNK-UFH3026": [
+   "PROD-1795513403399-687",
+   "รุ่น",
+   "CB-LNK-UFH3026",
+   "อุปกรณ์กระจายสาย FITR Square OUTLET Wall Mount w/o Adapter (WxH=86x 86cm)"
+  ],
+  "CB-LNK-UFH3110": [
+   "PROD-1795513406858-688",
+   "รุ่น",
+   "CB-LNK-UFH3110",
+   "อุปกรณ์กระจายสาย FITR-1008 SMART OUTLET, 1 Port, with SC /aPc , Double-Q ( Complete Set )"
+  ],
+  "CB-LNK-UFH3111": [
+   "PROD-1795513410358-689",
+   "รุ่น",
+   "CB-LNK-UFH3111",
+   "อุปกรณ์กระจายสาย FITR-1008 SMART OUTLET, 2 Port, with SC /aPc , Double-Q { Complete Set )"
+  ],
+  "CB-LNK-UFH3111A4": [
+   "PROD-1795513413830-690",
+   "รุ่น",
+   "CB-LNK-UFH3111A4",
+   "อุปกรณ์กระจายสาย FITR-1008 SMART OUTLET, 4 Port, with SC /apc , Double-Q /Compiecte Set"
+  ],
+  "CB-LNK-UFH3112": [
+   "PROD-1795513417327-691",
+   "รุ่น",
+   "CB-LNK-UFH3112",
+   "FITR-1008 FLOOR DISTRIBUTION UNIT With , 12 SC/apc, Double-Q/Compicte Set /"
+  ],
+  "CB-LNK-UFH3113": [
+   "PROD-1795513420813-692",
+   "รุ่น",
+   "CB-LNK-UFH3113",
+   "FTTR-1008 FLOOR DISTRIBUTION UNIT With , 24 SC /arc , Double-Q / Complete Set}"
+  ],
+  "CB-LNK-UFH3114": [
+   "PROD-1795513424356-693",
+   "รุ่น",
+   "CB-LNK-UFH3114",
+   "Pigtail FITR DISTRIBUTION CABINET w/o Adapter & Pigtail {24-48 F)"
+  ],
+  "CB-LNK-UFH4083": [
+   "PROD-1795513428031-694",
+   "รุ่น",
+   "CB-LNK-UFH4083",
+   "ถาดต่อสาย (Splice Tray) FDU DOUBLE-Q SLIDE 12-36F, w/ Splice Tray, Unload (1U)"
+  ],
+  "CB-LNK-UFH4085": [
+   "PROD-1795513431734-695",
+   "รุ่น",
+   "CB-LNK-UFH4085",
+   "ถาดต่อสาย (Splice Tray) FDU DOUBLE-Q SLIDE 12-72F, w/ Splice Tray , Unload ( 2U }"
+  ],
+  "CB-LNK-UFH5108": [
+   "PROD-1795513435222-696",
+   "รุ่น",
+   "CB-LNK-UFH5108",
+   "Cable Management FTTR-1008 MDF 42U w/2 Side Cable Management {ODF / MDF!"
+  ],
+  "CB-LNK-UFH5113": [
+   "PROD-1795513438797-697",
+   "รุ่น",
+   "NW-LNK-UFH5113",
+   "ตู้ FTTR-1008 THREE OPERATOR CABINET RACK 42U Operator Rack"
+  ],
+  "CB-LNK-3042S": [
+   "PROD-1795513442301-698",
+   "รุ่น",
+   "CB-LNK-3042S",
+   "กล่องต่อสาย (Closure) FTTH Aerial Outdoor Straight Joint Closure UNIT Suitable with Flat & Round Cable }"
+  ],
+  "CB-LNK-3042SP": [
+   "PROD-1795513445782-699",
+   "รุ่น",
+   "CB-LNK-3042SP",
+   "กล่องต่อสาย (Closure) FTTH Aerial Outdoor w/Splitter 1x8 Closure UNIT [ Suitable with Flat & Round Cable )"
+  ],
+  "CB-LNK-UFH3011": [
+   "PROD-1795513449487-700",
+   "รุ่น",
+   "CB-LNK-UFH3011-BL",
+   "หัวต่อ SC /upc Field Install Connector, Blue for OVAL / FLAT Cable, alue"
+  ],
+  "CB-LNK-UFH3012": [
+   "PROD-1795513452961-701",
+   "รุ่น",
+   "CB-LNK-UFH3012-GN",
+   "หัวต่อ SC /apc Field Install Connector, Green for OVAL/ FLAT Cable, Green"
+  ],
+  "CB-LNK-UFH8102": [
+   "PROD-1795513456447-702",
+   "รุ่น",
+   "CB-LNK-UFH8102-1M",
+   "PLC Double-Q Splitter Module 1X 2 SC/apc, 1m. (Blockless)"
+  ],
+  "CB-LNK-UFH8104": [
+   "PROD-1795513459899-703",
+   "รุ่น",
+   "CB-LNK-UFH8104-1M",
+   "PLC Double-Q Splitter Module 1X4 SC/arc, 1m. (Blockless)"
+  ],
+  "CB-LNK-UFH8108": [
+   "PROD-1795513463384-704",
+   "รุ่น",
+   "CB-LNK-UFH8108-1M",
+   "PLC Double-Q Splitter Module 1X8 SC/apc, 1m. [Blockless]"
+  ],
+  "CB-LNK-UFH8116": [
+   "PROD-1795513467101-705",
+   "รุ่น",
+   "CB-LNK-UFH8116-1M",
+   "PLC Double-Q Splitter Module 1X16 SC/apc, 1m. (Blockless)"
+  ],
+  "CB-LNK-UFH8132": [
+   "PROD-1795513470637-706",
+   "รุ่น",
+   "CB-LNK-UFH8132-1M",
+   "PLC Double-Q Splitter Module 1 X32 SC/apc, 1m. [(Blockless)"
+  ],
+  "CB-LNK-UFH8302": [
+   "PROD-1795513474137-707",
+   "รุ่น",
+   "CB-LNK-UFH8302-2M",
+   "PLC Double-Q Splitter Module 1X 2 SC/apc, 2m. (Module Type}"
+  ],
+  "CB-LNK-UFH8304": [
+   "PROD-1795513477639-708",
+   "รุ่น",
+   "CB-LNK-UFH8304-2M",
+   "PLC Double-Q Splitter Module 1X 4 SC/apc, 2m. (Module Type}"
+  ],
+  "CB-LNK-UFH8308": [
+   "PROD-1795513481117-709",
+   "รุ่น",
+   "CB-LNK-UFH8308-2M",
+   "PLC Double-Q Splitter Module 1X 8 SC/apc, 2m. (Module Type}"
+  ],
+  "CB-LNK-UFH8316": [
+   "PROD-1795513484626-710",
+   "รุ่น",
+   "CB-LNK-UFH8316-2M",
+   "PLC Double-Q Splitter Module 1 X 16 SC/apc, 2m. (Module Type}"
+  ],
+  "CB-LNK-UFH8332": [
+   "PROD-1795513488123-711",
+   "รุ่น",
+   "CB-LNK-UFH8332-2M",
+   "PLC Double-@ Splitter Module 1 X 32 SC/apc, 2m. (Module Type)"
+  ],
+  "CB-LNK-MUB333B1-L003M": [
+   "PROD-1795513491639-712",
+   "รุ่น",
+   "CB-LNK-MUB333B1L0",
+   "สาย Fiber Patch Cord MPO (F) - MPO (F) PATCH CORD , OM4 , OFNP 12 F, “B”"
+  ],
+  "CB-LNK-MUB333B1-L005M": [
+   "PROD-1795513495110-713",
+   "รุ่น",
+   "CB-LNK-MUB333B1L0-2",
+   "สาย Fiber Patch Cord MPO (F) - MPO (F) PATCH CORD , OM4 , OFNP 12 F, “B”"
+  ],
+  "CB-LNK-MUB333B1-L010M": [
+   "PROD-1795513498433-714",
+   "รุ่น",
+   "CB-LNK-MUB333B1L0-3",
+   "สาย Fiber Patch Cord MPO (F) - MPO (F) PATCH CORD , OM4 , OFNP 12 F, “B”"
+  ],
+  "CB-LNK-MUB333B1-L020M": [
+   "PROD-1795513502381-715",
+   "รุ่น",
+   "CB-LNK-MUB333B1L0-4",
+   "สาย Fiber Patch Cord MPO (F) - MPO (F) PATCH CORD , OM4 , OFNP 12 F, “B”"
+  ],
+  "CB-LNK-MUB333B1-L030M": [
+   "PROD-1795513506544-716",
+   "รุ่น",
+   "CB-LNK-MUB333B1L0-5",
+   "สาย Fiber Patch Cord MPO (F) - MPO (F) PATCH CORD , OM4 , OFNP 12 F, “B”"
+  ],
+  "CB-LNK-MUB333B1-L050M": [
+   "PROD-1795513510938-717",
+   "รุ่น",
+   "CB-LNK-MUB333B1L0-6",
+   "สาย Fiber Patch Cord MPO (F) - MPO (F) PATCH CORD , OM4 , OFNP 12 F, “B”"
+  ],
+  "CB-LNK-MUB333B1-L100M": [
+   "PROD-1795513515648-718",
+   "รุ่น",
+   "CB-LNK-MUB333B1L1",
+   "สาย Fiber Patch Cord MPO (F) - MPO (F) PATCH CORD , OM4 , OFNP 12 F, “B”"
+  ],
+  "CB-LNK-MUB333B1-LXXXM": [
+   "PROD-1795513519142-719",
+   "รุ่น",
+   "CB-LNK-MUB333B1LX-1M",
+   "สาย Fiber Patch Cord MPO (F) - MPO (F) PATCH CORD , OM4 , OFNP 12 F, “B” 1 M.+ 950.-/M.+"
+  ],
+  "CB-LNK-MUB343B2-L005M": [
+   "PROD-1795513522842-720",
+   "รุ่น",
+   "CB-LNK-MUB343B2L0",
+   "สาย Fiber Patch Cord 24X MPO[F) - 2 x 12 MPO (F) PATCH CORD , OM4 , OFNP 24 F, “B”"
+  ],
+  "CB-LNK-MUB343B2-L010M": [
+   "PROD-1795513526310-721",
+   "รุ่น",
+   "CB-LNK-MUB343B2L0-2",
+   "สาย Fiber Patch Cord 24X MPO(F) - 2 x 12 MPO (F) PATCH CORD , OM4 , OFNP 24 F, “B”"
+  ],
+  "CB-LNK-MUB343B2-LXXXM": [
+   "PROD-1795513530069-722",
+   "รุ่น",
+   "CB-LNK-MUB343B2LX-1M",
+   "สาย Fiber Patch Cord 24X MPO(F) - 2 x 12 MPO (F) PATCH CORD , OM4 , OFNP 24 F, “B” 1 M.+ 1,550.-/M.+"
+  ],
+  "CB-LNK-MUB933B1-L010M": [
+   "PROD-1795513533575-723",
+   "รุ่น",
+   "CB-LNK-MUB933B1L0",
+   "สาย Fiber Patch Cord MPO (F) - MPO (F) PATCH CORD , SM , OFNP 12 F, “B”"
+  ],
+  "CB-LNK-MUB933B1-L020M": [
+   "PROD-1795513537044-724",
+   "รุ่น",
+   "CB-LNK-MUB933B1L0-2",
+   "สาย Fiber Patch Cord MPO (F) - MPO (F) PATCH CORD , SM , OFNP 12 F, “B”"
+  ],
+  "CB-LNK-MUB933B1-L030M": [
+   "PROD-1795513540764-725",
+   "รุ่น",
+   "CB-LNK-MUB933B1L0-3",
+   "สาย Fiber Patch Cord MPO (F) - MPO (F) PATCH CORD , SM , OFNP 12 F, “B”"
+  ],
+  "CB-LNK-MUB933B1-L040M": [
+   "PROD-1795513544704-726",
+   "รุ่น",
+   "CB-LNK-MUB933B1L0-4",
+   "สาย Fiber Patch Cord MPO (F) - MPO (F) PATCH CORD , SM , OFNP 12 F, “B”"
+  ],
+  "CB-LNK-MUB933B1-L050M": [
+   "PROD-1795513548853-727",
+   "รุ่น",
+   "CB-LNK-MUB933B1L0-5",
+   "สาย Fiber Patch Cord MPO (F) - MPO (F) PATCH CORD , SM , OFNP 12 F, “B”"
+  ],
+  "CB-LNK-MUB933B1-L100M": [
+   "PROD-1795513553238-728",
+   "รุ่น",
+   "CB-LNK-MUB933B1L1",
+   "สาย Fiber Patch Cord MPO (F) - MPO (F) PATCH CORD , SM , OFNP 12 F, “B”"
+  ],
+  "CB-LNK-MUB933B1-LXXXM": [
+   "PROD-1795513556715-729",
+   "รุ่น",
+   "CB-LNK-MUB933B1LX-1M",
+   "สาย Fiber Patch Cord MPO (F) - MPO (F) PATCH CORD , SM , OFNP 12 F, “B” 1 M.+ 1,400.-/M.+"
+  ],
+  "CB-LNK-MUD325B0-L003M": [
+   "PROD-1795513560207-730",
+   "รุ่น",
+   "CB-LNK-MUD325B0L0",
+   "1 x 8F MPO - 4XLC Duplex ARRAY CORD , OM4 , OFNP 8F, “B”"
+  ],
+  "CB-LNK-MUD325B0-L005M": [
+   "PROD-1795513563684-731",
+   "รุ่น",
+   "CB-LNK-MUD325B0L0-2",
+   "1 x 8F MPO - 4XLC Duplex ARRAY CORD , OM4 , OFNP 8F, “B”"
+  ],
+  "CB-LNK-MUD325B0-L010M": [
+   "PROD-1795513567391-732",
+   "รุ่น",
+   "CB-LNK-MUD325B0L0-3",
+   "1 x 8F MPO - 4XLC Duplex ARRAY CORD , OM4 , OFNP 8F, “B”"
+  ],
+  "CB-LNK-MUD325B0-LXXXM": [
+   "PROD-1795513571567-733",
+   "รุ่น",
+   "CB-LNK-MUD325B0LX-1M",
+   "1 x 8F MPO - 4XLC Duplex ARRAY CORD , OM4 , OFNP 8F, “B” 1 M.+ 1,100.-/M.+"
+  ],
+  "CB-LNK-MUD336B1-L003M": [
+   "PROD-1795513575093-734",
+   "รุ่น",
+   "CB-LNK-MUD336B1L0",
+   "1 x 12F MPO - 6XLC Duplex ARRAY CORD , OM4 , OFNP 12F, “B”"
+  ],
+  "CB-LNK-MUD336B1-LXXXM": [
+   "PROD-1795513578587-735",
+   "รุ่น",
+   "CB-LNK-MUD336B1LX-1M",
+   "1 x 12F MPO - 6XLC Duplex ARRAY CORD , OM4 , OFNP 12F, “B” 1 M.+ 1,500.-/M.+"
+  ],
+  "CB-LNK-MUD925B0-L003M": [
+   "PROD-1795513582063-736",
+   "รุ่น",
+   "CB-LNK-MUD925B0L0",
+   "1 x 8F MPO - 4XLC Duplex ARRAY CORD , SM , OFNP 8F, “B”"
+  ],
+  "CB-LNK-MUD925B0-L005M": [
+   "PROD-1795513585619-737",
+   "รุ่น",
+   "CB-LNK-MUD925B0L0-2",
+   "1 x 8F MPO - 4XLC Duplex ARRAY CORD , SM , OFNP 8F, “B”"
+  ],
+  "CB-LNK-MUD925B0-L010M": [
+   "PROD-1795513589327-738",
+   "รุ่น",
+   "CB-LNK-MUD925B0L0-3",
+   "1 x 8F MPO - 4XLC Duplex ARRAY CORD , SM , OFNP 8F, “B”"
+  ],
+  "CB-LNK-MUD925B0-LXXXM": [
+   "PROD-1795513593275-739",
+   "รุ่น",
+   "CB-LNK-MUD925B0LX-1M",
+   "1 x 8F MPO - 4XLC Duplex ARRAY CORD , SM , OFNP 8F, “B” 1 M.+ 1,400.-/M.+"
+  ],
+  "CB-LNK-MUD936B1-L003M": [
+   "PROD-1795513596975-740",
+   "รุ่น",
+   "CB-LNK-MUD936B1L0",
+   "1 x 12F MPO - 6XLC Duplex ARRAY CORD , SM , OFNP 12F, “B”"
+  ],
+  "CB-LNK-MUD936B1-LXXXM": [
+   "PROD-1795513600466-741",
+   "รุ่น",
+   "CB-LNK-MUD936B1LX-1M",
+   "1 x 12F MPO - 6XLC Duplex ARRAY CORD , SM , OFNP 12F, “B” 1 M.+ 1,650.-/M.+"
+  ],
+  "CB-LNK-MUP333A4": [
+   "PROD-1795513603824-742",
+   "รุ่น",
+   "CB-LNK-MUP333A4-1M",
+   "สาย LxxxM 1 x 12F MPO - 1 x 12F MPO TRUNK CABLE , OM4, OFNP 12F, “A” 1 M.+ 950.-/M"
+  ],
+  "CB-LNK-MUP343A5": [
+   "PROD-1795513607288-743",
+   "รุ่น",
+   "CB-LNK-MUP343A5-1M",
+   "สาย LxxxM 1 x 24F MPO - 2 x 12F MPO TRUNK CABLE , OM4, OFNP 24F, “A” 1 M.+ 1,950.-/M"
+  ],
+  "CB-LNK-MUP344A5": [
+   "PROD-1795513610802-744",
+   "รุ่น",
+   "CB-LNK-MUP344A5-1M",
+   "สาย LxxxM 1 x 24F MPO - 1 x 24F MPO TRUNK CABLE , OM4, OFNP 24F, “A” 1 M.+ 2,050.-/M"
+  ],
+  "CB-LNK-MUP933A4": [
+   "PROD-1795513614292-745",
+   "รุ่น",
+   "CB-LNK-MUP933A4-1M",
+   "สาย LxxxM 1 x 12F MPO - 1 x 12F MPO TRUNK CABLE , SM, OFNP 12F, “A” 1 M.+ 1,400.-/M"
+  ],
+  "CB-LNK-MUP943A5": [
+   "PROD-1795513617778-746",
+   "รุ่น",
+   "CB-LNK-MUP943A5-1M",
+   "สาย LxxxM 1 x 24F MPO - 2 x 12F MPO TRUNK CABLE , SM, OFNP 24F, “A” 1 M.+ 2,800.-/M"
+  ],
+  "CB-LNK-MUP944A5": [
+   "PROD-1795513621259-747",
+   "รุ่น",
+   "CB-LNK-MUP944A5-1M",
+   "สาย LxxxM 1 x 24F MPO - 1 x 24F MPO TRUNK CABLE , SM, OFNP 24F, “A” 1 M.+ 4,000.-/M"
+  ],
+  "NW-LNK-D01CQS": [
+   "PROD-1795513624941-748",
+   "รุ่น",
+   "OT-LNK-D01CQS",
+   "โมดูล XxxYY05 100G QSFP28 / 100G QSFP28 DACCable"
+  ],
+  "NW-LNK-D01CQS-XXYY01": [
+   "PROD-1795513628425-749",
+   "รุ่น",
+   "OT-LNK-D01CQSXXYY",
+   "โมดูล 100G QSFP28 / 100G QSFP28 DACCable"
+  ],
+  "NW-LNK-D01CQS-XXYY03": [
+   "PROD-1795513631887-750",
+   "รุ่น",
+   "OT-LNK-D01CQSXXYY-2",
+   "โมดูล 100G QSFP28 / 100G QSFP28 DACCable"
+  ],
+  "NW-LNK-D02CQD-XXYY01": [
+   "PROD-1795513635601-751",
+   "รุ่น",
+   "CB-LNK-D02CQDXXYY",
+   "โมดูล 200G QSFP-DD / 200G QSFP-DD DAC Cable"
+  ],
+  "NW-LNK-D02CQS": [
+   "PROD-1795513639099-752",
+   "รุ่น",
+   "OT-LNK-D02CQS",
+   "โมดูล xXxYYO3 2006 QSFP56 / 200G QSFP56 DACCable"
+  ],
+  "NW-LNK-D02CQS-XXYY01": [
+   "PROD-1795513642843-753",
+   "รุ่น",
+   "OT-LNK-D02CQSXXYY",
+   "โมดูล 2006 QSFP56 / 200G QSFP56 DACCable"
+  ],
+  "NW-LNK-D02CQS-XXYY02": [
+   "PROD-1795513646339-754",
+   "รุ่น",
+   "OT-LNK-D02CQSXXYY-2",
+   "โมดูล 2006 QSFP56 / 200G QSFP56 DACCable"
+  ],
+  "NW-LNK-D04CQD": [
+   "PROD-1795513650031-755",
+   "รุ่น",
+   "OT-LNK-D04CQD",
+   "โมดูล XxYY02 4006 QSFP-DD / 400G QSFP-DD DACCable"
+  ],
+  "NW-LNK-D04CQD-XXYY01": [
+   "PROD-1795513653487-756",
+   "รุ่น",
+   "OT-LNK-D04CQDXXYY",
+   "โมดูล 4006 QSFP-DD / 400G QSFP-DD DACCable"
+  ],
+  "NW-LNK-D08CQD": [
+   "PROD-1795513656964-757",
+   "รุ่น",
+   "OT-LNK-D08CQD",
+   "โมดูล XxYY01 $00G QSFP-DD / 8006 QSFP-DD DACCable"
+  ],
+  "NW-LNK-D08CQD-XXYY01": [
+   "PROD-1795513660448-758",
+   "รุ่น",
+   "OT-LNK-D08CQDXXYY",
+   "โมดูล 800G QSFP-DD / 8006 QSFP-DD DACCable"
+  ],
+  "NW-LNK-D10G-XXYY01": [
+   "PROD-1795513663938-759",
+   "รุ่น",
+   "NW-LNK-D10GXXYY01",
+   "โมดูล 106 SFP+ / 10G SFP+ DACCable"
+  ],
+  "NW-LNK-D10G-XXYY03": [
+   "PROD-1795513667421-760",
+   "รุ่น",
+   "NW-LNK-D10GXXYY03",
+   "โมดูล 10G SFP+ / 106 SFP+ DACCable"
+  ],
+  "NW-LNK-D10G-XXYY07": [
+   "PROD-1795513670916-761",
+   "รุ่น",
+   "NW-LNK-D10GXXYY07",
+   "โมดูล 10G SFP+ / 10G SFP+ DACCable"
+  ],
+  "NW-LNK-D10G-XXYY0S": [
+   "PROD-1795513674652-762",
+   "รุ่น",
+   "NW-LNK-D10GXXYY0S",
+   "โมดูล XxYY05 10G SFP+ / 10G SFP+ DACCable"
+  ],
+  "NW-LNK-D25G-X": [
+   "PROD-1795513678338-763",
+   "รุ่น",
+   "OT-LNK-D25GX",
+   "โมดูล XxYY05 25G SFP28 / 25G SFP28 DACCable"
+  ],
+  "NW-LNK-D25G-XXYY01": [
+   "PROD-1795513681847-764",
+   "รุ่น",
+   "OT-LNK-D25GXXYY01",
+   "โมดูล 25G SFP28 / 25G SFP28 DACCable"
+  ],
+  "NW-LNK-D25G-XXYY03": [
+   "PROD-1795513685348-765",
+   "รุ่น",
+   "OT-LNK-D25GXXYY03",
+   "โมดูล 25G SFP28 / 25G SFP28 DACCable"
+  ],
+  "NW-LNK-D40G-XXYY01": [
+   "PROD-1795513689104-766",
+   "รุ่น",
+   "OT-LNK-D40GXXYY01",
+   "โมดูล 40G QSFP+ / 40G QSFP+ DACCable"
+  ],
+  "NW-LNK-D40G-XXYY03": [
+   "PROD-1795513692618-767",
+   "รุ่น",
+   "OT-LNK-D40GXXYY03",
+   "โมดูล 40G QSFP+ / 40G QSFP+ DACCable"
+  ],
+  "NW-LNK-D40G-XXYY05": [
+   "PROD-1795513696102-768",
+   "รุ่น",
+   "OT-LNK-D40GXXYY05",
+   "โมดูล 40G QSFP+ / 40G QSFP+ DACCable"
+  ],
+  "NW-LNK-D50G": [
+   "PROD-1795513699551-769",
+   "รุ่น",
+   "CB-LNK-D50G",
+   "โมดูล xxvy03 50G SFP56 / 50G SFP56 DAC Cable"
+  ],
+  "NW-LNK-D50G-XXYY01": [
+   "PROD-1795513703033-770",
+   "รุ่น",
+   "OT-LNK-D50GXXYY01",
+   "โมดูล XxYv01 50G SFP56 / 506 SFP56 DACCable"
+  ],
+  "NW-LNK-D50G-XXYY02": [
+   "PROD-1795513706569-771",
+   "รุ่น",
+   "OT-LNK-D50GXXYY02",
+   "โมดูล 50G SFP56 / 50G SFP56 DACCable"
+  ],
+  "NW-LNK-D56G": [
+   "PROD-1795513710047-772",
+   "รุ่น",
+   "OT-LNK-D56G",
+   "โมดูล XxYY05 56G QSFP+ / 566 QSFP+ DACCable"
+  ],
+  "NW-LNK-D56G-XXYY01": [
+   "PROD-1795513713603-773",
+   "รุ่น",
+   "OT-LNK-D56GXXYY01",
+   "โมดูล 56G QSFP+ / 566 QSFP+ DACCable"
+  ],
+  "NW-LNK-D56G-XXYY03": [
+   "PROD-1795513717157-774",
+   "รุ่น",
+   "OT-LNK-D56GXXYY03",
+   "โมดูล 56G QSFP+ / 566 QSFP+ DACCable"
+  ],
+  "NW-LNK-D0": [
+   "PROD-1795513720627-775",
+   "รุ่น",
+   "CB-LNK-UTD0",
+   "โมดูล 4cQD-20-xxvyo3 400G QSFP-DD / 2006 2x QSFP56 DAC Breakout Cable"
+  ],
+  "NW-LNK-D01CQS-4S-XXYY03": [
+   "PROD-1795513724091-776",
+   "รุ่น",
+   "CB-LNK-D01CQS4SXX",
+   "โมดูล 100G QSFP28 / 25G 4x SFP28 DAC Breakout Cable"
+  ],
+  "NW-LNK-D01CQS-4S-XXYY05": [
+   "PROD-1795513727561-777",
+   "รุ่น",
+   "CB-LNK-D01CQS4SXX-2",
+   "โมดูล 100G QSFP28 / 25G 4x SFP28 DAC Breakout Cable"
+  ],
+  "NW-LNK-D02CQS-20-XXYY01": [
+   "PROD-1795513731321-778",
+   "รุ่น",
+   "CB-LNK-D02CQS20XX",
+   "โมดูล 2006 QSFP56 / 100G 2x QSFP56 DAC Breakout Cable"
+  ],
+  "NW-LNK-D02CQS-20-XXYY02": [
+   "PROD-1795513734804-779",
+   "รุ่น",
+   "CB-LNK-D02CQS20XX-2",
+   "โมดูล 2006 QSFP56 / 100G 2x QSFP56 DAC Breakout Cable"
+  ],
+  "NW-LNK-D02CQS-20-XXYY03": [
+   "PROD-1795513738529-780",
+   "รุ่น",
+   "CB-LNK-D02CQS20XX-3",
+   "โมดูล XxYY03 2006 QSFP56 / 100G 2x QSFP56 DAC Breakout Cable"
+  ],
+  "NW-LNK-D04CQD-20": [
+   "PROD-1795513742482-781",
+   "รุ่น",
+   "CB-LNK-D04CQD20",
+   "โมดูล XxYY02 400G QSFP-DD / 2006 2x QSFP56 DAC Breakout Cable"
+  ],
+  "NW-LNK-D04CQD-20-XXYY01": [
+   "PROD-1795513746033-782",
+   "รุ่น",
+   "CB-LNK-D04CQD20XX",
+   "โมดูล 400G QSFP-DD / 2006 2x QSFP56 DAC Breakout Cable"
+  ],
+  "NW-LNK-D04CQD-20-XXYY02": [
+   "PROD-1795513749532-783",
+   "รุ่น",
+   "CB-LNK-D04CQD20XX-2",
+   "โมดูล 400G QSFP-DD / 200G 2x QSFP56 DAC Breakout Cable"
+  ],
+  "NW-LNK-D04CQD-40": [
+   "PROD-1795513753481-784",
+   "รุ่น",
+   "CB-LNK-D04CQD40",
+   "โมดูล XxYY03 400G QSFP-DD / 100G 4x QSFP56 DAC Breakout Cable"
+  ],
+  "NW-LNK-D04CQD-40-XXYY01": [
+   "PROD-1795513757205-785",
+   "รุ่น",
+   "CB-LNK-D04CQD40XX",
+   "โมดูล 400G QSFP-DD / 100G 4x QSFP56 DAC Breakout Cable"
+  ],
+  "NW-LNK-D04CQD-40-XXYY02": [
+   "PROD-1795513760735-786",
+   "รุ่น",
+   "CB-LNK-D04CQD40XX-2",
+   "โมดูล 400G QSFP-DD / 100G 4x QSFP56 DAC Breakout Cable"
+  ],
+  "NW-LNK-D04CQD-8S-XXYY01": [
+   "PROD-1795513764630-787",
+   "รุ่น",
+   "CB-LNK-D04CQD8SXX",
+   "โมดูล 400G QSFP-DD / 50G 8x SFP56 DAC Breakout Cable"
+  ],
+  "NW-LNK-D04CQD-8S-XXYY02": [
+   "PROD-1795513768121-788",
+   "รุ่น",
+   "CB-LNK-D04CQD8SXX-2",
+   "โมดูล 4006 QSFP-DD / 50G 8x SFP56 DAC Breakout Cable"
+  ],
+  "NW-LNK-D04CQD-8S-XXYY03": [
+   "PROD-1795513773362-789",
+   "รุ่น",
+   "CB-LNK-D04CQD8SXX-3",
+   "โมดูล 400G QSFP-DD / 50G 8x SFP56 DAC Breakout Cable"
+  ],
+  "NW-LNK-D08": [
+   "PROD-1795513777319-790",
+   "รุ่น",
+   "CB-LNK-UTD08",
+   "โมดูล CaD-20-XxxyY01 8006 QSFP-DD / 400G 2x QSFP112 DAC Breakout Cable"
+  ],
+  "NW-LNK-D40GQS-4S-XXYY01": [
+   "PROD-1795513780782-791",
+   "รุ่น",
+   "CB-LNK-D40GQS4SXX",
+   "โมดูล 40G QSFP+ /10G 4x SFP+ DAC Breakout Cable"
+  ],
+  "NW-LNK-D40GQS-4S-XXYY03": [
+   "PROD-1795513784296-792",
+   "รุ่น",
+   "CB-LNK-D40GQS4SXX-2",
+   "โมดูล 40G QSFP+ / 106 4x SFP+ DAC Breakout Cable"
+  ],
+  "NW-LNK-D40GQS-4S-XXYY05": [
+   "PROD-1795513788006-793",
+   "รุ่น",
+   "CB-LNK-D40GQS4SXX-3",
+   "โมดูล 40G QSFP+ / 106 4x SFP+ DAC Breakout Cable"
+  ],
+  "NW-LNK-A01CQS-20-XXYYZZZ": [
+   "PROD-1795513792144-794",
+   "รุ่น",
+   "CB-LNK-A01CQS20XX",
+   "โมดูล 1006 QSFP28 / 50G 2x QSFP28 AOC Breakout Cable ZZZM. 11,620 +"
+  ],
+  "NW-LNK-A01CQS-45-XXYYZZZ": [
+   "PROD-1795513795628-795",
+   "รุ่น",
+   "CB-LNK-A01CQS45XX",
+   "โมดูล 100G QSFP28 / 25G 4xSFP28 AOC Breakout Cable ZZZM. 8,020 +"
+  ],
+  "NW-LNK-A01CQS-XXYYZZZ": [
+   "PROD-1795513799095-796",
+   "รุ่น",
+   "OT-LNK-A01CQSXXYY-277M",
+   "โมดูล 100G QSFP28 / 100G QSFP28 AOCCable 277M. 5,600 +"
+  ],
+  "NW-LNK-A02CQD-XXYYZZZ": [
+   "PROD-1795513802568-797",
+   "รุ่น",
+   "OT-LNK-A02CQDXXYY",
+   "โมดูล 2006 QSFP-DD / 200G QSFP-DD AOCCable ZZZM. 37,820 +"
+  ],
+  "NW-LNK-A02CQS-20-XXYYZZZ": [
+   "PROD-1795513806074-798",
+   "รุ่น",
+   "CB-LNK-A02CQS20XX",
+   "โมดูล 2006 QSFP56 / 100G 2x QSFP56 AOC Breakout Cable ZZZM. 30,250 +"
+  ],
+  "NW-LNK-A02CQS-4S-XXYYZZZ": [
+   "PROD-1795513809754-799",
+   "รุ่น",
+   "CB-LNK-A02CQS4SXX-7M",
+   "โมดูล 2006 QSFP56 / 50G 4xSFP56 AOC Breakout Cable ZZZ7M. 27,700 +"
+  ],
+  "NW-LNK-A02CQS-XXYYZZZ": [
+   "PROD-1795513813437-800",
+   "รุ่น",
+   "OT-LNK-A02CQSXXYY-777M",
+   "โมดูล 2006 QSFP56 / 200G QSFP56 AOCCable 777M. 21,180 +"
+  ],
+  "NW-LNK-A04CQD-20-XXYYZZZ": [
+   "PROD-1795513817213-801",
+   "รุ่น",
+   "CB-LNK-A04CQD20XX",
+   "โมดูล 4006 QSFP-DD / 2006 2x QSFP56 AOC Breakout Cable ZZZ M. 38,600 +"
+  ],
+  "NW-LNK-A04CQD-40-XXYYZZZ": [
+   "PROD-1795513820673-802",
+   "รุ่น",
+   "CB-LNK-A04CQD40XX-277M",
+   "โมดูล 4006 QSFP-DD / 100G 4x QSFP56 AOC Breakout Cable 277M. 74,620"
+  ],
+  "NW-LNK-A04CQD-8S-XXYYZZZ": [
+   "PROD-1795513824344-803",
+   "รุ่น",
+   "CB-LNK-A04CQD8SXX-2277M",
+   "โมดูล 4006 QSFP-DD / 50G 8xSFP56 AOC Breakout Cable 2277 M. N/A"
+  ],
+  "NW-LNK-A04CQD-XXYYZZZ": [
+   "PROD-1795513828013-804",
+   "รุ่น",
+   "OT-LNK-A04CQDXXYY-277M",
+   "โมดูล 4006 QSFP-DD / 4006 QSFP-DD AOCCable 277M. 36,300 +"
+  ],
+  "NW-LNK-A04CQS-XXYYZZZ": [
+   "PROD-1795513831490-805",
+   "รุ่น",
+   "OT-LNK-A04CQSXXYY-222M",
+   "โมดูล 4006 QSFP112 / 4006 QSFP112 AOCCable 222M. N/A"
+  ],
+  "NW-LNK-A08CQD-XXYYZZZ": [
+   "PROD-1795513834949-806",
+   "รุ่น",
+   "CB-LNK-A08CQDXXYY-727M",
+   "โมดูล 800G QSFP-DD / 800G QSFP-DD AOC Cable 727M. N/A"
+  ],
+  "NW-LNK-A10G-XXYYZZZ": [
+   "PROD-1795513838417-807",
+   "รุ่น",
+   "NW-LNK-A10GXXYYZZ",
+   "โมดูล 10G SFP+ / 10G SFP+ AOCCable Z2ZZM. 1,970 +"
+  ],
+  "NW-LNK-A25G-XXYYZZZ": [
+   "PROD-1795513841877-808",
+   "รุ่น",
+   "OT-LNK-A25GXXYYZZ-277M",
+   "โมดูล 25G SFP28 / 25G SFP28 AOCCable 277M. 3,940 +"
+  ],
+  "NW-LNK-A4OG-XXYYZZZ": [
+   "PROD-1795513845417-809",
+   "รุ่น",
+   "OT-LNK-A4OGXXYYZZ-277M",
+   "โมดูล 40G QSFP+ / 40G QSFP+ AOCCable 277M. 4,840 +"
+  ],
+  "NW-LNK-A50G-XXYYZZZ": [
+   "PROD-1795513848888-810",
+   "รุ่น",
+   "OT-LNK-A50GXXYYZZ-277M",
+   "โมดูล 50G SFP56 / 50G SFP56 AOCCable 277M. 37,150 +"
+  ],
+  "NW-LNK-A56G-XXYYZZZ": [
+   "PROD-1795513852355-811",
+   "รุ่น",
+   "OT-LNK-A56GXXYYZZ-777M",
+   "โมดูล 56G QSFP+ / 56G QSFP+ AOCCable 777M. 6,830 +"
+  ],
+  "NW-LNK-ALOGQS-4S-XXYYZZZ": [
+   "PROD-1795513855805-812",
+   "รุ่น",
+   "CB-LNK-ALOGQS4SXX",
+   "โมดูล 40G QSFP+ / 10G 4xSFP+ AOC Breakout Cable ZZZM. 5,750 +"
+  ],
+  "CB-LNK-0106A": [
+   "PROD-1795513859304-813",
+   "รุ่น",
+   "CB-LNK-0106A-500MBK",
+   "สาย RG 6/U Cable, 95% Shield, Black Jacket ADVANCED 500M. /Reelin Bx"
+  ],
+  "CB-LNK-0106A-1": [
+   "PROD-1795513862787-814",
+   "รุ่น",
+   "CB-LNK-0106A1-BK",
+   "สาย RG 6/U Cable, 95% Shield, Black Jacket ADVANCED"
+  ],
+  "CB-LNK-0106A-1WH": [
+   "PROD-1795513866248-815",
+   "รุ่น",
+   "CB-LNK-0106A1WH",
+   "สาย RG 6/U Cable, 95% Shield, White Jacket ADVANCED"
+  ],
+  "CB-LNK-0106A-WH": [
+   "PROD-1795513869753-816",
+   "รุ่น",
+   "CB-LNK-0106AWH-500MWH",
+   "สาย RG 6/U Cable, 95% Shield, White Jacket ADVANCED 500M./Reelin Bx.)"
+  ],
+  "CB-LNK-0106AWB": [
+   "PROD-1795513873219-817",
+   "รุ่น",
+   "CB-LNK-0106AWB-00MBK",
+   "สาย RG 6/U, 95% Shield, Black w/Copper Power Wire ADVANCED = S00M./Roll"
+  ],
+  "CB-LNK-0106AWB-1": [
+   "PROD-1795513876693-818",
+   "รุ่น",
+   "CB-LNK-0106AWB1-BK",
+   "สาย RG6/U, 95% Shield, Black w/Copper Power wire ADVANCED"
+  ],
+  "CB-LNK-0108": [
+   "PROD-1795513880355-819",
+   "รุ่น",
+   "CB-LNK-0108-500MBK",
+   "สาย RG 6/U Cable, 95% Shield, Black Jacket MILITARY 500 M. /Reelin Bx"
+  ],
+  "CB-LNK-0109": [
+   "PROD-1795513883381-820",
+   "รุ่น",
+   "CB-LNK-0109-WH",
+   "สาย RG 6/U Cable , 60% Shield, White Jacket STANDARD"
+  ],
+  "CB-LNK-0109-1": [
+   "PROD-1795513886840-821",
+   "รุ่น",
+   "CB-LNK-01091-WH",
+   "สาย RG 6/U Cable, 60% Shield, White Jacket STANDARD"
+  ],
+  "CB-LNK-0109S": [
+   "PROD-1795513890310-822",
+   "รุ่น",
+   "CB-LNK-0109S-500MBK",
+   "สาย + RG 6/U Cable, 96% Shield, Black Jacket STANDARD+ 500 M./Reelin Bx"
+  ],
+  "CB-LNK-0109SW": [
+   "PROD-1795513893750-823",
+   "รุ่น",
+   "CB-LNK-0109SW-500MBK",
+   "สาย + RG6/U, 96% Shield, Black w/Copper Power wire STANDARD+ 500 M. /Roll"
+  ],
+  "CB-LNK-0106AM": [
+   "PROD-1795513897261-824",
+   "รุ่น",
+   "OT-LNK-0106AM-500MBK",
+   "RG 6/U Outdoor, 95% Shield, Black PE w/Messenger ADVANCE 500 M. /Roll"
+  ],
+  "CB-LNK-0106AMWB": [
+   "PROD-1795513900730-825",
+   "รุ่น",
+   "CB-LNK-0106AMWB-500MBK",
+   "สาย RG 6/U Outdoor, 95% Shield, Black w/Messenger & Copper Power Wire ADVANCE 500 M. /Roll"
+  ],
+  "CB-LNK-0106AP": [
+   "PROD-1795513904226-826",
+   "รุ่น",
+   "CB-LNK-0106AP-500MBK",
+   "RG 6/U Outdoor, 95% Shield, Black PE Jacket ADVANCE 500 M. /Reel in Bx"
+  ],
+  "CB-LNK-0106AP-1": [
+   "PROD-1795513907699-827",
+   "รุ่น",
+   "OT-LNK-0106AP1-BK",
+   "RG 6/U Outdoor, 95% Shield, Black PE Jacket ADVANCE"
+  ],
+  "CB-LNK-0106APWB": [
+   "PROD-1795513911214-828",
+   "รุ่น",
+   "CB-LNK-0106APWB-500MBK",
+   "สาย RG 6/U Outdoor, 95% Shield, Black w/Copper Power Wire ADVANCE 500 M. /Roll"
+  ],
+  "CB-LNK-0106APWB-1": [
+   "PROD-1795513914663-829",
+   "รุ่น",
+   "CB-LNK-0106APWB1-BK",
+   "สาย RG 6/U Outdoor, 95% Shield, Black w/Copper Power Wire ADVANCE"
+  ],
+  "CB-LNK-0108P": [
+   "PROD-1795513918140-830",
+   "รุ่น",
+   "CB-LNK-0108P-500MBK",
+   "RG 6/U Outdoor, 95% Shield, Black PE Jacket MILITARY 500 M. /Reel in Bx"
+  ],
+  "CB-LNK-0109SM": [
+   "PROD-1795513921672-831",
+   "รุ่น",
+   "OT-LNK-0109SM-500MBK",
+   "+ RG 6/U Outdoor, 96% Shield, Black PE w/Messenger STANDARD+ 500 M. /Roll"
+  ],
+  "CB-LNK-0109SMW": [
+   "PROD-1795513925223-832",
+   "รุ่น",
+   "CB-LNK-0109SMW-500MBK",
+   "สาย + RG 6/U Outdoor, 96% Shield, Black w/Messenger & Copper Power Wire STANDARD+ 500 M. /Roll"
+  ],
+  "CB-LNK-0109SP": [
+   "PROD-1795513928695-833",
+   "รุ่น",
+   "CB-LNK-0109SP-500MBK",
+   "+ RG 6/U Outdoor, 96% Shield, Black PE Jacket STANDARD+ 500 M. /Reel in Bx"
+  ],
+  "CB-LNK-0109SPW": [
+   "PROD-1795513932186-834",
+   "รุ่น",
+   "CB-LNK-0109SPW-500MBK",
+   "สาย + RG 6/U Outdoor, 96% Shield, Black w/Copper Power Wire STANDARD+ 500 M. /Roll"
+  ],
+  "CB-LNK-0102": [
+   "PROD-1795513935664-835",
+   "รุ่น",
+   "CB-LNK-0102-500MBK",
+   "สาย RG 58 C/U Cable, 95% Shield, Black Jacket MILITARY (500 M. /Reelin Bx"
+  ],
+  "CB-LNK-0104": [
+   "PROD-1795513939173-836",
+   "รุ่น",
+   "CB-LNK-0104-500MBK",
+   "สาย RG 59 Cable, 95% Shield, Black Jacket MILITARY (500 M. /Reel in Bx"
+  ],
+  "CB-LNK-0104F": [
+   "PROD-1795513942655-837",
+   "รุ่น",
+   "CB-LNK-0104F-500MBK",
+   "FLEX. STRANDED 75 Ohm, Black, for ELEVATOR[RG59) MILITARY 500 M. /Reel in Bx"
+  ],
+  "CB-LNK-0105HF-1": [
+   "PROD-1795513946151-838",
+   "รุ่น",
+   "CB-LNK-0105HF1-WH",
+   "สาย Fiber Patch Cord FLEX. SOLID 75 Ohm, White, for Patch Cord (aqwuu) STANDARD)"
+  ],
+  "CB-LNK-0106F": [
+   "PROD-1795513949853-839",
+   "รุ่น",
+   "OT-LNK-0106F-WH",
+   "FLEX. STRANDED 75 Ohm, White (aigdou) ADVANCE"
+  ],
+  "CB-LNK-0110": [
+   "PROD-1795513953309-840",
+   "รุ่น",
+   "CB-LNK-0110-500MBK",
+   "สาย RG 11/U Cable, 95% Shield, Black Jacket MILITARY 500 M. /Roll"
+  ],
+  "CB-LNK-0110M": [
+   "PROD-1795513956769-841",
+   "รุ่น",
+   "OT-LNK-0110M-BK",
+   "RG 11/U Outdoor, 95% Shield, Black w/Messenger MILITARY"
+  ],
+  "CB-LNK-0110P": [
+   "PROD-1795513960246-842",
+   "รุ่น",
+   "OT-LNK-0110P-500MBK",
+   "RG 11/U Outdoor, 95% Shield, Black Jacket MILITARY 500 M. /Roll"
+  ],
+  "CB-LNK-0111A": [
+   "PROD-1795513963717-843",
+   "รุ่น",
+   "CB-LNK-0111A-500MWH",
+   "สาย RG 11/U Cable, 90% Shield, White Jacket ADVANCE 500 M. /Roll"
+  ],
+  "CB-LNK-0111AM": [
+   "PROD-1795513967184-844",
+   "รุ่น",
+   "OT-LNK-0111AM-500MBK",
+   "RG 11/U Outdoor, 90% Shield, Black w/Messenger ADVANCE 500 M. /Roll"
+  ],
+  "CB-LNK-0111AP": [
+   "PROD-1795513970648-845",
+   "รุ่น",
+   "OT-LNK-0111AP-500MBK",
+   "RG 11/U Outdoor, 90% Shield, Black Jacket ADVANCE 500 M. /Roll"
+  ],
+  "TL-LNK-0002": [
+   "PROD-1795513974335-846",
+   "รุ่น",
+   "PW-LNK-0002",
+   "หัว BNC PLUG RG58, (Male) CRIMP Type Avuuuuu UC-8718A"
+  ],
+  "TL-LNK-0004": [
+   "PROD-1795513977813-847",
+   "รุ่น",
+   "PW-LNK-0004",
+   "หัว BNC PLUG RGS59 / 62, (Male) CRIMP Type Auduuuu UC-8116A"
+  ],
+  "CB-LNK-0010": [
+   "PROD-1795513981429-848",
+   "รุ่น",
+   "OT-LNK-0010",
+   "อะแดปเตอร์ BNC Bulk Head Splice Adapter Gawe 2qiu gous"
+  ],
+  "TL-LNK-0026": [
+   "PROD-1795513984964-849",
+   "รุ่น",
+   "CB-LNK-0026",
+   "หัว BNC PLUG RG 6, (Male) CRIMP Type (téildriu 5C-2V Cable) Auduudu UC-8110A"
+  ],
+  "TL-LNK-0028": [
+   "PROD-1795513988418-850",
+   "รุ่น",
+   "PW-LNK-0028",
+   "หัว BNC PLUG RG 11, = (Male) CRIMP Type Rubuuuu =UC-8718A"
+  ],
+  "CB-LNK-UC0044": [
+   "PROD-1795513992094-851",
+   "รุ่น",
+   "PW-LNK-0044",
+   "หัว BNC PLUG RG59 / 62 [Male], COMPRESSION Type Adoni 10.2318 wee UC-£289"
+  ],
+  "CB-LNK-0046": [
+   "PROD-1795513995533-852",
+   "รุ่น",
+   "PW-LNK-0046",
+   "หัว BNC PLUG RG 6 (Male) , COMPRESSION Type Ausafiududy re-2318 nto uc-e209"
+  ],
+  "CB-LNK-0052": [
+   "PROD-1795513999009-853",
+   "รุ่น",
+   "OT-LNK-0052",
+   "F-Type (Male) RG 59, TWIST Type taUanuutala"
+  ],
+  "TL-LNK-0054": [
+   "PROD-1795514002489-854",
+   "รุ่น",
+   "TL-LNK-0054",
+   "เครื่องมือ F-Type (Male) RG 59, CRIMP Type Avduuuu UC-8116A"
+  ],
+  "CB-LNK-0056": [
+   "PROD-1795514005939-855",
+   "รุ่น",
+   "OT-LNK-0056",
+   "F-Type CONNCETOR for RG 59, COMPRESSION Type Fiv6oriuth TC-2318 ne UC-8280"
+  ],
+  "CB-LNK-0062": [
+   "PROD-1795514009375-856",
+   "รุ่น",
+   "OT-LNK-0062",
+   "F-Type (Male) RG 6, TWIST Type WGonyutold"
+  ],
+  "TL-LNK-0064": [
+   "PROD-1795514012918-857",
+   "รุ่น",
+   "TL-LNK-0064",
+   "เครื่องมือ F-Type (Male) RG 6, CRIMP Type Avuuudu UC-8115A"
+  ],
+  "CB-LNK-UC0066": [
+   "PROD-1795514016447-858",
+   "รุ่น",
+   "CB-LNK-0066-2",
+   "หัวต่อ F-Type CONNECTOR for RG 6, COMPRESSION Type Fivennudy rC-2315 nfo uC-8289"
+  ],
+  "CB-LNK-0082": [
+   "PROD-1795514020202-859",
+   "รุ่น",
+   "OT-LNK-0082",
+   "F-Type (Male) RG 11, TWIST Type (sHanyutala"
+  ],
+  "CB-LNK-0086": [
+   "PROD-1795514023668-860",
+   "รุ่น",
+   "CB-LNK-0086",
+   "หัวต่อ F-Type CONNECTOR for RG 11, COMPRESSION Type Audafudy uc-8299"
+  ],
+  "CB-LNK-0087": [
+   "PROD-1795514027170-861",
+   "รุ่น",
+   "CB-LNK-0087",
+   "หัวต่อ TV (Pal) Connector RG 6 / RG 59, Screw Type taHenyutala"
+  ],
+  "CB-LNK-0092": [
+   "PROD-1795514030631-862",
+   "รุ่น",
+   "OT-LNK-0092",
+   "อะแดปเตอร์ F-Type Bulk Head Splice Adapter Cac'a F-Type 2 my"
+  ],
+  "CB-LNK-0094": [
+   "PROD-1795514034101-863",
+   "รุ่น",
+   "OT-LNK-0094",
+   "อะแดปเตอร์ F-Type to BNC ADAPTER ae Era"
+  ],
+  "CB-LNK-0096": [
+   "PROD-1795514037575-864",
+   "รุ่น",
+   "DP-LNK-0096",
+   "อะแดปเตอร์ F-Type to TV, Male ADAPTER docia E-Type to Ho TV"
+  ],
+  "TL-LNK-7120-01": [
+   "PROD-1795514041337-865",
+   "รุ่น",
+   "CB-LNK-712001",
+   "สาย Patch Cord aiwuuWasnUMDIMeuAUNdasMmoifieU , Crimp Type SATELLITE TV Patch Cord (F-F) 1 was"
+  ],
+  "TL-LNK-7120-03": [
+   "PROD-1795514045096-866",
+   "รุ่น",
+   "CB-LNK-712003",
+   "สาย Patch Cord arwtiuwasnumoifiguriundasmaifivu , Crimp Type SATELLITE TV Patch Cord (F-F) 3 wos"
+  ],
+  "TL-LNK-7120-05": [
+   "PROD-1795514048584-867",
+   "รุ่น",
+   "CB-LNK-712005",
+   "สาย Patch Cord awluwasnumoifigurundasmotfigu , Crimp Type SATELLITE TV Patch Cord (F-F) 5 wos"
+  ],
+  "TL-LNK-7130-01": [
+   "PROD-1795514052091-868",
+   "รุ่น",
+   "CT-LNK-713001",
+   "สาย Patch Cord anwdouwssnaas273sUn , Crimp Type CCTV Patch Cord (BNC-BNC) 1 wos"
+  ],
+  "TL-LNK-7130-03": [
+   "PROD-1795514055531-869",
+   "รุ่น",
+   "CT-LNK-713003",
+   "สาย Patch Cord angdouwssnaas273SUn , Crimp Type CCTV Patch Cord (BNC-BNC) 3 was"
+  ],
+  "TL-LNK-7130-05": [
+   "PROD-1795514058986-870",
+   "รุ่น",
+   "CT-LNK-713005",
+   "สาย Patch Cord aqwdauW2INaaIII9SUNO , Crimp Type CCTV Patch Cord [BNC-BNC) 5 was"
+  ],
+  "TL-LNK-7150-01": [
+   "PROD-1795514062459-871",
+   "รุ่น",
+   "CB-LNK-715001",
+   "สาย Patch Cord aiwdeuwosInsriAu , Advance, Crimp Type TELEVISION Patch Cord (Pat-Pal] 1 was"
+  ],
+  "TL-LNK-7150-03": [
+   "PROD-1795514066164-872",
+   "รุ่น",
+   "CB-LNK-715003",
+   "สาย Patch Cord aivdouwosInsriau , Advance, Crimp Type TELEVISION Patch Cord (Pal-Pal) 3 was"
+  ],
+  "TL-LNK-7150-05": [
+   "PROD-1795514069697-873",
+   "รุ่น",
+   "CB-LNK-715005",
+   "สาย Patch Cord aisdauwasInsnau , Advance, Crimp Type TELEVISION Patch Cord (Pal-Pal] 5 was"
+  ],
+  "TL-LNK-8116A": [
+   "PROD-1795514073160-874",
+   "รุ่น",
+   "TL-LNK-8116A",
+   "เครื่องมือ CRIMP TOOL BNC & F-Type & PAL for RG 6 , 59 Crimp Connector"
+  ],
+  "TL-LNK-8118A": [
+   "PROD-1795514076637-875",
+   "รุ่น",
+   "TL-LNK-8118A",
+   "เครื่องมือ CRIMP TOOL BNC for RG 11&RG58 Crimp Connector"
+  ],
+  "TL-LNK-8256": [
+   "PROD-1795514080097-876",
+   "รุ่น",
+   "CB-LNK-8256",
+   "เครื่องมือ STRIPPING TOOL for RG59,RG6 of BNC and F-Type Compression Connector"
+  ],
+  "TL-LNK-8288": [
+   "PROD-1795514083556-877",
+   "รุ่น",
+   "TL-LNK-8288",
+   "เครื่องมือ STRIPPING TOOL for RG 11 of BNC and F-Type Compression Connector"
+  ],
+  "TL-LNK-8289": [
+   "PROD-1795514087141-878",
+   "รุ่น",
+   "TL-LNK-8289",
+   "เครื่องมือ COMPRESSION TOOL F-Type and BNC for RG 59, RG 6 & RG 11"
+  ],
+  "CB-LNK-0002": [
+   "PROD-1795514090601-879",
+   "รุ่น",
+   "CB-LNK-0002-WH",
+   "สาย Jumper Wire, White-Red (24 AWG) 2C Cable"
+  ],
+  "CB-LNK-0023": [
+   "PROD-1795514094086-880",
+   "รุ่น",
+   "CB-LNK-0023",
+   "สาย DropWire w/Messenger 19 AWG (0.91mm.) 2C Cable"
+  ],
+  "CB-LNK-UL0044": [
+   "PROD-1795514097573-881",
+   "รุ่น",
+   "CB-LNK-0044",
+   "FLAT Telephone 28 AWG 4C"
+  ],
+  "CB-LNK-0054": [
+   "PROD-1795514101055-882",
+   "รุ่น",
+   "CB-LNK-0054",
+   "FLAT Telephone 26 AWG 4C"
+  ],
+  "CB-LNK-1024-5": [
+   "PROD-1795514108242-884",
+   "รุ่น",
+   "CB-LNK-10245",
+   "สาย TIEV Telephone 0.50 mm. (24 AWG) 4C Cable"
+  ],
+  "CB-LNK-1026": [
+   "PROD-1795514111710-885",
+   "รุ่น",
+   "CB-LNK-1026-100M",
+   "สาย TIEV Telephone 0.50 mm. [24 AWG) 4C Cable 100M. /EasyBox"
+  ],
+  "CB-LNK-1032": [
+   "PROD-1795514115331-886",
+   "รุ่น",
+   "CB-LNK-1032",
+   "สาย TIEV Telephone 0.65 mm. (22 AWG) 2C Cable"
+  ],
+  "CB-LNK-1034": [
+   "PROD-1795514118813-887",
+   "รุ่น",
+   "CB-LNK-1034",
+   "สาย TIEV Telephone 0.65 mm. (22 AWG) 4C Cable"
+  ],
+  "CB-LNK-1034-5": [
+   "PROD-1795514122289-888",
+   "รุ่น",
+   "CB-LNK-10345",
+   "สาย TIEV Telephone 0.65 mm. (22 AWG) 4C Cable"
+  ],
+  "CB-LNK-1102": [
+   "PROD-1795514125761-889",
+   "รุ่น",
+   "CB-LNK-1102",
+   "สาย Fig 8 UTP 0.50 mm. (24 AWG) 1 Pair Cable"
+  ],
+  "CB-LNK-1112": [
+   "PROD-1795514129220-890",
+   "รุ่น",
+   "CB-LNK-1112",
+   "สาย Fig 8 UTP 0.65 mm. (22 AWG) 1 Pair Cable"
+  ],
+  "CB-LNK-1210-1": [
+   "PROD-1795514132678-891",
+   "รุ่น",
+   "CB-LNK-12101",
+   "TPEV Telephone 0.50 mm. (24 AWG) 10 Pair"
+  ],
+  "CB-LNK-1225-1": [
+   "PROD-1795514136230-892",
+   "รุ่น",
+   "CB-LNK-12251",
+   "TPEV Telephone 0.50 mm. (24 AWG) 25 Pair"
+  ],
+  "CB-LNK-1250-1": [
+   "PROD-1795514139947-893",
+   "รุ่น",
+   "CB-LNK-12501",
+   "TPEV Telephone 0.50 mm. (24 AWG) 50 Pair"
+  ],
+  "CB-LNK-1405": [
+   "PROD-1795514143426-894",
+   "รุ่น",
+   "CB-LNK-1405",
+   "TPEV Telephone 0.65 mm. (22 AWG) 5 Pair"
+  ],
+  "CB-LNK-1410": [
+   "PROD-1795514146911-895",
+   "รุ่น",
+   "CB-LNK-1410",
+   "TPEV Telephone 0.65 mm. (22 AWG) 10 Pair"
+  ],
+  "CB-LNK-1425": [
+   "PROD-1795514150405-896",
+   "รุ่น",
+   "CB-LNK-1425",
+   "TPEV Telephone 0.65 mm. (22 AWG) 25 Pair"
+  ],
+  "CB-LNK-1450": [
+   "PROD-1795514154131-897",
+   "รุ่น",
+   "CB-LNK-1450",
+   "TPEV Telephone 0.65 mm. (22 AWG) 50 Pair"
+  ],
+  "CB-LNK-UL2011A": [
+   "PROD-1795514157810-898",
+   "รุ่น",
+   "CB-LNK-2011A",
+   "อุปกรณ์กระจายสาย RJ11 POP-UP STAINLESS 1 PORT OUTLET w/ DAMPING umsudawui Damping"
+  ],
+  "CB-LNK-UL2012A": [
+   "PROD-1795514161261-899",
+   "รุ่น",
+   "CB-LNK-2012A-2",
+   "อุปกรณ์กระจายสาย RJ11 POP-UP STAINLESS 2 PORT OUTLET w/ DAMPING imSudawul Damping"
+  ],
+  "CB-LNK-UL2013A": [
+   "PROD-1795514164969-900",
+   "รุ่น",
+   "CB-LNK-2013A-2",
+   "อุปกรณ์กระจายสาย RJ11 POP-UP STAINLESS 3 PORT OUTLET w/ DAMPING imSudywui Damping"
+  ],
+  "CB-LNK-3004": [
+   "PROD-1795514168662-901",
+   "รุ่น",
+   "PW-LNK-3004",
+   "หัว HS [Hand Set, RJ9) PLUG = [moginsfiwn 4 2) uss} 10° c /op"
+  ],
+  "CB-LNK-3011": [
+   "PROD-1795582282488-883",
+   "รุ่น",
+   "CB-LNK-3011",
+   "หัว RJ11 Telephone PLUG (asdnsAwn 4 a1) ahngucnwuuno 0.5mm. ussz 10\" co/q"
+  ],
+  "CB-LNK-3012": [
+   "PROD-1795582300155-884",
+   "รุ่น",
+   "CB-LNK-3012",
+   "หัว RJ11 Telephone PLUG (coginsriwn 6 a) dhrsuawauno 0.5 mm. uss3 10* cia /qg"
+  ],
+  "CB-LNK-8951": [
+   "PROD-1795582364373-885",
+   "รุ่น",
+   "CB-LNK-8951",
+   "สาย Patch Cord RJ11-RJ11 - PatchCord 1M O"
+  ],
+  "CB-LNK-8952": [
+   "PROD-1795582384572-886",
+   "รุ่น",
+   "CB-LNK-8952",
+   "RJ11-RJ11 - PatchCod"
+  ],
+  "CB-LNK-8953": [
+   "PROD-1795582446521-887",
+   "รุ่น",
+   "CB-LNK-8953",
+   "สาย Patch Cord RJI1-RJ11 - PatchCord"
+  ],
+  "CB-LNK-4121": [
+   "PROD-1795582472226-888",
+   "รุ่น",
+   "CB-LNK-4121",
+   "INTELLIGENT DISCONNECTION MODULE 10 Pair CAT 6 (NT Spec # 0&5 002.001 og) (inasduea CAT 6 10 Feme)"
+  ],
+  "CB-LNK-4123": [
+   "PROD-1795582491632-889",
+   "รุ่น",
+   "CB-LNK-4123",
+   "INTELLIGENT DISCONNECTION MODULE 8 Pair CAT 6 (NT Spec # £5 002.001 02) (inasHuea CAT 6 8 Fee)"
+  ],
+  "CB-LNK-4311": [
+   "PROD-1795582511652-890",
+   "รุ่น",
+   "CB-LNK-4311",
+   "TELEPHONE CONNECTION MODULE 10 Pair (NT Spec # OES 002 001 02) (inesiuealnsAiwream)"
+  ],
+  "CB-LNK-4321": [
+   "PROD-1795582580023-891",
+   "รุ่น",
+   "CB-LNK-4321",
+   "TELEPHONE DISCONNECTION MODULE 10 Pair (NT Spec # OES 002 001 02) (nesdusalnsAiwniau)"
+  ],
+  "CB-LNK-4331": [
+   "PROD-1795582649841-892",
+   "รุ่น",
+   "CB-LNK-4331",
+   "TELEPHONE CONNECTION MODULE / SET 10 Pair wSauihet waratin Ua -Ua (inediiuoa-theite)"
+  ],
+  "CB-LNK-4332": [
+   "PROD-1795582672848-893",
+   "รุ่น",
+   "CB-LNK-4332",
+   "TELEPHONE DISCONNECTION MODULE /SET 10 Pair wSauiheit waratin Ua-Uo lineaiuaasthede)"
+  ],
+  "CB-LNK-4336": [
+   "PROD-1795582688819-894",
+   "รุ่น",
+   "CB-LNK-4336",
+   "TELEPHONE DISCONNECTION MODULE /SET 10 Pair wSauiheit wanatin Ua -Ua lineaiuaasthede)"
+  ],
+  "CB-LNK-4338": [
+   "PROD-1795582759523-895",
+   "รุ่น",
+   "CB-LNK-4338",
+   "TELEPHONE DISCONNECTION MODULE/SET 8 Pair wSauthete wanatin a -Un linesiuoasthet)"
+  ],
+  "CB-LNK-4601": [
+   "PROD-1795582820030-896",
+   "รุ่น",
+   "CB-LNK-4601",
+   "6o1 LABEL HOLDER (Mount on Frame) (lunathedowmatnvenuna)"
+  ],
+  "CB-LNK-4631": [
+   "PROD-1795582839618-897",
+   "รุ่น",
+   "CB-LNK-4631",
+   "HINGED LABEL HOLDER (Mount on Module) (thetowenatin Do-Unld Tilavendorene)"
+  ],
+  "CB-LNK-5110": [
+   "PROD-1795582858940-898",
+   "รุ่น",
+   "CB-LNK-5110",
+   "TELEPHONE MAGAZINE 10 Pair EMPTY (wonm@uwen)"
+  ],
+  "CB-LNK-5317": [
+   "PROD-1795582921088-899",
+   "รุ่น",
+   "CB-LNK-5317",
+   "3 pole ARRESTER, 230V-5A/SKA with fail-safe (NT Spec # 0FS.00200102) (MoUaunuwhch 5 KA)"
+  ],
+  "CB-LNK-5319": [
+   "PROD-1795582940957-900",
+   "รุ่น",
+   "CB-LNK-5319",
+   "3 pole ARRESTER, 230V-10A/10KA with fail-safe (NT Spec # OES 002 001 02) (GoUasAuWhcn 10 KA)"
+  ],
+  "CB-LNK-5411": [
+   "PROD-1795583141432-901",
+   "รุ่น",
+   "CB-LNK-5411",
+   "TELEPHONE MAGAZINE 10 Pair load with 230 V-5A/SKA ARRESTER (gaUasAuwhcnasuza)"
+  ],
+  "CB-LNK-5512": [
+   "PROD-1795583145359-902",
+   "รุ่น",
+   "CB-LNK-5512",
+   "FIVE ELECTRODE PROTECTOR (NT Spec # OES 002 036 02) (doJesfuwichuvutarts UasAuihcildnenend))"
+  ],
+  "CB-LNK-5716": [
+   "PROD-1795583149113-903",
+   "รุ่น",
+   "CB-LNK-5716",
+   "Earth Bar 10 Pair (t Anu Five Electrode) (lcieas ground nscUmincd Five Electorde Protector)"
+  ],
+  "TL-LNK-8802": [
+   "PROD-1795583237600-904",
+   "รุ่น",
+   "TL-LNK-8802",
+   "เครื่องมือ INSERTION (connection & cutting) TOOL with sensor"
+  ],
+  "CB-LNK-8902": [
+   "PROD-1795583452116-905",
+   "รุ่น",
+   "CB-LNK-8902",
+   "หัว 2-pole Test cord 2/2, Plug to Alligator clip"
+  ],
+  "CB-LNK-8904A": [
+   "PROD-1795583455686-906",
+   "รุ่น",
+   "CB-LNK-8904A",
+   "หัว 4-pole Test cord 2/4, Plug to Open End"
+  ],
+  "TL-LNK-8934": [
+   "PROD-1795583462097-907",
+   "รุ่น",
+   "TL-LNK-8934",
+   "หัว 4-pole Plug Assembly kit"
+  ],
+  "CB-LNK-6103": [
+   "PROD-1795583468470-908",
+   "รุ่น",
+   "CB-LNK-6103",
+   "ตู้ CROSS-CONNECT CABINET SIZE 3 (BMF 1X3) 30 24X22X 11"
+  ],
+  "CB-LNK-6203": [
+   "PROD-1795583574724-909",
+   "รุ่น",
+   "CB-LNK-6203",
+   "ตู้ CROSS-CONNECT CABINET SIZE 6 (BMF 2X3) 60 24X35X11"
+  ],
+  "CB-LNK-6206": [
+   "PROD-1795583882313-910",
+   "รุ่น",
+   "CB-LNK-6206",
+   "ตู้ CROSS-CONNECT CABINET SIZE 12 (BMF 2X6) 120 32X35 X11"
+  ]
+ },
+ "none": [
+  "CB-LNK-6210",
+  "CB-LNK-6212",
+  "CB-LNK-6216",
+  "CB-LNK-6412",
+  "CB-LNK-6416",
+  "CB-LNK-7601",
+  "CB-LNK-7602",
+  "CB-LNK-7603",
+  "CB-LNK-7703",
+  "CB-LNK-7705",
+  "CB-LNK-7710",
+  "CB-LNK-7719",
+  "CB-LNK-6030",
+  "CB-LNK-6060",
+  "CB-LNK-6061",
+  "CB-LNK-6111",
+  "CB-LNK-6112",
+  "CB-LNK-6113",
+  "CB-LNK-6222",
+  "CB-LNK-6223",
+  "CB-LNK-6224",
+  "CB-LNK-6552",
+  "CB-LNK-6553",
+  "CB-LNK-6554",
+  "CB-LNK-7061",
+  "CB-LNK-7111",
+  "CB-LNK-7112",
+  "CB-LNK-8555",
+  "CB-LNK-8556",
+  "CB-LNK-7371S",
+  "CB-LNK-7372S",
+  "CB-LNK-8201",
+  "CB-LNK-8202",
+  "CB-LNK-8203",
+  "CB-LNK-8206",
+  "CB-LNK-8210",
+  "CB-LNK-8211",
+  "CB-LNK-8212",
+  "CB-LNK-8216",
+  "CB-LNK-8411",
+  "CB-LNK-8422",
+  "CB-LNK-8427",
+  "CB-LNK-8433",
+  "CB-LNK-8444",
+  "CB-LNK-8455",
+  "CB-LNK-8715",
+  "SL-LNK-1040AB",
+  "SL-LNK-1040AB-5",
+  "SL-LNK-1040AR",
+  "SL-LNK-1040AR-5",
+  "SL-LNK-1060AB",
+  "SL-LNK-1060AB-5",
+  "SL-LNK-1060AR",
+  "SL-LNK-1060AR-5",
+  "SL-LNK-1100AB",
+  "SL-LNK-1100AR",
+  "SL-LNK-1160AB",
+  "SL-LNK-1160AR",
+  "SL-LNK-1040SAX",
+  "SL-LNK-1060G",
+  "SL-LNK-1060SAX",
+  "SL-LNK-1100G",
+  "SL-LNK-1100SAX",
+  "SL-LNK-1160SAX",
+  "SL-LNK-1040G",
+  "SL-LNK-1040SAB-1",
+  "SL-LNK-1040SAB-5",
+  "SL-LNK-1040SAB-X",
+  "SL-LNK-1040SAR-1",
+  "SL-LNK-1040SAR-5",
+  "SL-LNK-1040SAR-X",
+  "SL-LNK-1060SAB-1",
+  "SL-LNK-1060SAB-5",
+  "SL-LNK-1060SAB-X",
+  "SL-LNK-1060SAR-1",
+  "SL-LNK-1060SAR-5",
+  "SL-LNK-1060SAR-X",
+  "SL-LNK-1100SAB-X",
+  "SL-LNK-1100SAR-X",
+  "SL-LNK-1160G",
+  "SL-LNK-1160SAB-X",
+  "SL-LNK-1160SAR-X",
+  "SL-LNK-1003AS",
+  "SL-LNK-1004",
+  "SL-LNK-1006A",
+  "SL-LNK-1008",
+  "SL-LNK-1010",
+  "SL-LNK-1016AS",
+  "SL-LNK-1022",
+  "SL-LNK-1023-15",
+  "SL-LNK-1023-20",
+  "SL-LNK-1023-25",
+  "SL-LNK-1023-30",
+  "TL-LNK-1084",
+  "TL-LNK-1085",
+  "TL-LNK-1088",
+  "SL-LNK-5054B-03",
+  "SL-LNK-5054B-05",
+  "SL-LNK-5054B-10",
+  "SL-LNK-5054B-XX",
+  "SL-LNK-5054R-03",
+  "SL-LNK-5054R-05",
+  "SL-LNK-5054R-10",
+  "SL-LNK-5054R-XX",
+  "SL-LNK-5056B-03",
+  "SL-LNK-5056B-05",
+  "SL-LNK-5056B-10",
+  "SL-LNK-5056B-XX",
+  "SL-LNK-5056R-03",
+  "SL-LNK-5056R-05",
+  "SL-LNK-5056R-10",
+  "SL-LNK-5056R-XX",
+  "CB-LNK-0112",
+  "CB-LNK-0114",
+  "CB-LNK-0114P",
+  "CB-LNK-0114R",
+  "CB-LNK-0116",
+  "CB-LNK-0116R",
+  "CB-LNK-0118",
+  "CB-LNK-0118R",
+  "CB-LNK-0212",
+  "CB-LNK-0214",
+  "CB-LNK-0214P",
+  "CB-LNK-0214R",
+  "CB-LNK-0216",
+  "CB-LNK-0216P",
+  "CB-LNK-0216R",
+  "CB-LNK-0218",
+  "CB-LNK-0218R",
+  "CB-LNK-0801",
+  "CB-LNK-0802",
+  "CB-LNK-0804",
+  "CB-LNK-0805",
+  "CB-LNK-0021A",
+  "CB-LNK-0021A-1",
+  "CB-LNK-0025A",
+  "CB-LNK-0025A-1",
+  "CB-LNK-0701",
+  "CB-LNK-0702",
+  "CB-LNK-0801-1",
+  "CB-LNK-0801S",
+  "CB-LNK-0802-1",
+  "CB-LNK-0802S",
+  "CB-LNK-0804S",
+  "CB-LNK-0806",
+  "CB-LNK-0806S",
+  "CB-LNK-00318AAP",
+  "CB-LNK-0314AA",
+  "CB-LNK-0316AA",
+  "CB-LNK-0318AA",
+  "CB-LNK-0318AA-1",
+  "CB-LNK-0318AAP-1",
+  "CB-LNK-0320AA",
+  "CB-LNK-0324AA",
+  "CB-LNK-0414AA",
+  "CB-LNK-0416AA",
+  "CB-LNK-0418AA",
+  "CB-LNK-0418AA-1",
+  "CB-LNK-0418AAP",
+  "CB-LNK-0420AA",
+  "CB-LNK-0422AA",
+  "CB-LNK-0244A",
+  "CB-LNK-0248A",
+  "CB-LNK-0250A",
+  "CB-LNK-0251A",
+  "CB-LNK-0252A",
+  "CB-LNK-0253A",
+  "CB-LNK-0254A",
+  "CB-LNK-3020",
+  "CB-LNK-3023",
+  "CB-LNK-3032",
+  "CB-LNK-3033",
+  "CB-LNK-3034",
+  "CB-LNK-3035",
+  "CB-LNK-3040",
+  "CB-LNK-CB3041",
+  "CB-LNK-3042",
+  "CB-LNK-3043",
+  "CB-LNK-3044",
+  "CB-LNK-3045",
+  "CB-LNK-3060",
+  "CB-LNK-CB3062",
+  "CB-LNK-3063",
+  "CB-LNK-CB3064",
+  "CB-LNK-3065",
+  "CB-LNK-3080",
+  "CB-LNK-3081",
+  "CB-LNK-3082",
+  "CB-LNK-3083",
+  "CB-LNK-3084",
+  "CB-LNK-3085",
+  "CB-LNK-3121",
+  "CB-LNK-3122",
+  "CB-LNK-3123",
+  "CB-LNK-3124",
+  "CB-LNK-3125",
+  "CB-LNK-0501",
+  "CB-LNK-0502",
+  "CB-LNK-0514W",
+  "CB-LNK-0516W",
+  "CB-LNK-0518W",
+  "NW-LNK-901G-XX00",
+  "NW-LNK-901G-XX02",
+  "NW-LNK-901G-XX10",
+  "NW-LNK-901G-XX120",
+  "NW-LNK-901G-XX120-BR54",
+  "NW-LNK-901G-XX120-BT45",
+  "NW-LNK-901G-XX20",
+  "NW-LNK-901G-XX20-BR53",
+  "NW-LNK-901G-XX20-BT35",
+  "NW-LNK-901G-XX40",
+  "NW-LNK-901G-XX40-BR53",
+  "NW-LNK-901G-XX40-BT35",
+  "NW-LNK-901G-XX60-BR53",
+  "NW-LNK-901G-XX60-BT35",
+  "NW-LNK-901G-XX80",
+  "NW-LNK-901G-XX80-BR54",
+  "NW-LNK-901G-XX80-BT45",
+  "NW-LNK-901T-XX",
+  "NW-LNK-902G-XX02",
+  "NW-LNK-902G-XX40",
+  "NW-LNK-902G-XX40-BR",
+  "NW-LNK-902G-XX40-BT",
+  "NW-LNK-902G-XX80",
+  "NW-LNK-902G-XX80-BR",
+  "NW-LNK-902G-XX80-BT",
+  "NW-LNK-903T-XX",
+  "NW-LNK-9",
+  "NW-LNK-910G-XX00",
+  "NW-LNK-910G-XX10",
+  "NW-LNK-910G-XX10-BR",
+  "NW-LNK-910G-XX10-BT",
+  "NW-LNK-910G-XX20",
+  "NW-LNK-910G-XX20-BR",
+  "NW-LNK-910G-XX20-BT",
+  "NW-LNK-910G-XX40-BR",
+  "NW-LNK-910G-XX40-BT",
+  "NW-LNK-910G-XX60",
+  "NW-LNK-910G-XX60-BR",
+  "NW-LNK-910G-XX60-BT",
+  "NW-LNK-910G-XX80",
+  "NW-LNK-910G-XX80-BR",
+  "NW-LNK-910G-XX80-BT",
+  "NW-LNK-910T-XX",
+  "NW-LNK-910X-XX00",
+  "NW-LNK-910X-XX10",
+  "NW-LNK-910X-XX20-BR",
+  "NW-LNK-910X-XX20-BT",
+  "NW-LNK-910X-XX40",
+  "NW-LNK-910X-XX50-BR",
+  "NW-LNK-910X-XX50-BT",
+  "NW-LNK-910X-XX80",
+  "NW-LNK-925G",
+  "NW-LNK-925G-XX00",
+  "NW-LNK-925G-XX10",
+  "NW-LNK-925G-XX10-BR",
+  "NW-LNK-925G-XX10-BT",
+  "NW-LNK-925G-XX20-BR",
+  "NW-LNK-925G-XX20-BT",
+  "NW-LNK-925G-XX40",
+  "NW-LNK-925G-XX40-BR",
+  "NW-LNK-925G-XX40-BT",
+  "NW-LNK-940G-XX00",
+  "NW-LNK-940G-XX00-BD",
+  "NW-LNK-940G-XX00-SW",
+  "NW-LNK-940G-XX10",
+  "NW-LNK-940G-XX40",
+  "NW-LNK-940G-XX80",
+  "NW-LNK-950G-XX00",
+  "NW-LNK-950G-XX10",
+  "NW-LNK-950G-XX10-BR",
+  "NW-LNK-950G-XX10-BT",
+  "NW-LNK-950G-XX40",
+  "NW-LNK-901CQS-XX00-S12",
+  "NW-LNK-901CQS-XX00-S4",
+  "NW-LNK-901CQS-XX02-CW",
+  "NW-LNK-901CQS-XX02-P4",
+  "NW-LNK-901CQS-XX05-D1",
+  "NW-LNK-901CQS-XX10-CW",
+  "NW-LNK-901CQS-XX10-L1",
+  "NW-LNK-901CQS-XX10-L4",
+  "NW-LNK-901CQS-XX20-L1",
+  "NW-LNK-901CQS-XX20-L4",
+  "NW-LNK-901CQS-XX40-E1",
+  "NW-LNK-901CQS-XX40-E4",
+  "NW-LNK-901CQS-XX80-Z4",
+  "NW-LNK-902CQD-XX00-S8",
+  "NW-LNK-902CQD-XX10-L8",
+  "NW-LNK-902CQS-XX00-S4",
+  "NW-LNK-902CQS-XX02-F4",
+  "NW-LNK-902CQS-XX05-D4",
+  "NW-LNK-902CQS-XX10-L4",
+  "NW-LNK-902CQS-XX40-E4",
+  "NW-LNK-904CQD-XX00-S4",
+  "NW-LNK-904CQD-XX00-S8",
+  "NW-LNK-904CQD-XX02-F8",
+  "NW-LNK-904CQD-XX02-P8",
+  "NW-LNK-904CQD-XX10-L4",
+  "NW-LNK-904CQD-XX10-L8",
+  "NW-LNK-904CQS-XX00-S4",
+  "NW-LNK-908C0S-XX00-S8",
+  "NW-LNK-908CQS-XX05-D8",
+  "NW-LNK-00000AC",
+  "NW-LNK-0000AI",
+  "NW-LNK-0215EATS-20",
+  "NW-LNK-0215MI-RS20",
+  "NW-LNK-0216EA",
+  "NW-LNK-0216EA-SM30",
+  "NW-LNK-0216MI",
+  "NW-LNK-0216MI-SM20",
+  "NW-LNK-1300A",
+  "NW-LNK-1310A",
+  "NW-LNK-1310HA",
+  "NW-LNK-3012",
+  "NW-LNK-3013",
+  "NW-LNK-4206",
+  "NW-LNK-4206SM-30",
+  "NW-LNK-1001A",
+  "NW-LNK-1010",
+  "NW-LNK-1020",
+  "NW-LNK-1040T",
+  "NW-LNK-1080",
+  "NW-LNK-2080",
+  "NW-LNK-3140",
+  "NW-LNK-3180",
+  "NW-LNK-9001",
+  "NW-LNK-9003",
+  "NW-LNK-9106",
+  "NW-LNK-9112",
+  "NW-LNK-9124",
+  "NW-LNK-1319A",
+  "NW-LNK-0120T",
+  "NW-LNK-0121R",
+  "NW-LNK-0122SET",
+  "NW-LNK-0194",
+  "NW-LNK-8613",
+  "NW-LNK-8616A",
+  "NW-LNK-8721BLK",
+  "NW-LNK-8725BLK",
+  "NW-LNK-5012",
+  "NW-LNK-5013",
+  "NW-LNK-8006",
+  "NW-LNK-8010",
+  "NW-LNK-8022",
+  "NW-LNK-8088",
+  "NW-GEN-G3N-60615",
+  "NW-GEN-G3N-60627",
+  "NW-GEN-G3N-60636",
+  "NW-GEN-G3N-60639",
+  "NW-GEN-G3N-60642",
+  "NW-GEN-G3N-60645",
+  "NW-GEN-G3N-60815",
+  "NW-GEN-G3N-60827",
+  "NW-GEN-G3N-60836",
+  "NW-GEN-G3N-60839",
+  "NW-GEN-G3N-60842",
+  "NW-GEN-G3N-60845",
+  "NW-GEN-G3N-60915",
+  "NW-GEN-G3N-60927",
+  "NW-GEN-G3N-60942",
+  "NW-GEN-G3N-61042",
+  "NW-GEN-G3N-61127",
+  "NW-GEN-G3N-61142",
+  "NW-GEN-G3N-80827",
+  "NW-GEN-G3N-80842",
+  "NW-GEN-G3N-80927",
+  "NW-GEN-G3N-80942",
+  "NW-GEN-G3N-81042",
+  "NW-GEN-G3N-81142",
+  "NW-GEN-G3N-81145",
+  "NW-GEN-G4N-60615",
+  "NW-GEN-G4N-60627",
+  "NW-GEN-G4N-60642",
+  "NW-GEN-G4N-60815",
+  "NW-GEN-G4N-60827",
+  "NW-GEN-G4N-60842",
+  "NW-GEN-G4N-60927",
+  "NW-GEN-G4N-60942",
+  "NW-GEN-G4N-61027",
+  "NW-GEN-G4N-61042",
+  "NW-GEN-G4N-61127",
+  "NW-GEN-G4N-61142",
+  "NW-GEN-G4N-61242",
+  "NW-GEN-G4N-81042",
+  "NW-GEN-G4N-81142",
+  "NW-GEN-G4N-81145",
+  "NW-GEN-G4N-81242",
+  "NW-GEN-G8N-6062",
+  "NW-GEN-G8N-6064",
+  "NW-GEN-G8N-6082",
+  "NW-GEN-G8N-6084",
+  "NW-GEN-G8N-6092",
+  "NW-GEN-G8N-6094",
+  "NW-GEN-G8N-6102",
+  "NW-GEN-G8N-6104",
+  "NW-GEN-G8N-6112",
+  "NW-GEN-G8N-6114",
+  "NW-GEN-G8N-6124",
+  "NW-GEN-G8N-8084",
+  "NW-GEN-G8N-8094",
+  "NW-GEN-G8N-8104",
+  "NW-GEN-G8N-8114",
+  "NW-GEN-G8N-8124",
+  "NW-GEN-G1-60406",
+  "NW-GEN-G1-60406F",
+  "NW-GEN-G1-60406P",
+  "NW-GEN-G1-60409",
+  "NW-GEN-G1-60409F",
+  "NW-GEN-G1-60409P",
+  "NW-GEN-G1-60412",
+  "NW-GEN-G1-60412F",
+  "NW-GEN-G1-60412P",
+  "NW-GEN-G1-60506F",
+  "NW-GEN-G1-60506P",
+  "NW-GEN-G1-60509",
+  "NW-GEN-G1-60509F",
+  "NW-GEN-G1-60509P",
+  "NW-GEN-G1-60512",
+  "NW-GEN-G1-60512F",
+  "NW-GEN-G1-60512P",
+  "NW-GEN-G1-60606",
+  "NW-GEN-G1-60606F",
+  "NW-GEN-G1-60606P",
+  "NW-GEN-G1-60609",
+  "NW-GEN-G1-60609F",
+  "NW-GEN-G1-60609P",
+  "NW-GEN-G1-60612F",
+  "NW-GEN-G1-60612P",
+  "NW-GEN-G2-604060UT",
+  "NW-GEN-G2-604090UT",
+  "NW-GEN-G2-604120UT",
+  "NW-GEN-G2-605060UT",
+  "NW-GEN-G2-605090UT",
+  "NW-GEN-G2-605120UT",
+  "NW-GEN-G2-606060UT",
+  "NW-GEN-G2-606090UT",
+  "NW-GEN-G2-606120UT",
+  "NW-GEN-G6-30030",
+  "NW-GEN-G6-30030B",
+  "NW-GEN-G6-40040",
+  "NW-GEN-G6-40040B",
+  "NW-GEN-G0-60027",
+  "NW-GEN-G0-60036",
+  "NW-GEN-G0-60042",
+  "NW-GEN-G0-61936",
+  "NW-GEN-G0-61942",
+  "NW-GEN-G0-61945",
+  "NW-GEN-G7-00002",
+  "NW-GEN-G7-00004",
+  "NW-GEN-G7-00008",
+  "NW-GEN-G7-00012",
+  "NW-GEN-G7-00020",
+  "NW-GEN-G7-00112",
+  "NW-GEN-G7-00120",
+  "NW-GEN-G7-01025",
+  "CB-GEN-G7-02045",
+  "CB-GEN-G7-02065",
+  "CB-GEN-G7-02075",
+  "CB-GEN-G7-02095",
+  "CB-GEN-G7-03045",
+  "CB-GEN-G7-03065",
+  "CB-GEN-G7-03075",
+  "CB-GEN-G7-03095",
+  "NW-GEN-G7-05001",
+  "NW-GEN-G7-05003",
+  "NW-GEN-G7-05112B",
+  "NW-GEN-G7-09300",
+  "NW-GEN-G7-09300B",
+  "NW-GEN-G7-09300SET",
+  "NW-GEN-G7-09300SETB",
+  "NW-GEN-G7-06002",
+  "NW-GEN-G7-06002B",
+  "NW-GEN-G7-06003",
+  "NW-GEN-G7-06003B",
+  "NW-GEN-G7-06004",
+  "NW-GEN-G7-06006",
+  "NW-GEN-G7-09201",
+  "NW-GEN-G10-10101SLDD",
+  "NW-GEN-G10-10160MLR",
+  "NW-GEN-G10-10180MLR",
+  "NW-GEN-G10-10260FPT",
+  "NW-GEN-G10-10280FPT",
+  "CT-LNK-9002",
+  "CT-LNK-9002-AL",
+  "CT-LNK-9002-SUS",
+  "CT-LNK-9004",
+  "CT-LNK-9004-AL",
+  "CT-LNK-9004-SUS",
+  "CT-LNK-9010S",
+  "CT-LNK-9010S-AL",
+  "CT-LNK-9010S-SUS",
+  "CT-LNK-9012H-AL-IP55",
+  "CT-LNK-9012H-IP55",
+  "CT-LNK-9012H-SUS-IP55",
+  "NW-LNK-60615GS",
+  "NW-LNK-60627GS",
+  "NW-LNK-60636GS",
+  "NW-LNK-60642GS",
+  "NW-LNK-60815GS",
+  "NW-LNK-60827GS",
+  "NW-LNK-60842GS",
+  "NW-LNK-60927GS",
+  "NW-LNK-60942GS",
+  "NW-LNK-61042GS",
+  "NW-LNK-61142GS",
+  "NW-LNK-80842GS",
+  "NW-LNK-81042GS",
+  "NW-LNK-81142GS",
+  "NW-LNK-60615GW",
+  "NW-LNK-60627GW",
+  "NW-LNK-60642GW",
+  "NW-LNK-60815GW",
+  "NW-LNK-60827GW",
+  "NW-LNK-60842GW",
+  "NW-LNK-60927GW",
+  "NW-LNK-60942GW",
+  "NW-LNK-61042GW",
+  "NW-LNK-61142GW",
+  "NW-LNK-80842GW",
+  "NW-LNK-81042GW",
+  "NW-LNK-81142GW",
+  "NW-LNK-60615CW",
+  "NW-LNK-60627CW",
+  "NW-LNK-60642CW",
+  "NW-LNK-60815CW",
+  "NW-LNK-60827CW",
+  "NW-LNK-60842CW",
+  "NW-LNK-60927CW",
+  "NW-LNK-60942CW",
+  "NW-LNK-610462CW",
+  "NW-LNK-61142CW",
+  "NW-LNK-61242CW",
+  "NW-LNK-80842CW",
+  "NW-LNK-81042CW",
+  "NW-LNK-81142CW",
+  "NW-LNK-81242CW",
+  "NW-LNK-CW1-60406G6",
+  "NW-LNK-CW1-60406W",
+  "NW-LNK-CW1-60409G",
+  "NW-LNK-CW1-60409W",
+  "NW-LNK-CW1-60412G",
+  "NW-LNK-CW1-60412W",
+  "NW-LNK-CW2-60506C",
+  "NW-LNK-CW2-60506G",
+  "NW-LNK-CW2-60506W",
+  "NW-LNK-CW2-60509C",
+  "NW-LNK-CW2-60509G",
+  "NW-LNK-CW2-60509W",
+  "NW-LNK-CW2-60512C",
+  "NW-LNK-CW2-60512G",
+  "NW-LNK-CW2-60512W",
+  "NW-LNK-CW2-60606C",
+  "NW-LNK-CW2-60606W",
+  "NW-LNK-CW2-60609C",
+  "NW-LNK-CW2-60609G",
+  "NW-LNK-CW2-60609W",
+  "NW-LNK-CW2-60612C",
+  "NW-LNK-CW2-60612W",
+  "NW-LNK-10010SET",
+  "NW-LNK-10312A",
+  "NW-LNK-10320A",
+  "NW-LNK-10406",
+  "NW-LNK-10412",
+  "NW-LNK-10420",
+  "NW-LNK-10512",
+  "NW-LNK-10806",
+  "NW-LNK-10812",
+  "NW-LNK-12406",
+  "NW-LNK-12412",
+  "NW-LNK-12412-32A",
+  "NW-LNK-12420",
+  "NW-LNK-12820",
+  "NW-LNK-20920",
+  "NW-LNK-12250",
+  "NW-LNK-12350",
+  "NW-LNK-20350",
+  "NW-LNK-20550",
+  "NW-LNK-20650",
+  "NW-LNK-20750",
+  "NW-LNK-81304",
+  "CB-CSP-3006",
+  "CB-CSP-3024",
+  "CB-CSP-3048",
+  "TL-CSP-3199",
+  "CB-CSP-3600",
+  "CB-CSP-3600-02",
+  "CB-CSP-AMC-3012WH",
+  "CB-CSP-AMC-3013WH",
+  "CB-CSP-AMC-3031WH",
+  "CB-CSP-AMC-3032WH",
+  "CB-CSP-AMC-3196",
+  "CB-CSP-AMC-3610",
+  "CB-CSP-AMC-36X1",
+  "CB-CSP-AMC-36X2",
+  "CB-CSP-AMC-36X3",
+  "CB-CSP-AMC-36X5",
+  "CB-CSP-0007CM",
+  "CB-CSP-0007PE",
+  "CB-CSP-CBC-0007",
+  "CB-CSP-CBC-0007LSZH",
+  "CB-CSP-AMC-3006A",
+  "CB-CSP-AMC-3106",
+  "CB-CSP-AMC-3108WH",
+  "TL-CSP-AMC-3299",
+  "CB-CSP-AMC-3602A",
+  "CB-CSP-AMC-3620",
+  "CB-CSP-AMC-3620A",
+  "CB-CSP-AMC-36X1XG",
+  "CB-CSP-AMC-36X2XG",
+  "CB-CSP-AMC-36X3XG",
+  "CB-CSP-AMC-36X5XG",
+  "CB-CSP-CBC-0017LSZH",
+  "CB-CSP-2506",
+  "CB-CSP-2512",
+  "CB-CSP-2524",
+  "CB-CSP-CBC-2406",
+  "CB-CSP-CBC-2412",
+  "CB-CSP-CBC-2424",
+  "CB-CSP-CBC-2524",
+  "CB-CSP-CBC-2606",
+  "CB-CSP-CBC-2612",
+  "CB-CSP-CBC-2624",
+  "CB-CSP-CBC-33060M4",
+  "CB-CSP-CBC-33120M4",
+  "CB-CSP-CBC-33240M4",
+  "CB-CSP-CBC-36060M4",
+  "CB-CSP-CBC-36120M4",
+  "CB-CSP-CBC-36240M4",
+  "NW-CSP-2129",
+  "CB-CSP-2136",
+  "CB-CSP-2150",
+  "CB-CSP-AMC-2120-010M4",
+  "CB-CSP-AMC-2122-030M4",
+  "NW-CSP-AMC-2130",
+  "NW-CSP-AMC-2133",
+  "CB-CSP-AMC-2140",
+  "CB-CSP-AMC-2140SM",
+  "CB-CSP-AMC-2152",
+  "CB-CSP-AMC-2152SM",
+  "CB-CSP-AMC-2154",
+  "CB-CSP-AMC-2154SM",
+  "CB-CSP-AMC-2162-030M4",
+  "CB-CSP-AMC-2220-01",
+  "CB-CSP-AMC-2222-03",
+  "CB-CSP-AMC-2255-01",
+  "CB-CSP-AMC-2256",
+  "CB-CSP-AMC-2262-03",
+  "CB-CSP-AMC-2266-03",
+  "OT-LNK-1001",
+  "OT-LNK-1003",
+  "OT-LNK-1007",
+  "OT-LNK-1008",
+  "OT-LNK-1009",
+  "OT-LNK-1101",
+  "OT-LNK-1103",
+  "OT-LNK-1105",
+  "OT-LNK-1107",
+  "OT-LNK-1108",
+  "OT-LNK-1201",
+  "OT-LNK-1202",
+  "OT-LNK-1203",
+  "OT-LNK-1206",
+  "OT-LNK-1208",
+  "OT-LNK-1211",
+  "OT-LNK-1212",
+  "OT-LNK-1213",
+  "OT-LNK-1224",
+  "OT-LNK-1225",
+  "OT-LNK-1301",
+  "OT-LNK-1303",
+  "OT-LNK-1305",
+  "OT-LNK-1307",
+  "OT-LNK-1308",
+  "OT-LNK-2000",
+  "OT-LNK-2001",
+  "OT-LNK-2002",
+  "OT-LNK-2200",
+  "OT-LNK-2301",
+  "OT-LNK-2302",
+  "OT-LNK-2303",
+  "OT-LNK-2304",
+  "OT-LNK-2305",
+  "OT-LNK-2306",
+  "OT-LNK-2500",
+  "OT-LNK-2700",
+  "OT-LNK-2702",
+  "OT-LNK-2900",
+  "OT-LNK-2902",
+  "OT-LNK-3001",
+  "OT-LNK-3002",
+  "OT-LNK-3003",
+  "OT-LNK-3101",
+  "OT-LNK-3102",
+  "OT-LNK-3300"
+ ],
+ "newButSkuTaken": [
+  "OT-LNK-2200"
+ ]
+}

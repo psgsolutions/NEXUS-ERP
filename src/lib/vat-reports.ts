@@ -5,8 +5,10 @@
  * - ภาษีซื้อ: ใบกำกับภาษีซื้อที่บันทึกตั้งหนี้ (ตามวันที่ใบกำกับ) + ภาษีซื้อที่บันทึกตอนจ่ายเงิน (ตามวันที่จ่าย)
  */
 import { journalDateStr } from "./journal-posting";
+import { fromSatang, roundBaht, toSatang } from "./money";
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
+const r2 = roundBaht;
+const minus = (a: unknown, b: unknown) => fromSatang(toSatang(Number(a) || 0) - toSatang(Number(b) || 0));
 const live = (x: any) => x && x.isDeleted !== true && x.isSample !== true && String(x.status || "").toLowerCase() !== "cancelled";
 
 export interface VatRow {
@@ -32,13 +34,15 @@ export function outputVatRows(invoices: any[], cndns: any[], ym: string, receipt
   for (const inv of invoices) {
     if (!live(inv) || inv.vatTiming === "receipt") continue;
     const date = journalDateStr(inv.issueDate || inv.date || inv.createdAt);
-    const vat = Number(inv.vatAmount) || 0;
+    // ใบที่หักมัดจำ: VAT ของมัดจำออกไปแล้วกับใบรับเงินมัดจำ รายงานเฉพาะส่วนที่เหลือ
+    const dep = inv.depositDeducted || {};
+    const vat = minus(inv.vatAmount, dep.vat);
     if (!date.startsWith(ym) || !(vat > 0)) continue;
     const c = inv.customerSnapshot || {};
     rows.push({
       date, docNo: String(inv.invoiceNo || inv.documentNo || inv.id), refNo: String(inv.orderRefNo || ""),
       name: String(c.name || inv.customerName || "-"), taxId: String(c.taxId || inv.customerTaxId || ""), branch: branchLabel(c.branch),
-      base: r2(Number(inv.subTotal) || 0), vat: r2(vat), kind: "ใบกำกับภาษี",
+      base: minus(inv.subTotal, dep.base), vat, kind: "ใบกำกับภาษี",
     });
   }
   for (const rc of receipts) {
@@ -49,9 +53,9 @@ export function outputVatRows(invoices: any[], cndns: any[], ym: string, receipt
     const c = rc.customerSnapshot || {};
     const taxLines = (Array.isArray(rc.lines) ? rc.lines : []).filter((l: any) => l.vatOnReceipt);
     rows.push({
-      date, docNo: String(rc.receiptNo || rc.documentNo || rc.id), refNo: taxLines.map((l: any) => l.invoiceNo).join(", "),
+      date, docNo: String(rc.receiptNo || rc.documentNo || rc.id), refNo: rc.docKind === "deposit" ? String(rc.salesOrderNo || "") : taxLines.map((l: any) => l.invoiceNo).join(", "),
       name: String(c.name || rc.customerName || "-"), taxId: String(c.taxId || ""), branch: branchLabel(c.branch),
-      base: r2(Number(rc.taxBase) || 0), vat: r2(vat), kind: "ใบเสร็จรับเงิน/ใบกำกับภาษี",
+      base: r2(Number(rc.taxBase) || 0), vat: r2(vat), kind: rc.docKind === "deposit" ? "ใบรับเงินมัดจำ/ใบกำกับภาษี" : "ใบเสร็จรับเงิน/ใบกำกับภาษี",
     });
   }
   for (const d of cndns) {

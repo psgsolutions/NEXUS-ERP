@@ -8,6 +8,9 @@ import { assertPeriodOpen } from "@/lib/period-close-service";
 import { voidOrReverseJournal } from "@/lib/journal-reversal.server";
 import { sellerSnapshot } from "@/lib/documents/seller.server";
 import { auditServer } from "@/services/audit.server";
+import { getCompanySettings } from "@/lib/company-settings.server";
+import { todayIn } from "@/lib/datetime";
+import { toSatang } from "@/lib/money";
 
 /**
  * [API-SERVER] ยกเลิกใบกำกับภาษี / ยกเลิกและออกใบแทน
@@ -21,10 +24,11 @@ import { auditServer } from "@/services/audit.server";
  *      รายการบัญชีเดิมยังใช้ต่อ (ยอดไม่เปลี่ยน) และผูกกับใบใหม่ ใบวางบิลออกใหม่ตามใบใหม่
  *    ถ้าต้องแก้ยอดเงิน ให้ใช้ใบลดหนี้/ใบเพิ่มหนี้แทน
  *  - เลขที่ฉบับเดิมไม่ถูกนำกลับมาใช้ เอกสารเดิมคงอยู่พร้อมสถานะยกเลิก
+ *  - ใบที่หักเงินมัดจำ (depositDeducted): มัดจำไม่นับเป็นการรับชำระ · ยกเลิกอย่างเดียว = ปลดมัดจำกลับไปรอหักในใบใหม่
+ *    (รายการกลับบัญชีคืนยอด 2151-00 และภาษีขายให้เอง) · ออกใบแทน = มัดจำผูกกับใบใหม่
  */
 
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
 export async function POST(request: Request) {
   try {
@@ -39,12 +43,15 @@ export async function POST(request: Request) {
     const replace = body.replace === true;
     if (!invoiceDocId || invoiceDocId.includes("/")) throw new ApiAuthError(400, "ไม่พบใบกำกับภาษี");
     if (reason.length < 3) throw new ApiAuthError(400, "กรุณาระบุเหตุผลการยกเลิก");
-    const cancelDate = todayBkk();
+    const cancelDate = todayIn((await getCompanySettings(companyId)).timezone);
     await assertPeriodOpen(companyId, cancelDate);
 
     const invRef = adminDb.doc(`companies/${companyId}/invoices/${invoiceDocId}`);
     const pre = await invRef.get();
     if (!pre.exists) throw new ApiAuthError(404, "ไม่พบใบกำกับภาษี");
+    // มัดจำที่ถูกหักในใบนี้ (ค้นจากเลขใบเสร็จที่บันทึกไว้)
+    const depositNos: string[] = Array.isArray(pre.data()!.depositDeducted?.receiptNos) ? pre.data()!.depositDeducted.receiptNos.map(String).filter((n: string) => n && !n.includes("/")) : [];
+    const depositRefs = depositNos.map((n) => adminDb.doc(`companies/${companyId}/receipts/${n}`));
     const bnSnaps = await adminDb.collection(`companies/${companyId}/billing_notes`).where("invoiceDocId", "==", invoiceDocId).get();
     const [takeInv, takeBn, seller] = replace
       ? await Promise.all([prepareSequence("IV", companyId), prepareSequence("BL", companyId), sellerSnapshot(companyId)])
@@ -61,13 +68,16 @@ export async function POST(request: Request) {
       if (inv.isSample) throw new ApiAuthError(400, `${invNo} เป็นเอกสารตัวอย่าง`);
       if (inv.vatTiming === "receipt") throw new ApiAuthError(400, `${invNo} เป็นใบแจ้งหนี้งานโครงการ ยกเลิกที่หน้าโครงการ`);
       if (String(inv.status || "").toLowerCase() === "cancelled" || inv.isDeleted === true) throw new ApiAuthError(409, `${invNo} ถูกยกเลิกไปแล้ว`);
-      if ((Number(inv.paidAmount) || 0) > 0.009) throw new ApiAuthError(409, `${invNo} มีการรับชำระแล้ว — ยกเลิกใบเสร็จก่อน หรือออกใบลดหนี้แทน`);
+      // มัดจำที่หักไว้ไม่นับเป็นการรับชำระ
+      const paidOutsideDeposit = toSatang(inv.paidAmount) - toSatang(inv.depositDeducted?.gross);
+      if (paidOutsideDeposit > 0) throw new ApiAuthError(409, `${invNo} มีการรับชำระแล้ว — ยกเลิกใบเสร็จก่อน หรือออกใบลดหนี้แทน`);
       if ((Number(inv.creditNoteTotal) || 0) > 0 || (Number(inv.debitNoteTotal) || 0) > 0) throw new ApiAuthError(409, `${invNo} มีใบลดหนี้/ใบเพิ่มหนี้อ้างอิงอยู่ — ยกเลิกเอกสารเหล่านั้นก่อน`);
       const journalSnap = inv.journalId ? await tx.get(adminDb.doc(`companies/${companyId}/journal_entries/${inv.journalId}`)) : null;
       const soRef = inv.salesOrderId ? adminDb.doc(`companies/${companyId}/sales_orders/${inv.salesOrderId}`) : null;
       const soSnap = soRef ? await tx.get(soRef) : null;
       const bnRefs = bnSnaps.docs.map((d) => d.ref);
       const bns = await Promise.all(bnRefs.map((r) => tx.get(r)));
+      const deps = depositRefs.length ? await tx.getAll(...depositRefs) : [];
       const newInv = takeInv ? await takeInv(tx) : null;
       const newBn = takeBn ? await takeBn(tx) : null;
 
@@ -79,6 +89,10 @@ export async function POST(request: Request) {
       }
 
       if (!replace) {
+        // ปลดมัดจำกลับไปรอหักในใบกำกับภาษีใบใหม่
+        for (const d of deps) {
+          if (d.exists && d.data()!.appliedInvoiceNo === invNo) tx.update(d.ref, { appliedInvoiceNo: "", appliedInvoiceDocId: admin.firestore.FieldValue.delete(), appliedAt: admin.firestore.FieldValue.delete(), releasedFromInvoices: admin.firestore.FieldValue.arrayUnion(invNo), updatedAt: now });
+        }
         const journal = voidOrReverseJournal(tx, companyId, journalSnap, {
           date: cancelDate, description: `[AUTO] ยกเลิกใบกำกับภาษี ${invNo} (${inv.customerName || ""}): ${reason}`,
           reference: invNo, uid: apiUser.uid, reason,
@@ -126,7 +140,7 @@ export async function POST(request: Request) {
         invoiceRefNo: newNo, invoiceDocId: newInvRef.id, salesOrderRefNo: inv.orderRefNo || oldBn.salesOrderRefNo || "",
         referenceNo: inv.referenceNo || "", customerPoNo: inv.customerPoNo || "",
         customerSnapshot, customerId: inv.customerId || "", customerName: customerSnapshot?.name || inv.customerName || "",
-        sellerSnapshot: seller, issueDate: inv.issueDate, dueDate: inv.dueDate, totalAmount: inv.grandTotal,
+        sellerSnapshot: seller, issueDate: inv.issueDate, dueDate: inv.dueDate, totalAmount: inv.depositDeducted ? Number(inv.balance) || 0 : inv.grandTotal,
         status: "issued", createdBy: apiUser.uid, updatedBy: apiUser.uid, createdAt: now, updatedAt: now, isDeleted: false,
       });
       tx.update(invRef, {
@@ -134,6 +148,9 @@ export async function POST(request: Request) {
         balance: 0, paymentStatus: "cancelled", replacedByNo: newNo, replacedByDocId: newInvRef.id, journalAction: "moved",
         updatedAt: now, updatedBy: apiUser.uid,
       });
+      for (const d of deps) {
+        if (d.exists && d.data()!.appliedInvoiceNo === invNo) tx.update(d.ref, { appliedInvoiceNo: newNo, appliedInvoiceDocId: newInvRef.id, updatedAt: now });
+      }
       if (journalSnap?.exists) tx.update(journalSnap.ref, { reference: newNo, description: `${journalSnap.data()!.description || ""} (ออกแทน ${invNo} → ${newNo})`.slice(0, 500), updatedAt: now });
       if (soSnap?.exists) tx.update(soRef!, { invoiceNo: newNo, invoiceDocId: newInvRef.id, billingNoteNo: newBnNo, updatedAt: now, updatedBy: apiUser.uid });
       return { invoiceNo: invNo, mode: "replaced" as const, newInvoiceNo: newNo, newInvoiceDocId: newInvRef.id, newBillingNoteNo: newBnNo };

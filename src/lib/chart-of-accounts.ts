@@ -16,6 +16,7 @@ export interface Account {
 export const CHART_OF_ACCOUNTS: Account[] = [
   // 1 สินทรัพย์
   { code: "1111-00", name: "เงินสด", type: "asset" },
+  { code: "1111-01", name: "เงินสดย่อย", type: "asset" },
   { code: "1112-00", name: "เงินฝากธนาคาร", type: "asset" },
   { code: "1113-00", name: "ลูกหนี้บัตรเครดิต", type: "asset" },
   { code: "1131-00", name: "ลูกหนี้การค้า", type: "asset" },

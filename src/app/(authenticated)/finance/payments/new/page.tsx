@@ -2,7 +2,7 @@
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Banknote, FileText, HandCoins, Landmark, Loader2, Wallet } from "lucide-react";
+import { ArrowLeft, Banknote, FileText, HandCoins, Landmark, Loader2, Smartphone, Wallet } from "lucide-react";
 import {
   GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, cn,
 } from "@/components/ui/Base";
@@ -17,9 +17,10 @@ import { toMillis } from "@/lib/dashboard-metrics";
 import { expenseAccountOf, payeeKeyOf } from "@/lib/payables";
 import { BankPaymentFields, bankError, bankPayload, emptyBank } from "@/components/finance/BankPaymentFields";
 
-type Method = "CASH" | "TRANSFER" | "CHEQUE";
+type Method = "CASH" | "TRANSFER" | "CHEQUE" | "EWALLET";
 const METHODS: { id: Method; label: string; icon: React.ReactNode; account: string }[] = [
   { id: "TRANSFER", label: "โอนเงิน", icon: <Landmark size={14} />, account: "1112-00 เงินฝากธนาคาร" },
+  { id: "EWALLET", label: "e-Wallet", icon: <Smartphone size={14} />, account: "1114-00 เงินใน e-Wallet" },
   { id: "CHEQUE", label: "เช็ค", icon: <FileText size={14} />, account: "1112-00 เงินฝากธนาคาร" },
   { id: "CASH", label: "เงินสด", icon: <Banknote size={14} />, account: "1111-00 เงินสด" },
 ];

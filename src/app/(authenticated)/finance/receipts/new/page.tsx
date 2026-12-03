@@ -2,7 +2,7 @@
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Banknote, FileText, Landmark, Loader2, ReceiptText, Wallet } from "lucide-react";
+import { ArrowLeft, Banknote, FileText, Landmark, Loader2, ReceiptText, Smartphone, Wallet } from "lucide-react";
 import {
   GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, cn,
 } from "@/components/ui/Base";
@@ -18,9 +18,10 @@ import { can } from "@/lib/permissions";
 import { toMillis } from "@/lib/dashboard-metrics";
 import { BankPaymentFields, bankError, bankPayload, emptyBank } from "@/components/finance/BankPaymentFields";
 
-type Method = "CASH" | "TRANSFER" | "CHEQUE";
+type Method = "CASH" | "TRANSFER" | "CHEQUE" | "EWALLET";
 const METHODS: { id: Method; label: string; icon: React.ReactNode; account: string }[] = [
   { id: "TRANSFER", label: "โอนเงิน", icon: <Landmark size={14} />, account: "1112-00 เงินฝากธนาคาร" },
+  { id: "EWALLET", label: "e-Wallet", icon: <Smartphone size={14} />, account: "1114-00 เงินใน e-Wallet" },
   { id: "CHEQUE", label: "เช็ค", icon: <FileText size={14} />, account: "1112-00 เงินฝากธนาคาร" },
   { id: "CASH", label: "เงินสด", icon: <Banknote size={14} />, account: "1111-00 เงินสด" },
 ];
@@ -233,7 +234,7 @@ function ReceiptForm() {
         </div>
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
           <div className="space-y-1">
-            <label className="text-[12px] font-bold text-white/70 ml-1">วิธีรับชำระ<InfoTip text="เงินสด = เข้าบัญชีเงินสด · โอน/เช็ค = เข้าบัญชีธนาคารที่เลือก และใช้กระทบยอดกับรายการเดินบัญชีธนาคารภายหลัง" /></label>
+            <label className="text-[12px] font-bold text-white/70 ml-1">วิธีรับชำระ<InfoTip text="เงินสด = เข้าบัญชีเงินสด · โอน/เช็ค = เข้าบัญชีธนาคารที่เลือก · e-Wallet = เข้าบัญชี 1114-00 เงินใน e-Wallet" /></label>
             <div className="flex gap-2 flex-wrap">
               {METHODS.map((m) => (
                 <button key={m.id} type="button" onClick={() => setMethod(m.id)}

@@ -1,20 +1,25 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
 import { PillInput, PillSelect } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { THAI_BANKS } from "@/lib/choices";
+import { normalizeAccountType } from "@/lib/payment-channels";
 
-/** บัญชีธนาคาร + ข้อมูลเช็คของเอกสารรับ/จ่ายเงิน (ใช้ในใบเสร็จ ใบสำคัญจ่าย และคืนเงินลูกค้า) */
+/** บัญชีธนาคาร / e-Wallet + ข้อมูลเช็คของเอกสารรับ/จ่ายเงิน (ใช้ในใบเสร็จ ใบสำคัญจ่าย คืนเงินลูกค้า และมัดจำ) */
 export interface BankValue { bankAccountId: string; bankAccount: string; chequeNo: string; chequeDate: string; chequeBank: string }
 export const emptyBank = (): BankValue => ({ bankAccountId: "", bankAccount: "", chequeNo: "", chequeDate: "", chequeBank: "" });
 
 /** ตรวจก่อนส่ง: คืนข้อความผิดพลาด หรือ "" ถ้าครบ */
 export function bankError(method: string, v: BankValue, purpose: string): string {
   if (method === "CASH") return "";
+  if (method === "EWALLET") {
+    if (!v.bankAccountId) return `กรุณาเลือกบัญชี e-Wallet ที่${purpose}`;
+    return "";
+  }
   if (!v.bankAccountId && !v.bankAccount.trim()) return `กรุณาเลือกบัญชีธนาคารที่${purpose}`;
   if (method === "CHEQUE" && !v.chequeNo.trim()) return "กรุณาระบุเลขที่เช็ค";
   if (method === "CHEQUE" && !v.chequeDate) return "กรุณาระบุวันที่หน้าเช็ค";
@@ -24,7 +29,7 @@ export function bankError(method: string, v: BankValue, purpose: string): string
 export function bankPayload(method: string, v: BankValue) {
   if (method === "CASH") return {};
   return {
-    bankAccountId: v.bankAccountId, bankAccount: v.bankAccount,
+    bankAccountId: v.bankAccountId, bankAccount: method === "EWALLET" ? "" : v.bankAccount,
     ...(method === "CHEQUE" ? { chequeNo: v.chequeNo.trim(), chequeDate: v.chequeDate, chequeBank: v.chequeBank.trim() } : {}),
   };
 }
@@ -40,19 +45,40 @@ export function BankPaymentFields({ method, value, onChange, purpose, chequeInco
 }) {
   const { companyId } = useAuth();
   const { data: accounts } = useRealtimeCollection<any>(companyId ? `companies/${companyId}/bank_accounts` : "");
+  const isWallet = method === "EWALLET";
+  const active = accounts
+    .filter((a: any) => a.active !== false && (normalizeAccountType(a.accountType) === "EWALLET") === isWallet)
+    .sort((a: any, b: any) => String(a.name).localeCompare(String(b.name), "th"));
+
+  // เปลี่ยนวิธีข้ามธนาคาร/e-Wallet -> ล้างบัญชีที่เลือกไว้ถ้าชนิดไม่ตรงกับวิธีใหม่
+  useEffect(() => {
+    if (method === "CASH" || !value.bankAccountId || accounts.length === 0) return;
+    if (!active.some((a: any) => a.id === value.bankAccountId)) {
+      onChange({ ...value, bankAccountId: "", bankAccount: "" });
+    }
+  }, [method, value.bankAccountId, accounts.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (method === "CASH") return null;
-  const active = accounts.filter((a: any) => a.active !== false).sort((a: any, b: any) => String(a.name).localeCompare(String(b.name), "th"));
   const set = (patch: Partial<BankValue>) => onChange({ ...value, ...patch });
 
   return (
     <>
       <div className="space-y-1">
-        <Label>บัญชีธนาคารที่{purpose} <span className="text-danger">*</span></Label>
+        <Label>{isWallet ? `บัญชี e-Wallet ที่${purpose}` : `บัญชีธนาคารที่${purpose}`} <span className="text-danger">*</span></Label>
         {active.length > 0 ? (
           <PillSelect value={value.bankAccountId} onChange={(e) => set({ bankAccountId: e.target.value, bankAccount: "" })} className="w-full h-9 text-sm">
-            <option value="">เลือกบัญชีธนาคาร...</option>
+            <option value="">{isWallet ? "เลือกบัญชี e-Wallet..." : "เลือกบัญชีธนาคาร..."}</option>
             {active.map((a: any) => <option key={a.id} value={a.id}>{a.name} {a.accountNo}</option>)}
           </PillSelect>
+        ) : isWallet ? (
+          <div className="space-y-1">
+            <PillSelect value="" onChange={() => {}} disabled className="w-full h-9 text-sm opacity-60">
+              <option value="">ยังไม่มีบัญชี e-Wallet ในทะเบียน</option>
+            </PillSelect>
+            <p className="text-[11px] text-white/50 ml-1">
+              ต้องเลือกจากทะเบียนบัญชี · <Link href="/finance/subledgers?tab=bank" className="text-nexus-teal hover:underline">เพิ่มบัญชี e-Wallet</Link> (ลงบัญชี 1114-00)
+            </p>
+          </div>
         ) : (
           <>
             <PillInput value={value.bankAccount} onChange={(e) => set({ bankAccount: e.target.value, bankAccountId: "" })} placeholder="เช่น กสิกรไทย 123-4-56789-0" className="w-full h-9 text-sm" />

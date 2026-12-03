@@ -16,6 +16,7 @@ const baht = (n: number) => (Number(n) || 0).toLocaleString("th-TH", { minimumFr
 const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 const METHODS = [
   { code: "TRANSFER", label: "โอนเงิน", account: "1112-00 เงินฝากธนาคาร" },
+  { code: "EWALLET", label: "e-Wallet", account: "1114-00 เงินใน e-Wallet" },
   { code: "CASH", label: "เงินสด", account: "1111-00 เงินสด" },
   { code: "CHEQUE", label: "เช็ค", account: "1112-00 เงินฝากธนาคาร" },
 ];
@@ -107,7 +108,7 @@ export default function NewCustomerRefundPage() {
         <div className="flex flex-wrap gap-3 items-end">
           <div className="space-y-1">
             <label className="text-[12px] font-bold text-white/70 ml-1">วิธีคืนเงิน</label>
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
               {METHODS.map((m) => (
                 <button key={m.code} type="button" onClick={() => setMethod(m.code)}
                   className={cn("h-9 px-4 rounded-full border text-[12px] font-bold", method === m.code ? "bg-nexus-teal/15 border-nexus-teal/40 text-nexus-teal" : "border-white/10 text-white/50 hover:text-white")}>

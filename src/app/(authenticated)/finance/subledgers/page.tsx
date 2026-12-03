@@ -420,19 +420,36 @@ function BankAccountDialog({ value, companyId, onClose, onSaved }: { value: any;
       <div className="fixed inset-0 bg-black/80 backdrop-blur-sm" onClick={() => !busy && onClose()} />
       <div className="relative w-full max-w-[640px] max-h-[90vh] overflow-y-auto bg-surface-0 border border-white/10 rounded-2xl shadow-2xl">
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-          <h3 className="text-[16px] font-semibold text-white">{isEdit ? "แก้ไขบัญชีธนาคาร" : "เพิ่มบัญชีธนาคาร"}</h3>
+          <h3 className="text-[16px] font-semibold text-white">{isEdit ? "แก้ไขบัญชีธนาคาร / e-Wallet" : "เพิ่มบัญชีธนาคาร / e-Wallet"}</h3>
           <button type="button" onClick={onClose} disabled={busy} className="text-white/40 hover:text-white" aria-label="ปิด"><X size={18} /></button>
         </div>
         <div className="px-6 py-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {field("ชื่อเรียกบัญชี *", "name", { placeholder: "เช่น กสิกร ออมทรัพย์" })}
-          {field("เลขที่บัญชี *", "accountNo", { placeholder: "123-4-56789-0", className: "w-full h-9 text-sm font-mono" })}
-          {field("ธนาคาร", "bankName", { placeholder: "เช่น ธนาคารกสิกรไทย" })}
-          {field("สาขา", "branch")}
+          {field("ชื่อเรียกบัญชี *", "name", { placeholder: f.accountType === "EWALLET" ? "เช่น TrueMoney ร้านค้า" : "เช่น กสิกร ออมทรัพย์" })}
+          {field(f.accountType === "EWALLET" ? "เลขร้านค้า / เบอร์ / รหัส *" : "เลขที่บัญชี *", "accountNo", { placeholder: f.accountType === "EWALLET" ? "081-234-5678" : "123-4-56789-0", className: "w-full h-9 text-sm font-mono" })}
+          {field(f.accountType === "EWALLET" ? "ผู้ให้บริการ" : "ธนาคาร", "bankName", { placeholder: f.accountType === "EWALLET" ? "เช่น TrueMoney, Rabbit LINE Pay" : "เช่น ธนาคารกสิกรไทย" })}
+          {field("สาขา", "branch", { placeholder: f.accountType === "EWALLET" ? "ไม่บังคับ" : "" })}
           <div className="space-y-1">
             <label className="text-[12px] font-bold text-white/70 ml-1">ประเภทบัญชี</label>
-            <PillSelect value={f.accountType} onChange={(e) => setF({ ...f, accountType: e.target.value })} className="w-full h-9 text-sm">
-              <option value="SAVINGS">ออมทรัพย์</option><option value="CURRENT">กระแสรายวัน</option><option value="FIXED">ฝากประจำ</option>
+            <PillSelect
+              value={f.accountType}
+              onChange={(e) => setF({ ...f, accountType: e.target.value })}
+              disabled={isEdit && value.accountType === "EWALLET"}
+              className="w-full h-9 text-sm"
+            >
+              {(!isEdit || value.accountType !== "EWALLET") && (
+                <>
+                  <option value="SAVINGS">ออมทรัพย์ (1112-00)</option>
+                  <option value="CURRENT">กระแสรายวัน (1112-00)</option>
+                  <option value="FIXED">ฝากประจำ (1112-00)</option>
+                </>
+              )}
+              {(!isEdit || value.accountType === "EWALLET") && (
+                <option value="EWALLET">e-Wallet (1114-00)</option>
+              )}
             </PillSelect>
+            {f.accountType === "EWALLET" && (
+              <p className="text-[11px] text-white/45 ml-1">ลงบัญชี 1114-00 เงินใน e-Wallet · การถอนเข้าธนาคารให้บันทึกรายวัน Dr 1112-00 / Cr 1114-00</p>
+            )}
           </div>
           {field("ยอดยกมา (บาท)", "openingBalance", { type: "number", className: "w-full h-9 text-sm font-mono" })}
           {field("วันที่ของยอดยกมา", "openingDate", { type: "date" })}

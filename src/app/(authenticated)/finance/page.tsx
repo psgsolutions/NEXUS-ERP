@@ -7,6 +7,7 @@ import {
   TrendingUp,
   TrendingDown,
   FileText,
+  FileCheck2,
   BookOpen,
   BarChart3,
   PieChart,
@@ -325,6 +326,7 @@ export default function FinancePage() {
            <ModuleActionMenu g={{ label: "บัญชีและรายงาน", icon: <BookOpen size={14} />, items: [
              { label: "รายงานบัญชี", icon: <FileText size={14} />, desc: "งบการเงิน งบทดลอง ภาษีซื้อ-ขาย", onClick: () => router.push("/finance/reports") },
              { label: "บัญชีย่อยและทะเบียน", icon: <BookOpen size={14} />, desc: "ลูกหนี้/เจ้าหนี้รายตัว ทะเบียนเช็ค ทะเบียนทรัพย์สิน", onClick: () => router.push("/finance/subledgers") },
+             { label: "ทะเบียนภาษีถูกหัก ณ ที่จ่าย", icon: <FileCheck2 size={14} />, desc: "ติดตามหนังสือรับรอง 50 ทวิ จากลูกค้า", onClick: () => router.push("/finance/wht-received") },
              { label: "ปิดงวดบัญชี", icon: <ShieldCheck size={14} />, desc: "ปิดเดือน — ห้ามแก้รายการย้อนหลังในงวดที่ปิด", onClick: () => router.push("/finance/period-close/new") },
            ] }} />
 
@@ -347,10 +349,16 @@ export default function FinancePage() {
              </PillButton>
            )}
            {activeTab === "tax" && (
-             <PillButton variant="confirm" onClick={() => router.push("/finance/tax-filing/new")} className="h-8 px-5 rounded-full shadow-neon-blue text-[11px] uppercase tracking-widest font-black">
-               <FileText size={14} className="mr-1.5" />
-               ยื่นแบบภาษี
-             </PillButton>
+             <>
+               <PillButton variant="glass" onClick={() => router.push("/finance/wht-received")} className="h-8 px-4 rounded-full text-[11px] uppercase tracking-widest font-black">
+                 <FileCheck2 size={14} className="mr-1.5" />
+                 ทะเบียน 50 ทวิ
+               </PillButton>
+               <PillButton variant="confirm" onClick={() => router.push("/finance/tax-filing/new")} className="h-8 px-5 rounded-full shadow-neon-blue text-[11px] uppercase tracking-widest font-black">
+                 <FileText size={14} className="mr-1.5" />
+                 ยื่นแบบภาษี
+               </PillButton>
+             </>
            )}
            {activeTab === "assets" && (
              <PillButton variant="warning" onClick={() => router.push("/finance/assets/depreciation/new")} className="h-8 px-5 rounded-full shadow-neon-warning text-[11px] uppercase tracking-widest font-black">

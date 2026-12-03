@@ -10,7 +10,8 @@ const r2 = (n: number) => Math.round(n * 100) / 100;
 
 // ---------- งบกระแสเงินสด ----------
 /** เงินสดและเงินฝากธนาคาร (111x ยกเว้นลูกหนี้บัตรเครดิต 1113) */
-export const isCashAccount = (code: string) => /^111[0-29]/.test(code);
+// เงินสด 1111 (รวมเงินสดย่อย 1111-01), เงินฝาก 1112, เงินใน e-Wallet 1114 · ไม่รวมลูกหนี้บัตรเครดิต 1113
+export const isCashAccount = (code: string) => /^111[0-249]/.test(code);
 export type CashActivity = "operating" | "investing" | "financing";
 /**
  * จัดหมวดตามบัญชีคู่ของเงินสด: สินทรัพย์ไม่หมุนเวียน (1500 ขึ้นไป) = ลงทุน ·

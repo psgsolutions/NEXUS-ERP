@@ -1,6 +1,7 @@
 import * as admin from "firebase-admin";
 import { adminDb } from "./firebase-admin";
 import { ApiAuthError } from "./api-auth";
+import { channelProblem } from "./payment-channels";
 
 /**
  * [SERVER-ONLY] บัญชีธนาคารและเช็คของเอกสารรับ/จ่ายเงิน
@@ -21,16 +22,21 @@ export async function resolveBankTarget(companyId: string, method: string, body:
   if (method === "CASH") return { bankAccountId: "", bankAccount: "", cheque: null };
   let bankAccountId = str(body.bankAccountId);
   let bankAccount = str(body.bankAccount);
+  let accountType: string | null = null;
   if (bankAccountId) {
     const snap = await adminDb.doc(`companies/${companyId}/bank_accounts/${bankAccountId}`).get();
     const a = snap.data();
     if (!snap.exists || a?.isDeleted === true) throw new ApiAuthError(400, "ไม่พบบัญชีธนาคารที่เลือก");
     if (a?.active === false) throw new ApiAuthError(400, `บัญชี ${a?.name || bankAccountId} ปิดใช้งานแล้ว`);
     bankAccount = [a?.name, a?.accountNo].filter(Boolean).join(" ");
+    accountType = String(a?.accountType || "SAVINGS");
   } else {
     bankAccountId = "";
     if (!bankAccount) throw new ApiAuthError(400, `กรุณาเลือกบัญชีธนาคารที่${purpose}`);
   }
+  // e-Wallet ลงบัญชี 1114-00 จึงต้องเลือกบัญชีจากทะเบียนและวิธีต้องตรงกับชนิดบัญชี
+  const problem = channelProblem(method, accountType);
+  if (problem) throw new ApiAuthError(400, problem);
   let cheque: BankTarget["cheque"] = null;
   if (method === "CHEQUE") {
     const chequeNo = str(body.chequeNo, 30);

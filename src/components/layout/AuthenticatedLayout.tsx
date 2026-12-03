@@ -51,6 +51,7 @@ import { useAuth } from "@/context/AuthContext";
 import { auth as firebaseAuth } from "@/lib/firebase-client";
 import { signOut } from "firebase/auth";
 import { IdleGuard } from "@/components/layout/IdleGuard";
+import { SecuritySettingsModal } from "@/components/layout/SecuritySettingsModal";
 import { EntitySelector } from "@/components/layout/EntitySelector";
 import { NotificationBell } from "@/components/layout/NotificationBell";
 import { HelpButton } from "@/components/guide/HelpPanel";
@@ -75,6 +76,7 @@ export default function AuthenticatedLayout({
   const pageAllowed = loading || !pathname || canAccessRoute(roles, pathname);
   const [isProfileOpen, setIsProfileOpen] = React.useState(false);
   const profileRef = React.useRef<HTMLDivElement>(null);
+  const [isSecurityOpen, setIsSecurityOpen] = React.useState(false);
 
   const handleLogout = async () => {
     try {
@@ -89,6 +91,7 @@ export default function AuthenticatedLayout({
     <OnboardingHost>
     <div className="flex h-screen overflow-hidden bg-surface-0 text-white selection:bg-nexus-teal/30">
       {user && <IdleGuard />}
+      {user && <SecuritySettingsModal isOpen={isSecurityOpen} onClose={() => setIsSecurityOpen(false)} />}
       <CommandPalette />
       
       {/* [1] Sidebar — พับเหลือไอคอน (72px) · เอาเม้าวางขยายทับเนื้อหา (240px) · เอาเม้าออกพับทันที
@@ -274,7 +277,7 @@ export default function AuthenticatedLayout({
                        <UserCog size={15} className="text-white/20 group-hover:text-nexus-blue transition-colors" />
                        <span className="text-[11px] font-semibold uppercase tracking-wider">ตั้งค่าโปรไฟล์</span>
                     </button>
-                    <button className="w-full h-9 flex items-center gap-3 px-4 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition-all text-left group">
+                    <button type="button" onClick={() => { setIsProfileOpen(false); setIsSecurityOpen(true); }} data-security-settings className="w-full h-9 flex items-center gap-3 px-4 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition-all text-left group">
                        <ShieldCheck size={15} className="text-white/20 group-hover:text-nexus-teal transition-colors" />
                        <span className="text-[11px] font-semibold uppercase tracking-wider">ความปลอดภัย</span>
                     </button>

@@ -1,10 +1,12 @@
 "use client";
 
 import { ModuleActionMenu } from "@/components/ui/ModuleActions";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { where } from "firebase/firestore";
 import { apiFetch } from "@/lib/api-client";
 import { useRouter, useParams } from "next/navigation";
-import { ArrowLeft, Building2, Calendar, CheckCircle2, FileText, MapPin, Truck, XCircle, AlertTriangle, Printer } from "lucide-react";
+import { ArrowLeft, Building2, Calendar, CheckCircle2, FileText, MapPin, Truck, XCircle, AlertTriangle, Printer, Wallet } from "lucide-react";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
 import { PillButton, GlassCard, StatusBadge, NexusTable, NexusTableRow, NexusTableCell } from "@/components/ui/Base";
 import { formatCurrency } from "@/lib/erp-logic";
@@ -16,6 +18,9 @@ import { can } from "@/lib/permissions";
 import { useCustomers } from "@/hooks/useCustomers";
 import { BILLING_LABELS, effectiveDocProfile } from "@/lib/customer-doc-profile";
 import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
+import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
+import { formatAmount, resolveCompanySettings } from "@/lib/company-settings";
+import { depositRoom, openDeposits, salesOrderTotals, sumDeposits } from "@/lib/deposits";
 import { soPickRemaining } from "@/lib/picking";
 import { useSystemDialog } from "@/context/DialogContext";
 
@@ -51,6 +56,28 @@ export default function SalesOrderDetailPage() {
   const { data: customers } = useCustomers();
   const { showConfirm } = useSystemDialog();
   const { data: so, loading } = useRealtimeDocument<any>(companyId && soDocId ? `companies/${companyId}/sales_orders/${soDocId}` : null);
+  const { data: companyDoc } = useRealtimeDocument<any>(companyId ? `companies/${companyId}` : null);
+  const settings = useMemo(() => resolveCompanySettings(companyDoc), [companyDoc]);
+  const soDepositConstraints = useMemo(() => (soDocId ? [where("salesOrderId", "==", soDocId)] : []), [soDocId]);
+  const { data: rawSoReceipts } = useRealtimeCollection<any>(
+    companyId && soDocId ? `companies/${companyId}/receipts` : "",
+    soDepositConstraints,
+    false
+  );
+  const soDeposits = useMemo(
+    () =>
+      rawSoReceipts
+        .filter((r) => r && r.docKind === "deposit" && r.isDeleted !== true && r.isSample !== true)
+        .sort((a, b) => String(a.receiptNo || a.id).localeCompare(String(b.receiptNo || b.id))),
+    [rawSoReceipts]
+  );
+  const activeDeposits = useMemo(() => openDeposits(soDeposits.map((r) => ({ id: r.id, data: r }))), [soDeposits]);
+  const activeDepositSum = useMemo(() => sumDeposits(activeDeposits), [activeDeposits]);
+  const soTotals = useMemo(() => (so ? salesOrderTotals(so, settings.vatRate) : null), [so, settings.vatRate]);
+  const remainingDepositRoom = useMemo(
+    () => (soTotals ? depositRoom(soTotals.grandTotal, activeDeposits) : 0),
+    [soTotals, activeDeposits]
+  );
 
   const [busy, setBusy] = useState(false);
   const [printDoc, setPrintDoc] = useState<{ type: string; id: string; title: string } | null>(null);
@@ -159,11 +186,15 @@ export default function SalesOrderDetailPage() {
       </div>
       <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
         {status !== "CANCELLED" && <DocumentStepper steps={STEPS} currentStep={view.step} />}
-        {/* พิมพ์: ใบสั่งขาย + ใบส่งของทุกใบ รวมในเมนูเดียว (ส่งของหลายรอบปุ่มไม่ล้น) */}
-        {(Array.isArray(so.deliveryNotes) ? so.deliveryNotes : []).length > 0 ? (
+        {/* พิมพ์: ใบสั่งขาย + ใบส่งของ + ใบรับเงินมัดจำ รวมในเมนูเดียว */}
+        {((Array.isArray(so.deliveryNotes) ? so.deliveryNotes : []).length > 0 || soDeposits.length > 0) ? (
           <ModuleActionMenu g={{ label: "พิมพ์", icon: <Printer size={14} />, items: [
             { label: `ใบสั่งขาย ${docNo}`, icon: <Printer size={14} />, onClick: () => setPrintDoc({ type: "sales_order", id: soDocId, title: `ใบสั่งขาย ${docNo}` }) },
-            ...(so.deliveryNotes as string[]).map((dn) => ({ key: dn, label: `ใบส่งของ ${dn}`, icon: <Truck size={14} />, onClick: () => setPrintDoc({ type: "delivery_note", id: dn, title: `ใบส่งของ ${dn}` }) })),
+            ...(Array.isArray(so.deliveryNotes) ? so.deliveryNotes as string[] : []).map((dn) => ({ key: dn, label: `ใบส่งของ ${dn}`, icon: <Truck size={14} />, onClick: () => setPrintDoc({ type: "delivery_note", id: dn, title: `ใบส่งของ ${dn}` }) })),
+            ...soDeposits.map((dep) => {
+              const rNo = String(dep.receiptNo || dep.id);
+              return { key: `dep-${rNo}`, label: `ใบรับเงินมัดจำ ${rNo}`, icon: <Wallet size={14} />, onClick: () => setPrintDoc({ type: "receipt", id: rNo, title: `ใบรับเงินมัดจำ ${rNo}` }) };
+            }),
           ] }} />
         ) : (
           <PillButton variant="glass" className="h-8 px-4 text-xs font-bold" onClick={() => setPrintDoc({ type: "sales_order", id: soDocId, title: `ใบสั่งขาย ${docNo}` })}>
@@ -171,6 +202,16 @@ export default function SalesOrderDetailPage() {
           </PillButton>
         )}
         <DocumentPdfModal open={!!printDoc} onClose={() => setPrintDoc(null)} source={printDoc ? { type: printDoc.type, id: printDoc.id } : undefined} title={printDoc?.title || ""} />
+        {canBill && !so.invoiceNo && !so.isSample && status !== "COMPLETED" && status !== "CANCELLED" && remainingDepositRoom > 0 && (
+          <PillButton
+            variant="save"
+            className="h-8 px-4 font-bold text-xs"
+            disabled={busy}
+            onClick={() => router.push(`/sales/deposits?so=${encodeURIComponent(soDocId)}`)}
+          >
+            <Wallet size={14} className="mr-1.5" /> รับเงินมัดจำ
+          </PillButton>
+        )}
         {status === "DRAFT" && (
           <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" disabled={busy} onClick={() => setStatus("confirm")}>
             <CheckCircle2 size={14} className="mr-1.5" /> อนุมัติใบสั่งขาย
@@ -309,6 +350,53 @@ export default function SalesOrderDetailPage() {
         </span>
       </div>
     </GlassCard>
+    {soDeposits.length > 0 && (
+      <GlassCard accentColor="emerald" className="p-5 space-y-3 w-full">
+        <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+          <h4 className="text-[12px] font-bold text-emerald-400 flex items-center gap-1.5">
+            <Wallet size={14} /> เงินมัดจำ ({soDeposits.length} ใบ)
+          </h4>
+          {activeDepositSum.gross > 0 && (
+            <span className="font-mono text-[12px] font-bold text-nexus-teal">
+              รอหัก {formatAmount(activeDepositSum.gross, settings.locale)}
+            </span>
+          )}
+        </div>
+        <div className="space-y-2">
+          {soDeposits.map((dep) => {
+            const rNo = String(dep.receiptNo || dep.id);
+            const isCancelled = String(dep.status || "").toLowerCase() === "cancelled";
+            const appliedInv = String(dep.appliedInvoiceNo || "").trim();
+            return (
+              <div key={dep.id} className="p-2.5 rounded-xl bg-black/30 border border-white/5 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <Link href={`/finance/receipts/${encodeURIComponent(rNo)}`} className="font-mono text-[12px] font-bold text-nexus-teal hover:underline block truncate">
+                    {rNo}
+                  </Link>
+                  <div className="text-[11px] text-white/50 font-mono">
+                    {formatAmount(dep.depositGross ?? dep.amount ?? 0, settings.locale)} บาท
+                    {isCancelled ? " · ยกเลิก" : appliedInv ? ` · หักใน ${appliedInv}` : " · รอหักใบกำกับ"}
+                  </div>
+                </div>
+                <PillButton
+                  variant="glass"
+                  className="h-8 px-2.5 text-[11px] shrink-0"
+                  onClick={() => setPrintDoc({ type: "receipt", id: rNo, title: `ใบรับเงินมัดจำ ${rNo}` })}
+                >
+                  <Printer size={12} />
+                </PillButton>
+              </div>
+            );
+          })}
+        </div>
+        {canBill && !so.invoiceNo && status !== "COMPLETED" && status !== "CANCELLED" && remainingDepositRoom > 0 && (
+          <div className="pt-2 border-t border-white/5 flex items-center justify-between text-[11px]">
+            <span className="text-white/50">รับมัดจำเพิ่มได้อีก</span>
+            <span className="font-mono font-bold text-white">{formatAmount(remainingDepositRoom, settings.locale)} บาท</span>
+          </div>
+        )}
+      </GlassCard>
+    )}
     </div>
   );
 

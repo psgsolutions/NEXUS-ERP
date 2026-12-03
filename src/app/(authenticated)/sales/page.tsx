@@ -292,7 +292,10 @@ export default function SalesPage() {
     // Receipts
     const unsubRec = listen("receipts", (d) => ({
       id: firstOf(d, ["receiptNo", "documentNo", "docNumber"]) || "-",
-      invoiceId: firstOf(d, ["invoiceNo", "invoiceRefNo", "invoiceId"]) || "-",
+      invoiceId: d.docKind === "deposit"
+        ? `มัดจำ · ${firstOf(d, ["salesOrderNo", "salesOrderId"]) || "-"}`
+        : firstOf(d, ["invoiceNo", "invoiceRefNo", "invoiceId"]) || "-",
+      docKind: d.docKind || "",
       date: toDateStr(firstOf(d, ["paymentDate", "createdAt"])),
       total: toMoney(firstOf(d, ["amount", "grandTotal", "totalAmount", "totalRevenue"])),
       status: String(d.status || "").toLowerCase() === "cancelled" ? "cancelled" : "paid",
@@ -549,10 +552,16 @@ export default function SalesPage() {
             </PillButton>
           )}
           {activeTab === "receipts" && (
-            <PillButton variant="save" onClick={() => router.push("/finance/receipts/new")} className="h-8 px-5 shadow-neon-teal">
-              <Landmark size={14} className="mr-1.5" />
-              รับชำระจาก INV
-            </PillButton>
+            <>
+              <PillButton variant="primary" onClick={() => router.push("/sales/deposits")} className="h-8 px-4 shadow-neon-teal">
+                <Receipt size={14} className="mr-1.5" />
+                รับเงินมัดจำ
+              </PillButton>
+              <PillButton variant="save" onClick={() => router.push("/finance/receipts/new")} className="h-8 px-5 shadow-neon-teal">
+                <Landmark size={14} className="mr-1.5" />
+                รับชำระจาก INV
+              </PillButton>
+            </>
           )}
         </div>
       </section>
@@ -839,7 +848,7 @@ export default function SalesPage() {
                     >
                       {filteredReceipts.map(rec => (
                         <ReceiptRow
-                          onPrint={() => setPrintDoc({ type: "receipt", id: rec.docId, title: `ใบเสร็จรับเงิน ${rec.id}` })}
+                          onPrint={() => setPrintDoc({ type: "receipt", id: rec.docId, title: `${rec.docKind === "deposit" ? "ใบรับเงินมัดจำ" : "ใบเสร็จรับเงิน"} ${rec.id}` })}
                           key={rec.docId}
                           docId={rec.docId}
                           id={rec.id}

@@ -123,6 +123,9 @@ export async function loadInvoice(companyId: string, id: string): Promise<Docume
     totals: totalsRows({ lineTotal: lineSum || net, billDiscount, net, vat: num(d.vatAmount), grand: num(d.grandTotal), taxType, wht: num(d.whtAmount), payable: num(d.netPayable) || undefined }),
     amountInWords: num(d.grandTotal),
     notes: [
+      ...(d.depositDeducted && num(d.depositDeducted.gross) > 0
+        ? [`หักเงินมัดจำแล้ว ${num(d.depositDeducted.gross).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท (${(Array.isArray(d.depositDeducted.receiptNos) ? d.depositDeducted.receiptNos : []).join(", ")}) · คงเหลือที่ต้องชำระ ${num(d.balance).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท`]
+        : []),
       ...(d.remark ? [str(d.remark)] : []),
       ...(d.replacesInvoiceNo ? [`ใบกำกับภาษีฉบับนี้ออกแทนฉบับเดิมเลขที่ ${d.replacesInvoiceNo}${d.replaceReason ? ` ซึ่งยกเลิกเนื่องจาก ${d.replaceReason}` : ""}`] : []),
       ...cancelNote(d),
@@ -172,12 +175,66 @@ export async function loadBillingNote(companyId: string, id: string): Promise<Do
 
 export async function loadReceipt(companyId: string, id: string): Promise<DocumentModel> {
   const { d, seller } = await companyAndDoc(companyId, `companies/${companyId}/receipts/${id}`, "ไม่พบใบเสร็จรับเงิน");
-  const lines: any[] = Array.isArray(d.lines) ? d.lines : [];
-  const firstInv = lines[0]?.invoiceDocId ? (await adminDb.doc(`companies/${companyId}/invoices/${lines[0].invoiceDocId}`).get()).data() : null;
-  const applied = num(d.totalApplied ?? d.amount);
+  const isDeposit = d.docKind === "deposit";
   const wht = num(d.totalWht);
   const taxInv = d.isTaxInvoice === true;
   const profile = await customerDocProfile(companyId, d.customerId);
+
+  if (isDeposit) {
+    const gross = num(d.depositGross ?? d.amount);
+    const base = num(d.taxBase ?? d.depositBase ?? gross);
+    const vat = num(d.vatAmount);
+    const cash = num(d.cashReceived) || r2(gross - wht);
+    const rawItems: any[] = Array.isArray(d.items) && d.items.length
+      ? d.items
+      : [{ name: `เงินมัดจำตามใบสั่งขาย ${str(d.salesOrderNo)}`, amount: taxInv ? base : gross }];
+    return {
+      type: "receipt",
+      title: taxInv ? "ใบรับเงินมัดจำ / ใบกำกับภาษี" : "ใบรับเงินมัดจำ",
+      titleEn: taxInv ? "DEPOSIT RECEIPT / TAX INVOICE" : "DEPOSIT RECEIPT",
+      number: str(d.receiptNo || d.documentNo || id),
+      date: showDocDate(profile, "receipt", { isTaxInvoice: taxInv }) ? toDateStr(d.paymentDate || d.createdAt) : "",
+      ...(taxInv ? {} : { dateOption: { actual: toDateStr(d.paymentDate || d.createdAt), profileUndated: !showDocDate(profile, "receipt"), customerId: str(d.customerId), docKind: "receipt" as const } }),
+      meta: [
+        ...(d.salesOrderNo ? [{ label: "ใบสั่งขาย", value: str(d.salesOrderNo) }] : []),
+        ...(d.customerPoNo ? [{ label: "เลขที่ใบสั่งซื้อ", value: str(d.customerPoNo) }] : []),
+        ...(d.projectName ? [{ label: "โครงการ", value: str(d.projectName) }] : []),
+        { label: "ชำระโดย", value: str(d.paymentMethodLabel || d.paymentMethod) },
+        ...(d.bankAccount ? [{ label: "บัญชี", value: str(d.bankAccount) }] : []),
+        ...(d.cheque?.chequeNo ? [{ label: "เช็คเลขที่", value: `${str(d.cheque.chequeNo)}${d.cheque.chequeDate ? ` (${thaiDate(d.cheque.chequeDate)})` : ""}` }] : []),
+        ...(d.reference ? [{ label: "อ้างอิง", value: str(d.reference) }] : []),
+      ],
+      seller,
+      party: partyOf("ได้รับเงินจาก", d.customerSnapshot, str(d.customerName)),
+      columns: ["no", "code", "description", "amount"],
+      columnLabels: DOC_COLUMN_LABELS.receipt,
+      lines: rawItems.map((it) => ({
+        code: str(d.salesOrderNo),
+        description: str(it.name || `เงินมัดจำตามใบสั่งขาย ${str(d.salesOrderNo)}`),
+        detail: wht > 0 ? `หัก ณ ที่จ่าย ${num(d.whtRate)}% = ${wht.toLocaleString("th-TH", { minimumFractionDigits: 2 })} บาท` : "",
+        amount: taxInv ? num(it.amount ?? base) : gross,
+      })),
+      totals: [
+        ...(taxInv ? [{ label: "มูลค่าเงินมัดจำ (ก่อนภาษี)", amount: base }, { label: "ภาษีมูลค่าเพิ่ม", amount: vat }] : []),
+        { label: "รวมรับเงินมัดจำ", amount: gross, strong: !wht },
+        ...(wht > 0 ? [{ label: `หัก ณ ที่จ่าย${num(d.whtRate) ? ` (${num(d.whtRate)}%)` : ""}`, amount: -wht }, { label: "รับเงินสุทธิ", amount: cash, strong: true }] : []),
+      ],
+      amountInWords: gross,
+      notes: [
+        ...(d.appliedInvoiceNo ? [`หักเงินมัดจำแล้วในใบกำกับภาษีเลขที่ ${str(d.appliedInvoiceNo)}`] : []),
+        ...cancelNote(d),
+        ...(d.cheque ? ["เอกสารนี้สมบูรณ์เมื่อเช็คผ่านบัญชีเรียบร้อยแล้ว"] : []),
+        str(d.note),
+        profile.notes?.receipt || "",
+      ].filter(Boolean),
+      signatures: ["ผู้จ่ายเงิน", "ผู้รับเงิน"],
+      watermark: cancelled(d) ? "ยกเลิก" : undefined,
+    };
+  }
+
+  const lines: any[] = Array.isArray(d.lines) ? d.lines : [];
+  const firstInv = lines[0]?.invoiceDocId ? (await adminDb.doc(`companies/${companyId}/invoices/${lines[0].invoiceDocId}`).get()).data() : null;
+  const applied = num(d.totalApplied ?? d.amount);
   return {
     type: "receipt", title: taxInv ? "ใบเสร็จรับเงิน / ใบกำกับภาษี" : "ใบเสร็จรับเงิน", titleEn: taxInv ? "RECEIPT / TAX INVOICE" : "RECEIPT",
     number: str(d.receiptNo || d.documentNo || id), date: showDocDate(profile, "receipt", { isTaxInvoice: taxInv }) ? toDateStr(d.paymentDate || d.createdAt) : "",

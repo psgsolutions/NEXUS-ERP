@@ -8,6 +8,7 @@ import { partySnapshot } from "./party";
 import { quotationLines, totalsRows } from "./build";
 import { thaiDate, toDateStr } from "./format";
 import { periodEnd } from "@/lib/payroll";
+import { VOUCHER_STATUS_TH, type VoucherStatus } from "@/lib/petty-cash";
 
 /**
  * เอกสารฝั่งจัดซื้อ/การเงิน/บุคคล -> DocumentModel
@@ -290,5 +291,75 @@ export async function loadPayslip(companyId: string, id: string): Promise<Docume
     notes: ["เอกสารนี้เป็นความลับเฉพาะบุคคล", ...(num(l.employerSso) ? [`นายจ้างสมทบประกันสังคม ${num(l.employerSso).toLocaleString("th-TH", { minimumFractionDigits: 2 })} บาท`] : [])],
     signatures: ["ผู้จ่ายเงิน", "ผู้รับเงิน"],
     watermark: status === "draft" ? "ฉบับร่าง" : status === "cancelled" ? "ยกเลิก" : undefined,
+  };
+}
+
+/** ใบสำคัญจ่ายเงินสดย่อย (PCV): id = "{fundId}~{voucherNo}" */
+export async function loadPettyCashVoucher(companyId: string, id: string): Promise<DocumentModel> {
+  const [fundId, voucherNo] = id.split("~");
+  if (!fundId || !voucherNo || fundId.includes("/") || voucherNo.includes("/")) {
+    throw new ApiAuthError(400, "รหัสใบสำคัญจ่ายเงินสดย่อยไม่ถูกต้อง");
+  }
+  const [companySnap, fundSnap, voucherSnap] = await Promise.all([
+    adminDb.doc(`companies/${companyId}`).get(),
+    adminDb.doc(`companies/${companyId}/petty_cash/${fundId}`).get(),
+    adminDb.doc(`companies/${companyId}/petty_cash/${fundId}/vouchers/${voucherNo}`).get(),
+  ]);
+  if (!voucherSnap.exists) throw new ApiAuthError(404, `ไม่พบใบสำคัญจ่ายเงินสดย่อย ${voucherNo}`);
+  const v = voucherSnap.data()!;
+  if (v.companyId && v.companyId !== companyId) throw new ApiAuthError(404, `ไม่พบใบสำคัญจ่ายเงินสดย่อย ${voucherNo}`);
+  const fund = fundSnap.exists ? fundSnap.data()! : {};
+  const seller = mergeSeller(documentProfileOf(companySnap.data()), v.sellerSnapshot);
+  const items: any[] = Array.isArray(v.items) ? v.items : [];
+  const total = num(v.total);
+  const vat = num(v.vat);
+  const net = num(v.net) || r2(total - vat);
+  const st = String(v.status || "PENDING") as VoucherStatus;
+
+  return {
+    type: "petty_cash_voucher",
+    title: "ใบสำคัญจ่ายเงินสดย่อย",
+    titleEn: "PETTY CASH VOUCHER",
+    number: str(v.voucherNo || voucherNo),
+    date: toDateStr(v.date || v.createdAt),
+    meta: [
+      { label: "กองทุน", value: str(v.fundName || fund.name) || "-" },
+      ...(fund.custodianName ? [{ label: "ผู้ถือเงินสดย่อย", value: str(fund.custodianName) }] : []),
+      { label: "สถานะ", value: VOUCHER_STATUS_TH[st] || st },
+      ...(v.replenishDate ? [{ label: "เบิกชดเชยเมื่อ", value: thaiDate(v.replenishDate) }] : []),
+    ],
+    seller,
+    party: { label: "จ่ายให้", name: str(v.payee) || "-" },
+    columns: ["no", "code", "description", "amount"],
+    lines: items.map((it) => {
+      const itemVat = num(it.vat);
+      const detailParts = [
+        it.accountName ? `บัญชี ${str(it.accountName)}` : "",
+        it.taxInvoiceNo ? `ใบกำกับภาษี ${str(it.taxInvoiceNo)}` : "",
+        itemVat > 0 ? `ภาษีซื้อ ${itemVat.toLocaleString("th-TH", { minimumFractionDigits: 2 })} บาท` : "",
+      ].filter(Boolean);
+      return {
+        code: str(it.accountCode),
+        description: str(it.description) || "-",
+        detail: detailParts.join(" · "),
+        amount: num(it.amount),
+      };
+    }),
+    totals: [
+      ...(vat > 0
+        ? [
+            { label: "มูลค่าก่อนภาษี", amount: net },
+            { label: "ภาษีซื้อ", amount: vat },
+          ]
+        : []),
+      { label: "รวมจ่ายเงินสดย่อยทั้งสิ้น", amount: total, strong: true },
+    ],
+    amountInWords: total,
+    notes: [
+      str(v.note),
+      st === "CANCELLED" ? `ยกเลิก: ${str(v.cancelReason) || "-"}` : "",
+    ].filter(Boolean),
+    signatures: ["ผู้รับเงิน", "ผู้ถือเงินสดย่อย", "ผู้อนุมัติ"],
+    watermark: st === "CANCELLED" ? "ยกเลิก" : undefined,
   };
 }

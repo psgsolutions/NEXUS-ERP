@@ -2,7 +2,7 @@ import { adminDb } from "@/lib/firebase-admin";
 import type { Permission } from "@/lib/permissions";
 import { loadBillingNote, loadCnDn, loadInvoice, loadPosSale, loadReceipt } from "./tax-adapters.server";
 import { loadDeliveryNote, loadSalesOrder, loadWorkOrder } from "./sales-adapters.server";
-import { loadGoodsReceipt, loadJournal, loadPayment, loadPayslip, loadPurchaseOrder, loadPurchaseRequest, loadWht } from "./finance-adapters.server";
+import { loadGoodsReceipt, loadJournal, loadPayment, loadPayslip, loadPettyCashVoucher, loadPurchaseOrder, loadPurchaseRequest, loadWht } from "./finance-adapters.server";
 import { ApiAuthError } from "@/lib/api-auth";
 import type { DocumentModel } from "./model";
 import { quotationLines, quotationModel, sampleModel } from "./build";
@@ -170,6 +170,12 @@ export const DOCUMENT_TYPES: Record<string, DocumentTypeDef> = {
   purchase_order: { label: "ใบสั่งซื้อ", permission: ["procurement:view", "finance:view"], load: loadPurchaseOrder },
   goods_receipt: { label: "ใบรับสินค้า", permission: ["procurement:view", "inventory:view", "finance:view"], load: loadGoodsReceipt, internal: true },
   payment: { label: "ใบสำคัญจ่าย", permission: "finance:view", load: loadPayment },
+  petty_cash_voucher: {
+    label: "ใบสำคัญจ่ายเงินสดย่อย",
+    permission: ["finance:view", "projects:edit", "inventory:edit", "sales:edit", "hr:edit", "procurement:edit"],
+    load: loadPettyCashVoucher,
+    internal: true,
+  },
   wht: { label: "หนังสือรับรองการหักภาษี ณ ที่จ่าย", permission: "finance:view", load: loadWht },
   journal: { label: "ใบสำคัญบัญชี", permission: "finance:view", load: loadJournal, internal: true },
   payslip: { label: "สลิปเงินเดือน", permission: ["hr:edit", "finance:edit"], load: loadPayslip },

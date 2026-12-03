@@ -325,6 +325,7 @@ export default function FinancePage() {
            <ModuleActionMenu g={{ label: "บัญชีและรายงาน", icon: <BookOpen size={14} />, items: [
              { label: "รายงานบัญชี", icon: <FileText size={14} />, desc: "งบการเงิน งบทดลอง ภาษีซื้อ-ขาย", onClick: () => router.push("/finance/reports") },
              { label: "บัญชีย่อยและทะเบียน", icon: <BookOpen size={14} />, desc: "ลูกหนี้/เจ้าหนี้รายตัว ทะเบียนเช็ค ทะเบียนทรัพย์สิน", onClick: () => router.push("/finance/subledgers") },
+             { label: "เงินสดย่อย", icon: <Wallet size={14} />, desc: "กองทุนเงินสดย่อย ใบสำคัญจ่าย PCV และเบิกชดเชย", onClick: () => router.push("/finance/petty-cash") },
              { label: "ปิดงวดบัญชี", icon: <ShieldCheck size={14} />, desc: "ปิดเดือน — ห้ามแก้รายการย้อนหลังในงวดที่ปิด", onClick: () => router.push("/finance/period-close/new") },
            ] }} />
 

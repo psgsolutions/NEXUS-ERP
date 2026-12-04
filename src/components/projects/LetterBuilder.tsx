@@ -11,12 +11,13 @@ import { documentProfileOf } from "@/lib/documents/profile";
 import type { DocumentModel } from "@/lib/documents/model";
 import { GUARANTEE_LABELS, warrantyEnd, type ProjectContract } from "@/lib/gov-contract";
 import { LETTER_LABELS, buildLetter, type LetterKind } from "@/lib/letters";
+import { todayIn } from "@/lib/datetime";
 
 /**
  * ทำหนังสือจากข้อมูลโครงการ: เลือกชนิด → ระบบเติมข้อความให้ → แก้ได้ → ดูตัวอย่าง/พิมพ์/ดาวน์โหลด
  * "บันทึกหนังสือที่ออก" เก็บไว้ในระบบ (เลขที่ไม่ซ้ำ) — ดูย้อนหลัง/พิมพ์ซ้ำได้ที่ ประวัติเอกสาร
  */
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const todayBkk = () => todayIn();
 const area = "w-full min-h-[150px] rounded-2xl bg-white/[0.03] border border-white/10 px-4 py-3 text-[14px] leading-[1.9] text-white focus:outline-none focus:border-nexus-teal/50";
 
 export function LetterBuilder({ companyId, project, contract }: { companyId: string; project: any; contract: ProjectContract }) {

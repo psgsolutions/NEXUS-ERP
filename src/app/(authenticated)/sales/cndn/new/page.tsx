@@ -14,9 +14,10 @@ import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { CNDN_REASONS, CNDN_TYPE_TH, cndnAmounts, cndnLines, type CnDnType , applyArDelta } from "@/lib/cndn";
 import { PillCheckbox, NexusTable, NexusTableRow, NexusTableCell } from "@/components/ui/Base";
+import { todayIn } from "@/lib/datetime";
 
 const baht = (n: any) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const today = () => todayIn();
 const thDate = (d?: string) => (d ? new Date(`${String(d).slice(0, 10)}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "-");
 
 function CnDnForm() {

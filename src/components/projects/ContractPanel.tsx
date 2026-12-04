@@ -7,6 +7,7 @@ import { InfoTip, WhatHappens } from "@/components/guide/Guidance";
 import { apiFetch } from "@/lib/api-client";
 import { LetterBuilder } from "./LetterBuilder";
 import { docSla, normalizeProfile, slaClauses } from "@/lib/project-plan";
+import { todayIn } from "@/lib/datetime";
 import {
   DEFAULT_GUARANTEE_PERCENT, EBIDDING_THRESHOLD, GUARANTEE_FORM_LABELS, GUARANTEE_LABELS, METHOD_LABELS, STAMP_LABELS,
   guaranteeAmount, normalizeContract, penaltyAccrued, stampDuty, suggestMethod, warrantyEnd,
@@ -19,7 +20,7 @@ import {
  */
 
 const money = (n: number) => n.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const todayBkk = () => todayIn();
 
 const Field = ({ label, tip, children, className }: { label: string; tip?: string; children: React.ReactNode; className?: string }) => (
   <div className={cn("space-y-1", className)}>

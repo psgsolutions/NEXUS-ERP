@@ -8,6 +8,7 @@ import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api-client";
 import { useUrlTab } from "@/hooks/useUrlTab";
+import { thisMonthIn } from "@/lib/datetime";
 
 type ReportId = "tb" | "gl" | "pl" | "bs" | "cf" | "sales-customer" | "sales-product" | "sales-salesperson" | "sales-brand" | "sales-project" | "anomalies" | "vat-out" | "vat-in" | "pnd3" | "pnd53";
 const TABS: { id: ReportId; label: string; icon: React.ReactNode }[] = [
@@ -42,7 +43,7 @@ const monthLabel = (ym: string) => { const [y, m] = ym.split("-").map(Number); r
 const dateTh = (d: string) => { const [y, m, dd] = d.split("-").map(Number); return `${String(dd).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y + 543}`; };
 const money = (n: number) => (n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const moneyOrDash = (n: number) => (n ? money(n) : "-");
-const thisMonth = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
+const thisMonth = () => thisMonthIn();
 /** ช่วงเดือนตรงกับทั้งปี (ม.ค.–ธ.ค. หรือ ม.ค.–เดือนนี้ของปีปัจจุบัน) → ปีนั้น */
 const yearOf = (from: string, to: string) => {
   const y = from.slice(0, 4);

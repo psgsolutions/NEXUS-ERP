@@ -6,16 +6,20 @@ import { signOut } from "firebase/auth";
 import { Clock } from "lucide-react";
 import { PillButton } from "@/components/ui/Base";
 import { auth } from "@/lib/firebase-client";
-import { clearTabSession, idleExempt, lastActivity, idleRemaining, IDLE_WARN, LOGOUT_REASON, markActivity } from "@/lib/session-guard";
+import { useAuth } from "@/context/AuthContext";
+import { clearTabSession, idleExempt, idleLimitMs, lastActivity, idleRemaining, IDLE_WARN, LOGOUT_REASON, markActivity } from "@/lib/session-guard";
 
 const EVENTS = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart", "scroll"] as const;
 
 /**
- * ออกจากระบบอัตโนมัติเมื่อปล่อยหน้าจอทิ้งไว้ 30 นาที (นับรวมทุกแท็บ) · เตือนล่วงหน้า 2 นาที
+ * ออกจากระบบอัตโนมัติเมื่อปล่อยหน้าจอทิ้งไว้ (ค่าเริ่มต้น 30 นาที ผู้ใช้ปรับหรือปิดได้ที่เมนูผู้ใช้ › ความปลอดภัย) นับรวมทุกแท็บ · เตือนล่วงหน้า 2 นาที
  * ขยับเมาส์/กดแป้น/แตะจอ = ใช้งานต่อ
  * หน้าขาย POS: ไม่ออกอัตโนมัติ และนับเป็นการใช้งานตลอด (แท็บอื่นในเครื่องเดียวกันจึงไม่ทำให้หลุดด้วย)
  */
 export function IdleGuard() {
+  const { user } = useAuth();
+  const uid = useRef("");
+  uid.current = user?.uid || "";
   const pathname = usePathname();
   const path = useRef(pathname);
   path.current = pathname;
@@ -43,7 +47,8 @@ export function IdleGuard() {
         if (Date.now() - lastActivity() >= 30_000) markActivity();
         return void setLeft(null);
       }
-      const r = idleRemaining();
+      // อ่านค่าที่ตั้งทุกรอบ — เปลี่ยนค่าในแท็บไหนก็มีผลทุกแท็บทันที
+      const r = idleRemaining(Date.now(), lastActivity(), idleLimitMs(uid.current));
       if (r <= 0) return void logout();
       setLeft(r <= IDLE_WARN ? r : null);
     };

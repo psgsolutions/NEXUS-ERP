@@ -38,9 +38,11 @@ export function QuotationTermsCards({
   const { showConfirm } = useSystemDialog();
   const sow = useMemo(() => sowForLines((items || []).map((i) => i?.recipe?.bom || {}), settings), [items, settings]);
   const fillSow = async () => {
-    if ((scopeOfWork.trim() || exclusions.trim()) && !(await showConfirm(`แทนที่ขอบเขตงานและข้อยกเว้นเดิมด้วยข้อความมาตรฐานของงาน${sow.kinds.join(", ")}?`, "เติมขอบเขตงานจาก BOM"))) return;
+    // บางหมวดไม่มีข้อยกเว้นมาตรฐาน: คงข้อยกเว้นที่ผู้ใช้กรอกไว้ ไม่แทนด้วยช่องว่าง
+    const what = sow.exclusions ? "ขอบเขตงานและข้อยกเว้น" : "ขอบเขตงาน";
+    if ((scopeOfWork.trim() || (sow.exclusions && exclusions.trim())) && !(await showConfirm(`แทนที่${what}เดิมด้วยข้อความมาตรฐานของงาน${sow.kinds.join(", ")}?`, "เติมขอบเขตงานจาก BOM"))) return;
     onScope(sow.scope);
-    onExclusions(sow.exclusions);
+    if (sow.exclusions) onExclusions(sow.exclusions);
   };
   const total = schedules.reduce((s, p) => s + (Number(p.percent) || 0), 0);
   const set = (id: string, patch: Partial<PaymentSchedule>) => onSchedules(schedules.map((p) => (p.id === id ? { ...p, ...patch } : p)));

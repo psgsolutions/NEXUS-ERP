@@ -166,10 +166,10 @@ export function ProjectBillingPanel({ companyId, docId, customerId }: { companyI
                     <Link href={`/finance/receipts/new?invoice=${encodeURIComponent(b.docId)}`} className="h-8 px-3 rounded-full border border-nexus-teal/30 text-nexus-teal text-[12px] font-bold flex items-center hover:bg-nexus-teal/10">รับชำระ</Link>
                   )}
                   {b && st.canBill && !(b.paidAmount > 0) && (
-                    <button type="button" className="h-8 px-3 rounded-full border border-danger/30 text-danger text-[12px] font-bold hover:bg-danger/10" disabled={!!busy} onClick={() => cancel(b)}>ยกเลิก</button>
+                    <PillButton type="button" variant="danger" className="h-8 px-3 text-[12px] font-bold" disabled={!!busy} onClick={() => cancel(b)}>ยกเลิก</PillButton>
                   )}
                   {b && (
-                    <button type="button" onClick={() => setPrint({ id: b.docId, no: b.invoiceNo })} className="w-8 h-8 rounded-full border border-white/15 text-white/60 hover:text-white inline-flex items-center justify-center" title={`พิมพ์/ส่ง ${b.invoiceNo}`} aria-label={`พิมพ์/ส่ง ${b.invoiceNo}`}><Printer size={14} /></button>
+                    <PillButton type="button" variant="glass" onClick={() => setPrint({ id: b.docId, no: b.invoiceNo })} className="w-8 h-8 p-0 text-white/60 hover:text-white" title={`พิมพ์/ส่ง ${b.invoiceNo}`} aria-label={`พิมพ์/ส่ง ${b.invoiceNo}`}><Printer size={14} /></PillButton>
                   )}
                 </div>
               </NexusTableCell>
@@ -207,9 +207,9 @@ export function ProjectBillingPanel({ companyId, docId, customerId }: { companyI
                   <Link href={`/finance/receipts/new?invoice=${encodeURIComponent(b.docId)}`} className="text-nexus-teal text-[12px] font-bold hover:underline">รับชำระ</Link>
                 )}
                 {b.docKind !== "progress" && b.status !== "cancelled" && st.canBill && !(b.paidAmount > 0) && (
-                  <button type="button" className="text-danger/80 hover:text-danger" onClick={() => cancel(b)} title="ยกเลิก" aria-label="ยกเลิก"><XCircle size={15} /></button>
+                  <PillButton type="button" variant="ghost" className="w-8 h-8 p-0 text-danger/80 hover:text-danger" onClick={() => cancel(b)} title="ยกเลิก" aria-label="ยกเลิก"><XCircle size={15} /></PillButton>
                 )}
-                <button type="button" onClick={() => setPrint({ id: b.docId, no: b.invoiceNo })} className="text-white/60 hover:text-white" title="พิมพ์" aria-label="พิมพ์"><Printer size={15} /></button>
+                <PillButton type="button" variant="ghost" onClick={() => setPrint({ id: b.docId, no: b.invoiceNo })} className="w-8 h-8 p-0 text-white/60 hover:text-white" title="พิมพ์" aria-label="พิมพ์"><Printer size={15} /></PillButton>
               </span>
             </div>
           );

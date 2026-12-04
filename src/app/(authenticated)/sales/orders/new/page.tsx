@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, Send, Building2, Calendar, Percent, Plus, MapPin, Paperclip, AlertTriangle, ShieldCheck } from "lucide-react";
-import { PillButton, PillSelect, PillInput, cn, NexusDatePicker, GlassCard } from "@/components/ui/Base";
+import { PillButton, PillSelect, PillInput, PillTextarea, cn, NexusDatePicker, GlassCard } from "@/components/ui/Base";
 import { computeDocTotals } from "@/lib/doc-totals";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
 import { formatCurrency } from "@/lib/erp-logic";
@@ -243,11 +243,11 @@ export default function SalesOrderPage() {
                   </label>
                 </div>
                 {!isSameAsBilling ? (
-                  <textarea
+                  <PillTextarea
                     value={deliveryAddress}
                     onChange={e => setDeliveryAddress(e.target.value)}
                     placeholder="ระบุสถานที่จัดส่งหรือไซต์งาน..."
-                    className="w-full h-24 p-3 text-[12px] bg-white/[0.02] border border-white/10 rounded-xl text-white placeholder-white/30 focus:outline-none focus:border-cyan-500/50"
+                    className="h-24 p-3 text-[12px] bg-white/[0.02] placeholder-white/30 focus:border-cyan-500/50"
                   />
                 ) : (
                   <p className="text-[12px] font-bold text-white/30">

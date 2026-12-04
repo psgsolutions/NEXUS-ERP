@@ -15,6 +15,7 @@ import {
   PillButton,
   PillInput,
   PillSelect,
+  PillTextarea,
   PillTabs,
   GlassCard,
   NexusDatePicker
@@ -357,8 +358,8 @@ function NewInventoryInScreen() {
 
         <div className="space-y-6 pt-6 border-t border-white/5">
           <Field label="หมายเหตุ">
-            <textarea
-              className="w-full h-24 rounded-2xl bg-white/[0.03] border border-white/10 text-white text-[14px] p-4 focus:outline-none focus:border-cyan-400/40 transition-all custom-scrollbar"
+            <PillTextarea
+              className="h-24 rounded-2xl text-[14px] p-4 focus:border-cyan-400/40 custom-scrollbar"
               value={header.note}
               onChange={(e) => setHeader({...header, note: e.target.value})}
               placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)..."

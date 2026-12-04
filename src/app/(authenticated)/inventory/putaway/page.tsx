@@ -219,10 +219,10 @@ export default function PutawayPage() {
               <p className="text-[12px] font-bold text-white truncate">{l.name}</p>
               <p className="text-[11px] text-white/40 font-mono">{l.sku} • ที่ต้นทาง {availableAtSource.get(l.productId) || 0}</p>
             </div>
-            <button onClick={() => setLineQty(l.productId, l.qty - 1)} className="w-8 h-8 rounded-full bg-white/5 text-white flex items-center justify-center"><Minus size={14} /></button>
+            <PillButton type="button" variant="glass" onClick={() => setLineQty(l.productId, l.qty - 1)} className="w-8 h-8 p-0" aria-label="ลดจำนวน"><Minus size={14} /></PillButton>
             <PillInput type="number" min={0} value={l.qty} onChange={(e) => setLineQty(l.productId, Number(e.target.value))} className="w-20 h-9 rounded-full text-center font-mono" />
-            <button onClick={() => setLineQty(l.productId, l.qty + 1)} className="w-8 h-8 rounded-full bg-white/5 text-white flex items-center justify-center"><Plus size={14} /></button>
-            <button onClick={() => setLineQty(l.productId, 0)} className="w-8 h-8 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center"><Trash2 size={14} /></button>
+            <PillButton type="button" variant="glass" onClick={() => setLineQty(l.productId, l.qty + 1)} className="w-8 h-8 p-0" aria-label="เพิ่มจำนวน"><Plus size={14} /></PillButton>
+            <PillButton type="button" variant="danger" onClick={() => setLineQty(l.productId, 0)} className="w-8 h-8 p-0" aria-label="ลบรายการ"><Trash2 size={14} /></PillButton>
           </div>
         ))}
         <div className="flex items-center justify-between pt-3 border-t border-white/5">
@@ -246,14 +246,17 @@ export default function PutawayPage() {
               <p className="text-[12px] text-white truncate">{product.name}</p>
               <p className="text-[11px] text-white/40 font-mono">{product.sku || productId} • {qty.toLocaleString()} {product.unit || ""}</p>
             </div>
-            <button
+            <PillButton
+              type="button"
+              variant="primary"
               disabled={!target}
               onClick={() => { addProduct(product); focusScan(); }}
-              className="w-7 h-7 rounded-full bg-nexus-teal/15 text-nexus-teal disabled:opacity-30 flex items-center justify-center"
+              className="w-8 h-8 p-0 disabled:opacity-30"
               title={target ? "เพิ่ม 1" : "เลือกปลายทางก่อน"}
+              aria-label={target ? "เพิ่ม 1" : "เลือกปลายทางก่อน"}
             >
               <Plus size={13} />
-            </button>
+            </PillButton>
           </div>
         ))}
       </div>

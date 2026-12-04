@@ -216,10 +216,10 @@ function InboxCard({ item, canConfirm, mine, employees, projects, post, onDone, 
                 <PillInput inputMode="decimal" value={l.qty} onChange={(e) => setLine(i, { qty: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 })} className="h-8 w-14 text-[12px] text-right font-mono" title="จำนวน" />
                 <PillInput inputMode="decimal" value={l.unitPrice} onChange={(e) => setLine(i, { unitPrice: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 })} className="h-8 w-24 text-[12px] text-right font-mono" title="ราคาต่อหน่วย" />
                 <span className="w-24 text-right text-[12px] font-mono text-white/80">{money(l.amount)}</span>
-                {editable && <button type="button" onClick={() => set({ items: d.items.filter((_x, j) => j !== i) })} aria-label="ลบรายการ" className="w-7 h-7 flex items-center justify-center text-white/40 hover:text-danger"><Trash2 size={13} /></button>}
+                {editable && <PillButton type="button" variant="ghost" onClick={() => set({ items: d.items.filter((_x, j) => j !== i) })} aria-label="ลบรายการ" className="w-8 h-8 p-0 text-white/40 hover:text-danger"><Trash2 size={13} /></PillButton>}
               </div>
             ))}
-            {editable && <button type="button" onClick={() => set({ items: [...d.items, { description: "", qty: 1, unitPrice: 0, amount: 0 }] })} className="text-[12px] text-nexus-teal hover:underline flex items-center gap-1"><Plus size={12} /> เพิ่มรายการ</button>}
+            {editable && <PillButton type="button" variant="ghost" onClick={() => set({ items: [...d.items, { description: "", qty: 1, unitPrice: 0, amount: 0 }] })} className="h-8 px-3 text-[12px] text-nexus-teal"><Plus size={12} /> เพิ่มรายการ</PillButton>}
           </div>
           {d.docType === "TAX_INVOICE" && (
             <div className="flex flex-wrap items-center gap-2 text-[12px] text-white/60">

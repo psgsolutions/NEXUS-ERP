@@ -16,6 +16,7 @@ import {
   PillButton, 
   PillInput, 
   PillSelect, 
+  PillTextarea,
   PillTabs, 
   NexusDataField, 
   GlassCard, 
@@ -330,8 +331,8 @@ export default function NewPurchaseRequestPage() {
             </Field>
             <Field label="วัตถุประสงค์ / ความจำเป็น *" required>
               <FieldHistory k="pr.reason" value={header.reason} onPick={(v) => setHeader({ ...header, reason: v })}>
-                <textarea 
-                  className="w-full h-32 rounded-3xl bg-white/[0.02] border border-white/5 text-white text-[12px] font-bold p-6 focus:outline-none focus:border-cyan-400/40 transition-all custom-scrollbar"
+                <PillTextarea
+                  className="h-32 rounded-3xl bg-white/[0.02] border-white/5 text-[12px] font-bold p-6 focus:border-cyan-400/40 custom-scrollbar"
                   value={header.reason}
                   onChange={(e) => setHeader({...header, reason: e.target.value})}
                   placeholder="ระบุเหตุผลความจำเป็นในการจัดซื้อครั้งนี้..."

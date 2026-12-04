@@ -3,7 +3,7 @@
 import { useSystemDialog } from "@/context/DialogContext";
 import React, { useState, useEffect } from 'react';
 import { useRealtimeCollection } from '@/hooks/useRealtimeCollection';
-import { PillInput, PillButton, GlassCard, PillSelect } from '@/components/ui/Base';
+import { PillInput, PillButton, PillTextarea, GlassCard, PillSelect } from '@/components/ui/Base';
 import { Save, HardHat, FileText, ArrowLeft } from 'lucide-react';
 import { db } from '@/lib/firebase-client';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -237,10 +237,10 @@ export default function CreatePayoutPage() {
           หมายเหตุ
         </label>
         <FieldHistory k="payout.remarks" value={formData.remarks} onPick={(v) => setFormData({ ...formData, remarks: v })}>
-          <textarea
+          <PillTextarea
             value={formData.remarks}
             onChange={e => setFormData({...formData, remarks: e.target.value})}
-            className="w-full h-24 p-4 bg-black/40 border border-white/10 rounded-2xl text-[12px] font-bold text-white resize-none outline-none focus:border-cyan-400/50 custom-scrollbar"
+            className="h-24 p-4 bg-black/40 rounded-2xl text-[12px] font-bold resize-none focus:border-cyan-400/50 custom-scrollbar"
             placeholder="หมายเหตุการจ่ายเงิน..."
           />
         </FieldHistory>

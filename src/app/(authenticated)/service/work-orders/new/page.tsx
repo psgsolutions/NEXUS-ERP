@@ -3,7 +3,7 @@
 import { useSystemDialog } from "@/context/DialogContext";
 import React, { useMemo, useState } from 'react';
 import { useRealtimeCollection } from '@/hooks/useRealtimeCollection';
-import { PillInput, PillButton, PillSelect } from '@/components/ui/Base';
+import { PillInput, PillButton, PillSelect, PillTextarea } from '@/components/ui/Base';
 import { DocumentItemsTable } from '@/components/commerce/DocumentItemsTable';
 import { DocumentItem } from '@/types/shared';
 import { Save, Wrench, Search, FileText, UserCircle, ArrowLeft } from 'lucide-react';
@@ -253,10 +253,10 @@ export default function CreateWorkOrderPage() {
             หมายเหตุถึงทีมช่าง <span className="text-white/40 ml-1 font-normal uppercase tracking-widest text-[11px]">(Remarks)</span>
           </label>
           <FieldHistory k="wo.remarks" value={formData.remarks} onPick={(v) => setFormData({ ...formData, remarks: v })}>
-            <textarea
+            <PillTextarea
               value={formData.remarks}
               onChange={e => setFormData({...formData, remarks: e.target.value})}
-              className="w-full h-24 p-4 bg-white/[0.03] border border-white/10 rounded-2xl text-[12px] text-white font-bold resize-none outline-none focus:border-nexus-teal/40 transition-all"
+              className="h-24 p-4 rounded-2xl text-[12px] font-bold resize-none"
               placeholder="ข้อควรระวัง หรือ รายละเอียดเพิ่มเติมสำหรับหน้างาน..."
             />
           </FieldHistory>

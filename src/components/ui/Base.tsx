@@ -76,10 +76,19 @@ export function PillButton({ className, variant = "glass", ...props }: ButtonPro
 }
 
 export const PillInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
-  ({ className, ...props }, ref) => {
+  ({ className, title, onMouseEnter, ...props }, ref) => {
     return (
       <input
         ref={ref}
+        title={title}
+        onMouseEnter={(e) => {
+          // ข้อมูลยาวเกินช่อง: ชี้แล้วเห็นข้อความเต็ม (ช่องที่กำหนด title เองหรือช่องรหัสผ่านไม่แตะ · ช่องค้นเลือกมีป้ายของตัวเอง)
+          const el = e.currentTarget;
+          if (title === undefined && el.type !== "password" && !el.closest("[data-has-tooltip]")) {
+            el.title = el.scrollWidth > el.clientWidth + 1 ? el.value : "";
+          }
+          onMouseEnter?.(e);
+        }}
         className={cn(
           "h-[max(var(--control-h-sm),30px)] px-5 py-0 leading-[1.9] rounded-full bg-white/[0.03] border border-white/10 text-white text-[14px] font-medium focus:outline-none focus:border-nexus-teal/40 focus:bg-white/[0.06] transition-all backdrop-blur-sm truncate w-full",
           inputSize(className)

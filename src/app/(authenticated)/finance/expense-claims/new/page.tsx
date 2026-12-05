@@ -29,6 +29,7 @@ import type { PendingFile } from "@/lib/attachments";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { db } from "@/lib/firebase-client";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { SmartSelect } from "@/components/ui/SmartComponents";
 
 export default function NewExpenseClaimPage() {
   const router = useRouter();
@@ -176,39 +177,17 @@ export default function NewExpenseClaimPage() {
             />
           </Field>
           <Field label="พนักงานผู้เบิก *">
-            <PillSelect
-              value={formData.employeeId}
-              onChange={e => setFormData({ ...formData, employeeId: e.target.value })}
-              className="w-full"
-            >
-              <option value="">{employees.length === 0 ? "ยังไม่มีข้อมูลพนักงาน" : "เลือกพนักงาน..."}</option>
-              {employees.map((emp: any) => (
-                <option key={emp.id} value={emp.id}>{emp.employeeCode || emp.employeeId || emp.id} - {employeeName(emp)}</option>
-              ))}
-            </PillSelect>
+            <SmartSelect allowCustom={false} inputClassName="h-9" value={formData.employeeId} onChange={(v) => setFormData({ ...formData, employeeId: v })} placeholder={employees.length === 0 ? "ยังไม่มีข้อมูลพนักงาน" : "พิมพ์รหัสหรือชื่อพนักงาน"} options={employees.map((emp: any) => ({ value: emp.id, label: `${emp.employeeCode || emp.employeeId || emp.id} - ${employeeName(emp)}` }))} />
           </Field>
         </div>
 
         <Field label="รหัสบัญชีค่าใช้จ่าย *">
-          <PillSelect
-            value={formData.expenseAccountCode}
-            onChange={e => { accountTouched.current = true; setFormData({ ...formData, expenseAccountCode: e.target.value }); }}
-            className="w-full"
-          >
-            {EXPENSE_ACCOUNTS.map((a) => (
-              <option key={a.code} value={a.code}>{a.code} - {a.name}</option>
-            ))}
-          </PillSelect>
+          <SmartSelect allowCustom={false} inputClassName="h-9" value={formData.expenseAccountCode} onChange={(v) => { if (!v) return; accountTouched.current = true; setFormData({ ...formData, expenseAccountCode: v }); }} placeholder="พิมพ์รหัสหรือชื่อบัญชี" options={EXPENSE_ACCOUNTS.map((a) => ({ value: a.code, label: `${a.code} - ${a.name}` }))} />
           {accountHint && <p className="text-[12px] text-nexus-teal/80 mt-1 ml-1">{accountHint}{accountTouched.current ? " — คุณเลือกบัญชีเองแล้ว" : ""}</p>}
         </Field>
 
         <Field label="โครงการ (ถ้าเป็นค่าใช้จ่ายของโครงการ)">
-          <PillSelect value={formData.projectId} onChange={e => setFormData({ ...formData, projectId: e.target.value })} className="w-full">
-            <option value="">ไม่ระบุโครงการ</option>
-            {openProjects.map((p: any) => (
-              <option key={p.id} value={p.id}>{p.projectId || p.id} - {p.projectName || p.title || "-"}</option>
-            ))}
-          </PillSelect>
+          <SmartSelect allowCustom={false} inputClassName="h-9" value={formData.projectId} onChange={(v) => setFormData({ ...formData, projectId: v })} placeholder="ไม่ระบุโครงการ" options={openProjects.map((p: any) => ({ value: p.id, label: `${p.projectId || p.id} - ${p.projectName || p.title || "-"}` }))} />
         </Field>
 
         <Field label="รายละเอียดการเบิก *">

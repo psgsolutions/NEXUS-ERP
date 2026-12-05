@@ -11,6 +11,7 @@ import { useCompanyProjects } from "@/hooks/useCompanyProjects";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { ADVANCE_STATUS_TH, clearingJournal, normalizeClearItems, type AdvanceStatus } from "@/lib/cash-advance";
+import { SmartSelect } from "@/components/ui/SmartComponents";
 
 /**
  * เงินทดรองจ่าย: ผู้ทำงานหน้างานขอเบิกเงินสดไปซื้อของก่อน → แอดมินการเงินจ่าย → ผู้เบิกเคลียร์ด้วยใบเสร็จ
@@ -96,10 +97,7 @@ export default function CashAdvancesPage() {
               <div className="space-y-1"><label className="text-[12px] font-bold text-white/70 ml-1">จำนวนเงิน (บาท)</label><PillInput inputMode="decimal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value.replace(/[^\d.]/g, "") })} className="w-full h-9 text-sm text-right font-mono" /></div>
               <div className="space-y-1 xl:col-span-2"><label className="text-[12px] font-bold text-white/70 ml-1">ใช้ทำอะไร</label><PillInput value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} placeholder="เช่น ซื้อสายไฟและอุปกรณ์ยึดหน้างาน" className="w-full h-9 text-sm" /></div>
               <div className="space-y-1"><label className="text-[12px] font-bold text-white/70 ml-1 flex items-center">โครงการ<InfoTip text="เลือกโครงการ ค่าใช้จ่ายที่เคลียร์จะเข้าต้นทุนจริงของโครงการให้อัตโนมัติ" /></label>
-                <PillSelect value={form.projectId} onChange={(e) => setForm({ ...form, projectId: e.target.value })} className="w-full h-9 text-sm">
-                  <option value="">ไม่ระบุ (ค่าใช้จ่ายทั่วไป)</option>
-                  {openProjects.map((p: any) => <option key={p.id} value={p.id}>{p.projectCode || p.projectNo || ""} {p.projectName || p.name}</option>)}
-                </PillSelect>
+                <SmartSelect allowCustom={false} inputClassName="h-9" value={form.projectId} onChange={(v) => setForm({ ...form, projectId: v })} placeholder="ไม่ระบุ (ค่าใช้จ่ายทั่วไป)" options={openProjects.map((p: any) => ({ value: p.id, label: `${p.projectCode || p.projectNo || ""} ${p.projectName || p.name || ""}`.trim() }))} />
               </div>
               <div className="space-y-1"><label className="text-[12px] font-bold text-white/70 ml-1">ต้องการวันที่</label><PillInput type="date" value={form.neededDate} onChange={(e) => setForm({ ...form, neededDate: e.target.value })} className="w-full h-9 text-sm font-mono" /></div>
             </div>

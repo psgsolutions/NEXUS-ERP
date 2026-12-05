@@ -19,6 +19,7 @@ import {
 import { useInventory } from "@/hooks/useInventory";
 import { useSystemDialog } from "@/context/DialogContext";
 import { cn } from "@/lib/utils";
+import { SmartSelect } from "@/components/ui/SmartComponents";
 
 interface StockTransferModalProps {
   isOpen: boolean;
@@ -146,16 +147,7 @@ export function StockTransferModal({ isOpen, onClose, onConfirm }: StockTransfer
                   <div className="space-y-6">
                      <div className="p-8 rounded-2xl bg-white/[0.02] border border-white/5 space-y-6">
                         <Field label="เลือกพัสดุ">
-                           <PillSelect 
-                             value={formData.productId}
-                             onChange={(e) => setFormData({...formData, productId: e.target.value})}
-                             className="w-full h-9 px-6 rounded-full"
-                           >
-                              <option value="">เลือกพัสดุ...</option>
-                              {products.map(p => (
-                                <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>
-                              ))}
-                           </PillSelect>
+                           <SmartSelect allowCustom={false} inputClassName="h-9" value={formData.productId} onChange={(v) => setFormData({...formData, productId: v})} placeholder="พิมพ์ชื่อหรือรหัสพัสดุ" options={products.map(p => ({ value: p.id, label: `${p.name} (${p.sku})` }))} />
                         </Field>
                         
                         <div className="space-y-3">

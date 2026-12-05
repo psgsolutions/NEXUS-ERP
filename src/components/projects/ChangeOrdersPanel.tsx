@@ -9,6 +9,7 @@ import { Field, FIELD_W, NumCell } from "@/components/projects/ProjectPlanEditor
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
 import { CHANGEABLE_STATUSES, CHANGE_ORDER_STATUS_TH, CHANGE_ORDER_TYPES, type ChangeOrderStatus, type ChangeOrderType } from "@/lib/change-orders";
+import { SmartSelect } from "@/components/ui/SmartComponents";
 
 const STATUS_BADGE: Record<ChangeOrderStatus, "pending" | "active" | "danger"> = { PENDING: "pending", APPROVED: "active", REJECTED: "danger" };
 const baht = (n: number) => `฿${(Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -136,9 +137,7 @@ export function ChangeOrdersPanel({ companyId, docId, project, status, canReques
               <div className="space-y-3">
                 <div className="flex flex-wrap gap-3">
                   <Field label="รายการที่เปลี่ยน" w={280} grow>
-                    <PillSelect value={lineId} onChange={(e) => pickLine(e.target.value)} className="w-full h-9 text-sm">
-                      {items.map((l) => <option key={l.lineId} value={l.lineId}>{l.name}</option>)}
-                    </PillSelect>
+                    <SmartSelect allowCustom={false} inputClassName="h-9" value={lineId} onChange={pickLine} placeholder="พิมพ์ชื่อรายการ" options={items.map((l) => ({ value: l.lineId, label: l.name }))} />
                   </Field>
                   <Field label="ชื่อ/รุ่นใหม่" w={260} grow>
                     <PillInput value={eq.name} onChange={(e) => setEq({ ...eq, name: e.target.value })} className="h-9 text-sm" />

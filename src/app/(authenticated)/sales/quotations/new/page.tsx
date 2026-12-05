@@ -850,9 +850,11 @@ export default function QuotationCreationPage() {
               {!selectedCustomerId ? (
                 <div className="relative">
                   <SmartSelect
-                    value={selectedCustomerId}
+                    value={customerSearchTerm}
                     onChange={(val) => {
-                      setSelectedCustomerId(val);
+                      const found = customers.find(c => c.id === val);
+                      setSelectedCustomerId(found ? found.id : "");
+                      setCustomerSearchTerm(found ? getCustomerName(found) : val);
                       setIsCustomerSearchActive(false);
                     }}
                     options={customerOptions}

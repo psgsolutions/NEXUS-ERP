@@ -216,6 +216,7 @@ function ReceiptForm() {
           <div className="space-y-1 md:col-span-2">
             <label className="text-[12px] font-bold text-white/70 ml-1">ลูกค้า <span className="text-danger">*</span></label>
             <SmartSelect
+              allowCustom={false}
               options={customerOptions}
               value={customerId}
               onChange={(v) => { setCustomerId(v); setLines({}); }}

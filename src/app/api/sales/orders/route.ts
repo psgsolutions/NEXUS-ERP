@@ -9,6 +9,8 @@ import { getCompanyCustomer, assertCreditAvailable } from "@/lib/credit-limit.se
 import { computeDocTotals, normalizeVatMode, sanitizeLines } from "@/lib/doc-totals";
 import { partyDocName } from "@/lib/party-identity";
 import { salesOrderRefs } from "@/lib/sales-order.server";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] สร้างใบสั่งขาย (SO)
@@ -31,6 +33,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "sales:edit")) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
 
     const h = body.header || {};
@@ -62,7 +65,7 @@ export async function POST(request: Request) {
       const seq = await take(tx); const code = seq.number; seq.commit();
       tx.create(adminDb.doc(`companies/${companyId}/sales_orders/${code}`), {
         soId: code, documentNo: code, companyId,
-        docDate: isDate(h.docDate) ? h.docDate : new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10),
+        docDate: isDate(h.docDate) ? h.docDate : todayIn(tz),
         customerId, customerName: name,
         customerSnapshot: { name, taxId: str(c.taxId, 20), branch: str(c.branch || c.branchCode, 20), address: billing },
         billingAddress: billing, deliveryAddress: str(h.deliveryAddress, 1000) || billing,

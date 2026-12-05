@@ -18,6 +18,8 @@ import { processStockMovements } from "@/lib/stock-service";
 import { LEGACY_ROOT } from "@/lib/master-store.server";
 import { normalizeDocProfile } from "@/lib/customer-doc-profile";
 import { MASTER_SCHEMAS, isMasterEntity, mergeRecord, splitChanges, uniqueKeyDocId, uniqueKeyValue, type EditScope, type MasterEntity } from "@/lib/master-data";
+import { zonedParts } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] ข้อมูลหลักแบบเครือบริษัท — POST /api/master-data
@@ -249,9 +251,9 @@ async function legacyDoc(entity: MasterEntity, id: string, companyId: string) {
 /** ออกรหัสสินค้า PRD-ปปดด-NNN (รูปแบบเดียวกับฟอร์มเพิ่มสินค้า) จากตัวนับของเครือ ข้ามรหัสที่มีคนใช้แล้ว */
 async function nextAutoSku(groupId: string, companyId: string): Promise<string> {
   // รูปแบบตาม ตั้งค่า → รูปแบบเลขที่ (ค่าตั้งต้น PRD-YYMM-0000) · ตัวนับใช้ร่วมทั้งเครือ เพราะสินค้าเป็นข้อมูลกลาง
-  const th = new Date(Date.now() + 7 * 3600_000);
+  const th = zonedParts(Date.now(), (await getCompanySettings(companyId)).timezone)!;
   const fmt = (await adminDb.doc(`companies/${companyId}/settings/sequence_formats`).get()).data()?.PRD;
-  const { prefixPart: prefix, suffixPart, padLength } = resolveSequenceFormat("PRD", fmt, new Date(th.getUTCFullYear(), th.getUTCMonth(), th.getUTCDate()));
+  const { prefixPart: prefix, suffixPart, padLength } = resolveSequenceFormat("PRD", fmt, new Date(th.year, th.month - 1, th.day));
   const counterRef = adminDb.doc(`counters/${groupId}_${prefix.replace(/[^A-Za-z0-9_-]/g, "").replace(/-$/, "")}`);
   for (let tries = 0; tries < 50; tries++) {
     const n = await adminDb.runTransaction(async (tx) => {

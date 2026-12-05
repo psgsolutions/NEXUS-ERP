@@ -13,6 +13,8 @@ import { advanceBillAmounts, advanceRecovery, billingSummary, progressBillAmount
 import { auditServer } from "@/services/audit.server";
 import { normalizeProjectStatus, PROJECT_STATUS_TH } from "@/lib/project-status";
 import { partyDocName } from "@/lib/party-identity";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /** เรียกเก็บเงินได้เมื่อโครงการอนุมัติแล้ว (อนุมัติ / กำลังดำเนินการ / ปิดโครงการ — เบิกคืนเงินประกันหลังปิด) */
 const BILLABLE = ["Approved", "In Progress", "Completed"];
@@ -38,9 +40,7 @@ const BILLABLE = ["Approved", "In Progress", "Completed"];
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const isDate = (v: any) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ""));
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 const addDays = (d: string, n: number) => new Date(Date.parse(d) + n * 86400e3).toISOString().slice(0, 10);
-const WHT_RATES = [0, 1, 2, 3, 5];
 
 async function projectBills(companyId: string, projectDocId: string) {
   const q = await adminDb.collection(`companies/${companyId}/invoices`).where("projectDocId", "==", projectDocId).get();
@@ -59,6 +59,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz, vatRate, whtRates } = await getCompanySettings(companyId);
     const action = str(body.action, 30);
     const projectDocId = str(body.projectDocId, 120);
     if (!projectDocId || projectDocId.includes("/")) throw new ApiAuthError(400, "ไม่พบโครงการ");
@@ -96,7 +97,7 @@ export async function POST(request: Request) {
       const whtRate = Number(body.whtRate ?? 0);
       if (!Number.isFinite(retentionPercent) || retentionPercent < 0 || retentionPercent > 20) throw new ApiAuthError(400, "เงินประกันผลงานต้องอยู่ระหว่าง 0–20%");
       if (!Number.isFinite(advancePercent) || advancePercent < 0 || advancePercent > 50) throw new ApiAuthError(400, "เงินล่วงหน้าต้องอยู่ระหว่าง 0–50%");
-      if (!WHT_RATES.includes(whtRate)) throw new ApiAuthError(400, "อัตราหัก ณ ที่จ่ายไม่ถูกต้อง");
+      if (!whtRates.includes(whtRate)) throw new ApiAuthError(400, "อัตราหัก ณ ที่จ่ายไม่ถูกต้อง");
       const p = await projectRef.get();
       if (!p.exists) throw new ApiAuthError(404, "ไม่พบโครงการ");
       // ออกใบเงินล่วงหน้าแล้ว: เปลี่ยน % ไม่ได้ (การหักคืนใช้ % ตามใบเงินล่วงหน้า)
@@ -110,7 +111,7 @@ export async function POST(request: Request) {
     }
 
     if (action === "bill" || action === "releaseRetention" || action === "billAdvance") {
-      const issueDate = isDate(body.issueDate) ? body.issueDate : todayBkk();
+      const issueDate = isDate(body.issueDate) ? body.issueDate : todayIn(tz);
       const dueDays = Math.min(180, Math.max(0, Math.round(Number(body.dueDays ?? 30))));
       await assertPeriodOpen(companyId, issueDate);
       const pre = await projectRef.get();
@@ -147,9 +148,9 @@ export async function POST(request: Request) {
           if (!(milestone.amount > 0)) throw new ApiAuthError(400, `งวด "${milestone.name}" ยังไม่ได้กำหนดจำนวนเงิน`);
           // หักคืนเงินล่วงหน้าตาม % ในใบเงินล่วงหน้า งวดสุดท้ายที่ยังไม่เรียกเก็บหักที่เหลือทั้งหมด
           const unbilledOthers = milestones.filter((m: any) => m.id !== milestone.id && !summary.billedMilestones.has(m.id) && m.amount > 0).length;
-          const w = progressBillAmounts(milestone.amount, 0, vatRegistered).workValue;
+          const w = progressBillAmounts(milestone.amount, 0, vatRegistered, 0, vatRate).workValue;
           const deduct = advanceRecovery(w, summary.advancePercent, summary.advanceOutstanding, unbilledOthers === 0);
-          amounts = progressBillAmounts(milestone.amount, retentionPercent, vatRegistered, deduct);
+          amounts = progressBillAmounts(milestone.amount, retentionPercent, vatRegistered, deduct, vatRate);
           lineText = `ค่างานตามสัญญา งวด: ${str(milestone.name, 200)}`;
         } else if (action === "billAdvance") {
           advancePercent = Number(d.billing?.advancePercent) || 0;
@@ -157,11 +158,11 @@ export async function POST(request: Request) {
           if (bills.some((b) => b.docKind === "advance" && String(b.status).toLowerCase() !== "cancelled")) throw new ApiAuthError(409, "ออกใบแจ้งหนี้เงินล่วงหน้าไปแล้ว");
           if (bills.some((b) => b.docKind === "progress" && String(b.status).toLowerCase() !== "cancelled")) throw new ApiAuthError(409, "เรียกเก็บงวดงานไปแล้ว ออกใบเงินล่วงหน้าไม่ได้ (ต้องออกก่อนงวดแรก)");
           if (!(summary.contract > 0)) throw new ApiAuthError(400, "ยังไม่ได้กำหนดยอดเงินของงวดงาน");
-          amounts = advanceBillAmounts(summary.contract, advancePercent, vatRegistered);
+          amounts = advanceBillAmounts(summary.contract, advancePercent, vatRegistered, vatRate);
           lineText = `เงินล่วงหน้าตามสัญญา ${advancePercent}% ของมูลค่างาน`;
         } else {
           if (!(summary.retentionOutstanding > 0.009)) throw new ApiAuthError(409, "ไม่มีเงินประกันผลงานคงค้างให้เบิกคืน");
-          amounts = retentionReleaseAmounts(summary.retentionOutstanding, vatRegistered);
+          amounts = retentionReleaseAmounts(summary.retentionOutstanding, vatRegistered, vatRate);
           lineText = "เบิกคืนเงินประกันผลงาน";
         }
         const seq = await take(tx);
@@ -224,7 +225,7 @@ export async function POST(request: Request) {
       const reason = str(body.reason, 300);
       if (!reason) throw new ApiAuthError(400, "กรุณาระบุเหตุผลการยกเลิก");
       const invRef = adminDb.doc(`companies/${companyId}/invoices/${str(body.invoiceDocId, 120)}`);
-      const cancelDate = todayBkk();
+      const cancelDate = todayIn(tz);
       await assertPeriodOpen(companyId, cancelDate);
       const out = await adminDb.runTransaction(async (tx) => {
         const snap = await tx.get(invRef);

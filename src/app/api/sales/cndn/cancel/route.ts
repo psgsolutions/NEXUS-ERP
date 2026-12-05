@@ -9,6 +9,8 @@ import { processStockMovements } from "@/lib/stock-service";
 import { isStockItem } from "@/lib/product-kind";
 import { auditServer } from "@/services/audit.server";
 import { CNDN_TYPE_TH, applyArDelta, arPaymentStatus } from "@/lib/cndn";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] ยกเลิกใบลดหนี้ / ใบเพิ่มหนี้
@@ -24,7 +26,6 @@ import { CNDN_TYPE_TH, applyArDelta, arPaymentStatus } from "@/lib/cndn";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
 export async function POST(request: Request) {
   try {
@@ -32,14 +33,15 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "sales:billing") && !can(apiUser.roles, "finance:edit")) throw new ApiAuthError(403, "ออกเอกสารเรียกเก็บเงินได้เฉพาะฝ่ายบัญชี/การเงินหรือฝ่ายขายที่มีสิทธิ์วางบิล");
 
     const cndnId = str(body.cndnId, 120);
     const reason = str(body.reason, 300);
-    const cancelDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.cancelDate || "")) ? body.cancelDate : todayBkk();
+    const cancelDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.cancelDate || "")) ? body.cancelDate : todayIn(tz);
     if (!cndnId) throw new ApiAuthError(400, "ไม่พบเอกสารที่ต้องการยกเลิก");
     if (reason.length < 3) throw new ApiAuthError(400, "กรุณาระบุเหตุผลการยกเลิก");
-    if (cancelDate > todayBkk()) throw new ApiAuthError(400, "ยกเลิกล่วงหน้าไม่ได้");
+    if (cancelDate > todayIn(tz)) throw new ApiAuthError(400, "ยกเลิกล่วงหน้าไม่ได้");
     await assertPeriodOpen(companyId, cancelDate);
 
     const docRef = adminDb.doc(`companies/${companyId}/cndn/${cndnId}`);

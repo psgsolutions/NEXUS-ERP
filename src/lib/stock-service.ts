@@ -8,6 +8,7 @@ import { getProductTx } from "./product-store.server";
 import { groupIdOfCompany } from "./company-group.server";
 import { allocateLots, allocationCost, costMethodOf, type LotAllocation, type LotPick } from "./stock-lots";
 import { todayIn } from "./datetime";
+import { resolveCompanySettings } from "./company-settings";
 
 type DocumentReference = admin.firestore.DocumentReference;
 type Transaction = admin.firestore.Transaction;
@@ -49,7 +50,6 @@ export interface StockMovement {
   costFrom?: { index: number; share: number };
 }
 
-const bangkokToday = () => todayIn();
 type LotState = { ref: DocumentReference; lotNo: string; remaining: number; unitCost: number; receivedDate: string; dirty: boolean; fresh?: Record<string, any> };
 
 /**
@@ -123,7 +123,9 @@ export async function processStockMovements(
   // เลข Lot ของรายการรับเข้า (LOT-YYMM-0001) และวิธีคิดต้นทุนของบริษัท
   const lotNos: string[] = [];
   for (const m of movements) lotNos.push(m.type === "IN" ? await nexusSequenceServer("LOT", companyId) : "");
-  const costMethod = costMethodOf((await adminDb.doc(`companies/${companyId}`).get()).data());
+  const companyData = (await adminDb.doc(`companies/${companyId}`).get()).data();
+  const costMethod = costMethodOf(companyData);
+  const today = todayIn(resolveCompanySettings(companyData).timezone);
   const lotCol = adminDb.collection(`companies/${companyId}/stock_lots`);
 
   const auditEntries: Array<{ userId: string; productId: string; before: any; after: any }> = [];
@@ -239,7 +241,7 @@ export async function processStockMovements(
         product.availableDelta += quantity;
         // รับเข้า 1 รายการ = 1 Lot
         const info = movement.lotInfo || {};
-        const receivedDate = /^\d{4}-\d{2}-\d{2}/.test(String(info.receivedDate || "")) ? String(info.receivedDate).slice(0, 10) : bangkokToday();
+        const receivedDate = /^\d{4}-\d{2}-\d{2}/.test(String(info.receivedDate || "")) ? String(info.receivedDate).slice(0, 10) : today;
         product.lots.push({
           ref: lotCol.doc(lotNos[index]), lotNo: lotNos[index], remaining: quantity, unitCost: currentUnitCost, receivedDate, dirty: false,
           fresh: {

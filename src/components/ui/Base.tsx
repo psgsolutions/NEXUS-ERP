@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { X, Sparkles, ChevronLeft, ChevronDown, Plus, Check, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
@@ -52,27 +53,31 @@ export const controlSize = (className?: string) =>
 const INPUT_MIN_H = "h-[max(var(--control-h-sm),30px)]";
 const inputSize = (className?: string) => controlSize(className)?.replace("h-[var(--control-h-sm)]", INPUT_MIN_H);
 
-export function PillButton({ className, variant = "glass", ...props }: ButtonProps) {
-  const variants = {
-    primary: "bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/40 font-bold backdrop-blur-md glow-accent-hover hover:bg-nexus-teal/35 hover:text-white hover:border-nexus-teal/60 active:scale-95 transition-all duration-300",
-    save: "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(16,185,129,0.15)] hover:bg-emerald-500/35 hover:text-white active:scale-95",
-    confirm: "bg-nexus-blue/20 text-nexus-blue border border-nexus-blue/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(0,195,255,0.15)] hover:bg-nexus-blue/35 hover:text-white active:scale-95",
-    warning: "bg-warning/20 text-warning border border-warning/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(255,193,7,0.15)] hover:bg-warning/35 hover:text-white active:scale-95",
-    danger: "bg-danger/20 text-danger border border-danger/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(244,67,54,0.15)] hover:bg-danger/35 hover:text-white active:scale-95",
-    glass: "bg-white/10 text-white font-bold border border-white/20 hover:bg-white/20 active:scale-95 backdrop-blur-md",
-    ghost: "bg-white/5 text-white/80 font-bold hover:text-white hover:bg-white/10 border border-transparent active:scale-95 backdrop-blur-sm"
-  };
+const BUTTON_VARIANTS = {
+  primary: "bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/40 font-bold backdrop-blur-md glow-accent-hover hover:bg-nexus-teal/35 hover:text-white hover:border-nexus-teal/60 active:scale-95 transition-all duration-300",
+  save: "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(16,185,129,0.15)] hover:bg-emerald-500/35 hover:text-white active:scale-95",
+  confirm: "bg-nexus-blue/20 text-nexus-blue border border-nexus-blue/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(0,195,255,0.15)] hover:bg-nexus-blue/35 hover:text-white active:scale-95",
+  warning: "bg-warning/20 text-warning border border-warning/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(255,193,7,0.15)] hover:bg-warning/35 hover:text-white active:scale-95",
+  danger: "bg-danger/20 text-danger border border-danger/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(244,67,54,0.15)] hover:bg-danger/35 hover:text-white active:scale-95",
+  glass: "bg-white/10 text-white font-bold border border-white/20 hover:bg-white/20 active:scale-95 backdrop-blur-md",
+  ghost: "bg-white/5 text-white/80 font-bold hover:text-white hover:bg-white/10 border border-transparent active:scale-95 backdrop-blur-sm"
+};
 
-  return (
-    <button
-      className={cn(
-        "h-[var(--control-h-sm)] px-5 rounded-full font-black text-[12px] transition-all flex items-center justify-center gap-2 uppercase tracking-wider whitespace-nowrap flex-shrink-0",
-        variants[variant],
-        controlSize(className)
-      )}
-      {...props}
-    />
+/** คลาสกลางของปุ่ม: PillButton และ PillLink ใช้ชุดเดียวกัน (ความสูง สี ทรง) */
+export const pillButtonClass = (variant: NonNullable<ButtonProps["variant"]> = "glass", className?: string) =>
+  cn(
+    "h-[var(--control-h-sm)] px-5 rounded-full font-black text-[12px] transition-all flex items-center justify-center gap-2 uppercase tracking-wider whitespace-nowrap flex-shrink-0",
+    BUTTON_VARIANTS[variant],
+    controlSize(className)
   );
+
+export function PillButton({ className, variant = "glass", ...props }: ButtonProps) {
+  return <button className={pillButtonClass(variant, className)} {...props} />;
+}
+
+/** ลิงก์ที่หน้าตาเป็นปุ่ม — ใช้แทนการแต่ง <Link>/<a> เอง จะได้สูงเท่าปุ่มข้าง ๆ */
+export function PillLink({ className, variant = "glass", ...props }: React.ComponentProps<typeof Link> & { variant?: ButtonProps["variant"] }) {
+  return <Link className={pillButtonClass(variant, cn("inline-flex", className))} {...props} />;
 }
 
 export const PillInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
@@ -1278,9 +1283,9 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = "max-w-[160
           </div>
           <button 
             onClick={onClose} 
-            className="w-12 h-12 flex items-center justify-center rounded-full bg-nexus-teal/15 text-nexus-teal border border-nexus-teal/20 hover:bg-nexus-teal/30 hover:text-white transition-all shadow-[0_0_15px_rgba(0,255,209,0.1)]"
+            className={controlSize("w-12 h-12 flex items-center justify-center rounded-full bg-nexus-teal/15 text-nexus-teal border border-nexus-teal/20 hover:bg-nexus-teal/30 hover:text-white transition-all shadow-[0_0_15px_rgba(0,255,209,0.1)]")}
           >
-            <X size={28} />
+            <X size={22} />
           </button>
         </div>
 
@@ -1359,9 +1364,9 @@ export function PillBackButton({ onClick }: { onClick: () => void }) {
   return (
     <button 
       onClick={onClick}
-      className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all active:scale-95 group"
+      className={controlSize("w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all active:scale-95 group")}
     >
-      <ChevronLeft size={20} className="group-hover:-translate-x-0.5 transition-transform" />
+      <ChevronLeft size={18} className="group-hover:-translate-x-0.5 transition-transform" />
     </button>
   );
 }

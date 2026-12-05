@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from "re
 import { createPortal } from "react-dom";
 import { FloatingLayer } from "./FloatingLayer";
 import { OverflowTip, useOverflowTip } from "./OverflowTip";
-import { cn, PillButton, PillInput, PillSelect, SignatureGlow } from "@/components/ui/Base";
+import { cn, controlSize, PillButton, PillInput, PillSelect, SignatureGlow } from "@/components/ui/Base";
 import { Search, Plus, ChevronDown, Minus, ChevronUp } from "lucide-react";
 
 export { PillSelect, SignatureGlow };
@@ -394,7 +394,7 @@ export function SmartSelect({
                   setIsFocused(false);
                   onAddNew();
                 }}
-                className="w-full h-8 flex items-center justify-center gap-2 text-xs font-bold text-nexus-teal bg-nexus-teal/10 rounded-xl hover:bg-nexus-teal/80 hover:text-black transition-colors"
+                className={controlSize("w-full h-8 flex items-center justify-center gap-2 text-xs font-bold text-nexus-teal bg-nexus-teal/10 rounded-full border border-nexus-teal/20 hover:bg-nexus-teal/30 hover:text-white transition-colors")}
               >
                 <Plus size={14} /> {addNewLabel}
               </button>

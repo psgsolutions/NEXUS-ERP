@@ -226,7 +226,7 @@ export interface BaseDocument {
    - ระบบ Cron Job ประจำวัน (`/api/cron/warranty-ma-check`) ตรวจสอบอุปกรณ์ใกล้หมดประกันภายใน 30 วัน และร่างข้อเสนอสัญญา MA อัตโนมัติ พร้อมระบบป้องกันการสร้างเอกสารซ้ำ
 
 
-## 🧭 9. งานค้างล่าสุด (อัปเดต 2026-11-30 · แก้หัวข้อนี้ทุกครั้งที่ทำงานเสร็จหรือมีงานค้างใหม่)
+## 🧭 9. งานค้างล่าสุด (อัปเดต 2026-12-05 · แก้หัวข้อนี้ทุกครั้งที่ทำงานเสร็จหรือมีงานค้างใหม่)
 
 รายละเอียดโมดูลและนโยบายที่ผู้ใช้ตัดสินแล้วอยู่ใน `docs/MODULE_NOTES_TH.md`
 
@@ -242,9 +242,9 @@ export interface BaseDocument {
 | นำเข้าชุดข้อมูล InterLink / ราคากลาง / ราคาผู้ขาย (โฟลเดอร์ `file/`) | **เสร็จแล้ว 2026-11-29** ตรวจยอดครบ · ลบสินค้ากลางซ้ำ `PW-GEN-PB` แล้ว | `scripts/import-2026-11/README.md` |
 | สินค้า 33 รหัสที่สร้างจากไฟล์ราคา (สถานะร่าง) | แก้หมวดแล้ว 2026-11-29 | ผู้ใช้ตรวจชื่อและสเปก แล้วเปลี่ยนเป็นใช้งาน |
 | ตั้งเวลาออกจากระบบอัตโนมัติรายผู้ใช้ (เมนูผู้ใช้ › ความปลอดภัย) | รวมเข้า main แล้ว (PR #14) · เมนูผู้ใช้ที่ถูกบังแก้แล้ว (PR #18) ผู้ใช้ยืนยันว่าขึ้น 2026-12-05 | ต้องให้ Gemini ตรวจหน้าจอ modal (หัว modal ยังมีข้อความอังกฤษจากคอมโพเนนต์ `Modal`) |
-| ช่องเลือกลูกค้าและรายการข้อมูลพิมพ์ค้นไม่ได้ | แก้ใน branch `claude/searchable-dropdowns` 2026-12-05 · ทดสอบคอมโพเนนต์ในเบราว์เซอร์ผ่าน (ไม่ต่อฐานข้อมูล) | รวม PR แล้ว deploy · ยังไม่ได้ทดสอบหน้าจริง (โควตาหมด) · ต้องให้ Gemini ตรวจหน้าจอ · กฎอยู่ใน MODULE_NOTES |
-| ใบเสนอราคา: สลับรูปแบบภาษีแล้วราคาเพี้ยน (100 บาทเป็น 108) | แก้ใน branch `claude/quotation-vat-toggle` 2026-12-05 (`src/lib/vat-markup.ts` + เทสต์ · ใช้อัตรา VAT ของบริษัท) | รวม PR แล้ว deploy · รอผู้ใช้ตัดสิน: โหมด "บวกเพิ่ม" ไม่แปลงส่วนลดแบบจำนวนเงิน และเลือกต่อจาก "รวม VAT ปกติ" จะบวก VAT ซ้ำ |
-| ที่อยู่ลูกค้าไม่ตรงกันระหว่างทะเบียนกับใบเสนอราคา (ล้นช่อง) | แก้ใน branch `claude/customer-address` 2026-12-05 (ซ้อนบน `claude/quotation-vat-toggle` · `src/lib/address.ts` + เทสต์) · ยังไม่ได้เปิดหน้าจอจริง |
+| ช่องเลือกลูกค้าและรายการข้อมูลพิมพ์ค้นไม่ได้ | รวมเข้า main แล้ว (`claude/searchable-dropdowns` 2026-12-05) · ทดสอบคอมโพเนนต์ในเบราว์เซอร์ผ่าน (ไม่ต่อฐานข้อมูล) | ยังไม่ได้ทดสอบหน้าจริง (โควตาหมด) · ต้องให้ Gemini ตรวจหน้าจอ · กฎอยู่ใน MODULE_NOTES |
+| ใบเสนอราคา: สลับรูปแบบภาษีแล้วราคาเพี้ยน (100 บาทเป็น 108) | รวมและ deploy แล้ว 2026-12-05 (PR #20 · `src/lib/vat-markup.ts` + เทสต์ · ใช้อัตรา VAT ของบริษัท · โหมดรวม VAT ต่อชิ้นปัดขึ้นเป็นบาทเต็ม) | รอผู้ใช้ตัดสิน: โหมด "บวกเพิ่ม" ไม่แปลงส่วนลดแบบจำนวนเงิน และเลือกต่อจาก "รวม VAT ปกติ" จะบวก VAT ซ้ำ |
+| ที่อยู่ลูกค้าไม่ตรงกันระหว่างทะเบียนกับใบเสนอราคา (ล้นช่อง) | รวมและ deploy แล้ว 2026-12-05 (PR #20 · `src/lib/address.ts` + เทสต์) | ยังไม่ได้ตรวจหน้าจอจริง |
 | โควตาฐานข้อมูลหมดเร็ว (สินค้า 2,254 รายการ ทำให้เปิดหน้าหนึ่งครั้งอ่าน ≈ 4,500 เอกสาร) | รวมและ deploy แล้ว (PR #13): listener ใช้ร่วมกัน + เช็กสถานะแบบแคช | ดูกราฟ Usage ของ Firestore เทียบก่อนแก้ · ถ้ายังหมดเร็วให้ย้าย `onSnapshot` ตรงใน inventory/sales/procurement มาใช้ hook กลาง (ดู MODULE_NOTES หัวข้อ 10) |
 | สูตรงานบริการ BOM หมวดไฟเบอร์ 3 รูปแบบ (ปลอกหุ้มจุดต่อเป็นหน่วยเก่า) | **เสร็จ 2026-12-04** สร้างใหม่แล้ว (ODF2/FTB 2 แพ็ค, JOINT 1 แพ็ค) ตรวจซ้ำไม่มีส่วนต่าง | — |
 | สูตร BOM โซลาร์รุ่นใหม่ (แผง 630W, PLP, Optimizer, RSD) | รอไฟล์ Excel แม่แบบรุ่นใหม่จากผู้ใช้ | ไฟล์สูตรแบบแบน (`file/NEXUS-สูตรBOM-SOW-…`) มีเงื่อนไข GEN/MP/PB/O:/P: ที่ยังไม่ชัด |
@@ -255,9 +255,56 @@ export interface BaseDocument {
 | การ์ดแดชบอร์ดผู้บริหาร: ปฏิทินกระแสเงินสด, ภาษีที่ต้องยื่น, ยอดขายสูงสุด | API เพิ่มใน `/api/reports/executive` (ส่ง `include: ["cashCalendar","taxDue","topSales"]`), 2026-12-02 | ต้องให้ Gemini ทำการ์ดบนหน้าแดชบอร์ดผู้บริหาร · กำหนดยื่นภาษีเป็นของไทย (`TAX_DUE_DAY` ใน `src/lib/dashboard-cards.ts`) ไม่คิดวันขยายที่สรรพากรประกาศเป็นครั้งคราว |
 | เงินสดย่อยแบบกำหนดวงเงิน (ตั้งวงเงิน / ใบสำคัญจ่าย PCV / เบิกชดเชย / ปรับวงเงิน / ปิด) | API `/api/finance/petty-cash`, บัญชีใหม่ 1111-01 เงินสดย่อย, 2026-12-02 | ผู้ใช้ต้อง deploy rules (`petty_cash` เขียนผ่าน API เท่านั้น) หลัง deploy แอป · ต้องให้ Gemini ทำหน้าจอเงินสดย่อย (รายการกองทุน, บันทึกใบสำคัญจ่ายสำหรับผู้ถือเงิน, เบิกชดเชย) และแบบพิมพ์ใบสำคัญจ่าย · ยังไม่มีหัก ณ ที่จ่ายในใบสำคัญจ่ายเงินสดย่อย |
 | ช่องทางรับ/จ่ายเงิน e-Wallet | ทะเบียนบัญชีธนาคารมีชนิด `EWALLET` (ลง 1114-00 เงินใน e-Wallet) และวิธี `EWALLET` ในรับชำระ/จ่ายชำระ/คืนเงิน/มัดจำ, 2026-12-02 | ต้องให้ Gemini เพิ่มตัวเลือกชนิดบัญชีและวิธี e-Wallet บนหน้าจอ · ยังไม่มีการหักค่าธรรมเนียมผู้ให้บริการอัตโนมัติ และการถอนเงินเข้าธนาคารให้บันทึกสมุดรายวัน Dr 1112-00 / Cr 1114-00 |
+| ข้อความจากฐานข้อมูลล้นกรอบ/ช่องกรอก | รวมและ deploy แล้ว 2026-12-05 (PR #21) กฎกลางใน `globals.css` + `npm run check:overflow` | ผู้ใช้และ Gemini ตรวจหน้าจอจริง · กฎอยู่ใน MODULE_NOTES หัวข้อ 8 |
+| ปุ่ม "สร้างรายการใหม่" หน้าภาพรวมดูแบน | branch `claude/dashboard-create-button` push แล้ว 2026-12-05 (สูง 26px → 40px) | รอผู้ใช้เปิด PR และรวม |
 | `firestore.rules` | แก้ใน PR #2 (financialLedgers ผ่าน API เท่านั้น) | ผู้ใช้ต้อง deploy rules หลัง deploy แอป ถ้ายังไม่ได้ทำ |
 | ย้ายรหัสบัญชีเก่าในข้อมูลจริง | มีสคริปต์แล้ว (`scripts/migrate-account-codes.mts`) | ถามผู้ใช้ว่ารันแล้วหรือยัง |
-| ใบเสนอราคา PDF ตัดขอบเขตงาน/ข้อยกเว้น/การรับประกันที่ยาวเกินกล่อง และปุ่มเติมขอบเขตงานลบข้อยกเว้น | แก้ใน branch `claude/quotation-scope-pdf` 2026-12-04 · ตรวจด้วยการ render แม่แบบจริง | รวม PR และ deploy · ต้องให้ Gemini ตรวจหน้าตาหน้าแนบท้าย · ใบเสนอราคาที่ส่งไปแล้วและมีขอบเขตงานยาวควรตรวจว่าลูกค้าได้ข้อความครบ |
+| ใบเสนอราคา PDF ตัดขอบเขตงาน/ข้อยกเว้น/การรับประกันที่ยาวเกินกล่อง และปุ่มเติมขอบเขตงานลบข้อยกเว้น | รวมเข้า main แล้ว (`claude/quotation-scope-pdf` 2026-12-04) · ตรวจด้วยการ render แม่แบบจริง | ต้องให้ Gemini ตรวจหน้าตาหน้าแนบท้าย · ใบเสนอราคาที่ส่งไปแล้วและมีขอบเขตงานยาวควรตรวจว่าลูกค้าได้ข้อความครบ |
+| **ตรวจปุ่มทุกหน้าที่ไม่ใช้ค่ากลาง (`PillButton` / `--control-h-*` / ปุ่มโปร่ง F.6)** | **Gemini สแกนครบทั้งระบบ 2026-12-05 · แจ้ง Claude พิจารณาเพิ่ม guard/helper กลาง** | ดูรายละเอียดด้านล่างหัวข้อ "รายงานตรวจปุ่มที่ไม่ใช้ค่ากลาง" — พบปุ่มสีทึบ 5 จุดในแอปหลัก, ปุ่มใน `src/components/ui/` ไม่ผ่าน `controlSize` 4 จุด, `<Link>`/`<a>` ทรงปุ่มใช้ `h-7`/`h-8`/`h-9`/`h-10` ดิบ 27 จุด (16 ไฟล์), `PillButton` เขียนสีทับ `variant` 26 จุด (22 ไฟล์) และ `<button>` ดิบ 338 จุด (73 ไฟล์) |
+
+### รายงานตรวจปุ่มที่ไม่ใช้ค่ากลางทุกหน้าในระบบ (Gemini ตรวจ 2026-12-05 · แจ้ง Claude)
+
+> **เกณฑ์ค่ากลางที่ตรวจ:** `PillButton` ใน `src/components/ui/Base.tsx` (`controlSize` แปลง `h-8`/`h-9`/`h-12` → `--control-h-sm` 26px / `--control-h-md` 30px / `--control-h-lg` 40px ใน `globals.css`), ทรงแคปซูล `rounded-full`, และสไตล์กระจกโปร่งใสเท่านั้น (กฎ `AGENTS.md` A.9 & F.6) · สแกนครบ **230 ไฟล์ `.tsx`** (`src/app/` 107 · `src/components/` 112 · อื่น ๆ 11) จากโค้ดฐาน `010d768` (หลังรวม PR #21)
+
+#### 1. ปุ่มสีทึบตัน (ละเมิดกฎ F.6 ห้ามใช้ปุ่มสีทึบ) — 5 จุดในแอปหลัก (+2 จุดหน้าพื้นสว่าง)
+- `src/components/ui/SecureDeleteAction.tsx:165` — `<PillButton variant="confirm" className="flex-1 bg-danger border-danger ...">` (เขียน `bg-danger` ทึบทับ `variant="confirm"` ควรใช้ `variant="danger"` เฉย ๆ)
+- `src/app/(authenticated)/inventory/page.tsx:1079` — `<PillButton className="w-full text-xs bg-nexus-blue shadow-neon-blue">` (ทึบตัน ควรใช้ `variant="confirm"`)
+- `src/app/register/user/page.tsx:180` — `<PillButton>` ใส่ `bg-nexus-blue text-white` / `bg-warning text-black` ทึบตัน (ควรใช้ `variant="confirm"` / `"warning"`)
+- `src/app/(authenticated)/pos/page.tsx:244` — `<button>` ดิบ "ชำระเงิน F9" ใช้ `bg-nexus-teal text-surface-0` ทึบตัน + `h-12` ดิบ (48px แทน 40px)
+- `src/components/pos/DailySummaryModal.tsx:78-79` — `<button>` ดิบแท็บ "ยอดขาย / สินค้าขายดี" ใช้ `bg-nexus-teal text-white` ทึบตัน + `py-2 rounded-xl`
+- *(ข้อยกเว้นหน้าพื้นสว่าง)* `src/app/portal/repair/page.tsx:99,173` — ใช้ `bg-slate-900` / `bg-blue-600` และ `h-14` (หน้าลูกค้าแจ้งซ่อมพื้นสว่าง)
+
+#### 2. คอมโพเนนต์ใน `src/components/ui/` เองที่ไม่ได้ใช้ค่าความสูงกลาง (`--control-h-*`) — 4 จุด
+- `src/components/ui/Base.tsx:1279` — ปุ่มปิด `Modal` ใช้ `<button className="w-12 h-12 ...">` ตรง ๆ (48px ไม่ผ่าน `controlSize` · และบรรทัด 1276 ยังมีข้อความอังกฤษ `MASTER.STRATEGIC.V3.1_STRICT`)
+- `src/components/ui/Base.tsx:1360` — `PillBackButton` ใช้ `<button className="w-10 h-10 ...">` (40px ตายตัว ไม่อยู่ในระบบ `h-8`/`h-9`/`h-12` ขณะที่หน้าอื่นใช้ `<PillButton className="w-9 h-9 p-0">` = 30px)
+- `src/components/ui/SmartAddressPicker.tsx:48` — `<button className="... w-8 h-8 ...">` ไม่ผ่าน `controlSize` (32px แทน 26px)
+- `src/components/ui/SmartComponents.tsx:389` — ปุ่มเพิ่มรายการใน dropdown ใช้ `<button className="w-full h-8 ... rounded-xl">` (32px แทน 26px)
+
+#### 3. ลิงก์ `<Link>` / `<a>` ที่แต่งหน้าตาเป็นปุ่มเองด้วย `h-*` ดิบ (สูงไม่เท่า `PillButton` ข้าง ๆ) — 16 ไฟล์ · 27 จุด
+> การเขียน `<Link className="h-8 rounded-full ...">` จะได้ Tailwind `h-8` = 32px แทน `--control-h-sm` = 26px (และ `h-9` = 36px แทน 30px)
+- **หน้าตาราง/โมดูล (`h-8` ดิบ 32px):** `sales/page.tsx:1218,1223,1231,1300` (4 จุด), `procurement/page.tsx:609,614,622` (3 จุด), `hr/page.tsx:199`, `projects/new/page.tsx:1049`, `components/projects/ProjectBillingPanel.tsx:166`, `components/finance/CustomerRefundsPanel.tsx:25,34` (มีทั้ง `h-8` และ `h-7`)
+- **ปุ่มหัวหน้า/ดาวน์โหลด (`h-9` ดิบ 36px):** `documents/page.tsx:108`, `documents/accounting/page.tsx:113` (`w-9 h-9 rounded-xl`), `components/documents/DocumentPdfViewer.tsx:159`, `components/shared/AttachmentPicker.tsx:112`, `components/shared/DocumentVaultUploader.tsx:126`
+- **มือถือ/สาธารณะ (`h-10` / `h-11` ดิบ):** `mobile/technician/page.tsx:168,170` (`h-10` โทร/นำทาง), `app/d/[token]/page.tsx:77-78` (`h-11 bg-white` หน้าแชร์เอกสารพื้นสว่าง)
+- **เลย์เอาต์/คู่มือ (แถบลิงก์ ไม่ใช่ปุ่มแอ็กชัน):** `AuthenticatedLayout.tsx:215,286,365`, `HelpPanel.tsx:91`, `Onboarding.tsx:163`, `CustomerRefundsPanel.tsx:43`
+
+#### 4. `PillButton` ที่เขียนสี/ทรงทับค่ากลาง (`variant` / `rounded-full`)
+- **เขียน `bg-*` / `border-*` ทับ `variant` (22 ไฟล์ · 26 จุด):**
+  - ฟอร์มสร้าง/บันทึกที่ใส่ `bg-cyan-500/20` / `bg-amber-500/20` / `bg-warning/20` / `bg-emerald-500/20` ทับเอง: `customers/new/page.tsx:311`, `finance/assets/depreciation/new/page.tsx:222,227`, `finance/payouts/new/page.tsx:246`, `inventory/products/new/page.tsx:1665`, `procurement/wht/new/page.tsx:181`, `sales/orders/page.tsx:192`, `sales/quotations/[id]/page.tsx:1786,1789`, `sales/quotations/new/page.tsx:703,1581,1584`
+  - โมดอล/คอมโพเนนต์ที่ไม่ได้ส่ง `variant` แล้วเขียนสีเอง: `BillingNoteModal.tsx:106`, `CNDNModal.tsx:131`, `CustomerModal.tsx:304`, `DocumentItemsTable.tsx:1039` (`variant="confirm"` แต่ทับด้วย `bg-danger/20`), `ExpenseModal.tsx:108`, `SupplierModal.tsx:309`, `WHTModal.tsx:99`, `OpportunityScorer.tsx:100` (ข้อความอังกฤษ "Generate Draft" ด้วย)
+  - ปุ่ม toggle/active ที่ใส่ `bg-nexus-teal/...` ทับ `variant="ghost"`: `PriceBasePanel.tsx:57`, `PdfPages.tsx:92`, `RoleAssignDialog.tsx:98`, `mobile/technician/work-orders/page.tsx:549`
+- **ทับทรงแคปซูล `rounded-full` ด้วย `rounded-xl` / `rounded-lg` / `rounded-none` (6 ไฟล์ · 11 จุด):**
+  - `mobile/technician/work-orders/page.tsx:436,549,577` (`rounded-xl`), `PriceBasePanel.tsx:57` (`rounded-lg`), และปุ่มแถวในเมนูเลือก (`rounded-none`): `inventory/ref-prices/page.tsx:306`, `BomCalculator.tsx:166`, `ServiceRecipeEditor.tsx:211,217,276,281`, `SupplierProductsCard.tsx:88`
+
+#### 5. ปุ่ม `<button>` ดิบนอก `src/components/ui/` (73 ไฟล์ · 338 ปุ่ม ไม่ผ่าน `PillButton` / `--control-h-*`)
+- **กลุ่มหน้า/คอมโพเนนต์ทั่วไปที่ควรทยอยเปลี่ยนเป็น `PillButton` (60 ไฟล์ · 210 ปุ่ม):**
+  - **หนาแน่น (≥ 5 ปุ่ม):** `pos/page.tsx` (15 · มี `h-7`/`h-8`/`h-11`/`h-12` ดิบ), `inventory/page.tsx` (13 · มี `h-6`/`h-7`), `projects/new/page.tsx` (13 · `h-9` ดิบ), `sales/page.tsx` (11 · `h-7`/`h-8` ดิบ), `inventory/locations/page.tsx` (10 · `h-6`/`h-9`/`h-12` ดิบ), `sales/quotations/[id]/page.tsx` (9 · `h-8` ดิบ), `service/dispatch/page.tsx` (9 · `h-8` ดิบ), `mobile/technician/page.tsx` (8 · `h-10`), `register/business/page.tsx` (7 · `h-8`/`h-9` ดิบ), `ChangeOrdersPanel.tsx` (7 · `h-8` ดิบ), `DocumentPdfViewer.tsx` (6 · `h-8` ดิบ), `ProjectPlanEditors.tsx` (6 · `h-6`/`h-8` ดิบ), `AttachmentPicker.tsx` (6 · `h-5`/`h-8` ดิบ), `mobile/technician/work-orders/page.tsx` (5 · ปุ่มหัวจอและการ์ด), `procurement/suppliers/new/page.tsx` (5 · `h-9` ดิบ), `support/page.tsx` (5 · `h-9` ดิบ), `SpecLibraryManager.tsx` (5 · `h-9` ดิบ)
+  - **ขนาดกลาง/เล็ก (1–4 ปุ่ม):** `finance/subledgers/page.tsx` (4), `PdfPages.tsx` (4 · `h-7`), `documents/page.tsx` (3 · `h-8`), `inventory/pick/page.tsx` (3 · `h-8`), `inventory/products/new/page.tsx` (3 · `h-8`), `procurement/page.tsx` (3 · `h-8`), `ESignSettings.tsx` (3 · `h-7`/`h-32`), `documents/accounting/page.tsx` (2), `finance/advances/page.tsx` (2), `finance/expense-claims/photos/page.tsx` (2 · การ์ดกล้อง `h-24`), `projects/[id]/page.tsx` (2), `settings/users/page.tsx` (2), `login/page.tsx` (2), `register/user/page.tsx` (2 · `h-9`), `CustomerModal.tsx` (2), `SupplierMatrix.tsx` (2), `DailySummaryModal.tsx` (2 · สีทึบ), `RoleAssignDialog.tsx` (2), และอีก 25 ไฟล์ที่มีไฟล์ละ 1 ปุ่ม (`ai`, `executive`, `finance/journal-entries/new`, `finance/payments/new`, `finance/receipts/new`, `finance/refunds/new`, `hr`, `procurement/orders/new`, `projects/milestones/new`, `sales/cndn/new`, `sales/customers/[id]/_page`, `DocumentAttachmentsCard`, `PurchaseRequestModal`, `SalesOrderModal`, `RevenueExpenseChart`, `DocumentSharePanel`, `PaymentModal`, `ReceiptModal`, `UomHierarchyBuilder`, `BoqPurchasePanel`, `ContractPanel`, `LetterBuilder`, `OpportunityScorer`, `DocumentProfileSettings`, `DocumentVaultUploader`)
+- **กลุ่มโครงสร้างพิเศษ/ผังลากวาง/ตาราง/เลย์เอาต์ (13 ไฟล์ · 128 ปุ่ม — ควรคงไว้หรือแยกพิจารณา):** `FreeLayoutEditor.tsx` (40), `Warehouse3D.tsx` (26), `sales/quotations/new/page.tsx` (19 · หน้าถูกล็อก), `DocumentDesigner.tsx` (11), `DocumentItemsTable.tsx` (10), `portal/repair/page.tsx` (4 · พื้นสว่าง), `AuthenticatedLayout.tsx` (4), `NavButtons.tsx` (3), `NotificationBell.tsx` (3), `HelpPanel.tsx` (3), `Guidance.tsx` (2), `Onboarding.tsx` (2), `EntitySelector.tsx` (1)
+
+#### 6. แจ้ง Claude พิจารณา (มาตรฐานกลาง + guard)
+1. **เพิ่ม `PillLink` (หรือ export `pillButtonClass()`) ใน `src/components/ui/Base.tsx`** เพื่อให้ `<Link>`/`<a>` ที่ทำหน้าที่เป็นปุ่ม (27 จุด) ใช้ `--control-h-*` และ `variant` เดียวกับ `PillButton` ได้จริง ไม่สูง 32px/36px แตกต่างจากปุ่มข้าง ๆ
+2. **แก้ปุ่มใน `src/components/ui/` 4 จุด + `SecureDeleteAction.tsx:165`** (`PillBackButton` ควร map กับ `--control-h-md`, ปุ่มปิด `Modal` ผ่าน `controlSize`, `SecureDeleteAction` ใช้ `variant="danger"` แทน `bg-danger` ทึบ)
+3. **ขยาย `scripts/check-ui-primitives.js`** ให้จับเพิ่ม: (ก) ปุ่มสีทึบตัน (กฎ F.6), (ข) `<Link>`/`<a>` ที่แต่งเป็นปุ่มด้วย `h-7`/`h-8`/`h-9`/`h-10` ดิบ, (ค) ปุ่มใน `src/components/ui/` ที่ไม่ผ่าน `controlSize` · จากนั้นให้ Gemini ทยอยกวาดแก้หน้าจอทีละกลุ่มเป็น PR ย่อยครับ
 
 ### รอทดสอบกับฐานข้อมูลจริงหรือเบราว์เซอร์ (ทดสอบรวมทีเดียวหลัง 15:00 น.)
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { priceWithVatRoundedUp, repriceForTaxType } from "@/lib/vat-markup";
+import { priceWithVatRoundedUp, repriceForTaxType, withAutoPrice } from "@/lib/vat-markup";
+import { splitVatInclusive } from "@/lib/money";
 import { quoteLimitAmount, quotationTotals, normalizeLines } from "@/lib/quotation.server";
 
 describe("ราคารวม VAT แบบบวกเพิ่ม", () => {
@@ -48,5 +49,30 @@ describe("ยอดใบเสนอราคาใช้อัตรา VAT �
     expect(quoteLimitAmount({ taxType: "EXCLUSIVE" }, lines)).toBe(1070);
     expect(quoteLimitAmount({ taxType: "EXCLUSIVE" }, lines, 10)).toBe(1100);
     expect(quoteLimitAmount({ taxType: "INCLUSIVE" }, lines, 10)).toBe(1000);
+  });
+});
+
+describe("withAutoPrice", () => {
+  it("โหมดบวกเพิ่ม: ราคาที่ระบบใส่ให้ถูกบวก VAT และจำราคาเดิมไว้", () => {
+    expect(withAutoPrice({ price: 99.5, name: "ก" }, 7)).toEqual({ price: 107, name: "ก", vatMarkup: { before: 99.5, after: 107 } });
+  });
+
+  it("ออกจากโหมดแล้วได้ราคาเดิมของสินค้าที่เลือกระหว่างอยู่ในโหมด", () => {
+    const line = withAutoPrice({ price: 99.5 }, 7);
+    expect(repriceForTaxType([line], "INCLUSIVE_AUTO", "EXCLUSIVE", 7)[0].price).toBe(99.5);
+  });
+
+  it("โหมดอื่น หรือยังไม่มีราคา ไม่เปลี่ยนอะไร", () => {
+    expect(withAutoPrice({ price: 99.5 }, undefined)).toEqual({ price: 99.5 });
+    expect(withAutoPrice({ price: 0 }, 7)).toEqual({ price: 0 });
+  });
+
+  it("ยอดก่อน VAT ที่ถอดออกมาไม่น้อยกว่าราคาขายเดิม", () => {
+    for (const price of [0.01, 1, 99.5, 100, 1234.56]) {
+      for (const qty of [1, 3, 1000]) {
+        const total = withAutoPrice({ price }, 7).price! * qty;
+        expect(splitVatInclusive(total, 7).subTotal).toBeGreaterThanOrEqual(Math.round(price * qty * 100) / 100);
+      }
+    }
   });
 });

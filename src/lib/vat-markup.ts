@@ -31,3 +31,11 @@ export function repriceForTaxType<T extends Line>(lines: T[], from: string, to: 
     return { ...(rest as T), price: back };
   });
 }
+
+/** ราคาที่ระบบใส่ให้เอง (เลือกสินค้า / สูตร BOM / ประวัติราคา) เป็นราคาก่อน VAT — โหมดบวกเพิ่มต้องบวกก่อนใส่ลงบรรทัด */
+export function withAutoPrice<T extends { price?: unknown }>(fields: T, markupVatRate: number | undefined): T & { vatMarkup?: { before: number; after: number } } {
+  const before = Number(fields.price) || 0;
+  if (markupVatRate === undefined || !before) return fields;
+  const after = priceWithVatRoundedUp(before, markupVatRate);
+  return { ...fields, price: after, vatMarkup: { before, after } };
+}

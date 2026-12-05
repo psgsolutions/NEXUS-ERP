@@ -19,12 +19,15 @@ import { BomCalculator } from "@/components/inventory/BomCalculator";
 import { QuoteBomPanel } from "@/components/commerce/QuoteBomPanel";
 import { useBom } from "@/hooks/useBom";
 import { applyLineInputs, lineInputs, lineSpec, lineWarnings, linePriceByMarkup } from "@/lib/bom-quote";
+import { withAutoPrice } from "@/lib/vat-markup";
 
 export interface DocumentItemsTableProps {
   items: any[];
   onChange: (newItems: any[], summary?: { subtotal: number, taxAmount: number, grandTotal: number }) => void;
   isLocked?: boolean;
   taxType?: any;
+  /** อัตรา VAT ที่ต้องบวกในราคาต่อหน่วย (เฉพาะใบเสนอราคาโหมดรวม VAT ต่อชิ้น) */
+  markupVatRate?: number;
   priceDeviationWarningPercent?: number;
   /** ลูกค้าของเอกสาร — ใช้ฐานราคา "ราคาล่าสุดที่ขายลูกค้ารายนี้" */
   customerId?: string;
@@ -167,7 +170,8 @@ const InlineRow = ({
   availableProducts,
   priceDeviationWarningPercent = 10,
   customerId,
-  bom
+  bom,
+  markupVatRate
 }: any) => {
   const { role, roles, checkPermission } = useAuth();
   const canEditProduct = checkPermission ? checkPermission("inventory:edit") : can(roles, "inventory:edit");
@@ -229,9 +233,9 @@ const InlineRow = ({
     };
 
     if (onProductSelected) {
-      onProductSelected(item.id, selectedObj);
+      onProductSelected(item.id, withAutoPrice(selectedObj, markupVatRate));
     } else {
-      updateItemFields(item.id, selectedObj);
+      updateItemFields(item.id, withAutoPrice(selectedObj, markupVatRate));
     }
     setSearchTerm(pName);
     setActiveSearchField(null);
@@ -605,13 +609,13 @@ const InlineRow = ({
                 <label className="text-[12px] text-nexus-teal font-semibold tracking-wider">ระยะและขนาดท่อต่อ 1 {item.unit || "จุด"} (คิดต้นทุน/ราคาใหม่ทันที)</label>
                 {item.priceManual && !isLocked && (
                   <PillButton type="button" variant="glass" className="h-8 px-3 text-[12px]" data-reset-bom-price
-                    onClick={() => updateItemFields(item.id, { price: linePriceByMarkup(item, bom.settings, bom.resolve), priceManual: false })}>
+                    onClick={() => updateItemFields(item.id, withAutoPrice({ price: linePriceByMarkup(item, bom.settings, bom.resolve), priceManual: false }, markupVatRate))}>
                     คืนราคาตามสูตร (markup {Math.round(bom.settings.markup * 1000) / 10}%)
                   </PillButton>
                 )}
               </div>
               <BomCalculator spec={spec} inputs={lineInputs(item, bom.settings)} settings={bom.settings} resolve={bom.resolve} unit={item.unit || "จุด"}
-                disabled={isLocked} showCost={canSeeCost} onInputs={(v) => updateItemFields(item.id, applyLineInputs(item, v, bom.settings, bom.resolve))} />
+                disabled={isLocked} showCost={canSeeCost} onInputs={(v) => updateItemFields(item.id, withAutoPrice(applyLineInputs(item, v, bom.settings, bom.resolve), markupVatRate))} />
               {canSeeCost && lowMarkup && <p className="flex gap-2 text-[12px] text-warning" data-line-warning><AlertTriangle size={14} className="shrink-0 mt-0.5" />{lowMarkup.text} (ราคาต่อ{item.unit || "จุด"}หลังส่วนลด)</p>}
             </div>
           )}
@@ -679,7 +683,7 @@ const InlineRow = ({
                 <label className="text-[12px] text-nexus-teal font-semibold tracking-wider">ราคาเปรียบเทียบจากผู้จำหน่าย</label>
                 <SupplierPriceSelector
                   productId={item.productId || item.name}
-                  onSelectPrice={(price) => updateItem(item.id, "price", price)}
+                  onSelectPrice={(price) => updateItemFields(item.id, withAutoPrice({ price }, markupVatRate))}
                   emptyText="ยังไม่มีประวัติราคาจากผู้จำหน่ายสำหรับสินค้านี้"
                 />
               </div>
@@ -715,7 +719,7 @@ const InlineRow = ({
 
             {item.productId && item.itemType === "PRODUCT" && (
               <PriceBasePanel productId={item.productId} qty={Number(item.qty) || 1} customerId={customerId} currentPrice={Number(item.price) || 0} currentBase={item.priceBase}
-                disabled={isLocked} onApply={(v) => updateItemFields(item.id, { price: v.price, priceBase: v.priceBase, ...(v.cost !== undefined ? { cost: v.cost, costPrice: v.cost } : {}) })} />
+                disabled={isLocked} onApply={(v) => updateItemFields(item.id, withAutoPrice({ price: v.price, priceBase: v.priceBase, ...(v.cost !== undefined ? { cost: v.cost, costPrice: v.cost } : {}) }, markupVatRate))} />
             )}
             {canSeeCost && (
               <>
@@ -746,7 +750,8 @@ export function DocumentItemsTable({
   isLocked = false,
   priceDeviationWarningPercent = 10,
   customerId,
-  docRef
+  docRef,
+  markupVatRate
 }: DocumentItemsTableProps) {
   const [isConfirmingClear, setIsConfirmingClear] = useState(false);
 
@@ -946,6 +951,7 @@ export function DocumentItemsTable({
             priceDeviationWarningPercent={priceDeviationWarningPercent}
             customerId={customerId}
             bom={bom}
+            markupVatRate={markupVatRate}
           />
         ))}
         {items.length === 0 && (
@@ -994,7 +1000,7 @@ export function DocumentItemsTable({
 
       {/* BOM รวมทั้งใบ (เฉพาะผู้ดูต้นทุนได้) */}
       <QuoteBomPanel docRef={docRef} items={items} settings={bomSettings} resolve={bomResolve} products={companyProducts} isLocked={isLocked}
-        onUpsertRounding={(line) => { const ex = items.find((i) => i.bomRounding); notifyChange(ex ? items.map((i) => (i.bomRounding ? { ...i, ...line } : i)) : [...items, { id: Date.now(), productId: null, sku: "", ...line }]); }} />
+        onUpsertRounding={(raw) => { const line = withAutoPrice(raw, markupVatRate); const ex = items.find((i) => i.bomRounding); notifyChange(ex ? items.map((i) => (i.bomRounding ? { ...i, ...line } : i)) : [...items, { id: Date.now(), productId: null, sku: "", ...line }]); }} />
 
       {/* Clear All Confirmation Modal */}
       {isConfirmingClear && (

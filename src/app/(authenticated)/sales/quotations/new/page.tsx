@@ -1300,6 +1300,7 @@ export default function QuotationCreationPage() {
           items={items}
           onChange={setItems}
           taxType={taxType}
+          markupVatRate={taxType === "INCLUSIVE_AUTO" ? vatRate : undefined}
           customerId={selectedCustomerId}
           priceDeviationWarningPercent={priceDeviationWarningPercent}
         />

@@ -194,7 +194,7 @@ export function SmartSelect({
   return (
     <div className={cn("relative w-full", className)} ref={dropdownRef}>
       {/* ชี้ช่องที่ข้อความยาวเกินช่อง → แสดงข้อความเต็ม */}
-      <div className="relative w-full flex items-center" onMouseEnter={tip.onMouseEnter} onMouseLeave={tip.onMouseLeave}>
+      <div data-has-tooltip className="relative w-full flex items-center" onMouseEnter={tip.onMouseEnter} onMouseLeave={tip.onMouseLeave}>
         <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nexus-teal/60 pointer-events-none z-10" />
         <PillInput
           ref={inputRef}

@@ -30,6 +30,7 @@
 7. **ข้อมูลหลัก (สินค้า ผู้ขาย ผู้รับเหมา ลูกค้า) เขียนผ่าน `/api/master-data` เท่านั้น** ข้อมูลกลางอยู่ที่ `groups/{g}/…` ส่วนสต็อก ต้นทุน ราคา `supplierConfig` `serviceRecipe` และราคากลาง (`bomCode`, `refCost`) อยู่ที่ `companies/{c}/…` ห้ามเก็บสต็อกหรือต้นทุนในเอกสารกลาง และเอกสารของบริษัทต้องมีฟิลด์ `companyId` ไม่อย่างนั้นหน้าจอจะไม่แสดง
 8. **สต็อกเปลี่ยนผ่าน `processStockMovements()` (`src/lib/stock-service.ts`) เท่านั้น** ทุก IN สร้างล็อต และ OUT ตัดตาม FIFO ส่วน `listPrice` ใน `supplierConfig` เป็นราคา List ก่อนส่วนลด ห้ามใช้คิดต้นทุนหรือ GP
 9. **UI**
+   - ข้อความจากฐานข้อมูลห้ามล้นกรอบหรือช่องกรอก: ทำตาม `docs/MODULE_NOTES_TH.md` ข้อ 8 และตรวจด้วย `npm run check:overflow`
    - เมนูทุกชนิดใช้ `FloatingLayer` / `PillSelect` / `SmartSelect`
    - ปุ่มหัวโมดูลเกินประมาณ 4 ปุ่มให้รวมเป็นเมนูหมวดด้วย `ModuleActions`
    - ปุ่มและช่องกรอกใช้ h-8/h-9/h-12 เท่านั้น ข้อความบนหน้าจอใช้ภาษาไทยเท่านั้น และตรวจด้วย `npm run -s check:static`

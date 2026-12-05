@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
+import { getCompanySettings } from "@/lib/company-settings.server";
 import { auditServer } from "@/services/audit.server";
 import { notifyInTx } from "@/lib/notifications.server";
 import { can, canApproveQuotation, quotationApprovalLimit } from "@/lib/permissions";
@@ -26,6 +27,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (!decision) throw new ApiAuthError(400, "คำสั่งไม่ถูกต้อง");
     const comment = String(body.comment || "").trim().slice(0, 500);
 
+    const { vatRate } = await getCompanySettings(companyId);
     const ref = adminDb.doc(`companies/${companyId}/quotations/${id}`);
     const now = admin.firestore.FieldValue.serverTimestamp();
     const result = await adminDb.runTransaction(async (tx) => {
@@ -37,7 +39,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       // ตีกลับได้เสมอ (ผู้มีสิทธิ์อนุมัติ), อนุมัติต้องไม่เกินวงเงิน
       // รายการอยู่ใน subcollection lines (อ่านก่อนเขียนในทรานแซกชัน)
       const lineDocs = decision === "approve" ? (await tx.get(ref.collection("lines"))).docs.map((d) => d.data()) : [];
-      const amount = quoteLimitAmount(q, lineDocs);
+      const amount = quoteLimitAmount(q, lineDocs, vatRate);
       if (decision === "approve" && !canApproveQuotation(apiUser.roles, amount)) {
         throw new ApiAuthError(403, `ยอด ${amount.toLocaleString("th-TH")} บาท เกินวงเงินอนุมัติของคุณ (${quotationApprovalLimit(apiUser.roles).toLocaleString("th-TH")} บาท) ต้องให้ผู้บริหารอนุมัติ`);
       }

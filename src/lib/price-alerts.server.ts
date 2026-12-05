@@ -9,6 +9,8 @@ import { CLOSED_PROJECT_STATUSES, OPEN_QUOTATION_STATUSES, changePct, isSignific
 import { normalizeBomSettings } from "@/lib/bom";
 import { followRefCost } from "@/lib/ref-prices";
 import { normalizeRealModels } from "@/lib/bom-quote";
+import { getCompanySettings } from "@/lib/company-settings.server";
+import { vatIncludedRate } from "@/lib/vat-markup";
 
 /**
  * ราคาทุนเปลี่ยนหลังรับสินค้า (เรียกหลังบันทึกรับสินค้าสำเร็จ — ล้มเหลวไม่กระทบใบรับสินค้า)
@@ -167,14 +169,16 @@ function firstImpact(lines: any[], it: ReceivedItem, costKey: "costPrice" | "uni
 async function affectedQuotations(ctx: GrContext, it: ReceivedItem, wac: number): Promise<Affected[]> {
   const snap = await adminDb.collection(`companies/${ctx.companyId}/quotations`).where("productIds", "array-contains", it.productId).limit(200).get();
   const out: Affected[] = [];
+  const { vatRate } = await getCompanySettings(ctx.companyId);
   for (const d of snap.docs) {
     const q = d.data();
     if (q.isDeleted || !OPEN_QUOTATION_STATUSES.includes(String(q.status))) continue;
     const lines = (await d.ref.collection("lines").get()).docs.map((x) => x.data());
     const hit = firstImpact(lines, it, "costPrice");
     if (!hit) continue; // ต้นทุนในใบใกล้ราคาใหม่อยู่แล้ว
-    const gpBefore = grossProfitPercent(lines as any, q.docDiscountAmount);
-    const gpAfter = grossProfitPercent(lines.map((l) => reprice(l, it.productId, it.unitCost, "costPrice") || l) as any, q.docDiscountAmount);
+    const includedRate = vatIncludedRate(q.taxType, vatRate);
+    const gpBefore = grossProfitPercent(lines as any, q.docDiscountAmount, includedRate);
+    const gpAfter = grossProfitPercent(lines.map((l) => reprice(l, it.productId, it.unitCost, "costPrice") || l) as any, q.docDiscountAmount, includedRate);
     const a: Affected = { docType: "quotation", docId: d.id, docNo: String(q.documentNo || q.quotationNumber || d.id) };
     const ownerUid = String(q.createdBy || q.salesPersonId || "");
     const al = alertDoc(ctx, it, wac, { ...a, title: String(q.customerName || q.projectName || ""), ownerUid, ...hit, costKey: "costPrice", gpBefore, gpAfter });
@@ -226,6 +230,7 @@ async function affectedProjects(ctx: GrContext, it: ReceivedItem, wac: number): 
 /** ใช้ราคาซื้อล่าสุดเป็นต้นทุนในเอกสาร (สินค้าตัวนั้น และงานบริการที่ใช้เป็นวัสดุ) — ราคาขายคงเดิม */
 export async function applyAlert(companyId: string, alertId: string, uid: string): Promise<{ gpAfter: number | null }> {
   const alertRef = adminDb.doc(`companies/${companyId}/price_alerts/${alertId}`);
+  const { vatRate } = await getCompanySettings(companyId);
   return adminDb.runTransaction(async (tx) => {
     const a = (await tx.get(alertRef)).data();
     if (!a) throw new Error("ไม่พบรายการแจ้งเตือน");
@@ -238,7 +243,7 @@ export async function applyAlert(companyId: string, alertId: string, uid: string
       if (!q.exists) throw new Error("ไม่พบใบเสนอราคา");
       if (!OPEN_QUOTATION_STATUSES.includes(String(q.data()!.status))) throw new Error("ใบเสนอราคานี้ปิดแล้ว แก้ต้นทุนไม่ได้");
       const all = lines.docs.map((d) => ({ ref: d.ref, data: d.data(), next: reprice(d.data(), a.productId, matCost, "costPrice") }));
-      gpAfter = grossProfitPercent(all.map((l) => l.next || l.data) as any, q.data()!.docDiscountAmount);
+      gpAfter = grossProfitPercent(all.map((l) => l.next || l.data) as any, q.data()!.docDiscountAmount, vatIncludedRate(q.data()!.taxType, vatRate));
       all.forEach((l) => { if (l.next) tx.update(l.ref, { costPrice: l.next.costPrice, margin: r2((Number(l.next.unitPrice) || 0) - l.next.costPrice), ...(l.next.recipe ? { recipe: l.next.recipe } : {}) }); });
       tx.update(ref, { updatedAt: admin.firestore.FieldValue.serverTimestamp(), updatedBy: uid });
       tx.set(ref.collection("audit_logs").doc(), { action: "COST_UPDATED", productId: a.productId, from: a.lineCost, to: a.newCost, reason: `ราคาซื้อล่าสุด ${a.materialName || ""} (${a.grNo})`, by: uid, at: admin.firestore.FieldValue.serverTimestamp() });

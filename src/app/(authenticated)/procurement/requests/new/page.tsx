@@ -318,16 +318,7 @@ export default function NewPurchaseRequestPage() {
 
           <div className="space-y-6">
             <Field label="โครงการที่อ้างอิง">
-              <PillSelect
-                value={header.projectRef}
-                onChange={(e) => setHeader({...header, projectRef: e.target.value})}
-                className="w-full h-9 rounded-full px-6 text-[12px] font-bold bg-white/[0.02]"
-              >
-                <option value="">{projects.length === 0 ? "ยังไม่มีโครงการ" : "ไม่ระบุโครงการ"}</option>
-                {projects.map((pj: any) => (
-                  <option key={pj.id} value={pj.id}>{pj.projectId || pj.id} - {pj.title || pj.name || pj.projectName || "-"}</option>
-                ))}
-              </PillSelect>
+              <SmartSelect allowCustom={false} inputClassName="h-9" value={header.projectRef} onChange={(v) => setHeader({...header, projectRef: v})} placeholder={projects.length === 0 ? "ยังไม่มีโครงการ" : "ไม่ระบุโครงการ"} options={projects.map((p: any) => ({ value: p.id, label: `${p.projectId || p.id} - ${p.projectName || p.title || p.name || "-"}` }))} />
             </Field>
             <Field label="วัตถุประสงค์ / ความจำเป็น *" required>
               <FieldHistory k="pr.reason" value={header.reason} onPick={(v) => setHeader({ ...header, reason: v })}>

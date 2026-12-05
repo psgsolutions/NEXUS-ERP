@@ -1236,10 +1236,7 @@ export default function NewProjectPage() {
         {cardTitle(<Users size={16} className="text-nexus-blue" />, "ผู้จัดการโครงการและทีมงาน")}
         {row(<>
           <Field label="ผู้จัดการโครงการ" required w={240} grow>
-            <PillSelect value={projectManagerUid} onChange={(e) => setProjectManagerUid(e.target.value)} className="w-full h-9 text-sm font-bold">
-              <option value="">-- เลือกผู้จัดการโครงการ --</option>
-              {userOptions.map((u: any) => <option key={u.uid} value={u.uid}>{u.name}</option>)}
-            </PillSelect>
+            <SmartSelect allowCustom={false} inputClassName="h-9" value={projectManagerUid} onChange={setProjectManagerUid} placeholder="พิมพ์ชื่อผู้จัดการโครงการ" options={userOptions.map((u: any) => ({ value: u.uid, label: u.name }))} />
           </Field>
           <Field label="เพิ่มทีมงาน" w={240} grow>
             <PillSelect

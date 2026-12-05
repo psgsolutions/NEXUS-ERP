@@ -15,6 +15,7 @@ import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { DocumentStepper } from "@/components/ui/DocumentStepper";
 import { useRouter } from "next/navigation";
 import { FieldHistory } from "@/components/ui/FieldHistory";
+import { SmartSelect } from "@/components/ui/SmartComponents";
 
 export default function CreateWorkOrderPage() {
   const { showAlert } = useSystemDialog();
@@ -159,18 +160,7 @@ export default function CreateWorkOrderPage() {
           </h3>
           
           <Field label="อ้างอิงใบสั่งขาย *">
-            <PillSelect
-              value={formData.soId}
-              onChange={handleSoChange}
-              className="h-9 px-5 bg-white/[0.03] border-white/10 text-[12px] w-full"
-            >
-              <option value="">-- เลือกใบสั่งขาย --</option>
-              {salesOrders.map((so: any) => (
-                <option key={so.id} value={so.id}>
-                  {so.soCode} : {so.customerName}
-                </option>
-              ))}
-            </PillSelect>
+            <SmartSelect allowCustom={false} inputClassName="h-9" value={formData.soId} onChange={(v) => handleSoChange({ target: { value: v } } as React.ChangeEvent<HTMLSelectElement>)} placeholder="พิมพ์เลขใบสั่งขายหรือชื่อลูกค้า" options={salesOrders.map((so: any) => ({ value: so.id, label: `${so.soCode} : ${so.customerName}` }))} />
           </Field>
 
           <Field label="ลูกค้า">

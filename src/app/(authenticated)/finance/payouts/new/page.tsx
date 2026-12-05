@@ -12,6 +12,7 @@ import { apiFetch } from "@/lib/api-client";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { DocumentStepper } from "@/components/ui/DocumentStepper";
 import { FieldHistory } from "@/components/ui/FieldHistory";
+import { SmartSelect } from "@/components/ui/SmartComponents";
 
 export default function CreatePayoutPage() {
   const { showAlert } = useSystemDialog();
@@ -131,12 +132,7 @@ export default function CreatePayoutPage() {
           </h3>
           
           <Field label="อ้างอิงใบสั่งขาย *" required>
-            <PillSelect value={formData.soId} onChange={handleSoChange} placeholder="-- เลือกใบสั่งขาย --" className="h-9 text-[12px]" aria-label="ใบสั่งขาย">
-              <option value="">-- เลือกใบสั่งขาย --</option>
-              {salesOrders.map(so => (
-                <option key={so.id} value={so.id}>{`${so.soCode} : ${so.customerName}`}</option>
-              ))}
-            </PillSelect>
+            <SmartSelect allowCustom={false} inputClassName="h-9" value={formData.soId} onChange={(v) => handleSoChange({ target: { value: v } } as React.ChangeEvent<HTMLSelectElement>)} placeholder="พิมพ์เลขใบสั่งขายหรือชื่อลูกค้า" options={salesOrders.map((so) => ({ value: so.id, label: `${so.soCode} : ${so.customerName}` }))} />
           </Field>
         </div>
 

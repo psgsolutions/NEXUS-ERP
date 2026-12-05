@@ -29,6 +29,7 @@ import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { useWarehouses } from "@/hooks/useWarehouses";
 import { useSuppliers } from "@/hooks/useCustomers";
 import { apiFetch } from "@/lib/api-client";
+import { SmartSelect } from "@/components/ui/SmartComponents";
 
 const DEFAULT_WAREHOUSE = "Main Warehouse";
 
@@ -296,16 +297,7 @@ function NewInventoryInScreen() {
           ) : (
             <div className="grid grid-cols-2 gap-6">
               <Field label="ผู้จัดจำหน่าย *">
-                <PillSelect
-                  value={header.supplierId}
-                  onChange={(e) => setHeader({...header, supplierId: e.target.value})}
-                  className="w-full h-9 rounded-full px-6"
-                >
-                  <option value="">{suppliers.length === 0 ? "ยังไม่มีข้อมูลผู้จัดจำหน่าย" : "เลือกคู่ค้า..."}</option>
-                  {suppliers.map((sup: any) => (
-                    <option key={sup.id} value={sup.id}>{sup.name || sup.supplierName || sup.companyName || sup.id}</option>
-                  ))}
-                </PillSelect>
+                <SmartSelect allowCustom={false} inputClassName="h-9" value={header.supplierId} onChange={(v) => setHeader({...header, supplierId: v})} placeholder={suppliers.length === 0 ? "ยังไม่มีข้อมูลผู้จัดจำหน่าย" : "พิมพ์ชื่อหรือรหัสคู่ค้า"} options={suppliers.map((s: any) => ({ value: s.id, label: s.name || s.supplierName || s.companyName || s.id, description: [s.code || s.supplierCode, s.taxId].filter(Boolean).join(" • ") }))} />
               </Field>
               <Field label="เอกสารอ้างอิง">
                 <PillInput

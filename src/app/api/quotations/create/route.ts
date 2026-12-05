@@ -3,6 +3,7 @@ import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
 import { getCompanySettings } from "@/lib/company-settings.server";
+import { vatIncludedRate } from "@/lib/vat-markup";
 import { can } from "@/lib/permissions";
 import { prepareSequence } from "@/lib/sequence-server";
 import { auditServer } from "@/services/audit.server";
@@ -54,7 +55,7 @@ export async function POST(request: Request) {
       const threshold = submit ? await companyGpThreshold(tx, companyId) : 0;
 
       // ---- คำนวณ ----
-      const gp = submit ? grossProfitPercent(lines, header.docDiscountAmount) : null;
+      const gp = submit ? grossProfitPercent(lines, header.docDiscountAmount, vatIncludedRate(header.taxType, vatRate)) : null;
       const status = submit ? submitStatus(gp!, threshold, requiresApproval, overQuoteLimit(apiUser.roles, quoteLimitAmount(header, lines, vatRate))) : "DRAFT";
       const docNo = seq.number;
 

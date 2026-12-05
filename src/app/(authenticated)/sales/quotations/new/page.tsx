@@ -33,7 +33,7 @@ import { useCustomers } from "@/hooks/useCustomers";
 import { useCompanyProjects } from "@/hooks/useCompanyProjects";
 import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
 import { useAuth } from "@/context/AuthContext";
-import { repriceForTaxType } from "@/lib/vat-markup";
+import { repriceForTaxType, vatIncludedRate } from "@/lib/vat-markup";
 import { resolveCompanySettings } from "@/lib/company-settings";
 import { SmartSelect, StepperInput, SciFiDropdownPortal } from "@/components/ui/SmartComponents";
 import { searchAddressByPostalCode } from "@/lib/thailand-address-helper";
@@ -1301,6 +1301,7 @@ export default function QuotationCreationPage() {
           onChange={setItems}
           taxType={taxType}
           markupVatRate={taxType === "INCLUSIVE_AUTO" ? vatRate : undefined}
+          priceVat={taxType === "NON_VAT" ? undefined : { rate: vatRate, included: vatIncludedRate(taxType, vatRate) > 0 }}
           customerId={selectedCustomerId}
           priceDeviationWarningPercent={priceDeviationWarningPercent}
         />

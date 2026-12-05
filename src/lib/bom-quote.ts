@@ -8,6 +8,7 @@
  */
 import { bomToRecipe, defaultInputs, expandBom, jobBom, markupOf, salePrice, type BomInputs, type BomLineItem, type BomSettings, type BomSpec, type CodeResolver, type JobBomRow } from "./bom";
 import { normalizeRecipe, type ServiceRecipe } from "./service-recipe";
+import { exVat } from "@/lib/vat-markup";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -61,13 +62,13 @@ export interface BomWarning { kind: BomWarnKind; itemId: any; name: string; text
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 
 /** ราคาต่อหน่วยหลังส่วนลดของบรรทัด (ใช้เทียบ markup) */
-export function netUnitPrice(item: any): number {
+export function netUnitPrice(item: any, includedVatRate = 0): number {
   const qty = num(item?.qty) || 1, price = num(item?.price), disc = num(item?.discountValue);
   const lineDisc = item?.discountType === "PERCENT" ? price * qty * (disc / 100) : disc;
-  return Math.max(0, price - lineDisc / qty);
+  return exVat(Math.max(0, price - lineDisc / qty), includedVatRate);
 }
 
-export function lineWarnings(item: any, s: BomSettings, resolve: CodeResolver): BomWarning[] {
+export function lineWarnings(item: any, s: BomSettings, resolve: CodeResolver, includedVatRate = 0): BomWarning[] {
   const b = lineBom(item, s, resolve);
   if (!b) return [];
   const out: BomWarning[] = [];
@@ -75,7 +76,7 @@ export function lineWarnings(item: any, s: BomSettings, resolve: CodeResolver): 
   if (b.missing.length) out.push({ kind: "missing", itemId: item.id, name, codes: b.missing, text: `ไม่พบราคากลาง ${b.missing.join(", ")} (ต้นทุนต่ำกว่าจริง)` });
   const est = b.items.filter((i) => i.status === "Y").map((i) => i.code);
   if (est.length) out.push({ kind: "estimated", itemId: item.id, name, codes: est, text: `มีราคาประมาณการ (ต้องยืนยัน) ${est.join(", ")}` });
-  const m = markupOf(netUnitPrice(item), b.costPerUnit);
+  const m = markupOf(netUnitPrice(item, includedVatRate), b.costPerUnit);
   // เกณฑ์เตือน = "เตือนเมื่อ markup ต่ำกว่า" ในตั้งค่า BOM · เผื่อปัดเศษสตางค์: ราคาที่ตั้งตามเกณฑ์พอดี ไม่ถือว่าต่ำ
   const floor = Number.isFinite(s.minMarkup) ? s.minMarkup : s.markup;
   if (m !== null && m < floor - 0.0005) out.push({ kind: "lowMarkup", itemId: item.id, name, markup: m, text: `กำไร (markup) ${pct(m)} ต่ำกว่าเกณฑ์ ${pct(floor)}` });
@@ -93,13 +94,13 @@ export interface QuoteBom {
   lineCost: number;
   /** ส่วนต่างจากการปัดเศษ (ควรเพิ่มเป็นบรรทัดเหมาต่องาน) */
   roundingDiff: number;
-  /** ราคาขายรวมของบรรทัด BOM (หลังส่วนลด) */
+  /** ราคาขายรวมของบรรทัด BOM ตามที่กรอก (หลังส่วนลด · รวม VAT ถ้าใบเป็นราคารวม VAT) */
   sale: number;
   lines: { itemId: any; name: string; qty: number; costPerUnit: number; items: BomLineItem[] }[];
   warnings: BomWarning[];
 }
 
-export function quoteBom(items: any[], s: BomSettings, resolve: CodeResolver): QuoteBom {
+export function quoteBom(items: any[], s: BomSettings, resolve: CodeResolver, includedVatRate = 0): QuoteBom {
   const lines: QuoteBom["lines"] = [];
   const warnings: BomWarning[] = [];
   let sale = 0;
@@ -110,7 +111,7 @@ export function quoteBom(items: any[], s: BomSettings, resolve: CodeResolver): Q
     if (!(qty > 0)) continue;
     lines.push({ itemId: it.id, name: String(it.name || ""), qty, costPerUnit: b.costPerUnit, items: b.items });
     sale += netUnitPrice(it) * qty;
-    warnings.push(...lineWarnings(it, s, resolve));
+    warnings.push(...lineWarnings(it, s, resolve, includedVatRate));
   }
   const job = jobBom(lines.map((l) => ({ units: l.qty, items: l.items })));
   return { rows: job.rows, cost: job.cost, lineCost: job.unroundedCost, roundingDiff: r2(job.cost - job.unroundedCost), sale: r2(sale), lines, warnings };

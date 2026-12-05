@@ -6,6 +6,7 @@ import { calculateERPDocument, canWriteBackToProductMaster, type VatTypeV3 } fro
 import { notifyInTx } from "@/lib/notifications.server";
 import { ENGINEER_QUOTATION_LIMIT, quotationApprovalLimit } from "@/lib/permissions";
 import { normalizeAccountCode } from "./chart-of-accounts";
+import { exVat } from "@/lib/vat-markup";
 
 /**
  * ส่วนกลางของการบันทึกใบเสนอราคาฝั่งเซิร์ฟเวอร์ (ใช้ทั้งสร้างใหม่และแก้ไข)
@@ -76,10 +77,10 @@ export function normalizeLines(raw: any): Record<string, any>[] {
   });
 }
 
-/** GP% จากรายการ (ไม่นับหัวข้อกลุ่มและรายการทางเลือก) หักส่วนลดท้ายบิล */
-export function grossProfitPercent(lines: Record<string, any>[], docDiscountAmount: any): number {
+/** GP% จากรายการ (ไม่นับหัวข้อกลุ่มและรายการทางเลือก) หักส่วนลดท้ายบิล · ใบราคารวม VAT ถอด VAT ออกจากรายได้ก่อน */
+export function grossProfitPercent(lines: Record<string, any>[], docDiscountAmount: any, includedVatRate = 0): number {
   const billable = lines.filter((l) => l.itemType !== "GROUP_HEADER" && !l.isOptional);
-  const revenue = billable.reduce((s, l) => s + l.lineTotal, 0) - num(docDiscountAmount);
+  const revenue = exVat(billable.reduce((s, l) => s + l.lineTotal, 0) - num(docDiscountAmount), includedVatRate);
   const cost = billable.reduce((s, l) => s + l.costPrice * l.qty, 0);
   return revenue > 0 ? r2(((revenue - cost) / revenue) * 100) : 0;
 }

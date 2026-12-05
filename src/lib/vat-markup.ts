@@ -39,3 +39,9 @@ export function withAutoPrice<T extends { price?: unknown }>(fields: T, markupVa
   const after = priceWithVatRoundedUp(before, markupVatRate);
   return { ...fields, price: after, vatMarkup: { before, after } };
 }
+
+/** อัตรา VAT ที่แฝงอยู่ในราคาต่อหน่วยของใบ (0 = ราคาที่กรอกยังไม่รวม VAT) */
+export const vatIncludedRate = (taxType: unknown, vatRate: number): number => (String(taxType ?? "").toUpperCase().startsWith("INCLUSIVE") ? vatRate : 0);
+
+/** ยอดก่อน VAT ของราคาที่กรอก — ใช้คิดกำไร/markup เสมอ (VAT ไม่ใช่รายได้) */
+export const exVat = (amount: unknown, includedRate: number): number => (includedRate ? splitVatInclusive(amount, includedRate).subTotal : Number(amount) || 0);

@@ -3,6 +3,7 @@ import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
 import { getCompanySettings } from "@/lib/company-settings.server";
+import { vatIncludedRate } from "@/lib/vat-markup";
 import { can } from "@/lib/permissions";
 import { auditServer } from "@/services/audit.server";
 import { isStaleVersion, STALE_MESSAGE } from "@/lib/doc-version";
@@ -67,7 +68,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       const existingLines = await tx.get(ref.collection("lines"));
 
       // ---- สถานะใหม่ ----
-      const gp = submit ? grossProfitPercent(lines, header.docDiscountAmount) : null;
+      const gp = submit ? grossProfitPercent(lines, header.docDiscountAmount, vatIncludedRate(header.taxType, vatRate)) : null;
       const nextStatus = submit ? submitStatus(gp!, threshold, requiresApproval, overQuoteLimit(apiUser.roles, quoteLimitAmount(header, lines, vatRate))) : curStatus;
 
       // ---- เขียน ----

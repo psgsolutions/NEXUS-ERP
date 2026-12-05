@@ -33,6 +33,8 @@ import { useCustomers } from "@/hooks/useCustomers";
 import { useCompanyProjects } from "@/hooks/useCompanyProjects";
 import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
 import { useAuth } from "@/context/AuthContext";
+import { repriceForTaxType } from "@/lib/vat-markup";
+import { resolveCompanySettings } from "@/lib/company-settings";
 import { SmartSelect, StepperInput, SciFiDropdownPortal } from "@/components/ui/SmartComponents";
 import { searchAddressByPostalCode } from "@/lib/thailand-address-helper";
 import { db } from "@/lib/firebase-client";
@@ -302,11 +304,7 @@ export default function QuotationCreationPage() {
   const [whtRate, setWhtRate] = useState<number>(0);
 
   const handleTaxTypeChange = (newType: VatTypeV3) => {
-    if (newType === "INCLUSIVE_AUTO" && taxType !== "INCLUSIVE_AUTO") {
-      setItems(prev => prev.map(item => ({ ...item, price: Math.ceil((item.price || 0) * 1.07) })));
-    } else if (taxType === "INCLUSIVE_AUTO" && newType !== "INCLUSIVE_AUTO") {
-      setItems(prev => prev.map(item => ({ ...item, price: Math.round((item.price || 0) / 1.07) })));
-    }
+    setItems(prev => repriceForTaxType(prev, taxType, newType, vatRate));
     setTaxType(newType);
   };
 
@@ -413,6 +411,7 @@ export default function QuotationCreationPage() {
   // อ่านเฉพาะเอกสารบริษัทตัวเอง (tenant rules ไม่อนุญาตให้ list companies ทั้งหมด)
   const { data: companyDoc } = useRealtimeDocument(effectiveCompanyId ? `companies/${effectiveCompanyId}` : null);
   const companyDocs = useMemo<any[]>(() => (companyDoc ? [companyDoc] : []), [companyDoc]);
+  const vatRate = resolveCompanySettings(companyDoc).vatRate;
   const companyConfig = useMemo(() => {
     const matched = companyDocs.find((c: any) => c.id === effectiveCompanyId || c.companyId === effectiveCompanyId);
     return matched?.settings || {};
@@ -448,8 +447,8 @@ export default function QuotationCreationPage() {
       };
     });
 
-    return calculateERPDocument(calcItems, taxType, true, whtRate, 7, docDiscountType, docDiscountValue);
-  }, [items, taxType, whtRate, docDiscountType, docDiscountValue]);
+    return calculateERPDocument(calcItems, taxType, true, whtRate, vatRate, docDiscountType, docDiscountValue);
+  }, [items, taxType, whtRate, vatRate, docDiscountType, docDiscountValue]);
 
   const rainbow = getProfitRainbowColor(summary.profitMargin);
 
@@ -1462,7 +1461,7 @@ export default function QuotationCreationPage() {
             </button>
             <button
               type="button"
-              title="แยก VAT: ราคาสินค้ายังไม่รวมภาษี ระบบจะคำนวณ VAT 7% เพิ่มจากยอดรวม"
+              title="แยก VAT: ราคาสินค้ายังไม่รวมภาษี ระบบจะคำนวณ VAT ตามอัตราของบริษัท เพิ่มจากยอดรวม"
               onClick={() => handleTaxTypeChange("EXCLUSIVE")}
               className={cn(
                 "flex-1 h-8 rounded-full flex flex-col items-center justify-center text-[12px] font-black uppercase tracking-widest transition-all",
@@ -1473,7 +1472,7 @@ export default function QuotationCreationPage() {
             </button>
             <button
               type="button"
-              title="รวม VAT (ปกติ): ราคาสินค้ารวม VAT 7% แล้ว ระบบจะถอด VAT ออกมาคำนวณแยก"
+              title="รวม VAT (ปกติ): ราคาสินค้ารวม VAT ตามอัตราของบริษัท แล้ว ระบบจะถอด VAT ออกมาคำนวณแยก"
               onClick={() => handleTaxTypeChange("INCLUSIVE")}
               className={cn(
                 "flex-1 h-8 rounded-full flex flex-col items-center justify-center gap-[1px] text-[12px] font-black uppercase tracking-widest transition-all leading-none",
@@ -1485,7 +1484,7 @@ export default function QuotationCreationPage() {
             </button>
             <button
               type="button"
-              title="รวม VAT (บวกเพิ่ม): ราคาสินค้ารวม VAT 7% โดยคำนวณบวก VAT เพิ่มจากฐานราคาทุน/ขาย"
+              title="รวม VAT (บวกเพิ่ม): ราคาสินค้ารวม VAT ตามอัตราของบริษัท โดยคำนวณบวก VAT เพิ่มจากฐานราคาทุน/ขาย"
               onClick={() => handleTaxTypeChange("INCLUSIVE_AUTO")}
               className={cn(
                 "flex-1 h-8 rounded-full flex flex-col items-center justify-center gap-[1px] text-[12px] font-black uppercase tracking-widest transition-all leading-none",

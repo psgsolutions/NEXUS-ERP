@@ -1,6 +1,7 @@
 import * as admin from "firebase-admin";
 import { normalizeRecipe } from "@/lib/service-recipe";
 import { adminDb } from "@/lib/firebase-admin";
+import { DEFAULT_VAT_RATE, vatOf } from "@/lib/money";
 import { calculateERPDocument, canWriteBackToProductMaster, type VatTypeV3 } from "@/lib/erp-logic";
 import { notifyInTx } from "@/lib/notifications.server";
 import { ENGINEER_QUOTATION_LIMIT, quotationApprovalLimit } from "@/lib/permissions";
@@ -97,7 +98,7 @@ export function submitStatus(gp: number, threshold: number, requiresApproval: bo
  * ยอดใน PDF/ใบสั่งขาย/รายงานจึงตรงกับรายการเสมอ แม้หน้าจอคำนวณผิดหรือถูกแก้ค่า
  * หัก ณ ที่จ่าย: อัตรารายบรรทัดอยู่ที่หน้าจอ — ใช้ยอดที่ส่งมาแต่ไม่เกิน 15% ของยอดก่อนภาษี แล้วคิดยอดชำระสุทธิใหม่
  */
-export function quotationTotals(header: Record<string, any>, lines: Record<string, any>[]) {
+export function quotationTotals(header: Record<string, any>, lines: Record<string, any>[], vatRate: number = DEFAULT_VAT_RATE) {
   const tax = String(header.taxType || "EXCLUSIVE").toUpperCase();
   const vatType: VatTypeV3 = (["INCLUSIVE", "INCLUSIVE_AUTO", "EXCLUSIVE", "NON_VAT"] as const).find((v) => v === tax) || (tax === "NONE" || tax === "EXEMPT" ? "NON_VAT" : "EXCLUSIVE");
   const docDiscountType = header.docDiscountType === "PERCENT" ? "PERCENT" : "AMOUNT";
@@ -105,7 +106,7 @@ export function quotationTotals(header: Record<string, any>, lines: Record<strin
   const r = calculateERPDocument(
     lines.map((l, i) => ({ id: String(i), qty: num(l.qty), costPrice: num(l.costPrice), projectPrice: num(l.unitPrice), retailPrice: num(l.unitPrice), whtRate: 0,
       itemType: l.itemType, discountType: l.discountType, discountValue: num(l.discountValue), isGroupHeader: l.itemType === "GROUP_HEADER" })),
-    vatType, true, 0, 7, docDiscountType, docDiscountValue,
+    vatType, true, 0, vatRate, docDiscountType, docDiscountValue,
   );
   const wht = r2(Math.min(Math.max(0, num(header.whtAmount)), r.subTotal * 0.15));
   return {
@@ -116,12 +117,12 @@ export function quotationTotals(header: Record<string, any>, lines: Record<strin
 
 /**
  * ยอดที่ใช้ตรวจวงเงินอนุมัติ: คำนวณจากรายการที่ server (ไม่เชื่อยอดรวมที่หน้าจอส่งมาอย่างเดียว)
- * = รายการที่ไม่ใช่ทางเลือก − ส่วนลดท้ายบิล (+ VAT 7% เมื่อราคาไม่รวม VAT) แล้วใช้ค่าที่มากกว่ากับยอดที่ส่งมา
+ * = รายการที่ไม่ใช่ทางเลือก − ส่วนลดท้ายบิล (+ VAT ตามอัตราของบริษัท เมื่อราคาไม่รวม VAT) แล้วใช้ค่าที่มากกว่ากับยอดที่ส่งมา
  */
-export function quoteLimitAmount(header: Record<string, any>, lines: Record<string, any>[]): number {
+export function quoteLimitAmount(header: Record<string, any>, lines: Record<string, any>[], vatRate: number = DEFAULT_VAT_RATE): number {
   const net = lines.filter((l) => l.itemType !== "GROUP_HEADER" && !l.isOptional).reduce((s, l) => s + num(l.lineTotal), 0) - num(header.docDiscountAmount);
   const tax = String(header.taxType || header.vatType || "EXCLUSIVE").toUpperCase();
-  const computed = tax.startsWith("INCLUSIVE") || tax === "NONE" ? net : net * 1.07;
+  const computed = tax.startsWith("INCLUSIVE") || tax === "NONE" ? net : net + vatOf(net, vatRate);
   return r2(Math.max(num(header.grandTotal), computed));
 }
 

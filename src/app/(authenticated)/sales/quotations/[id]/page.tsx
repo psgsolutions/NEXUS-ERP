@@ -9,6 +9,7 @@ import Link from "next/link";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
 import { DocumentAttachmentsCard } from "@/components/commerce/DocumentAttachmentsCard";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
+import { useCompanyProjects } from "@/hooks/useCompanyProjects";
 import { PAYMENT_TERMS, LEAD_SOURCES, DELIVERY_TERMS } from "@/lib/choices";
 import { QuotationTermsCards, type PaymentSchedule } from "@/components/commerce/QuotationTermsCards";
 import { PriceAlertBanner } from "@/components/shared/PriceAlertBanner";
@@ -239,6 +240,8 @@ export default function QuotationEditPage() {
   const [customerSnapshot, setCustomerSnapshot] = useState<any>(null);
   const [leadSource, setLeadSource] = useState("");
   const [projectName, setProjectName] = useState("");
+  const { data: rawProjects = [] } = useCompanyProjects();
+  const projectNameChoices = useMemo(() => rawProjects.map((p: any) => String(p.projectName || p.title || p.name || p.id)), [rawProjects]);
   const [incoTerms, setIncoTerms] = useState("");
   const [expectedDeliveryDays, setExpectedDeliveryDays] = useState<number>(30);
   const [shippingAddress, setShippingAddress] = useState("");
@@ -1291,13 +1294,7 @@ export default function QuotationEditPage() {
             </div>
             <div className="space-y-1 col-span-3">
               <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">ชื่อโครงการ</label>
-              <PillInput
-                type="text"
-                value={projectName}
-                onChange={(e) => setProjectName(e.target.value)}
-                placeholder="เช่น โครงการระบบเครือข่าย สนง.ใหญ่"
-                className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-full px-4 py-0 text-[12px] font-bold text-white focus:text-nexus-teal focus:outline-none transition-all text-left leading-relaxed"
-              />
+              <ChoiceInput historyKey="quotation.projectName" value={projectName} onChange={setProjectName} options={projectNameChoices} placeholder="เลือกโครงการหรือพิมพ์ชื่อใหม่" className="w-full" />
             </div>
             <div className="space-y-1 col-span-3">
               <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">แหล่งที่มา</label>

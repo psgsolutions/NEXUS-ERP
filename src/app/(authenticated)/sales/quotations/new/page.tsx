@@ -1120,19 +1120,20 @@ export default function QuotationCreationPage() {
                 <p className="text-[11px] font-bold text-danger mt-1">{dateValidation.error}</p>
               )}
             </div>
-            <div className="space-y-1 col-span-4">
-              <label className="text-[12px] font-bold text-white/70">ชื่อโครงการ</label>
-              <SmartSelect
-                value={projectId}
+            <div className="space-y-1 col-span-6">
+              <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">ชื่อโครงการ</label>
+              <ChoiceInput
+                historyKey="quotation.projectName"
+                value={projectName}
                 onChange={(val) => {
-                  setProjectId(val);
-                  const matched = rawProjects.find((p: any) => p.id === val);
-                  if (matched) setProjectName(matched.name || matched.projectName || matched.id);
+                  setProjectName(val);
+                  // ชื่อตรงกับโครงการในระบบ = ผูกโครงการนั้น · พิมพ์ชื่อใหม่เอง = ไม่ผูก (ระบบจำชื่อไว้ให้เลือกครั้งหน้าเมื่อบันทึกสำเร็จ)
+                  const matched = rawProjects.find((p: any) => (p.projectName || p.title || p.name || p.id) === val);
+                  setProjectId(matched ? matched.id : "");
                 }}
-                options={projectOptions}
-                placeholder="เลือกโครงการจากระบบ..."
-                allowCustom={false}
-                className="w-full h-8"
+                options={projectOptions.map((o: any) => o.label)}
+                placeholder="เลือกโครงการจากระบบ หรือพิมพ์ชื่อใหม่"
+                className="w-full"
               />
             </div>
             <div className="space-y-1 col-span-6 relative">

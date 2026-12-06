@@ -65,6 +65,7 @@ export async function POST(request: Request) {
       const def = DOCUMENT_TYPES[it.type];
       if (!def || it.type === "sample") throw new ApiAuthError(400, `ไม่รู้จักชนิดเอกสาร ${it.type}`);
       if (!canAny(apiUser.roles, ([] as any[]).concat(def.permission))) throw new ApiAuthError(403, `ไม่มีสิทธิ์เปิด${def.label}`);
+      await def.authorize?.({ companyId, id: it.id, uid: apiUser.uid, roles: apiUser.roles });
     }
 
     // สร้าง PDF ทีละ 3 ฉบับ (ฉบับจริง พร้อมลายเซ็น/ตราตามที่ตั้ง)

@@ -23,6 +23,7 @@ export async function POST(request: Request) {
     if (!canAny(apiUser.roles, ([] as any[]).concat(def.permission))) throw new ApiAuthError(403, `ไม่มีสิทธิ์เปิด${def.label}`);
     const id = String(body.id || "").trim();
     if (body.type !== "sample" && (!id || id.includes("/"))) throw new ApiAuthError(400, "ไม่พบเลขที่เอกสาร");
+    await def.authorize?.({ companyId, id, uid: apiUser.uid, roles: apiUser.roles });
     const raw = await def.load(companyId, id);
     const signedDoc = await withSigning(companyId, raw);
     const esign = signedDoc !== raw;

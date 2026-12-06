@@ -1,5 +1,6 @@
 import { adminDb } from "@/lib/firebase-admin";
 import type { Permission } from "@/lib/permissions";
+import { canViewFundVouchers } from "@/lib/petty-cash";
 import { loadBillingNote, loadCnDn, loadInvoice, loadPosSale, loadReceipt } from "./tax-adapters.server";
 import { loadDeliveryNote, loadSalesOrder, loadWorkOrder } from "./sales-adapters.server";
 import { loadGoodsReceipt, loadJournal, loadPayment, loadPayslip, loadPettyCashVoucher, loadPurchaseOrder, loadPurchaseRequest, loadWht } from "./finance-adapters.server";
@@ -18,11 +19,26 @@ import { timeIn } from "../datetime";
  * แปลงเอกสารแต่ละประเภทในฐานข้อมูล -> DocumentModel (ใช้กับ PDF / ลิงก์ลูกค้า / อีเมล / แอปอื่น)
  * เพิ่มประเภทใหม่: เพิ่ม entry ใน DOCUMENT_TYPES
  */
+export interface DocumentAccessContext { companyId: string; id: string; uid: string; roles: string[] }
+
+/** ใบสำคัญจ่ายเงินสดย่อย: ผู้ไม่ใช่ฝ่ายบัญชี/การเงินพิมพ์ได้เฉพาะกองทุนที่ตัวเองเป็นผู้ถือเงิน */
+async function authorizePettyCashVoucher({ companyId, id, uid, roles }: DocumentAccessContext) {
+  const fundId = id.split("~")[0];
+  if (!fundId || fundId.includes("/")) throw new ApiAuthError(400, "รหัสใบสำคัญจ่ายเงินสดย่อยไม่ถูกต้อง");
+  if (canViewFundVouchers(roles, uid, null)) return; // ฝ่ายบัญชี/การเงิน ไม่ต้องอ่านกองทุน
+  const fund = await adminDb.doc(`companies/${companyId}/petty_cash/${fundId}`).get();
+  if (!fund.exists || !canViewFundVouchers(roles, uid, fund.data()?.custodianUid)) {
+    throw new ApiAuthError(403, "ดูได้เฉพาะผู้ถือเงินและฝ่ายบัญชี");
+  }
+}
+
 export interface DocumentTypeDef {
   label: string;
   /** สิทธิ์ที่ต้องมีเพื่อเปิด/พิมพ์ (มีข้อใดข้อหนึ่ง) */
   permission: Permission | Permission[];
   load: (companyId: string, id: string) => Promise<DocumentModel>;
+  /** ตรวจสิทธิ์รายเอกสารเพิ่มจาก permission (เช่น เห็นเฉพาะของตัวเอง) — โยน ApiAuthError ถ้าไม่ผ่าน · เรียกก่อน load ในทุกทางที่พิมพ์ได้ */
+  authorize?: (ctx: DocumentAccessContext) => Promise<void>;
   /** เอกสารภายใน (ไม่ส่งลิงก์/อีเมลให้บุคคลภายนอก) */
   internal?: boolean;
 }
@@ -174,6 +190,7 @@ export const DOCUMENT_TYPES: Record<string, DocumentTypeDef> = {
     label: "ใบสำคัญจ่ายเงินสดย่อย",
     permission: ["finance:view", "projects:edit", "inventory:edit", "sales:edit", "hr:edit", "procurement:edit"],
     load: loadPettyCashVoucher,
+    authorize: authorizePettyCashVoucher,
     internal: true,
   },
   wht: { label: "หนังสือรับรองการหักภาษี ณ ที่จ่าย", permission: "finance:view", load: loadWht },

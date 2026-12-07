@@ -16,7 +16,6 @@ import { auditServer } from "@/services/audit.server";
 
 import { assertPeriodOpen } from "@/lib/period-close-service";
 import { normalizeAccountCode } from "@/lib/chart-of-accounts";
-export { assertPeriodOpen };
 
 
 export async function POST(request: Request) {

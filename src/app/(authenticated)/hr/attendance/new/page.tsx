@@ -92,11 +92,11 @@ export default function AttendancePage() {
         </div>
       </div>
       {isHr && (
-        <div className="flex rounded-full border border-white/10 p-0.5">
+        <div className="flex rounded-full border border-white/10 p-0.5 gap-0.5">
           {(["self", "manual"] as const).map((m) => (
-            <button key={m} onClick={() => setMode(m)} className={cn("h-8 px-4 rounded-full text-xs font-bold", mode === m ? "bg-nexus-teal/15 text-nexus-teal" : "text-white/50 hover:text-white")}>
+            <PillButton key={m} type="button" variant={mode === m ? "primary" : "ghost"} onClick={() => setMode(m)} className="h-8 px-4 text-xs font-bold">
               {m === "self" ? "ลงเวลาตัวเอง" : "ลงแทนพนักงาน"}
-            </button>
+            </PillButton>
           ))}
         </div>
       )}
@@ -148,7 +148,7 @@ export default function AttendancePage() {
               <MapPin size={13} className={gps ? "text-nexus-teal" : "text-white/40"} />
               {gpsState === "busy" ? "กำลังหาพิกัด..." : gps ? <span className="font-mono truncate">{gps.lat.toFixed(5)}, {gps.lng.toFixed(5)} (±{Math.round(gps.accuracy)} ม.)</span> : gpsState === "error" ? "จับพิกัดไม่ได้ (ลงเวลาได้โดยไม่มีพิกัด)" : "ยังไม่มีพิกัด"}
             </span>
-            <button onClick={captureGps} className="text-nexus-teal hover:underline shrink-0">จับพิกัดใหม่</button>
+            <PillButton type="button" variant="ghost" onClick={captureGps} className="h-8 px-3 text-[12px] text-nexus-teal shrink-0">จับพิกัดใหม่</PillButton>
           </div>
         )}
 

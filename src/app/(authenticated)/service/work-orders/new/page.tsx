@@ -3,7 +3,7 @@
 import { useSystemDialog } from "@/context/DialogContext";
 import React, { useMemo, useState } from 'react';
 import { useRealtimeCollection } from '@/hooks/useRealtimeCollection';
-import { PillInput, PillButton, PillSelect } from '@/components/ui/Base';
+import { PillInput, PillButton, PillSelect, PillTextarea } from '@/components/ui/Base';
 import { DocumentItemsTable } from '@/components/commerce/DocumentItemsTable';
 import { DocumentItem } from '@/types/shared';
 import { Save, Wrench, Search, FileText, UserCircle, ArrowLeft } from 'lucide-react';
@@ -15,6 +15,7 @@ import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { DocumentStepper } from "@/components/ui/DocumentStepper";
 import { useRouter } from "next/navigation";
 import { FieldHistory } from "@/components/ui/FieldHistory";
+import { SmartSelect } from "@/components/ui/SmartComponents";
 
 export default function CreateWorkOrderPage() {
   const { showAlert } = useSystemDialog();
@@ -159,18 +160,7 @@ export default function CreateWorkOrderPage() {
           </h3>
           
           <Field label="อ้างอิงใบสั่งขาย *">
-            <PillSelect
-              value={formData.soId}
-              onChange={handleSoChange}
-              className="h-9 px-5 bg-white/[0.03] border-white/10 text-[12px] w-full"
-            >
-              <option value="">-- เลือกใบสั่งขาย --</option>
-              {salesOrders.map((so: any) => (
-                <option key={so.id} value={so.id}>
-                  {so.soCode} : {so.customerName}
-                </option>
-              ))}
-            </PillSelect>
+            <SmartSelect allowCustom={false} inputClassName="h-9" value={formData.soId} onChange={(v) => handleSoChange({ target: { value: v } } as React.ChangeEvent<HTMLSelectElement>)} placeholder="พิมพ์เลขใบสั่งขายหรือชื่อลูกค้า" options={salesOrders.map((so: any) => ({ value: so.id, label: `${so.soCode} : ${so.customerName}` }))} />
           </Field>
 
           <Field label="ลูกค้า">
@@ -253,10 +243,10 @@ export default function CreateWorkOrderPage() {
             หมายเหตุถึงทีมช่าง <span className="text-white/40 ml-1 font-normal uppercase tracking-widest text-[11px]">(Remarks)</span>
           </label>
           <FieldHistory k="wo.remarks" value={formData.remarks} onPick={(v) => setFormData({ ...formData, remarks: v })}>
-            <textarea
+            <PillTextarea
               value={formData.remarks}
               onChange={e => setFormData({...formData, remarks: e.target.value})}
-              className="w-full h-24 p-4 bg-white/[0.03] border border-white/10 rounded-2xl text-[12px] text-white font-bold resize-none outline-none focus:border-nexus-teal/40 transition-all"
+              className="h-24 p-4 rounded-2xl text-[12px] font-bold resize-none"
               placeholder="ข้อควรระวัง หรือ รายละเอียดเพิ่มเติมสำหรับหน้างาน..."
             />
           </FieldHistory>

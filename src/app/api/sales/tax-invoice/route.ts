@@ -8,7 +8,11 @@ import { sellerSnapshot } from "@/lib/documents/seller.server";
 import { assertPeriodOpen } from "@/lib/period-close-service";
 import { auditServer } from "@/services/audit.server";
 import { computeDocTotals, normalizeVatMode } from "@/lib/doc-totals";
-import { fromSatang, roundBaht, splitVatInclusive, toSatang, vatOf } from "@/lib/money";
+import { roundBaht } from "@/lib/money";
+import { deductionProblem, invoiceAfterDeposit, openDeposits, salesOrderTotals, sumDeposits } from "@/lib/deposits";
+import { splitRevenueByAccount } from "@/lib/revenue-accounts";
+import { getCompanySettings } from "@/lib/company-settings.server";
+import { addDays, todayIn } from "@/lib/datetime";
 
 /**
  * [API-SERVER] ออกใบกำกับภาษี/ใบแจ้งหนี้ + ใบวางบิล จากใบสั่งขาย
@@ -19,32 +23,15 @@ import { fromSatang, roundBaht, splitVatInclusive, toSatang, vatOf } from "@/lib
  *    รูปแบบเลขตั้งได้ที่ ตั้งค่า > รูปแบบเลขที่ (companies/{id}/settings/sequence_formats)
  *  - เก็บข้อมูลผู้ขาย ณ วันที่ออก (sellerSnapshot) สำหรับพิมพ์ซ้ำตาม ม.86/4
  *  - ใบสั่งขายออกใบกำกับได้ครั้งเดียว (กดซ้ำ/สองคนพร้อมกันไม่ได้ใบซ้ำ)
- *  - บันทึกบัญชี (รออนุมัติ) ลงวันที่ออกใบ: Dr ลูกหนี้ 1131-00 / Cr รายได้ 4111-00, Cr ภาษีขาย 2121-00
+ *  - บันทึกบัญชี (รออนุมัติ) ลงวันที่ออกใบ: Dr ลูกหนี้ 1131-00 / Cr รายได้, Cr ภาษีขาย 2121-00
+ *    รายได้แยกตามชนิดรายการ: สินค้า 4111-00 / งานบริการและค่าแรง 4112-00 (src/lib/revenue-accounts.ts)
+ *  - วันที่ออก วันครบกำหนด และอัตรา VAT มาจากตั้งค่าบริษัท (เขตเวลา, vatRate)
  *  - ใบแจ้งหนี้มียอดค้าง (balance) ให้รับชำระผ่าน /api/finance/receipts
+ *  - หักเงินมัดจำที่รับไว้ (/api/sales/deposits) อัตโนมัติ: ภาษีขายของใบนี้ = VAT ทั้งใบ − VAT ที่ออกกับมัดจำแล้ว
+ *    Dr 1131-00 (ยอดรวม − มัดจำ), Dr 2151-00 (มัดจำก่อน VAT) / Cr รายได้ (ทั้งใบ), Cr 2121-00 (VAT ที่เหลือ)
  */
 
 const r2 = roundBaht;
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
-
-function amounts(so: any) {
-  const raw = String(so.vatType || so.taxMode || "Exclude VAT");
-  const vatType = raw === "Inclusive" || raw === "Include VAT" ? "Include VAT" : raw === "Non-VAT" ? "Non-VAT" : "Exclude VAT";
-  // ฐาน: แยกภาษี = ยอดก่อน VAT, รวมภาษี/ไม่มีภาษี = ยอดสุทธิ (ใช้ยอดที่บันทึกไว้ก่อน กันคิด VAT ซ้ำ)
-  const base = vatType === "Exclude VAT"
-    ? Number(so.subTotal ?? so.netTotal ?? so.totalAmount ?? so.totalRevenue ?? 0)
-    : Number(so.grandTotal ?? so.totalAmount ?? so.netTotal ?? so.totalRevenue ?? 0);
-  if (vatType === "Include VAT") {
-    const grandTotal = r2(base);
-    const { subTotal, vatAmount } = splitVatInclusive(grandTotal);
-    return { vatType, subTotal, vatAmount, grandTotal };
-  }
-  if (vatType === "Exclude VAT") {
-    const subTotal = r2(base);
-    const vatAmount = vatOf(subTotal);
-    return { vatType, subTotal, vatAmount, grandTotal: fromSatang(toSatang(subTotal) + toSatang(vatAmount)) };
-  }
-  return { vatType, subTotal: r2(base), vatAmount: 0, grandTotal: r2(base) };
-}
 
 export async function POST(request: Request) {
   try {
@@ -55,7 +42,8 @@ export async function POST(request: Request) {
     const apiUser = await requireApiUser(request, companyId);
     if (!can(apiUser.roles, "sales:billing") && !can(apiUser.roles, "finance:edit")) throw new ApiAuthError(403, "ออกเอกสารเรียกเก็บเงินได้เฉพาะฝ่ายบัญชี/การเงินหรือฝ่ายขายที่มีสิทธิ์วางบิล");
 
-    const issueDate = todayBkk();
+    const { timezone, vatRate } = await getCompanySettings(companyId);
+    const issueDate = todayIn(timezone);
     await assertPeriodOpen(companyId, issueDate);
 
     const soRef = adminDb.doc(`companies/${companyId}/sales_orders/${soId}`);
@@ -74,26 +62,36 @@ export async function POST(request: Request) {
       if (so.isSample) throw new ApiAuthError(400, `${soNo} เป็นเอกสารตัวอย่าง`);
       if (so.isDeleted === true || String(so.status || "").toUpperCase() === "CANCELLED") throw new ApiAuthError(409, `${soNo} ถูกยกเลิกแล้ว`);
       if (so.invoiceNo || String(so.status || "").toUpperCase() === "COMPLETED") throw new ApiAuthError(409, `${soNo} ออกใบกำกับภาษีไปแล้ว (${so.invoiceNo || "-"})`);
+      const depSnap = await tx.get(adminDb.collection(`companies/${companyId}/receipts`).where("salesOrderId", "==", soId));
+      const deposits = openDeposits(depSnap.docs.map((d) => ({ id: d.id, data: d.data() })));
+      const depositByNo = new Map(depSnap.docs.map((d) => [String(d.data().receiptNo || d.id), d.ref]));
       const inv = await takeInv(tx);
       const bn = await takeBn(tx);
 
       // ---- คำนวณ ----
-      const { vatType, subTotal, vatAmount, grandTotal } = amounts(so);
+      const doc = salesOrderTotals(so, vatRate);
+      const { vatType, subTotal, vatAmount, grandTotal } = doc;
       if (!(grandTotal > 0)) throw new ApiAuthError(400, `${soNo} ไม่มียอดขาย`);
+      const dep = sumDeposits(deposits);
+      const depProblem = deductionProblem(doc, dep);
+      if (depProblem) throw new ApiAuthError(409, `${soNo}: ${depProblem}`);
       const termDays = Number(so.paymentTermDays ?? so.paymentTermDay ?? 30);
-      const dueDate = new Date(Date.now() + 7 * 3600e3 + (Number.isFinite(termDays) ? termDays : 30) * 86400e3).toISOString().slice(0, 10);
+      const dueDate = addDays(issueDate, Number.isFinite(termDays) ? termDays : 30);
       const customerName = so.customerName || so.customerSnapshot?.name || "";
       const isVatRegistered = (so.isVatRegistered ?? true) && vatType !== "Non-VAT";
       const ref = { referenceNo: so.referenceNo || so.customerPoNo || so.quotationRefNo || "", customerPoNo: so.customerPoNo || so.referenceNo || "" };
       // หัก ณ ที่จ่ายที่ลูกค้าจะหัก (ค่าบริการ ฯลฯ) ตามใบสั่งขาย — ใบสั่งขายรุ่นเก่าคำนวณจากรายการ
-      const whtAmount = r2(Math.min(subTotal, Number.isFinite(Number(so.whtAmount)) && so.whtAmount !== undefined
+      const whtFull = r2(Math.min(subTotal, Number.isFinite(Number(so.whtAmount)) && so.whtAmount !== undefined
         ? Number(so.whtAmount)
         : computeDocTotals(Array.isArray(so.items) ? so.items : [], normalizeVatMode(vatType), "lines", Number(so.docDiscountAmount) || 0).whtAmount));
-      const netPayable = r2(grandTotal - whtAmount);
+      // หลังหักมัดจำ: ยอดค้าง, หัก ณ ที่จ่ายที่เหลือ, ยอดลงบัญชี
+      const after = invoiceAfterDeposit(doc, dep, whtFull);
+      const { whtAmount, netPayable } = after;
+      const depositDeducted = dep.receiptNos.length ? { depositDeducted: dep } : {};
       // อัตราตั้งต้นตอนรับชำระ: ทุกบรรทัดหักอัตราเดียวกัน (เช่น งานบริการล้วน 3%) — รายการผสมให้ผู้รับเงินเลือกเอง
       const soItems: any[] = Array.isArray(so.items) ? so.items : [];
       const rates = new Set(soItems.map((l) => Number(l.whtRate) || 0));
-      const expectedWhtRate = whtAmount > 0 && rates.size === 1 ? Array.from(rates)[0] : 0;
+      const expectedWhtRate = whtFull > 0 && rates.size === 1 ? Array.from(rates)[0] : 0;
       const extra = {
         quotationNo: so.quotationNo || "", contactPerson: so.contactPerson || "", contactPhone: so.contactPhone || "", contactEmail: so.contactEmail || "",
         remark: so.remark || "", deliveryAddress: so.deliveryAddress || "", paymentTerms: so.paymentTerms || "", projectId: so.projectId || "", projectName: so.projectName || "",
@@ -114,7 +112,7 @@ export async function POST(request: Request) {
         items: so.items || [], ...extra,
         isVatRegistered, vatType,
         subTotal, vatAmount, grandTotal, totalDiscount: Number(so.totalDiscount) || 0, whtAmount, netPayable, ...(expectedWhtRate ? { expectedWhtRate } : {}),
-        paidAmount: 0, balance: grandTotal, paymentStatus: "unpaid",
+        paidAmount: after.paidAmount, balance: after.balance, paymentStatus: after.paymentStatus, ...depositDeducted,
         billingNoteNo: bn.number, journalId: journalRef.id,
         status: "issued",
         createdBy: apiUser.uid, updatedBy: apiUser.uid, createdAt: now, updatedAt: now, isDeleted: false,
@@ -125,24 +123,29 @@ export async function POST(request: Request) {
         invoiceRefNo: inv.number, invoiceDocId: invRef.id, salesOrderRefNo: soNo, ...ref,
         customerSnapshot: so.customerSnapshot || null, customerId: so.customerId || "", customerName,
         sellerSnapshot: seller,
-        issueDate, dueDate, totalAmount: grandTotal, whtAmount, netPayable, ...extra,
+        issueDate, dueDate, totalAmount: after.balance, whtAmount, netPayable, ...depositDeducted, ...extra,
         status: "issued",
         createdBy: apiUser.uid, updatedBy: apiUser.uid, createdAt: now, updatedAt: now, isDeleted: false,
       });
       tx.update(soRef, { status: "COMPLETED", statusBeforeInvoice: so.status || "Confirmed", invoiceNo: inv.number, invoiceDocId: invRef.id, billingNoteNo: bn.number, updatedAt: now, updatedBy: apiUser.uid });
+      for (const no of dep.receiptNos) {
+        const ref = depositByNo.get(no);
+        if (ref) tx.update(ref, { appliedInvoiceNo: inv.number, appliedInvoiceDocId: invRef.id, appliedAt: now, updatedAt: now });
+      }
       const items = [
-        { accountCode: "1131-00", accountName: "ลูกหนี้การค้า", debit: grandTotal, credit: 0 },
-        { accountCode: "4111-00", accountName: "รายได้จากการขาย", debit: 0, credit: subTotal },
-        ...(vatAmount > 0 ? [{ accountCode: "2121-00", accountName: "ภาษีขาย", debit: 0, credit: vatAmount }] : []),
+        ...(after.arDebit > 0 ? [{ accountCode: "1131-00", accountName: "ลูกหนี้การค้า", debit: after.arDebit, credit: 0 }] : []),
+        ...(after.depositDebit > 0 ? [{ accountCode: "2151-00", accountName: "เงินรับล่วงหน้าจากลูกค้า", debit: after.depositDebit, credit: 0 }] : []),
+        ...splitRevenueByAccount(soItems, subTotal).map((r) => ({ accountCode: r.accountCode, accountName: r.accountName, debit: 0, credit: r.amount })),
+        ...(after.vatCredit > 0 ? [{ accountCode: "2121-00", accountName: "ภาษีขาย", debit: 0, credit: after.vatCredit }] : []),
       ];
       tx.set(journalRef, {
         companyId, date: issueDate, bookType: "SV",
         description: `[AUTO] ใบกำกับภาษี ${inv.number} ขายให้ ${customerName}`,
-        reference: inv.number, items, totalDebit: grandTotal, totalCredit: r2(subTotal + vatAmount),
+        reference: inv.number, items, totalDebit: after.total, totalCredit: after.total,
         isOfficialTax: isVatRegistered, status: "draft",
         createdBy: apiUser.uid, createdAt: now, updatedAt: now, isDeleted: false,
       });
-      return { taxInvoiceId: invRef.id, taxInvoiceNo: inv.number, billingNoteId: bnRef.id, billingNoteNo: bn.number, subTotal, vatAmount, grandTotal, vatType, soNo };
+      return { taxInvoiceId: invRef.id, taxInvoiceNo: inv.number, billingNoteId: bnRef.id, billingNoteNo: bn.number, subTotal, vatAmount, grandTotal, vatType, soNo, depositDeducted: dep.gross, balance: after.balance };
     });
 
     await auditServer.logCreate(apiUser.uid, companyId, "TAX_INVOICE", result.taxInvoiceNo, { salesOrder: result.soNo, grandTotal: result.grandTotal });

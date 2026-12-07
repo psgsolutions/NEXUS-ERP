@@ -16,6 +16,7 @@ import { SpellHint } from '@/components/shared/SpellHint';
 import { useCustomers } from '@/hooks/useCustomers';
 import { taxIdProblem } from '@/lib/party-identity';
 import { ThaiAddressAutocomplete } from "@/components/ui/ThaiAddressAutocomplete";
+import { customerAddressParts, formatAddress } from "@/lib/address";
 
 function convertThaiNumeralsToArabic(text: string): string {
   if (!text) return '';
@@ -88,7 +89,7 @@ export default function CustomerDataEntryPage() {
       // บันทึกผ่าน API: ตรวจเลขผู้เสียภาษี+สาขาซ้ำในเครือ แยกข้อมูลกลาง/ของบริษัท
       const res = await apiFetch('/api/master-data', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ companyId: currentCompanyId, action: 'create', entity: 'customers', data: { ...Object.fromEntries(Object.entries(formData).map(([k, v]) => [k, typeof v === 'string' ? convertThaiNumeralsToArabic(v) : v])), name: convertThaiNumeralsToArabic(formData.customerName), status: 'ACTIVE' } }),
+        body: JSON.stringify({ companyId: currentCompanyId, action: 'create', entity: 'customers', data: { ...Object.fromEntries(Object.entries(formData).map(([k, v]) => [k, typeof v === 'string' ? convertThaiNumeralsToArabic(v) : v])), name: convertThaiNumeralsToArabic(formData.customerName), address_detail: convertThaiNumeralsToArabic(formData.addressNo), address: convertThaiNumeralsToArabic(formatAddress(customerAddressParts(formData))), status: 'ACTIVE' } }),
       });
       const d = await res.json();
       if (!res.ok || !d.success) throw new Error(d.error || 'ไม่สามารถบันทึกข้อมูลได้');

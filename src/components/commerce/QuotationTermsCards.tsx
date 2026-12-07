@@ -12,11 +12,6 @@ import { sowForLines } from "@/lib/bom-kinds";
 /** งวดชำระของใบเสนอราคา (สัดส่วน % ของยอดรวม) */
 export interface PaymentSchedule { id: string; name: string; percent: number; amount: number }
 
-export const DEFAULT_PAYMENT_SCHEDULES: PaymentSchedule[] = [
-  { id: "1", name: "งวดที่ 1 (มัดจำ)", percent: 50, amount: 0 },
-  { id: "2", name: "งวดที่ 2 (ส่งมอบงาน)", percent: 50, amount: 0 },
-];
-
 /**
  * งวดชำระ + ข้อกำหนดและการรับประกัน (ใช้ทั้งหน้าสร้างและหน้าแก้ไขใบเสนอราคา)
  * รวมสัดส่วนงวดต้องได้ 100% (หน้าจอตรวจตอนบันทึก)
@@ -38,9 +33,11 @@ export function QuotationTermsCards({
   const { showConfirm } = useSystemDialog();
   const sow = useMemo(() => sowForLines((items || []).map((i) => i?.recipe?.bom || {}), settings), [items, settings]);
   const fillSow = async () => {
-    if ((scopeOfWork.trim() || exclusions.trim()) && !(await showConfirm(`แทนที่ขอบเขตงานและข้อยกเว้นเดิมด้วยข้อความมาตรฐานของงาน${sow.kinds.join(", ")}?`, "เติมขอบเขตงานจาก BOM"))) return;
+    // บางหมวดไม่มีข้อยกเว้นมาตรฐาน: คงข้อยกเว้นที่ผู้ใช้กรอกไว้ ไม่แทนด้วยช่องว่าง
+    const what = sow.exclusions ? "ขอบเขตงานและข้อยกเว้น" : "ขอบเขตงาน";
+    if ((scopeOfWork.trim() || (sow.exclusions && exclusions.trim())) && !(await showConfirm(`แทนที่${what}เดิมด้วยข้อความมาตรฐานของงาน${sow.kinds.join(", ")}?`, "เติมขอบเขตงานจาก BOM"))) return;
     onScope(sow.scope);
-    onExclusions(sow.exclusions);
+    if (sow.exclusions) onExclusions(sow.exclusions);
   };
   const total = schedules.reduce((s, p) => s + (Number(p.percent) || 0), 0);
   const set = (id: string, patch: Partial<PaymentSchedule>) => onSchedules(schedules.map((p) => (p.id === id ? { ...p, ...patch } : p)));

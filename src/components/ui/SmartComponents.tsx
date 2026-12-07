@@ -4,7 +4,7 @@ import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from "re
 import { createPortal } from "react-dom";
 import { FloatingLayer } from "./FloatingLayer";
 import { OverflowTip, useOverflowTip } from "./OverflowTip";
-import { cn, PillButton, PillInput, PillSelect, SignatureGlow } from "@/components/ui/Base";
+import { cn, controlSize, PillButton, PillInput, PillSelect, SignatureGlow } from "@/components/ui/Base";
 import { Search, Plus, ChevronDown, Minus, ChevronUp } from "lucide-react";
 
 export { PillSelect, SignatureGlow };
@@ -30,7 +30,12 @@ interface SmartSelectProps {
   addNewLabel?: string;
   disabled?: boolean;
   className?: string;
+  /** คลาสของช่องกรอก (เช่น "h-9" ให้สูงเท่าช่องข้างเคียง) */
+  inputClassName?: string;
 }
+
+/** แสดงตัวเลือกครั้งละไม่เกินเท่านี้ (รายการยาว เช่น สินค้า ให้พิมพ์ค้นต่อ) */
+const MAX_SHOWN = 100;
 
 export function SmartSelect({
   options,
@@ -43,7 +48,8 @@ export function SmartSelect({
   onAddNew,
   addNewLabel = "เพิ่มข้อมูลใหม่",
   disabled = false,
-  className
+  className,
+  inputClassName
 }: SmartSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -61,7 +67,7 @@ export function SmartSelect({
     const seenLabels = new Set<string>();
     return options.filter((opt: SmartSelectOption) => {
       const v = opt.value || "";
-      const l = opt.label?.trim().toLowerCase() || "";
+      const l = opt.label?.trim() ? `${opt.label.trim()}|${opt.description || ""}`.toLowerCase() : "";
       if (v && seenValues.has(v)) return false;
       if (l && seenLabels.has(l)) return false;
       if (v) seenValues.add(v);
@@ -71,7 +77,8 @@ export function SmartSelect({
   }, [options]);
 
   const selectedOption = useMemo(() => {
-    return uniqueOptions.find((opt: SmartSelectOption) => opt.value === value || (value && opt.label.trim().toLowerCase() === value.trim().toLowerCase()));
+    return uniqueOptions.find((opt: SmartSelectOption) => opt.value === value)
+      || (value ? uniqueOptions.find((opt: SmartSelectOption) => opt.label.trim().toLowerCase() === value.trim().toLowerCase()) : undefined);
   }, [uniqueOptions, value]);
 
   useEffect(() => {
@@ -103,17 +110,21 @@ export function SmartSelect({
   const commitValue = (queryText: string) => {
     const trimmed = queryText.trim();
     if (!trimmed) {
-      onChange("");
+      if (value) onChange("");
       setSearchQuery("");
       return;
     }
 
-    const matchingOpt = uniqueOptions.find(
-      (opt: SmartSelectOption) => opt.label.toLowerCase() === trimmed.toLowerCase() || opt.value.toLowerCase() === trimmed.toLowerCase()
+    const wanted = trimmed.toLowerCase();
+    const matches = uniqueOptions.filter(
+      (opt: SmartSelectOption) => opt.label.trim().toLowerCase() === wanted || opt.value.toLowerCase() === wanted
     );
+    // ชื่อซ้ำกันได้ (เช่น หน่วยงานชื่อเดียวกัน): ที่เลือกอยู่ต้องคงเดิม และถ้ายังไม่ได้เลือก ช่องเลือกจากรายการต้องให้ผู้ใช้กดเลือกเอง
+    const matchingOpt = matches.find((opt: SmartSelectOption) => opt.value === value) || (allowCustom || matches.length === 1 ? matches[0] : undefined);
 
     if (matchingOpt) {
-      onChange(matchingOpt.value);
+      // ค่าเดิมไม่ต้องแจ้งซ้ำ: หลายหน้าล้างรายการที่กรอกไว้เมื่อค่าเปลี่ยน
+      if (matchingOpt.value !== value) onChange(matchingOpt.value);
       setSearchQuery(matchingOpt.label);
     } else if (allowCustom) {
       if (onCreateOption) {
@@ -183,7 +194,7 @@ export function SmartSelect({
   return (
     <div className={cn("relative w-full", className)} ref={dropdownRef}>
       {/* ชี้ช่องที่ข้อความยาวเกินช่อง → แสดงข้อความเต็ม */}
-      <div className="relative w-full flex items-center" onMouseEnter={tip.onMouseEnter} onMouseLeave={tip.onMouseLeave}>
+      <div data-has-tooltip className="relative w-full flex items-center" onMouseEnter={tip.onMouseEnter} onMouseLeave={tip.onMouseLeave}>
         <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nexus-teal/60 pointer-events-none z-10" />
         <PillInput
           ref={inputRef}
@@ -201,7 +212,8 @@ export function SmartSelect({
           onChange={(e) => {
             const val = e.target.value;
             setSearchQuery(val);
-            onChange(val);
+            // เลือกจากรายการเท่านั้น: ข้อความที่กำลังพิมพ์ใช้กรอง ไม่ใช่ค่าที่เลือก (ลบจนว่าง = ล้างค่า)
+            if (allowCustom || !val) onChange(val);
             if (!isOpen) setIsOpen(true);
           }}
           onBlur={() => {
@@ -225,8 +237,8 @@ export function SmartSelect({
                 setHighlightedIndex(0);
               } else {
                 setHighlightedIndex((prev) => {
-                  if (filteredOptions.length <= 0) return -1;
-                  if (prev < 0 || prev >= filteredOptions.length - 1) return 0;
+                  if (Math.min(filteredOptions.length, MAX_SHOWN) <= 0) return -1;
+                  if (prev < 0 || prev >= Math.min(filteredOptions.length, MAX_SHOWN) - 1) return 0;
                   return prev + 1;
                 });
               }
@@ -234,17 +246,17 @@ export function SmartSelect({
               e.preventDefault();
               if (!isOpen) {
                 setIsOpen(true);
-                setHighlightedIndex(filteredOptions.length - 1);
+                setHighlightedIndex(Math.min(filteredOptions.length, MAX_SHOWN) - 1);
               } else {
                 setHighlightedIndex((prev) => {
-                  if (filteredOptions.length <= 0) return -1;
-                  if (prev <= 0) return filteredOptions.length - 1;
+                  if (Math.min(filteredOptions.length, MAX_SHOWN) <= 0) return -1;
+                  if (prev <= 0) return Math.min(filteredOptions.length, MAX_SHOWN) - 1;
                   return prev - 1;
                 });
               }
             } else if (e.key === "Enter") {
               e.preventDefault();
-              if (isOpen && highlightedIndex >= 0 && highlightedIndex < filteredOptions.length) {
+              if (isOpen && highlightedIndex >= 0 && highlightedIndex < Math.min(filteredOptions.length, MAX_SHOWN)) {
                 handleSelect(filteredOptions[highlightedIndex].value);
               } else {
                 commitValue(searchQuery);
@@ -258,7 +270,7 @@ export function SmartSelect({
               const restoredOpt = uniqueOptions.find((o) => o.value === prevVal || (prevVal && o.label.trim().toLowerCase() === prevVal.trim().toLowerCase()));
               const restoredText = restoredOpt ? restoredOpt.label : prevVal;
               setSearchQuery(restoredText);
-              onChange(prevVal);
+              if (prevVal !== value) onChange(prevVal);
               setIsOpen(false);
               setIsFocused(false);
               setHighlightedIndex(-1);
@@ -271,7 +283,8 @@ export function SmartSelect({
             !value && !isFocused && "text-white/30 font-normal",
             (value || isFocused) && "text-white font-semibold",
             isOpen && "border-nexus-teal ring-1 ring-nexus-teal/50 shadow-neon-teal bg-black/40",
-            disabled && "opacity-50 cursor-not-allowed pointer-events-none"
+            disabled && "opacity-50 cursor-not-allowed pointer-events-none",
+            inputClassName
           )}
         />
         <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 z-10">
@@ -340,7 +353,7 @@ export function SmartSelect({
               // พิมพ์ชื่อใหม่: แสดงแค่แถบ "จะสร้าง..." ด้านบนแถบเดียว (ไม่ซ้ำ)
               isCustomTyped ? null : <div className="p-3 text-center text-xs text-white/40 font-semibold">ไม่พบข้อมูลที่ค้นหา</div>
             ) : (
-              filteredOptions.map((opt: SmartSelectOption, index: number) => (
+              filteredOptions.slice(0, MAX_SHOWN).map((opt: SmartSelectOption, index: number) => (
                 <button
                   key={opt.value}
                   type="button"
@@ -368,6 +381,7 @@ export function SmartSelect({
                 </button>
               ))
             )}
+            {filteredOptions.length > MAX_SHOWN && <div className="p-2 text-center text-[11px] text-white/40">แสดง {MAX_SHOWN} จาก {filteredOptions.length.toLocaleString("th-TH")} รายการ พิมพ์เพื่อค้นหา</div>}
           </div>
 
           {onAddNew && (
@@ -380,7 +394,7 @@ export function SmartSelect({
                   setIsFocused(false);
                   onAddNew();
                 }}
-                className="w-full h-8 flex items-center justify-center gap-2 text-xs font-bold text-nexus-teal bg-nexus-teal/10 rounded-xl hover:bg-nexus-teal/80 hover:text-black transition-colors"
+                className={controlSize("w-full h-8 flex items-center justify-center gap-2 text-xs font-bold text-nexus-teal bg-nexus-teal/10 rounded-full border border-nexus-teal/20 hover:bg-nexus-teal/30 hover:text-white transition-colors")}
               >
                 <Plus size={14} /> {addNewLabel}
               </button>

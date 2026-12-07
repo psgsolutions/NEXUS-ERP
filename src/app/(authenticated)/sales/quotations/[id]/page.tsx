@@ -1,7 +1,7 @@
 "use client";
 
 import { useSystemDialog } from "@/context/DialogContext";
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useRef, useMemo, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { ArrowLeft, Save, Send, Building2, Calendar, Plus, Info, AlertTriangle, Search, Trash2, FileText, Mail, MessageSquare, Download, Edit3, ChevronDown, CheckCircle2, Lock, GitBranch, Copy, History, XCircle, FileSpreadsheet, ClipboardCheck } from "lucide-react";
 import { PillButton, PillCheckbox, cn, NexusDatePicker, GlassCard, Modal, PillInput } from "@/components/ui/Base";
@@ -35,6 +35,9 @@ import { useCustomers } from "@/hooks/useCustomers";
 import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
 import { versionOf } from "@/lib/doc-version";
 import { useAuth } from "@/context/AuthContext";
+import { repriceForTaxType, vatIncludedRate } from "@/lib/vat-markup";
+import { customerAddressParts, formatAddress } from "@/lib/address";
+import { resolveCompanySettings } from "@/lib/company-settings";
 import { SmartSelect, StepperInput, SciFiDropdownPortal } from "@/components/ui/SmartComponents";
 import { db } from "@/lib/firebase-client";
 import { doc, collection, getDoc, getDocs } from "firebase/firestore";
@@ -104,6 +107,8 @@ export default function QuotationEditPage() {
   const getCustomerName = (c: any) => partyDocName(c) || c?.customerName || "";
 
   const [isEditingAddress, setIsEditingAddress] = useState(false);
+  // ลูกค้าที่เอกสารมีที่อยู่แบบแยกช่องบันทึกไว้แล้ว
+  const savedAddressCustomerRef = useRef("");
   const [showPreviewModal, setShowPreviewModal] = useState(false);
   const [isSendMenuOpen, setIsSendMenuOpen] = useState(false);
   const canSeeCost = canViewCost(roles);
@@ -122,72 +127,18 @@ export default function QuotationEditPage() {
 
   useEffect(() => {
     if (selectedCustomer) {
-      if (selectedCustomer.addrLine1) {
-        setAddrLine1(selectedCustomer.addrLine1 || "");
-        setAddrLine2(selectedCustomer.addrLine2 || "");
-        setSubDistrict(selectedCustomer.subDistrict || "");
-        setDistrict(selectedCustomer.district || "");
-        setProvince(selectedCustomer.province || "");
-        setPostalCode(selectedCustomer.postalCode || "");
-      } else if (selectedCustomer.address) {
-        const extractLastPrefix = (textStr: string, prefixes: string[]) => {
-          let bestIdx = -1;
-          for (const p of prefixes) {
-            const idx = textStr.lastIndexOf(p);
-            if (idx > bestIdx && (idx === 0 || textStr[idx - 1] === ' ' || textStr[idx - 1] === '/')) {
-              bestIdx = idx;
-            } else if (idx > bestIdx && [".", "จ", "อ", "ต", "ข", "ถ", "ซ"].includes(p[0])) {
-              bestIdx = idx;
-            }
-          }
-          if (bestIdx !== -1) {
-            return {
-              extracted: textStr.substring(bestIdx).trim(),
-              rest: textStr.substring(0, bestIdx).trim()
-            };
-          }
-          return { extracted: "", rest: textStr };
-        };
-
-        let remaining = selectedCustomer.address.replace(/\s+/g, " ").trim();
-        let pCode = "", prov = "", dist = "", subDist = "", road = "", soi = "", addr1 = "";
-
-        const pMatch = remaining.match(/\s*(\d{5})$/);
-        if (pMatch) {
-          pCode = pMatch[1];
-          remaining = remaining.substring(0, pMatch.index).trim();
+      // ที่อยู่ที่บันทึกไว้ในเอกสารมาก่อนทะเบียนลูกค้า จนกว่าจะเปลี่ยนไปเลือกลูกค้ารายอื่น
+      if (savedAddressCustomerRef.current !== selectedCustomer.id) {
+        savedAddressCustomerRef.current = "";
+        const a = customerAddressParts(selectedCustomer);
+        if (formatAddress(a)) {
+          setAddrLine1(a.line1);
+          setAddrLine2(a.line2);
+          setSubDistrict(a.subDistrict);
+          setDistrict(a.district);
+          setProvince(a.province);
+          setPostalCode(a.postalCode);
         }
-
-        let res = extractLastPrefix(remaining, ["จังหวัด", "จ.", "กทม.", "กทม", "กรุงเทพ"]);
-        if (res.extracted) { prov = res.extracted; remaining = res.rest; }
-        else {
-          const parts = remaining.split(" ");
-          if (parts.length >= 4 && !parts[parts.length-1].includes("เขต") && !parts[parts.length-1].includes("อำเภอ")) {
-            prov = parts.pop() || "";
-            remaining = parts.join(" ");
-          }
-        }
-
-        res = extractLastPrefix(remaining, ["เขต", "อำเภอ", "อ."]);
-        if (res.extracted) { dist = res.extracted; remaining = res.rest; }
-
-        res = extractLastPrefix(remaining, ["แขวง", "แขง", "ตำบล", "ตำบล.", "ข.", "ต."]);
-        if (res.extracted) { subDist = res.extracted; remaining = res.rest; }
-
-        res = extractLastPrefix(remaining, ["ถนน", "ถ."]);
-        if (res.extracted) { road = res.extracted; remaining = res.rest; }
-
-        res = extractLastPrefix(remaining, ["ซอย", "ซ."]);
-        if (res.extracted) { soi = res.extracted; remaining = res.rest; }
-
-        addr1 = remaining;
-
-        setAddrLine1(addr1);
-        setAddrLine2([soi, road].filter(Boolean).join(" "));
-        setSubDistrict(subDist);
-        setDistrict(dist);
-        setProvince(prov);
-        setPostalCode(pCode);
       }
       setCustomerTaxId(selectedCustomer.taxId || selectedCustomer.customerTaxId || "");
       if (selectedCustomer.contactPerson || selectedCustomer.contact) {
@@ -221,7 +172,7 @@ export default function QuotationEditPage() {
       const taxId = c.taxId || c.customerTaxId || "";
       const contact = c.contactPerson || c.contact || c.primaryContact || "";
       const phone = c.contactPhone || c.phone || c.mobile || "";
-      const addr = c.address || [c.addrLine1, c.subDistrict, c.province].filter(Boolean).join(" ") || "";
+      const addr = formatAddress(customerAddressParts(c));
       const descParts = [];
       if (code) descParts.push(`รหัส: ${code}`);
       if (taxId) descParts.push(`เลขผู้เสียภาษี: ${taxId}`);
@@ -273,11 +224,7 @@ export default function QuotationEditPage() {
   const [docDiscountValue, setDocDiscountValue] = useState<number>(0);
 
   const handleTaxTypeChange = (newType: VatTypeV3) => {
-    if (newType === "INCLUSIVE_AUTO" && taxType !== "INCLUSIVE_AUTO") {
-      setItems(prev => prev.map(item => ({ ...item, price: Math.ceil((item.price || 0) * 1.07) })));
-    } else if (taxType === "INCLUSIVE_AUTO" && newType !== "INCLUSIVE_AUTO") {
-      setItems(prev => prev.map(item => ({ ...item, price: Math.round((item.price || 0) / 1.07) })));
-    }
+    setItems(prev => repriceForTaxType(prev, taxType, newType, vatRate));
     setTaxType(newType);
   };
 
@@ -315,6 +262,7 @@ export default function QuotationEditPage() {
   // อ่านเฉพาะเอกสารบริษัทตัวเอง (tenant rules ไม่อนุญาตให้ list companies ทั้งหมด)
   const { data: companyDoc } = useRealtimeDocument(effectiveCompanyId ? `companies/${effectiveCompanyId}` : null);
   const companyDocs = useMemo<any[]>(() => (companyDoc ? [companyDoc] : []), [companyDoc]);
+  const vatRate = resolveCompanySettings(companyDoc).vatRate;
   const companyConfig = useMemo(() => {
     const matched = companyDocs.find((c: any) => c.id === effectiveCompanyId || c.companyId === effectiveCompanyId);
     return matched?.settings || {};
@@ -474,6 +422,7 @@ export default function QuotationEditPage() {
             setContactPerson(snap.contactPerson || data.contactPerson || "");
             setContactPhone(snap.contactPhone || snap.phone || data.contactPhone || "");
             setContactEmail(snap.contactEmail || snap.email || data.contactEmail || "");
+            if (snap.subDistrict || snap.district) savedAddressCustomerRef.current = snap.customerId || data.customerId || "";
             setAddrLine1(snap.addrLine1 || "");
             setAddrLine2(snap.addrLine2 || "");
             setSubDistrict(snap.subDistrict || "");
@@ -488,6 +437,8 @@ export default function QuotationEditPage() {
             setContactPerson(data.contactPerson || "");
             setContactPhone(data.contactPhone || "");
             setContactEmail(data.contactEmail || "");
+            // เอกสารเก่าที่ไม่มีตำบล/อำเภอ (แยกช่องผิด) ให้ใช้ที่อยู่จากทะเบียนลูกค้าแทน
+            if (data.subDistrict || data.district) savedAddressCustomerRef.current = data.customerId || "";
             if (data.addrLine1) {
               setAddrLine1(data.addrLine1 || "");
               setAddrLine2(data.addrLine2 || "");
@@ -619,8 +570,8 @@ export default function QuotationEditPage() {
       };
     });
 
-    return calculateERPDocument(calcItems, taxType, true, whtRate, 7, docDiscountType, docDiscountValue);
-  }, [items, taxType, whtRate, docDiscountType, docDiscountValue]);
+    return calculateERPDocument(calcItems, taxType, true, whtRate, vatRate, docDiscountType, docDiscountValue);
+  }, [items, taxType, whtRate, vatRate, docDiscountType, docDiscountValue]);
 
   const rainbow = getProfitRainbowColor(summary.profitMargin);
 
@@ -653,7 +604,7 @@ export default function QuotationEditPage() {
       customer: {
         name: selectedCustomer ? getCustomerName(selectedCustomer) : customerSearchTerm,
         taxId: customerTaxId, branchCode: (branchText.match(/\d{5}/) || [""])[0], branchName: branchText,
-        address: [addrLine1, addrLine2, subDistrict, district, province, postalCode].filter(Boolean).join(" "),
+        address: formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode }),
         contact: contactPerson, phone: contactPhone, email: contactEmail,
       },
       lines: quotationLines(items.map((it: any) => ({ ...it, itemType: it.itemType, productName: it.name, unitPrice: it.price, uom: it.unit }))),
@@ -740,13 +691,13 @@ export default function QuotationEditPage() {
         // ลูกค้าใหม่: เซิร์ฟเวอร์สร้างให้ในการบันทึกครั้งเดียวกัน
         newCustomer = {
           name: customerSearchTerm.trim(),
-          address: [addrLine1, addrLine2, subDistrict, district, province, postalCode].filter(Boolean).join(" "),
+          address: formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode }),
           taxId: customerTaxId,
         };
         finalCustomerName = customerSearchTerm.trim();
       }
 
-      const fullAddressStr = [addrLine1, addrLine2, subDistrict, district, province, postalCode].filter(Boolean).join(" ");
+      const fullAddressStr = formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode });
       const customerSnapshotPayload = customerSnapshot || {
         customerId: finalCustomerId,
         customerName: finalCustomerName,
@@ -1075,11 +1026,11 @@ export default function QuotationEditPage() {
               {!isEditingAddress ? (
                 <div
                   onClick={() => setIsEditingAddress(true)}
-                  className="w-full h-8 px-4 rounded-full bg-black/20 hover:bg-white/[0.03] border border-white/10 flex items-center justify-between text-[12px] text-white/80 cursor-pointer transition-all truncate group"
+                  className="w-full min-h-8 px-4 py-1.5 rounded-2xl bg-black/20 hover:bg-white/[0.03] border border-white/10 flex items-center justify-between text-[12px] text-white/80 cursor-pointer transition-all group"
                   title="คลิกเพื่อแก้ไขที่อยู่แบบละเอียด"
                 >
-                  <span className="truncate">
-                    {[addrLine1, addrLine2, subDistrict, district, province, postalCode].filter(Boolean).join(" ") || (selectedCustomer?.address ? selectedCustomer.address : "ยังไม่ได้ระบุที่อยู่ (คลิกแก้ไขเพื่อกรอกข้อมูล)")}
+                  <span className="min-w-0 break-words line-clamp-2">
+                    {formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode }) || "ยังไม่ได้ระบุที่อยู่ (คลิกแก้ไขเพื่อกรอกข้อมูล)"}
                   </span>
                   <span className="text-[12px] text-nexus-teal opacity-0 group-hover:opacity-100 transition-opacity ml-2 shrink-0">แก้ไข</span>
                 </div>
@@ -1101,7 +1052,7 @@ export default function QuotationEditPage() {
                       className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-full px-4 py-0 text-[12px] font-bold text-white focus:text-nexus-teal focus:outline-none transition-all"
                     />
                   </div>
-                  <div className="grid grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 gap-2">
                     <PillInput
                       type="text"
                       value={subDistrict}
@@ -1432,6 +1383,8 @@ export default function QuotationEditPage() {
           items={items}
           onChange={setItems}
           taxType={taxType}
+          markupVatRate={taxType === "INCLUSIVE_AUTO" ? vatRate : undefined}
+          priceVat={taxType === "NON_VAT" ? undefined : { rate: vatRate, included: vatIncludedRate(taxType, vatRate) > 0 }}
           customerId={selectedCustomerId}
           priceDeviationWarningPercent={priceDeviationWarningPercent}
           docRef={quotationNumber}
@@ -1635,7 +1588,7 @@ export default function QuotationEditPage() {
             </button>
             <button
               type="button"
-              title="แยก VAT: ราคาสินค้ายังไม่รวมภาษี ระบบจะคำนวณ VAT 7% เพิ่มจากยอดรวม"
+              title="แยก VAT: ราคาสินค้ายังไม่รวมภาษี ระบบจะคำนวณ VAT ตามอัตราของบริษัท เพิ่มจากยอดรวม"
               onClick={() => handleTaxTypeChange("EXCLUSIVE")}
               className={cn(
                 "flex-1 h-8 rounded-full flex flex-col items-center justify-center text-[12px] font-black uppercase tracking-widest transition-all",
@@ -1646,7 +1599,7 @@ export default function QuotationEditPage() {
             </button>
             <button
               type="button"
-              title="รวม VAT (ปกติ): ราคาสินค้ารวม VAT 7% แล้ว ระบบจะถอด VAT ออกมาคำนวณแยก"
+              title="รวม VAT (ปกติ): ราคาสินค้ารวม VAT ตามอัตราของบริษัท แล้ว ระบบจะถอด VAT ออกมาคำนวณแยก"
               onClick={() => handleTaxTypeChange("INCLUSIVE")}
               className={cn(
                 "flex-1 h-8 rounded-full flex flex-col items-center justify-center gap-[1px] text-[12px] font-black uppercase tracking-widest transition-all leading-none",
@@ -1658,7 +1611,7 @@ export default function QuotationEditPage() {
             </button>
             <button
               type="button"
-              title="รวม VAT (บวกเพิ่ม): ราคาสินค้ารวม VAT 7% โดยคำนวณบวก VAT เพิ่มจากฐานราคาทุน/ขาย"
+              title="รวม VAT (บวกเพิ่ม): ราคาสินค้ารวม VAT ตามอัตราของบริษัท โดยคำนวณบวก VAT เพิ่มจากฐานราคาทุน/ขาย"
               onClick={() => handleTaxTypeChange("INCLUSIVE_AUTO")}
               className={cn(
                 "flex-1 h-8 rounded-full flex flex-col items-center justify-center gap-[1px] text-[12px] font-black uppercase tracking-widest transition-all leading-none",

@@ -9,13 +9,15 @@
     "button": 2,
     "input": 0,
     "select": 0,
-    "textarea": 1
+    "textarea": 1,
+    "linkButton": 1
   },
   "src/app/(authenticated)/documents/page.tsx": {
     "button": 3,
     "input": 0,
     "select": 0,
-    "textarea": 0
+    "textarea": 0,
+    "linkButton": 1
   },
   "src/app/(authenticated)/executive/page.tsx": {
     "button": 1,
@@ -30,7 +32,7 @@
     "textarea": 0
   },
   "src/app/(authenticated)/finance/expense-claims/photos/page.tsx": {
-    "button": 4,
+    "button": 2,
     "input": 0,
     "select": 0,
     "textarea": 0
@@ -47,12 +49,6 @@
     "select": 0,
     "textarea": 0
   },
-  "src/app/(authenticated)/finance/payouts/new/page.tsx": {
-    "button": 0,
-    "input": 0,
-    "select": 1,
-    "textarea": 1
-  },
   "src/app/(authenticated)/finance/receipts/new/page.tsx": {
     "button": 1,
     "input": 0,
@@ -65,20 +61,8 @@
     "select": 0,
     "textarea": 0
   },
-  "src/app/(authenticated)/finance/refunds/[id]/page.tsx": {
-    "button": 2,
-    "input": 0,
-    "select": 0,
-    "textarea": 0
-  },
   "src/app/(authenticated)/finance/subledgers/page.tsx": {
     "button": 4,
-    "input": 0,
-    "select": 0,
-    "textarea": 0
-  },
-  "src/app/(authenticated)/hr/attendance/new/page.tsx": {
-    "button": 2,
     "input": 0,
     "select": 0,
     "textarea": 0
@@ -87,13 +71,8 @@
     "button": 1,
     "input": 0,
     "select": 0,
-    "textarea": 0
-  },
-  "src/app/(authenticated)/inventory/in/new/page.tsx": {
-    "button": 0,
-    "input": 0,
-    "select": 0,
-    "textarea": 1
+    "textarea": 0,
+    "linkButton": 1
   },
   "src/app/(authenticated)/inventory/locations/page.tsx": {
     "button": 10,
@@ -105,7 +84,8 @@
     "button": 13,
     "input": 0,
     "select": 0,
-    "textarea": 0
+    "textarea": 0,
+    "solid": 1
   },
   "src/app/(authenticated)/inventory/pick/page.tsx": {
     "button": 3,
@@ -119,35 +99,25 @@
     "select": 0,
     "textarea": 2
   },
-  "src/app/(authenticated)/inventory/putaway/page.tsx": {
-    "button": 4,
-    "input": 0,
-    "select": 0,
-    "textarea": 0
-  },
-  "src/app/(authenticated)/inventory/[id]/page.tsx": {
-    "button": 0,
-    "input": 0,
-    "select": 0,
-    "textarea": 1
-  },
   "src/app/(authenticated)/mobile/technician/page.tsx": {
     "button": 8,
     "input": 0,
     "select": 0,
-    "textarea": 2
+    "textarea": 2,
+    "linkButton": 2
   },
   "src/app/(authenticated)/mobile/technician/work-orders/page.tsx": {
-    "button": 9,
-    "input": 2,
-    "select": 1,
+    "button": 5,
+    "input": 0,
+    "select": 0,
     "textarea": 0
   },
   "src/app/(authenticated)/pos/page.tsx": {
     "button": 15,
     "input": 1,
     "select": 0,
-    "textarea": 0
+    "textarea": 0,
+    "solid": 1
   },
   "src/app/(authenticated)/procurement/orders/new/page.tsx": {
     "button": 1,
@@ -159,13 +129,8 @@
     "button": 3,
     "input": 0,
     "select": 0,
-    "textarea": 0
-  },
-  "src/app/(authenticated)/procurement/requests/new/page.tsx": {
-    "button": 0,
-    "input": 0,
-    "select": 0,
-    "textarea": 1
+    "textarea": 0,
+    "linkButton": 3
   },
   "src/app/(authenticated)/procurement/suppliers/new/page.tsx": {
     "button": 5,
@@ -183,7 +148,8 @@
     "button": 13,
     "input": 0,
     "select": 0,
-    "textarea": 0
+    "textarea": 0,
+    "linkButton": 1
   },
   "src/app/(authenticated)/projects/[id]/page.tsx": {
     "button": 2,
@@ -203,20 +169,15 @@
     "select": 0,
     "textarea": 0
   },
-  "src/app/(authenticated)/sales/orders/new/page.tsx": {
-    "button": 0,
-    "input": 0,
-    "select": 0,
-    "textarea": 1
-  },
   "src/app/(authenticated)/sales/page.tsx": {
     "button": 11,
     "input": 0,
     "select": 0,
-    "textarea": 0
+    "textarea": 0,
+    "linkButton": 4
   },
   "src/app/(authenticated)/sales/quotations/new/page.tsx": {
-    "button": 20,
+    "button": 19,
     "input": 0,
     "select": 0,
     "textarea": 3
@@ -233,12 +194,6 @@
     "select": 0,
     "textarea": 1
   },
-  "src/app/(authenticated)/service/work-orders/new/page.tsx": {
-    "button": 0,
-    "input": 0,
-    "select": 0,
-    "textarea": 1
-  },
   "src/app/(authenticated)/settings/users/page.tsx": {
     "button": 2,
     "input": 0,
@@ -251,6 +206,9 @@
     "select": 0,
     "textarea": 1
   },
+  "src/app/d/[token]/page.tsx": {
+    "linkButton": 3
+  },
   "src/app/login/page.tsx": {
     "button": 2,
     "input": 1,
@@ -261,7 +219,8 @@
     "button": 4,
     "input": 4,
     "select": 0,
-    "textarea": 1
+    "textarea": 1,
+    "solid": 1
   },
   "src/app/register/business/page.tsx": {
     "button": 7,
@@ -273,7 +232,8 @@
     "button": 2,
     "input": 0,
     "select": 0,
-    "textarea": 0
+    "textarea": 0,
+    "solid": 1
   },
   "src/components/commerce/CustomerModal.tsx": {
     "button": 2,
@@ -290,7 +250,7 @@
   "src/components/commerce/DocumentItemsTable.tsx": {
     "button": 10,
     "input": 4,
-    "select": 2,
+    "select": 0,
     "textarea": 1
   },
   "src/components/commerce/PurchaseRequestModal.tsx": {
@@ -315,7 +275,8 @@
     "button": 6,
     "input": 0,
     "select": 0,
-    "textarea": 0
+    "textarea": 0,
+    "linkButton": 1
   },
   "src/components/documents/DocumentSharePanel.tsx": {
     "button": 1,
@@ -328,6 +289,9 @@
     "input": 0,
     "select": 0,
     "textarea": 0
+  },
+  "src/components/finance/CustomerRefundsPanel.tsx": {
+    "linkButton": 2
   },
   "src/components/finance/PaymentModal.tsx": {
     "button": 1,
@@ -381,7 +345,8 @@
     "button": 4,
     "input": 0,
     "select": 0,
-    "textarea": 0
+    "textarea": 0,
+    "linkButton": 1
   },
   "src/components/layout/EntitySelector.tsx": {
     "button": 1,
@@ -405,7 +370,8 @@
     "button": 2,
     "input": 0,
     "select": 0,
-    "textarea": 0
+    "textarea": 0,
+    "solid": 2
   },
   "src/components/projects/BoqPurchasePanel.tsx": {
     "button": 1,
@@ -432,10 +398,7 @@
     "textarea": 2
   },
   "src/components/projects/ProjectBillingPanel.tsx": {
-    "button": 4,
-    "input": 0,
-    "select": 1,
-    "textarea": 0
+    "linkButton": 1
   },
   "src/components/projects/ProjectPlanEditors.tsx": {
     "button": 6,
@@ -489,18 +452,14 @@
     "button": 6,
     "input": 0,
     "select": 0,
-    "textarea": 0
+    "textarea": 0,
+    "linkButton": 1
   },
   "src/components/shared/DocumentVaultUploader.tsx": {
     "button": 1,
     "input": 0,
     "select": 0,
-    "textarea": 0
-  },
-  "src/context/DialogContext.tsx": {
-    "button": 0,
-    "input": 1,
-    "select": 0,
-    "textarea": 0
+    "textarea": 0,
+    "linkButton": 1
   }
 }

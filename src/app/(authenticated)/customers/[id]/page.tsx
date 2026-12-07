@@ -18,6 +18,7 @@ import {
 import { RecordDeleteButton } from "@/components/shared/RecordDeleteButton";
 import { CustomerHistoryCard } from "@/components/shared/CustomerHistoryCard";
 import { ThaiAddressAutocomplete } from "@/components/ui/ThaiAddressAutocomplete";
+import { customerAddressParts, formatAddress } from "@/lib/address";
 
 /**
  * ข้อมูลลูกค้า + โปรไฟล์เอกสาร (รูปแบบเอกสาร/การวางบิล/รับเงิน ของลูกค้ารายนี้)
@@ -25,7 +26,7 @@ import { ThaiAddressAutocomplete } from "@/components/ui/ThaiAddressAutocomplete
  * - โปรไฟล์เอกสาร: ฝ่ายขาย/วิศวกร หรือแอดมินการเงิน (finance:edit) — บันทึกแยก เฉพาะของบริษัทนี้
  */
 
-const BASIC_FIELDS = ["name", "taxId", "branchCode", "unitName", "taxInvoiceName", "addressNo", "subDistrict", "district", "province", "zipCode", "phone", "email", "contactPerson"] as const;
+const BASIC_FIELDS = ["name", "taxId", "branchCode", "unitName", "taxInvoiceName", "addressNo", "building", "soi", "road", "subDistrict", "district", "province", "zipCode", "phone", "email", "contactPerson"] as const;
 type Basic = Record<(typeof BASIC_FIELDS)[number], string> & { creditLimit: string; creditTermDays: string; active: boolean };
 
 const Field = ({ label, tip, children, className }: { label: string; tip?: string; children: React.ReactNode; className?: string }) => (
@@ -62,7 +63,7 @@ export default function CustomerDetailPage() {
       setRecord(r);
       setBasic({
         name: r.name || r.customerName || "", taxId: r.taxId || r.tax_id || "", branchCode: r.branchCode || "00000", unitName: r.unitName || "", taxInvoiceName: r.taxInvoiceName || "",
-        addressNo: r.addressNo || r.address_detail || r.address || "", subDistrict: r.subDistrict || "", district: r.district || "", province: r.province || "", zipCode: r.zipCode || "",
+        addressNo: r.addressNo || r.address_detail || r.address || "", building: r.building || "", soi: r.soi || "", road: r.road || "", subDistrict: r.subDistrict || "", district: r.district || "", province: r.province || "", zipCode: r.zipCode || "",
         phone: r.phone || r.phoneNumber || "", email: r.email || "", contactPerson: r.contactPerson || r.contactName || "",
         creditLimit: String(r.creditLimit ?? ""), creditTermDays: String(r.creditTermDays ?? r.credit_term_days ?? ""),
         active: r.isActive !== false && String(r.status || "active").toLowerCase() !== "inactive",
@@ -91,9 +92,9 @@ export default function CustomerDetailPage() {
     setSaving("basic");
     setMsg(null);
     try {
-      const address = [basic.addressNo, basic.subDistrict, basic.district, basic.province, basic.zipCode].filter(Boolean).join(" ");
+      const address = formatAddress(customerAddressParts(basic));
       await update({
-        ...basic, customerName: basic.name, phoneNumber: basic.phone, contactName: basic.contactPerson, address,
+        ...basic, address_detail: basic.addressNo, customerName: basic.name, phoneNumber: basic.phone, contactName: basic.contactPerson, address,
         creditLimit: Number(basic.creditLimit) || 0, creditTermDays: Number(basic.creditTermDays) || 0,
         active: undefined, status: basic.active ? "ACTIVE" : "INACTIVE", isActive: basic.active,
       }, "group");
@@ -162,7 +163,10 @@ export default function CustomerDetailPage() {
               <div className="md:col-span-2">
                 <TaxUnitPanel records={allCustomers || []} taxId={basic.taxId} branchCode={basic.branchCode} unitName={basic.unitName} taxInvoiceName={basic.taxInvoiceName} baseName={basic.name} exceptId={id} hrefOf={(cid) => `/customers/${cid}`} disabled={!canEditBasic} onChange={(v) => setBasic({ ...basic, ...v })} />
               </div>
-              <Field label="ที่อยู่ (เลขที่ อาคาร ถนน)" className="md:col-span-2"><PillInput value={basic.addressNo} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, addressNo: e.target.value })} className="w-full h-9 text-sm" /></Field>
+              <Field label="ที่อยู่ (เลขที่ หมู่)" className="md:col-span-2"><PillInput value={basic.addressNo} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, addressNo: e.target.value })} className="w-full h-9 text-sm" /></Field>
+              <Field label="อาคาร / ชั้น" className="md:col-span-2"><PillInput value={basic.building} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, building: e.target.value })} className="w-full h-9 text-sm" /></Field>
+              <Field label="ซอย"><PillInput value={basic.soi} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, soi: e.target.value })} className="w-full h-9 text-sm" /></Field>
+              <Field label="ถนน"><PillInput value={basic.road} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, road: e.target.value })} className="w-full h-9 text-sm" /></Field>
               <Field label="ตำบล/แขวง" tip="พิมพ์ชื่อตำบลแล้วเลือก ระบบเติมอำเภอ จังหวัด รหัสไปรษณีย์ให้">{canEditBasic
                 ? <ThaiAddressAutocomplete value={basic.subDistrict} onChange={(e) => setBasic({ ...basic, subDistrict: e.target.value })} onSelect={(a) => setBasic({ ...basic, ...a })} placeholder="พิมพ์ชื่อตำบล/แขวง" className="w-full h-9 text-sm" />
                 : <PillInput value={basic.subDistrict} disabled className="w-full h-9 text-sm" />}</Field>

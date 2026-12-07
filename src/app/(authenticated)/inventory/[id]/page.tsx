@@ -42,6 +42,7 @@ import {
   NexusDataField,
   PillInput,
   PillSelect,
+  PillTextarea,
   Toast
 } from "@/components/ui/Base";
 import { AttachmentPicker } from "@/components/shared/AttachmentPicker";
@@ -508,12 +509,12 @@ export default function ProductDetailPage() {
               <FormField label="คำอธิบายสินค้า">
                 {ed("description") ? (
                   <FieldHistory k="product.description" value={form.description} onPick={(v) => setForm({ ...form, description: v })}>
-                    <textarea
+                    <PillTextarea
                       value={form.description}
                       onChange={(e) => setForm({ ...form, description: e.target.value })}
                       placeholder="รายละเอียดสินค้าสำหรับเอกสาร..."
                       rows={5}
-                      className="w-full px-4 py-3 rounded-2xl bg-white/15 border border-white/10 text-sm font-bold text-white focus:outline-none focus:border-nexus-teal/30 resize-none"
+                      className="px-4 py-3 rounded-2xl bg-white/15 text-sm font-bold focus:border-nexus-teal/30 resize-none"
                     />
                   </FieldHistory>
                 ) : (

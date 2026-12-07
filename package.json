@@ -20,7 +20,8 @@
     "check:data": "node tests/e2e/tools/checks.cjs",
     "backup:firestore": "node scripts/backup-firestore.mjs",
     "check:ui-primitives": "node scripts/check-ui-primitives.js",
-    "check:typography": "node scripts/check-typography.js"
+    "check:typography": "node scripts/check-typography.js",
+    "check:overflow": "node scripts/check-overflow.cjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

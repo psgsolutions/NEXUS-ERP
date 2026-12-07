@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useRef, useLayoutEffect } from "react";
+import React, { useState, useMemo, useRef, useLayoutEffect, useEffect } from "react";
 import { Plus, Trash2, Search, ChevronUp, ChevronDown, CornerDownRight, AlignLeft, Copy, AlertTriangle } from "lucide-react";
 import { PillButton, Modal, cn, PillInput, PillSelect } from "@/components/ui/Base";
 import { formatCurrency, calculateLineGP } from "@/lib/erp-logic";
@@ -19,12 +19,18 @@ import { BomCalculator } from "@/components/inventory/BomCalculator";
 import { QuoteBomPanel } from "@/components/commerce/QuoteBomPanel";
 import { useBom } from "@/hooks/useBom";
 import { applyLineInputs, lineInputs, lineSpec, lineWarnings, linePriceByMarkup } from "@/lib/bom-quote";
+import { exVat, withAutoPrice } from "@/lib/vat-markup";
+import { cleanNumberText, hasLineContent, parseNumberText } from "@/lib/item-draft";
 
 export interface DocumentItemsTableProps {
   items: any[];
   onChange: (newItems: any[], summary?: { subtotal: number, taxAmount: number, grandTotal: number }) => void;
   isLocked?: boolean;
   taxType?: any;
+  /** อัตรา VAT ที่ต้องบวกในราคาต่อหน่วย (เฉพาะใบเสนอราคาโหมดรวม VAT ต่อชิ้น) */
+  markupVatRate?: number;
+  /** VAT ของใบ: included = ราคาต่อหน่วยรวม VAT แล้ว — กำไรและ markup คิดจากราคาก่อน VAT */
+  priceVat?: { rate: number; included: boolean };
   priceDeviationWarningPercent?: number;
   /** ลูกค้าของเอกสาร — ใช้ฐานราคา "ราคาล่าสุดที่ขายลูกค้ารายนี้" */
   customerId?: string;
@@ -68,16 +74,47 @@ const gridStyle = (tier: Tier): React.CSSProperties => ({
 // คงไว้เพื่อความเข้ากันได้กับโค้ดที่ import ไปใช้
 export const ITEM_GRID = "grid items-center gap-x-1.5";
 
+/**
+ * ช่องตัวเลขในตาราง: คลิกแล้วเลือกทั้งช่อง ลบจนว่างได้ระหว่างพิมพ์
+ * ออกจากช่องโดยว่าง (หรือต่ำกว่าค่าต่ำสุด) = คืนค่าที่มีตอนคลิกเข้า
+ */
+function useNumberText({ value, min = 0, format, onType, onRevert }: {
+  value: unknown; min?: number; format?: (n: number) => string;
+  onType: (n: number) => void; onRevert: (original: number) => void;
+}) {
+  const [text, setText] = useState<string | null>(null);
+  const original = useRef(0);
+  const current = Number(value) || 0;
+  return {
+    type: "text" as const,
+    inputMode: "decimal" as const,
+    value: text ?? (current ? (format ? format(current) : String(current)) : ""),
+    onFocus: (e: React.FocusEvent<HTMLInputElement>) => {
+      const el = e.target;
+      original.current = current;
+      setText(current ? String(current) : "");
+      requestAnimationFrame(() => el.select());
+    },
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      const next = cleanNumberText(e.target.value);
+      setText(next);
+      const n = parseNumberText(next, min);
+      if (n !== null) onType(n);
+    },
+    onBlur: () => {
+      if (text !== null && parseNumberText(text, min) === null) onRevert(original.current);
+      setText(null);
+    },
+  };
+}
+
 const CompactVerticalStepperInput = ({ value, onChange, min = 0 }: { value: number, onChange: (val: number) => void, min?: number }) => {
+  const field = useNumberText({ value, min, onType: onChange, onRevert: onChange });
   return (
     <div className="relative flex items-center bg-transparent border border-white/20 hover:border-white/30 rounded-full h-8 w-full group/stepper transition-colors focus-within:border-nexus-teal/50 focus-within:bg-white/[0.02]">
       <PillInput
-        type="number"
-        value={value === 0 ? "" : value}
-        onChange={(e) => onChange(Math.max(min, Number(e.target.value) || 0))}
-        onFocus={(e) => e.target.select()}
-        className="flex-1 w-full h-full bg-transparent text-center font-mono text-[12px] font-black text-white px-1 focus:outline-none rounded-full not-italic [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-        min={min}
+        {...field}
+        className="flex-1 w-full h-full bg-transparent text-center font-mono text-[12px] font-black text-white px-1 focus:outline-none rounded-full not-italic"
       />
       <div className="absolute right-1 top-1 bottom-1 flex flex-col items-center justify-between w-4 opacity-0 group-hover/stepper:opacity-100 focus-within:opacity-100 transition-opacity bg-black/40 rounded-full overflow-hidden border border-white/10">
         <button
@@ -167,15 +204,18 @@ const InlineRow = ({
   availableProducts,
   priceDeviationWarningPercent = 10,
   customerId,
-  bom
+  bom,
+  markupVatRate,
+  includedVatRate = 0
 }: any) => {
   const { role, roles, checkPermission } = useAuth();
   const canEditProduct = checkPermission ? checkPermission("inventory:edit") : can(roles, "inventory:edit");
   const canSeeCost = canViewCost(roles);
   const [activeSearchField, setActiveSearchField] = useState<'sku' | 'name' | null>(null);
   const [searchTerm, setSearchTerm] = useState(item.productId ? item.name : "");
-  const [isEditingPrice, setIsEditingPrice] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  const unitOnFocus = useRef("");
+  const priceManualOnFocus = useRef(false);
 
   const matchedProduct = useMemo(() => {
     if (!item.productId && !item.sku) return null;
@@ -185,8 +225,10 @@ const InlineRow = ({
   const standardPrice = matchedProduct ? Number(matchedProduct.price || 0) : 0;
   const thresholdPrice = standardPrice > 0 ? standardPrice * (1 - (priceDeviationWarningPercent || 10) / 100) : 0;
   // งาน BOM มีตัวแปร: ราคาตามระยะของบรรทัด ไม่เทียบราคามาตรฐาน (ใช้เตือน markup แทน)
-  const isBelowStandard = !lineSpec(item) && standardPrice > 0 && Number(item.price || 0) > 0 && Number(item.price || 0) < thresholdPrice;
-  const deviationPercent = isBelowStandard ? Math.round(((standardPrice - Number(item.price || 0)) / standardPrice) * 100) : 0;
+  // เทียบราคามาตรฐาน/ต้นทุนด้วยราคาก่อน VAT
+  const netPrice = exVat(item.price, includedVatRate);
+  const isBelowStandard = !lineSpec(item) && standardPrice > 0 && netPrice > 0 && netPrice < thresholdPrice;
+  const deviationPercent = isBelowStandard ? Math.round(((standardPrice - netPrice) / standardPrice) * 100) : 0;
 
   const filteredProducts = useMemo(() => {
     if (!searchTerm || !searchTerm.trim()) return availableProducts;
@@ -229,9 +271,9 @@ const InlineRow = ({
     };
 
     if (onProductSelected) {
-      onProductSelected(item.id, selectedObj);
+      onProductSelected(item.id, withAutoPrice(selectedObj, markupVatRate));
     } else {
-      updateItemFields(item.id, selectedObj);
+      updateItemFields(item.id, withAutoPrice(selectedObj, markupVatRate));
     }
     setSearchTerm(pName);
     setActiveSearchField(null);
@@ -247,12 +289,24 @@ const InlineRow = ({
     ? lineSubtotal * (lineDiscountVal / 100)
     : lineDiscountVal;
   const lineFinalAmount = Math.max(0, lineSubtotal - lineDiscountAmt);
-  const lineGP = calculateLineGP(item.price, item.cost ?? item.costPrice ?? 0);
+  const lineGP = calculateLineGP(netPrice, item.cost ?? item.costPrice ?? 0);
   // งานบริการแบบสูตร BOM มีตัวแปร: กรอกระยะต่อบรรทัด + เตือนกำไรต่ำกว่า markup / ราคาประมาณการ
   const spec = bom ? lineSpec(item) : null;
-  const bomWarn = spec ? lineWarnings(item, bom.settings, bom.resolve) : [];
+  const bomWarn = spec ? lineWarnings(item, bom.settings, bom.resolve, includedVatRate) : [];
   const lowMarkup = bomWarn.find((w: any) => w.kind === "lowMarkup");
   const setPrice = (v: number) => (spec ? updateItemFields(item.id, { price: v, priceManual: true }) : updateItem(item.id, "price", v));
+
+  const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const priceField = useNumberText({
+    value: item.price, format: money, onType: setPrice,
+    onRevert: (v) => updateItemFields(item.id, spec ? { price: v, priceManual: priceManualOnFocus.current } : { price: v }),
+  });
+  // ส่วนลดไม่ได้ดึงมาจากข้อมูลสินค้า: ลบจนว่าง = ไม่มีส่วนลด
+  const discountField = useNumberText({
+    value: item.discountValue,
+    onType: (v) => updateItem(item.id, "discountValue", v),
+    onRevert: () => updateItem(item.id, "discountValue", 0),
+  });
 
   const handleItemTypeChange = (newType: string) => {
     let defaultWht = item.whtRate;
@@ -429,6 +483,8 @@ const InlineRow = ({
       type="text"
       value={item.unit || ""}
       onChange={(e) => updateItem(item.id, "unit", e.target.value)}
+      onFocus={() => { unitOnFocus.current = item.unit || ""; }}
+      onBlur={() => { if (!String(item.unit || "").trim() && unitOnFocus.current) updateItem(item.id, "unit", unitOnFocus.current); }}
       className="w-full h-8 px-1 rounded-full bg-black/20 border border-white/20 hover:border-white/30 focus:bg-white/[0.02] text-center font-bold text-[12px] text-white/80 focus:outline-none focus:border-nexus-teal transition-colors not-italic"
     />
   ) : (
@@ -437,34 +493,16 @@ const InlineRow = ({
 
   const priceText = item.price ? Number(item.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
   const renderPrice = () => !isLocked ? (
-    isEditingPrice ? (
-      <PillInput
-        type="number"
-        autoFocus
-        value={item.price === 0 ? "" : item.price}
-        onChange={(e) => setPrice(Number(e.target.value) || 0)}
-        onFocus={(e) => e.target.select()}
-        onBlur={() => setIsEditingPrice(false)}
-        className={cn(
-          "w-full h-8 px-1.5 rounded-full bg-black/20 border hover:border-white/30 focus:bg-white/[0.02] text-right font-mono text-[12px] text-white/80 focus:outline-none focus:border-nexus-teal transition-colors not-italic [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
-          isBelowStandard ? "border-warning/60" : "border-white/20"
-        )}
-      />
-    ) : (
-      <PillInput
-        type="text"
-        readOnly
-        value={priceText}
-        onClick={() => setIsEditingPrice(true)}
-        onFocus={() => setIsEditingPrice(true)}
-        title={lowMarkup && canSeeCost ? lowMarkup.text : isBelowStandard ? `ต่ำกว่าราคามาตรฐาน ${deviationPercent}%` : undefined}
-        data-low-markup={lowMarkup && canSeeCost ? "1" : undefined}
-        className={cn(
-          "w-full h-8 px-1.5 rounded-full bg-black/20 border hover:border-white/30 text-right font-mono text-[12px] focus:outline-none transition-colors not-italic cursor-text",
-          isBelowStandard || (lowMarkup && canSeeCost) ? "border-warning/60 text-warning" : "border-white/20 text-white/80"
-        )}
-      />
-    )
+    <PillInput
+      {...priceField}
+      onFocus={(e) => { priceManualOnFocus.current = !!item.priceManual; priceField.onFocus(e); }}
+      title={lowMarkup && canSeeCost ? lowMarkup.text : isBelowStandard ? `ต่ำกว่าราคามาตรฐาน ${deviationPercent}%` : undefined}
+      data-low-markup={lowMarkup && canSeeCost ? "1" : undefined}
+      className={cn(
+        "w-full h-8 px-1.5 rounded-full bg-black/20 border hover:border-white/30 focus:bg-white/[0.02] text-right font-mono text-[12px] focus:outline-none focus:border-nexus-teal transition-colors not-italic",
+        isBelowStandard || (lowMarkup && canSeeCost) ? "border-warning/60 text-warning" : "border-white/20 text-white/80"
+      )}
+    />
   ) : (
     <div className="text-right"><p className="font-mono text-[12px] text-white/80 not-italic">{priceText || "0.00"}</p></div>
   );
@@ -480,12 +518,9 @@ const InlineRow = ({
         {item.discountType === 'AMOUNT' ? '฿' : '%'}
       </button>
       <input
-        type="number"
-        value={item.discountValue === 0 ? "" : item.discountValue}
-        onChange={(e) => updateItem(item.id, "discountValue", Number(e.target.value) || 0)}
+        {...discountField}
         placeholder="0"
-        onFocus={(e) => e.target.select()}
-        className="w-full min-w-0 bg-transparent text-right font-mono text-[12px] text-white px-1 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+        className="w-full min-w-0 bg-transparent text-right font-mono text-[12px] text-white px-1 focus:outline-none"
       />
     </div>
   ) : (
@@ -605,13 +640,13 @@ const InlineRow = ({
                 <label className="text-[12px] text-nexus-teal font-semibold tracking-wider">ระยะและขนาดท่อต่อ 1 {item.unit || "จุด"} (คิดต้นทุน/ราคาใหม่ทันที)</label>
                 {item.priceManual && !isLocked && (
                   <PillButton type="button" variant="glass" className="h-8 px-3 text-[12px]" data-reset-bom-price
-                    onClick={() => updateItemFields(item.id, { price: linePriceByMarkup(item, bom.settings, bom.resolve), priceManual: false })}>
+                    onClick={() => updateItemFields(item.id, withAutoPrice({ price: linePriceByMarkup(item, bom.settings, bom.resolve), priceManual: false }, markupVatRate))}>
                     คืนราคาตามสูตร (markup {Math.round(bom.settings.markup * 1000) / 10}%)
                   </PillButton>
                 )}
               </div>
               <BomCalculator spec={spec} inputs={lineInputs(item, bom.settings)} settings={bom.settings} resolve={bom.resolve} unit={item.unit || "จุด"}
-                disabled={isLocked} showCost={canSeeCost} onInputs={(v) => updateItemFields(item.id, applyLineInputs(item, v, bom.settings, bom.resolve))} />
+                disabled={isLocked} showCost={canSeeCost} onInputs={(v) => updateItemFields(item.id, withAutoPrice(applyLineInputs(item, v, bom.settings, bom.resolve), markupVatRate))} />
               {canSeeCost && lowMarkup && <p className="flex gap-2 text-[12px] text-warning" data-line-warning><AlertTriangle size={14} className="shrink-0 mt-0.5" />{lowMarkup.text} (ราคาต่อ{item.unit || "จุด"}หลังส่วนลด)</p>}
             </div>
           )}
@@ -679,7 +714,7 @@ const InlineRow = ({
                 <label className="text-[12px] text-nexus-teal font-semibold tracking-wider">ราคาเปรียบเทียบจากผู้จำหน่าย</label>
                 <SupplierPriceSelector
                   productId={item.productId || item.name}
-                  onSelectPrice={(price) => updateItem(item.id, "price", price)}
+                  onSelectPrice={(price) => updateItemFields(item.id, withAutoPrice({ price }, markupVatRate))}
                   emptyText="ยังไม่มีประวัติราคาจากผู้จำหน่ายสำหรับสินค้านี้"
                 />
               </div>
@@ -714,8 +749,8 @@ const InlineRow = ({
             )}
 
             {item.productId && item.itemType === "PRODUCT" && (
-              <PriceBasePanel productId={item.productId} qty={Number(item.qty) || 1} customerId={customerId} currentPrice={Number(item.price) || 0} currentBase={item.priceBase}
-                disabled={isLocked} onApply={(v) => updateItemFields(item.id, { price: v.price, priceBase: v.priceBase, ...(v.cost !== undefined ? { cost: v.cost, costPrice: v.cost } : {}) })} />
+              <PriceBasePanel productId={item.productId} qty={Number(item.qty) || 1} customerId={customerId} currentPrice={netPrice} currentBase={item.priceBase}
+                disabled={isLocked} onApply={(v) => updateItemFields(item.id, withAutoPrice({ price: v.price, priceBase: v.priceBase, ...(v.cost !== undefined ? { cost: v.cost, costPrice: v.cost } : {}) }, markupVatRate))} />
             )}
             {canSeeCost && (
               <>
@@ -728,7 +763,7 @@ const InlineRow = ({
                 <div className="flex justify-between items-center gap-2 pt-2 border-t border-white/5 mt-1">
                   <span className="text-[12px] text-white/60">กำไรคาดการณ์ (GP):</span>
                   <span className={cn("text-[12px] font-mono font-black", lineGP >= 0 ? "text-nexus-blue" : "text-danger")}>
-                    {Number(item.price || 0) > 0 ? `${lineGP.toFixed(2)}%` : "-"}
+                    {netPrice > 0 ? `${lineGP.toFixed(2)}%` : "-"}
                   </span>
                 </div>
               </>
@@ -746,9 +781,14 @@ export function DocumentItemsTable({
   isLocked = false,
   priceDeviationWarningPercent = 10,
   customerId,
-  docRef
+  docRef,
+  markupVatRate,
+  priceVat
 }: DocumentItemsTableProps) {
   const [isConfirmingClear, setIsConfirmingClear] = useState(false);
+  // แถวร่าง: เห็นบนจอแต่ยังไม่อยู่ในเอกสาร จนกว่าจะมีชื่อ/รหัสสินค้า (จึงไม่ถูกบันทึกเป็นแถวว่าง)
+  const [draft, setDraft] = useState<any | null>(null);
+  const draftOpen = !!draft && !isLocked;
 
   // วัดความกว้างจริงของตารางเพื่อเลือกชุดคอลัมน์ที่พอดี (ไม่ใช้ scrollbar แนวนอน)
   const containerRef = useRef<HTMLDivElement>(null);
@@ -821,24 +861,44 @@ export function DocumentItemsTable({
     onChange(newItems, { subtotal: sub, taxAmount: tax, grandTotal: sub + tax - totalWht });
   };
 
+  const newLine = (itemType: string = 'PRODUCT') => ({
+    id: Date.now() + Math.random(),
+    productId: null,
+    sku: "",
+    name: "",
+    qty: itemType === 'GROUP_HEADER' ? 0 : 1,
+    unit: "ชิ้น",
+    price: 0,
+    cost: 0,
+    costPrice: 0,
+    itemType: itemType,
+    whtRate: itemType === 'SERVICE' || itemType === 'LABOR' ? 3 : 0,
+    discountType: 'PERCENT',
+    discountValue: 0
+  });
+
   const addItem = (itemType: string = 'PRODUCT') => {
     if (isLocked) return;
-    notifyChange([...items, {
-      id: Date.now(),
-      productId: null,
-      sku: "",
-      name: "",
-      qty: itemType === 'GROUP_HEADER' ? 0 : 1,
-      unit: "ชิ้น",
-      price: 0,
-      cost: 0,
-      costPrice: 0,
-      itemType: itemType,
-      whtRate: itemType === 'SERVICE' || itemType === 'LABOR' ? 3 : 0,
-      discountType: 'PERCENT',
-      discountValue: 0
-    }]);
+    if (itemType === 'GROUP_HEADER') {
+      setDraft(null);
+      notifyChange([...items, newLine(itemType)]);
+    } else if (!draft) {
+      setDraft(newLine());
+    }
   };
+
+  // คลิกนอกตาราง (ไม่นับเมนูลอยของตาราง) = ปิดแถวร่าง
+  // หน่วงหนึ่งจังหวะให้ช่องค้นหาส่งชื่อที่พิมพ์ค้างเข้าเอกสารก่อน
+  useEffect(() => {
+    if (!draftOpen) return;
+    const close = (e: MouseEvent) => {
+      const target = e.target as Element;
+      if (containerRef.current?.contains(target) || target.closest?.("[data-floating-layer]")) return;
+      setTimeout(() => setDraft(null), 0);
+    };
+    document.addEventListener("mousedown", close, true);
+    return () => document.removeEventListener("mousedown", close, true);
+  }, [draftOpen]);
 
   const duplicateItem = (id: number) => {
     if (isLocked) return;
@@ -881,6 +941,7 @@ export function DocumentItemsTable({
 
   const removeItem = (id: number) => {
     if (isLocked) return;
+    if (draft?.id === id) { setDraft(null); return; }
     notifyChange(items.filter(i => i.id !== id && i.parentId !== id));
   };
 
@@ -897,6 +958,7 @@ export function DocumentItemsTable({
       if (currentRowIndex !== -1) {
         newItems.splice(currentRowIndex, 1);
       }
+      if (draft?.id === id) setDraft(newLine());
       notifyChange(newItems);
     } else {
       updateItemFields(id, product);
@@ -905,16 +967,29 @@ export function DocumentItemsTable({
 
   const updateItemFields = (id: number, fields: any) => {
     if (isLocked) return;
+    if (draft?.id === id) {
+      const next = { ...draft, ...fields };
+      if (hasLineContent(next)) {
+        notifyChange([...items, next]);
+        setDraft(newLine());
+      } else {
+        setDraft(next);
+      }
+      return;
+    }
     notifyChange(items.map(i => i.id === id ? { ...i, ...fields } : i));
   };
 
-  const updateItem = (id: number, field: string, value: any) => {
-    if (isLocked) return;
-    notifyChange(items.map(i => i.id === id ? { ...i, [field]: value } : i));
-  };
+  const updateItem = (id: number, field: string, value: any) => updateItemFields(id, { [field]: value });
 
   return (
     <div ref={containerRef} className="nexus-items-table border border-white/10 rounded-xl bg-white/[0.01] shadow-2xl">
+      {markupVatRate !== undefined && !isLocked && (
+        <div role="note" className="flex items-start gap-2 px-3 py-2 rounded-t-xl border-b border-warning/30 bg-warning/10 text-[12px] font-bold text-warning">
+          <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+          <span>โหมดรวม VAT ต่อชิ้น: ราคาที่ระบบใส่ให้บวก VAT และปัดขึ้นเป็นบาทเต็มแล้ว · ราคาที่พิมพ์เองถือว่ารวม VAT แล้ว ระบบไม่บวกให้</span>
+        </div>
+      )}
       {/* Header Row */}
       <div
         className={cn(ITEM_GRID, "text-[12px] font-bold text-white/60 tracking-wide px-2 py-2 border-b border-white/10 bg-white/[0.03] rounded-t-xl")}
@@ -929,7 +1004,7 @@ export function DocumentItemsTable({
 
       {/* Body Rows */}
       <div className="flex flex-col">
-        {items.map((item, index) => (
+        {(draftOpen ? [...items, draft] : items).map((item, index) => (
           <InlineRow
             key={item.id}
             item={item}
@@ -946,11 +1021,21 @@ export function DocumentItemsTable({
             priceDeviationWarningPercent={priceDeviationWarningPercent}
             customerId={customerId}
             bom={bom}
+            markupVatRate={markupVatRate}
+            includedVatRate={priceVat?.included ? priceVat.rate : 0}
           />
         ))}
-        {items.length === 0 && (
-          <div className="min-h-[48px] flex items-center justify-center text-center py-6">
-            <p className="text-white/70 font-semibold text-[12px] tracking-[0.2em]">ไม่มีรายการสินค้า</p>
+        {items.length === 0 && !draftOpen && (
+          <div
+            className={cn("min-h-[40px] flex items-center justify-center text-center border-b border-white/5", !isLocked && "cursor-pointer hover:bg-white/[0.03]")}
+            {...(isLocked ? {} : {
+              role: "button",
+              tabIndex: 0,
+              onClick: () => addItem(),
+              onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); addItem(); } },
+            })}
+          >
+            <p className="text-white/70 font-semibold text-[12px]">{isLocked ? "ไม่มีรายการสินค้า" : "ไม่มีรายการสินค้า · คลิกเพื่อเพิ่ม"}</p>
           </div>
         )}
       </div>
@@ -993,8 +1078,8 @@ export function DocumentItemsTable({
       )}
 
       {/* BOM รวมทั้งใบ (เฉพาะผู้ดูต้นทุนได้) */}
-      <QuoteBomPanel docRef={docRef} items={items} settings={bomSettings} resolve={bomResolve} products={companyProducts} isLocked={isLocked}
-        onUpsertRounding={(line) => { const ex = items.find((i) => i.bomRounding); notifyChange(ex ? items.map((i) => (i.bomRounding ? { ...i, ...line } : i)) : [...items, { id: Date.now(), productId: null, sku: "", ...line }]); }} />
+      <QuoteBomPanel priceVat={priceVat} docRef={docRef} items={items} settings={bomSettings} resolve={bomResolve} products={companyProducts} isLocked={isLocked}
+        onUpsertRounding={(raw) => { const line = withAutoPrice(raw, markupVatRate); const ex = items.find((i) => i.bomRounding); notifyChange(ex ? items.map((i) => (i.bomRounding ? { ...i, ...line } : i)) : [...items, { id: Date.now(), productId: null, sku: "", ...line }]); }} />
 
       {/* Clear All Confirmation Modal */}
       {isConfirmingClear && (

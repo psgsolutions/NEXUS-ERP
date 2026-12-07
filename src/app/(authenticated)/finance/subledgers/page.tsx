@@ -11,6 +11,7 @@ import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { parseStatementCsv, type StatementRow } from "@/lib/subledgers";
+import { SmartSelect } from "@/components/ui/SmartComponents";
 
 type TabId = "ar-aging" | "ar-statement" | "ap-aging" | "ap-statement" | "bank" | "cheques" | "reconcile" | "assets" | "valuation";
 const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
@@ -149,10 +150,7 @@ function SubledgersPage() {
       {ready && (tab === "ar-statement" || tab === "ap-statement") && (
         <div className="flex items-center gap-3">
           <span className="text-[12px] text-white/60 whitespace-nowrap">{tab === "ar-statement" ? "ลูกค้า" : "ผู้ขาย/ผู้รับเงิน"}</span>
-          <PillSelect value={party} onChange={(e) => setParty(e.target.value)} className="h-9 px-4 w-[380px] max-w-full text-sm">
-            {data.parties.length === 0 && <option value="">ยังไม่มีข้อมูล</option>}
-            {data.parties.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </PillSelect>
+          <div className="w-[380px] max-w-full"><SmartSelect allowCustom={false} inputClassName="h-9" value={party} onChange={(v) => { if (v) setParty(v); }} placeholder={data.parties.length === 0 ? "ยังไม่มีข้อมูล" : "พิมพ์ชื่อเพื่อค้นหา"} options={data.parties.map((p: any) => ({ value: p.id, label: p.name }))} /></div>
         </div>
       )}
       {ready && tab === "bank" && (

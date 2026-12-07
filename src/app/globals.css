@@ -366,6 +366,41 @@ input, select, textarea, button, td, th {
 .nexus-items-table {
   contain: inline-size;
 }
+/* ตารางรายการสินค้า (DocumentItemsTable): โหมดอ่านไร้กรอบ + แสดงกรอบและลูกศรเฉพาะตอน hover/โฟกัส */
+.nexus-items-table [data-item-row] [role="combobox"] {
+  background-color: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+  justify-content: center;
+}
+.nexus-items-table [data-item-row] [role="combobox"] > span {
+  padding-right: 0;
+  text-align: center;
+}
+.nexus-items-table [data-item-row] [role="combobox"] > svg {
+  right: 0.25rem;
+  opacity: 0;
+  transition: opacity 150ms ease, transform 150ms ease, color 150ms ease;
+}
+.nexus-items-table [data-item-row][data-draft="true"] [role="combobox"],
+.nexus-items-table [data-item-row]:hover [role="combobox"],
+.nexus-items-table [data-item-row]:focus-within [role="combobox"] {
+  border-color: rgba(255, 255, 255, 0.15);
+  background-color: rgba(255, 255, 255, 0.02);
+}
+.nexus-items-table [data-item-row] [role="combobox"]:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.nexus-items-table [data-item-row] [role="combobox"]:focus,
+.nexus-items-table [data-item-row] [role="combobox"][aria-expanded="true"] {
+  border-color: rgba(0, 255, 209, 0.6);
+  background-color: rgba(255, 255, 255, 0.06);
+}
+.nexus-items-table [data-item-row]:hover [role="combobox"] > svg,
+.nexus-items-table [data-item-row]:focus-within [role="combobox"] > svg,
+.nexus-items-table [data-item-row] [role="combobox"][aria-expanded="true"] > svg {
+  opacity: 1;
+}
 .nexus-table {
   table-layout: auto !important;
   min-width: 0 !important;

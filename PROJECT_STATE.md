@@ -236,7 +236,7 @@ export interface BaseDocument {
 
 ### งานค้าง
 
-- **ตารางรายการสินค้า (2026-12-07):** พฤติกรรม (แถวร่าง ช่องตัวเลข งวดชำระเริ่มว่าง) อยู่ branch `claude/items-table-behaviour` ยังไม่ได้ทดสอบบนจอจริง · งานหน้าตาส่ง Gemini ตาม `docs/GEMINI_HANDOFF_ITEMS_TABLE_TH.md`
+- **ตารางรายการสินค้า (2026-12-07):** พฤติกรรม (PR #25 `claude/items-table-behaviour`) รวมเข้า main แล้ว · งานหน้าตาส่วนแรก (G1–G4) ทำแล้วใน branch `gemini/items-table-ui` (ตรวจ offline ผ่านหมด ยังไม่ได้เปิดหน้าจริงกับ Firestore) · ส่วนที่สอง (G5–G9) รอรวม `claude/project-name-choice` ตาม `docs/GEMINI_HANDOFF_ITEMS_TABLE_TH.md`
 - **บั๊กค้าง (Claude):** ไฟล์แนบใบเสนอราคาไม่ได้ถูกอัปโหลดจริง (`DocumentAttachmentsCard`) · ตารางรายการยังฝัง VAT 7 และอัตรา WHT ในโค้ด
 
 | เรื่อง | สถานะ | ทำต่ออย่างไร |

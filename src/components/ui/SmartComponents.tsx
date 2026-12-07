@@ -191,17 +191,17 @@ export function SmartSelect({
 
   const tip = useOverflowTip(inputRef as React.RefObject<HTMLElement | null>);
   const shownText = isFocused ? searchQuery : (selectedOption ? selectedOption.label : (value || searchQuery || ""));
+  const hasClearable = !!(value || searchQuery) && !disabled;
   return (
     <div className={cn("relative w-full", className)} ref={dropdownRef}>
       {/* ชี้ช่องที่ข้อความยาวเกินช่อง → แสดงข้อความเต็ม */}
-      <div data-has-tooltip className="relative w-full flex items-center" onMouseEnter={tip.onMouseEnter} onMouseLeave={tip.onMouseLeave}>
-        <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nexus-teal/60 pointer-events-none z-10" />
+      <div data-has-tooltip className="relative w-full flex items-center group/select" onMouseEnter={tip.onMouseEnter} onMouseLeave={tip.onMouseLeave}>
         <PillInput
           ref={inputRef}
           type="text"
           disabled={disabled}
           placeholder={placeholder}
-          value={isFocused ? searchQuery : (selectedOption ? selectedOption.label : (value || searchQuery || ""))}
+          value={shownText}
           onFocus={() => {
             setIsFocused(true);
             setIsOpen(true);
@@ -278,25 +278,28 @@ export function SmartSelect({
             }
           }}
           className={cn(
-            "w-full h-8 pl-9 pr-14 rounded-full bg-white/5 border border-white/10",
+            "w-full h-8 pl-3 pr-7 rounded-full bg-white/5 border border-white/10",
             "text-[14px] font-medium transition-all duration-200",
             !value && !isFocused && "text-white/30 font-normal",
             (value || isFocused) && "text-white font-semibold",
+            isCustomTyped
+              ? (hasClearable ? "pr-[132px]" : "pr-[108px]")
+              : ((isFocused || isOpen) && hasClearable && "pr-12"),
             isOpen && "border-nexus-teal ring-1 ring-nexus-teal/50 shadow-neon-teal bg-black/40",
             disabled && "opacity-50 cursor-not-allowed pointer-events-none",
             inputClassName
           )}
         />
-        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 z-10">
+        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 z-10">
           {isCustomTyped && (
-            <span 
-              title={`จะสร้าง "${(isFocused ? searchQuery : (selectedOption ? selectedOption.label : (value || searchQuery || ""))).trim()}" เป็นรายการใหม่เมื่อกดบันทึก`}
-              className="text-[11px] px-2.5 py-0.5 rounded-full bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/40 backdrop-blur-md font-semibold flex items-center gap-1 shrink-0"
+            <span
+              title={`จะสร้าง "${shownText.trim()}" เป็นรายการใหม่เมื่อกดบันทึก`}
+              className="text-[11px] leading-none px-2 py-0.5 rounded-full bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/40 font-semibold whitespace-nowrap shrink-0"
             >
-              🆕 รายการใหม่
+              รายการใหม่
             </span>
           )}
-          {(value || searchQuery) && !disabled && (
+          {hasClearable && (
             <button
               type="button"
               tabIndex={-1}
@@ -308,8 +311,14 @@ export function SmartSelect({
                 setIsOpen(false);
                 setIsFocused(false);
               }}
-              className="text-white/40 hover:text-white transition-colors p-0.5"
+              className={cn(
+                "text-white/50 hover:text-white transition-opacity p-0.5 rounded-full bg-surface-2/85",
+                isFocused || isOpen
+                  ? "opacity-100 pointer-events-auto"
+                  : "opacity-0 pointer-events-none group-hover/select:opacity-100 group-hover/select:pointer-events-auto"
+              )}
               title="ล้างข้อมูล"
+              aria-label="ล้างข้อมูล"
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
@@ -328,6 +337,7 @@ export function SmartSelect({
               }
             }}
             className="text-white/40 hover:text-white transition-colors p-0.5"
+            aria-label="เปิดรายการตัวเลือก"
           >
             <ChevronDown size={14} className={cn("transition-transform duration-200", isOpen && "rotate-180 text-nexus-teal")} />
           </button>

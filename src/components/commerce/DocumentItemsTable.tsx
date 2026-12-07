@@ -108,15 +108,40 @@ function useNumberText({ value, min = 0, format, onType, onRevert }: {
   };
 }
 
-const CompactVerticalStepperInput = ({ value, onChange, min = 0 }: { value: number, onChange: (val: number) => void, min?: number }) => {
+const CompactVerticalStepperInput = ({
+  value,
+  onChange,
+  min = 0,
+  isDraft = false,
+  inPanel = false,
+}: {
+  value: number;
+  onChange: (val: number) => void;
+  min?: number;
+  isDraft?: boolean;
+  inPanel?: boolean;
+}) => {
   const field = useNumberText({ value, min, onType: onChange, onRevert: onChange });
   return (
-    <div className="relative flex items-center bg-transparent border border-white/20 hover:border-white/30 rounded-full h-8 w-full group/stepper transition-colors focus-within:border-nexus-teal/50 focus-within:bg-white/[0.02]">
+    <div
+      className={cn(
+        "relative flex items-center border rounded-full h-8 w-full group/stepper transition-colors focus-within:border-nexus-teal focus-within:bg-white/[0.04]",
+        inPanel
+          ? "bg-black/20 border-white/20 hover:border-white/30"
+          : cn(
+              isDraft ? "bg-white/[0.02] border-white/15" : "bg-transparent border-transparent",
+              "group-hover/row:border-white/15 group-hover/row:bg-white/[0.02]",
+              "group-focus-within/row:border-white/15 group-focus-within/row:bg-white/[0.02]",
+              "hover:border-white/30"
+            )
+      )}
+    >
       <PillInput
         {...field}
-        className="flex-1 w-full h-full bg-transparent text-center font-mono text-[12px] font-black text-white px-1 focus:outline-none rounded-full not-italic"
+        placeholder="1"
+        className="flex-1 w-full h-full bg-transparent border-0 backdrop-blur-none text-center font-mono text-[12px] font-black text-white px-1 focus:outline-none focus:border-0 focus:bg-transparent rounded-full not-italic"
       />
-      <div className="absolute right-1 top-1 bottom-1 flex flex-col items-center justify-between w-4 opacity-0 group-hover/stepper:opacity-100 focus-within:opacity-100 transition-opacity bg-black/40 rounded-full overflow-hidden border border-white/10">
+      <div className="absolute right-1 top-1 bottom-1 flex flex-col items-center justify-between w-4 opacity-0 group-hover/stepper:opacity-100 group-focus-within/stepper:opacity-100 transition-opacity bg-black/40 rounded-full overflow-hidden border border-white/10">
         <button
           type="button"
           onClick={() => onChange(value + 1)}
@@ -138,17 +163,19 @@ const CompactVerticalStepperInput = ({ value, onChange, min = 0 }: { value: numb
 
 const ProductPickerList = ({ products, onPick }: { products: any[], onPick: (p: any) => void }) => (
   <>
-    <div className="p-2 border-b border-white/10 text-[12px] font-bold text-nexus-teal tracking-wider flex items-center justify-between">
+    <div className="sticky top-0 z-10 px-3 py-2 bg-surface-2/95 backdrop-blur-md border-b border-white/10 text-[12px] font-bold text-nexus-teal tracking-wider flex items-center justify-between gap-2">
       <span>เลือกรายการสินค้า</span>
-      <span className="text-[12px] text-white/60 font-mono">{products.length} รายการ</span>
+      <span className="text-[12px] text-white/60 font-mono shrink-0">{products.length} รายการ</span>
     </div>
-    <div className="max-h-[260px] overflow-y-auto custom-scrollbar p-1 space-y-1">
+    <div className="max-h-[280px] overflow-y-auto custom-scrollbar divide-y divide-white/10">
       {products.length > 0 ? (
         products.map((p: any) => {
-          const displaySku = p.sku || p.productCode || p.code || p.id;
-          const displayName = p.name || p.productName || "Unnamed Product";
+          const displaySku = p.sku || p.productCode || p.code || "";
+          const displayName = p.name || p.productName || "ไม่ระบุชื่อสินค้า";
           const displayPrice = p.price ?? p.unitPrice ?? p.retailPrice ?? p.pricing?.pricePOS ?? p.pricing?.priceProject ?? 0;
           const displayStock = p.currentStock ?? p.stock ?? p.quantity;
+          const isService = String(p.itemType || "").toUpperCase() === "SERVICE";
+          const spec = String(p.details || p.description || "").replace(/\s+/g, " ").trim();
           return (
             <button
               key={p.id}
@@ -158,29 +185,44 @@ const ProductPickerList = ({ products, onPick }: { products: any[], onPick: (p: 
                 e.stopPropagation();
                 onPick(p);
               }}
-              className="w-full text-left px-3 py-2 rounded-xl text-[12px] hover:bg-nexus-teal/15 border border-transparent hover:border-nexus-teal/30 flex items-center justify-between gap-2 transition-all cursor-pointer group/item"
+              className="w-full text-left px-3 py-2 text-[12px] hover:bg-nexus-teal/15 focus:bg-nexus-teal/15 focus:outline-none flex flex-col gap-1 transition-colors cursor-pointer group/item"
             >
-              <div className="w-[110px] shrink-0 font-mono text-[12px] text-nexus-teal font-bold break-all">{displaySku}</div>
-              <div className="flex-1 min-w-0">
-                <span className="font-bold text-white group-hover/item:text-nexus-teal flex items-center gap-2 flex-wrap">
-                  <span>{displayName}</span>
-                  {String(p.itemType || "").toUpperCase() === "SERVICE" ? (
-                    <span className="text-[12px] font-normal border px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 text-amber-300 bg-amber-400/10 border-amber-400/30">
-                      {p.recipe?.materials?.length ? `งานบริการ · วัสดุ ${p.recipe.materials.length} รายการ` : "งานบริการ"}
-                    </span>
-                  ) : displayStock !== undefined && (
-                    <span className={cn("text-[12px] font-normal border px-2 py-0.5 rounded-full whitespace-nowrap shrink-0", displayStock === 0 ? "text-danger bg-danger/10 border-danger/30 font-bold" : "text-nexus-teal/70 bg-nexus-teal/10 border-nexus-teal/20")}>
-                      {displayStock === 0 ? "สินค้าหมดคลัง" : `คลัง: ${displayStock}`}
-                    </span>
-                  )}
+              {/* บรรทัด 1: ชื่อสินค้า (ตัวหนา ตัดบรรทัดได้) + ราคาชิดขวาคอลัมน์กว้างคงที่ */}
+              <div className="flex items-start justify-between gap-3 w-full min-w-0">
+                <span className="flex-1 min-w-0 font-bold text-white group-hover/item:text-nexus-teal break-words leading-snug">
+                  {displayName}
                 </span>
-                {(() => {
-                  // สเปก/รายละเอียดย่อ — ไว้ดูคร่าว ๆ ว่าเลือกรุ่นถูก (ไม่แสดงถ้าซ้ำกับชื่อ)
-                  const spec = String(p.details || p.description || "").replace(/\s+/g, " ").trim();
-                  return spec && spec !== displayName ? <span className="text-[11px] font-normal text-white/55 line-clamp-2 leading-snug mt-0.5" title={spec}>{spec}</span> : null;
-                })()}
+                <span className="w-[108px] shrink-0 text-right font-mono text-[12px] font-bold text-white/90 whitespace-nowrap">
+                  {formatCurrency(displayPrice)}
+                </span>
               </div>
-              <div className="text-right shrink-0 font-mono text-[12px] font-bold text-white/90">{formatCurrency(displayPrice)}</div>
+              {/* บรรทัด 2: รหัส SKU (mono สี teal) + ป้ายคลัง/งานบริการ + สเปกย่อ 1 บรรทัด */}
+              <div className="flex items-center gap-2 w-full min-w-0 text-[11px]">
+                <span className="font-mono text-nexus-teal font-bold shrink-0 max-w-[180px] truncate" title={displaySku || undefined}>
+                  {displaySku || "-"}
+                </span>
+                {isService ? (
+                  <span className="text-[11px] font-medium border px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 leading-tight text-amber-300 bg-amber-400/10 border-amber-400/30">
+                    {p.recipe?.materials?.length ? `งานบริการ · วัสดุ ${p.recipe.materials.length}` : "งานบริการ"}
+                  </span>
+                ) : displayStock !== undefined && (
+                  <span
+                    className={cn(
+                      "text-[11px] font-medium border px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 leading-tight",
+                      displayStock === 0
+                        ? "text-danger bg-danger/10 border-danger/30 font-bold"
+                        : "text-nexus-teal/80 bg-nexus-teal/10 border-nexus-teal/20"
+                    )}
+                  >
+                    {displayStock === 0 ? "สินค้าหมดคลัง" : `คลัง: ${displayStock}`}
+                  </span>
+                )}
+                {spec && spec !== displayName && (
+                  <span className="flex-1 min-w-0 text-[11px] font-normal text-white/55 line-clamp-1 leading-snug" title={spec}>
+                    {spec}
+                  </span>
+                )}
+              </div>
             </button>
           );
         })
@@ -195,6 +237,7 @@ const InlineRow = ({
   item,
   index,
   tier,
+  isDraft = false,
   updateItem,
   updateItemFields,
   onProductSelected,
@@ -237,7 +280,7 @@ const InlineRow = ({
       return availableProducts;
     }
     return availableProducts.filter((p: any) => {
-      const skuMatch = (p.sku || p.productCode || p.code || p.id || "").toLowerCase().includes(lower);
+      const skuMatch = (p.sku || p.productCode || p.code || "").toLowerCase().includes(lower);
       const nameMatch = (p.name || p.productName || "").toLowerCase().includes(lower);
       return skuMatch || nameMatch;
     });
@@ -245,8 +288,8 @@ const InlineRow = ({
 
   const handleSelectProduct = (product: any) => {
     const pId = product.id;
-    const pSku = product.sku || product.productCode || product.code || product.id;
-    const pName = product.name || product.productName || "Unnamed Product";
+    const pSku = product.sku || product.productCode || product.code || "";
+    const pName = product.name || product.productName || "ไม่ระบุชื่อสินค้า";
     const pUnit = product.unit || product.productUnit || "ชิ้น";
     const pPrice = product.price ?? product.unitPrice ?? product.retailPrice ?? product.pricing?.pricePOS ?? product.pricing?.priceProject ?? 0;
     const pCost = product.cost ?? product.costPrice ?? product.costWAC ?? product.pricing?.costWAC ?? 0;
@@ -355,11 +398,34 @@ const InlineRow = ({
 
   /* ---------- ตัวแก้ไขแต่ละช่อง (ใช้ได้ทั้งในแถวและในแผงรายละเอียด) ---------- */
 
-  const renderType = () => !isLocked ? (
+  const rowInputSurface = (inPanel = false) =>
+    inPanel
+      ? "bg-black/20 border-white/20 hover:border-white/30 focus:bg-white/[0.04] focus:border-nexus-teal"
+      : cn(
+          "backdrop-blur-none",
+          isDraft ? "bg-white/[0.02] border-white/15" : "bg-transparent border-transparent",
+          "group-hover/row:border-white/15 group-hover/row:bg-white/[0.02]",
+          "group-focus-within/row:border-white/15 group-focus-within/row:bg-white/[0.02]",
+          "hover:border-white/30 focus:border-nexus-teal focus:bg-white/[0.04]"
+        );
+
+  const rowTriggerSurface = (active: boolean, inPanel = false) =>
+    active
+      ? "border-nexus-teal ring-1 ring-nexus-teal/50 bg-black/50"
+      : inPanel
+        ? "bg-black/30 border-white/15 hover:border-nexus-teal/40 hover:bg-white/[0.04]"
+        : cn(
+            isDraft ? "bg-white/[0.02] border-white/15" : "bg-transparent border-transparent",
+            "group-hover/row:border-white/15 group-hover/row:bg-white/[0.02]",
+            "group-focus-within/row:border-white/15 group-focus-within/row:bg-white/[0.02]",
+            "hover:border-nexus-teal/40 hover:bg-white/[0.04]"
+          );
+
+  const renderType = (inPanel = false) => !isLocked ? (
     <PillSelect
       value={item.itemType || 'PRODUCT'}
       onChange={(e) => handleItemTypeChange(e.target.value)}
-      className="h-8 px-2 pr-7 text-[12px] text-nexus-teal"
+      className={inPanel ? "h-8 px-2 pr-7 text-[12px] text-nexus-teal" : "h-8 px-1.5 text-[12px] text-nexus-teal"}
       aria-label="ประเภทรายการ"
     >
       <option value="PRODUCT">สินค้า</option>
@@ -373,7 +439,7 @@ const InlineRow = ({
     </span>
   );
 
-  const renderSku = () => !isLocked ? (
+  const renderSku = (inPanel = false) => !isLocked ? (
     <SciFiDropdownPortal
       isOpen={activeSearchField === 'sku'}
       onClose={() => {
@@ -383,7 +449,7 @@ const InlineRow = ({
         }
       }}
       align="left"
-      className="w-[440px] max-w-[90vw] p-2 bg-surface-2/95 backdrop-blur-xl border border-nexus-teal/30 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.95),0_0_20px_rgba(0,255,255,0.2)]"
+      className="w-[640px] max-w-[92vw] p-0 bg-surface-2/95 backdrop-blur-xl border border-nexus-teal/30 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.95),0_0_20px_rgba(0,255,255,0.2)]"
       trigger={
         <div
           onClick={() => {
@@ -392,8 +458,8 @@ const InlineRow = ({
           }}
           title={item.sku || undefined}
           className={cn(
-            "w-full h-8 px-2 rounded-full bg-black/30 border flex items-center justify-between gap-1 transition-all cursor-pointer group/trigger",
-            activeSearchField === 'sku' ? "border-nexus-teal ring-1 ring-nexus-teal/50 bg-black/50" : "border-white/15 hover:border-nexus-teal/40 hover:bg-white/[0.04]"
+            "w-full h-8 px-1.5 rounded-full border flex items-center transition-colors cursor-pointer group/trigger",
+            rowTriggerSurface(activeSearchField === 'sku', inPanel)
           )}
         >
           <input
@@ -410,7 +476,6 @@ const InlineRow = ({
             }}
             className="w-full min-w-0 bg-transparent text-center font-mono text-[12px] text-nexus-teal font-bold focus:outline-none cursor-text"
           />
-          <ChevronDown size={12} className={cn("text-nexus-teal/60 group-hover/trigger:text-nexus-teal shrink-0 transition-transform duration-200", activeSearchField === 'sku' && "rotate-180 text-nexus-teal")} />
         </div>
       }
     >
@@ -421,7 +486,8 @@ const InlineRow = ({
     <p className="font-mono text-[12px] text-nexus-teal px-1 not-italic break-all">{item.sku || "-"}</p>
   );
 
-  const renderName = () => !isLocked ? (
+  const nameDisplayValue = activeSearchField === 'name' ? searchTerm : (item.name || "");
+  const renderName = (inPanel = false) => !isLocked ? (
     <SciFiDropdownPortal
       isOpen={activeSearchField === 'name'}
       onClose={() => {
@@ -431,7 +497,7 @@ const InlineRow = ({
         }
       }}
       align="left"
-      className="w-[500px] max-w-[90vw] p-2 bg-surface-2/95 backdrop-blur-xl border border-nexus-teal/30 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.95),0_0_20px_rgba(0,255,255,0.2)]"
+      className="w-[640px] max-w-[92vw] p-0 bg-surface-2/95 backdrop-blur-xl border border-nexus-teal/30 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.95),0_0_20px_rgba(0,255,255,0.2)]"
       trigger={
         <div
           onClick={() => {
@@ -440,28 +506,35 @@ const InlineRow = ({
           }}
           title={item.name || undefined}
           className={cn(
-            "w-full h-8 px-2.5 rounded-full bg-black/30 border flex items-center justify-between gap-2 transition-all cursor-pointer group/trigger",
-            activeSearchField === 'name' ? "border-nexus-teal ring-1 ring-nexus-teal/50 bg-black/50" : "border-white/15 hover:border-nexus-teal/40 hover:bg-white/[0.04]"
+            "relative w-full h-8 px-2 rounded-full border flex items-center transition-colors cursor-pointer group/trigger",
+            rowTriggerSurface(activeSearchField === 'name', inPanel)
           )}
         >
-          <div className="flex items-center gap-1.5 flex-1 min-w-0">
-            <Search size={12} className="text-nexus-teal/60 shrink-0" />
-            <input
-              type="text"
-              placeholder="เลือก/ค้นหาชื่อสินค้า..."
-              value={activeSearchField === 'name' ? searchTerm : (item.name || "")}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                if (activeSearchField !== 'name') setActiveSearchField('name');
-              }}
-              onFocus={() => {
-                setSearchTerm(item.name || "");
-                setActiveSearchField('name');
-              }}
-              className="w-full min-w-0 bg-transparent text-[12px] text-white font-bold focus:outline-none cursor-text"
-            />
+          <input
+            type="text"
+            placeholder="เลือก/ค้นหาชื่อสินค้า..."
+            value={nameDisplayValue}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              if (activeSearchField !== 'name') setActiveSearchField('name');
+            }}
+            onFocus={() => {
+              setSearchTerm(item.name || "");
+              setActiveSearchField('name');
+            }}
+            className="w-full min-w-0 bg-transparent text-[12px] text-white font-bold focus:outline-none cursor-text"
+          />
+          <div
+            className={cn(
+              "absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5 px-1 py-0.5 rounded-full bg-surface-1/85 pointer-events-none transition-opacity",
+              activeSearchField === 'name'
+                ? "opacity-100"
+                : "opacity-0 group-hover/row:opacity-100 group-focus-within/row:opacity-100 group-hover/trigger:opacity-100 group-focus-within/trigger:opacity-100"
+            )}
+          >
+            {!nameDisplayValue && <Search size={12} className="text-nexus-teal/70 shrink-0" />}
+            <ChevronDown size={12} className={cn("text-nexus-teal/70 shrink-0 transition-transform duration-200", activeSearchField === 'name' && "rotate-180 text-nexus-teal")} />
           </div>
-          <ChevronDown size={12} className={cn("text-nexus-teal/60 group-hover/trigger:text-nexus-teal shrink-0 transition-transform duration-200", activeSearchField === 'name' && "rotate-180 text-nexus-teal")} />
         </div>
       }
     >
@@ -472,47 +545,75 @@ const InlineRow = ({
     <p className="font-bold text-[12px] text-white px-2 break-words leading-snug">{item.name}</p>
   );
 
-  const renderQty = () => !isLocked ? (
-    <CompactVerticalStepperInput value={item.qty} onChange={(val) => updateItem(item.id, "qty", val)} min={1} />
+  const renderQty = (inPanel = false) => !isLocked ? (
+    <CompactVerticalStepperInput value={item.qty} onChange={(val) => updateItem(item.id, "qty", val)} min={1} isDraft={isDraft} inPanel={inPanel} />
   ) : (
     <div className="text-center"><span className="font-mono text-[12px] text-white/80 not-italic">{item.qty}</span></div>
   );
 
-  const renderUnit = () => !isLocked ? (
+  const renderUnit = (inPanel = false) => !isLocked ? (
     <PillInput
       type="text"
+      placeholder="หน่วย"
       value={item.unit || ""}
       onChange={(e) => updateItem(item.id, "unit", e.target.value)}
       onFocus={() => { unitOnFocus.current = item.unit || ""; }}
       onBlur={() => { if (!String(item.unit || "").trim() && unitOnFocus.current) updateItem(item.id, "unit", unitOnFocus.current); }}
-      className="w-full h-8 px-1 rounded-full bg-black/20 border border-white/20 hover:border-white/30 focus:bg-white/[0.02] text-center font-bold text-[12px] text-white/80 focus:outline-none focus:border-nexus-teal transition-colors not-italic"
+      className={cn(
+        "w-full h-8 px-1 rounded-full border text-center font-bold text-[12px] text-white/80 focus:outline-none transition-colors not-italic",
+        rowInputSurface(inPanel)
+      )}
     />
   ) : (
     <div className="text-center"><p className="font-bold text-[12px] text-white/60 not-italic">{item.unit || "ชิ้น"}</p></div>
   );
 
   const priceText = item.price ? Number(item.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
-  const renderPrice = () => !isLocked ? (
+  const hasPriceWarning = isBelowStandard || (lowMarkup && canSeeCost);
+  const renderPrice = (inPanel = false) => !isLocked ? (
     <PillInput
       {...priceField}
+      placeholder="0.00"
       onFocus={(e) => { priceManualOnFocus.current = !!item.priceManual; priceField.onFocus(e); }}
       title={lowMarkup && canSeeCost ? lowMarkup.text : isBelowStandard ? `ต่ำกว่าราคามาตรฐาน ${deviationPercent}%` : undefined}
       data-low-markup={lowMarkup && canSeeCost ? "1" : undefined}
       className={cn(
-        "w-full h-8 px-1.5 rounded-full bg-black/20 border hover:border-white/30 focus:bg-white/[0.02] text-right font-mono text-[12px] focus:outline-none focus:border-nexus-teal transition-colors not-italic",
-        isBelowStandard || (lowMarkup && canSeeCost) ? "border-warning/60 text-warning" : "border-white/20 text-white/80"
+        "w-full h-8 px-1.5 rounded-full border text-right font-mono text-[12px] focus:outline-none transition-colors not-italic",
+        hasPriceWarning
+          ? "border-warning/60 text-warning bg-warning/[0.04] hover:border-warning focus:border-nexus-teal focus:bg-white/[0.04]"
+          : cn("text-white/80", rowInputSurface(inPanel))
       )}
     />
   ) : (
     <div className="text-right"><p className="font-mono text-[12px] text-white/80 not-italic">{priceText || "0.00"}</p></div>
   );
 
-  const renderDiscount = () => !isLocked ? (
-    <div className="flex items-center w-full h-8 bg-black/20 border border-white/20 hover:border-white/30 rounded-full p-0.5 focus-within:border-nexus-teal">
+  const renderDiscount = (inPanel = false) => !isLocked ? (
+    <div
+      className={cn(
+        "flex items-center w-full h-8 border rounded-full p-0.5 transition-colors focus-within:border-nexus-teal focus-within:bg-white/[0.04]",
+        inPanel
+          ? "bg-black/20 border-white/20 hover:border-white/30"
+          : cn(
+              isDraft ? "bg-white/[0.02] border-white/15" : "bg-transparent border-transparent",
+              "group-hover/row:border-white/15 group-hover/row:bg-white/[0.02]",
+              "group-focus-within/row:border-white/15 group-focus-within/row:bg-white/[0.02]",
+              "hover:border-white/30"
+            )
+      )}
+    >
       <button
         type="button"
         onClick={() => updateItem(item.id, "discountType", item.discountType === 'AMOUNT' ? 'PERCENT' : 'AMOUNT')}
-        className="w-5 h-6 rounded-full bg-nexus-teal/20 hover:bg-nexus-teal/30 text-nexus-teal text-[12px] font-black flex items-center justify-center transition-colors shrink-0"
+        className={cn(
+          "w-5 h-6 rounded-full text-[12px] font-black flex items-center justify-center transition-colors shrink-0",
+          inPanel
+            ? "bg-nexus-teal/20 hover:bg-nexus-teal/30 text-nexus-teal"
+            : cn(
+                "bg-transparent group-hover/row:bg-nexus-teal/15 group-hover/row:text-nexus-teal group-focus-within/row:bg-nexus-teal/20 group-focus-within/row:text-nexus-teal hover:bg-nexus-teal/30",
+                item.discountValue ? "text-nexus-teal/80" : "text-white/35"
+              )
+        )}
         title="สลับประเภทส่วนลด (% หรือ บาท)"
       >
         {item.discountType === 'AMOUNT' ? '฿' : '%'}
@@ -529,11 +630,15 @@ const InlineRow = ({
     </div>
   );
 
-  const renderWht = () => !isLocked ? (
+  const renderWht = (inPanel = false) => !isLocked ? (
     <PillSelect
       value={String(item.whtRate || 0)}
       onChange={(e) => updateItem(item.id, "whtRate", Number(e.target.value) || 0)}
-      className="h-8 px-2 pr-7 font-mono text-[12px]"
+      className={
+        inPanel
+          ? "h-8 px-2 pr-7 font-mono text-[12px]"
+          : cn("h-8 px-1.5 font-mono text-[12px]", item.whtRate ? "text-nexus-teal" : "text-white/60")
+      }
       aria-label="หัก ณ ที่จ่าย"
     >
       {[0, 1, 2, 3, 5].map((r) => <option key={r} value={String(r)}>{`${r}%`}</option>)}
@@ -603,10 +708,15 @@ const InlineRow = ({
   };
 
   const visible = TIER_COLUMNS[tier as Tier].map(([k]) => k);
-  // ช่องที่ไม่ได้แสดงในแถว -> แสดงในแผงรายละเอียดแทน
+  // ช่องที่ไม่ได้แสดงในแถว -> แสดงในแผงรายละเอียดแทน (ใช้กรอบฟอร์มปกติ)
   const hiddenFields: { key: ColKey; label: string; render: () => React.ReactNode }[] = ([
-    ["type", renderType], ["sku", renderSku], ["unit", renderUnit], ["price", renderPrice],
-    ["discount", renderDiscount], ["wht", renderWht], ["actions", renderActions],
+    ["type", () => renderType(true)],
+    ["sku", () => renderSku(true)],
+    ["unit", () => renderUnit(true)],
+    ["price", () => renderPrice(true)],
+    ["discount", () => renderDiscount(true)],
+    ["wht", () => renderWht(true)],
+    ["actions", renderActions],
   ] as [ColKey, () => React.ReactNode][])
     .filter(([k]) => !visible.includes(k) && !(k === "actions" && isLocked))
     .map(([k, render]) => ({ key: k, label: k === "actions" ? "จัดการรายการ" : COL_LABEL[k], render }));
@@ -616,9 +726,11 @@ const InlineRow = ({
   return (
     <>
       <div
+        data-item-row=""
+        data-draft={isDraft ? "true" : undefined}
         className={cn(
           ITEM_GRID,
-          "px-2 py-1 min-h-[40px] hover:bg-white/[0.02] border-b border-white/5 transition-colors",
+          "group/row px-2 py-[3px] min-h-[40px] hover:bg-white/[0.02] border-b border-white/5 transition-colors",
           item.isSubItem ? "pl-6 bg-white/[0.01]" : ""
         )}
         style={gridStyle(tier)}
@@ -825,8 +937,8 @@ export function DocumentItemsTable({
       if (p && p.id && !map.has(p.id)) {
         map.set(p.id, {
           id: p.id,
-          sku: p.sku || p.productCode || p.code || p.id,
-          name: p.name || p.productName || "Unnamed Product",
+          sku: p.sku || p.productCode || p.code || "",
+          name: p.name || p.productName || "ไม่ระบุชื่อสินค้า",
           unit: p.unit || p.productUnit || "ชิ้น",
           price: p.price ?? p.unitPrice ?? p.retailPrice ?? p.pricing?.pricePOS ?? p.pricing?.priceProject ?? 0,
           cost: p.cost ?? p.costPrice ?? p.costWAC ?? p.pricing?.costWAC ?? 0,
@@ -1010,6 +1122,7 @@ export function DocumentItemsTable({
             item={item}
             index={index}
             tier={tier}
+            isDraft={draft?.id === item.id}
             updateItem={updateItem}
             updateItemFields={updateItemFields}
             onProductSelected={onProductSelected}
@@ -1027,7 +1140,7 @@ export function DocumentItemsTable({
         ))}
         {items.length === 0 && !draftOpen && (
           <div
-            className={cn("min-h-[40px] flex items-center justify-center text-center border-b border-white/5", !isLocked && "cursor-pointer hover:bg-white/[0.03]")}
+            className={cn("min-h-[40px] px-2 py-[3px] flex items-center justify-center text-center border-b border-white/5", !isLocked && "cursor-pointer hover:bg-white/[0.03]")}
             {...(isLocked ? {} : {
               role: "button",
               tabIndex: 0,

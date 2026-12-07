@@ -79,4 +79,4 @@
 
 ## สำหรับผู้ดูแลระบบ
 
-ทดสอบกฎด้วย `npm run test:rules` (ต้องมี Java 11+) · `.firebaserc` ชี้ไปที่ `nexuserp-base`
+ทดสอบกฎด้วย `npm run test:rules` (ต้องมี Java 21) · `.firebaserc` ชี้ไปที่ `nexuserp-base`

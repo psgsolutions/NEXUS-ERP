@@ -117,6 +117,7 @@ export const FloatingLayer = React.forwardRef<HTMLDivElement, FloatingLayerProps
   return createPortal(
     <div
       ref={setRef}
+      data-floating-layer=""
       style={{
         position: "fixed",
         top: pos.top,

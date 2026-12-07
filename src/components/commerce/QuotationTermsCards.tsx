@@ -12,11 +12,6 @@ import { sowForLines } from "@/lib/bom-kinds";
 /** งวดชำระของใบเสนอราคา (สัดส่วน % ของยอดรวม) */
 export interface PaymentSchedule { id: string; name: string; percent: number; amount: number }
 
-export const DEFAULT_PAYMENT_SCHEDULES: PaymentSchedule[] = [
-  { id: "1", name: "งวดที่ 1 (มัดจำ)", percent: 50, amount: 0 },
-  { id: "2", name: "งวดที่ 2 (ส่งมอบงาน)", percent: 50, amount: 0 },
-];
-
 /**
  * งวดชำระ + ข้อกำหนดและการรับประกัน (ใช้ทั้งหน้าสร้างและหน้าแก้ไขใบเสนอราคา)
  * รวมสัดส่วนงวดต้องได้ 100% (หน้าจอตรวจตอนบันทึก)

@@ -66,7 +66,7 @@ const BUTTON_VARIANTS = {
 /** คลาสกลางของปุ่ม: PillButton และ PillLink ใช้ชุดเดียวกัน (ความสูง สี ทรง) */
 export const pillButtonClass = (variant: NonNullable<ButtonProps["variant"]> = "glass", className?: string) =>
   cn(
-    "h-[var(--control-h-sm)] px-5 rounded-full font-black text-[12px] transition-all flex items-center justify-center gap-2 uppercase tracking-wider whitespace-nowrap flex-shrink-0",
+    "nexus-btn h-[var(--control-h-sm)] px-5 rounded-full font-black text-[12px] transition-all flex items-center justify-center gap-2 uppercase tracking-wider whitespace-nowrap flex-shrink-0",
     BUTTON_VARIANTS[variant],
     controlSize(className)
   );
@@ -1371,7 +1371,7 @@ export function PillBackButton({ onClick }: { onClick: () => void }) {
   return (
     <button 
       onClick={onClick}
-      className={controlSize("w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all active:scale-95 group")}
+      className={controlSize("nexus-btn w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all active:scale-95 group")}
     >
       <ChevronLeft size={18} className="group-hover:-translate-x-0.5 transition-transform" />
     </button>

@@ -780,6 +780,7 @@ export default function QuotationCreationPage() {
                 <div className="space-y-0.5">
                   <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ที่อยู่เปิดบิล <span className="text-danger">*</span></label>
                   <div
+                    data-compact-controls=""
                     onClick={() => setIsEditingAddress(true)}
                     className="flex items-center justify-between px-2.5 py-1.5 rounded-none hover:rounded-2xl bg-transparent border border-transparent border-b-white/[0.08] hover:border-white/25 hover:bg-white/[0.02] cursor-pointer transition-all group/addr"
                     title="คลิกเพื่อแก้ไขที่อยู่เปิดบิล"
@@ -804,7 +805,7 @@ export default function QuotationCreationPage() {
                   </div>
                 </div>
               ) : (
-                <div className="space-y-2 p-2.5 rounded-2xl bg-black/20 border border-white/10">
+                <div data-compact-controls="" className="space-y-2 p-2.5 rounded-2xl bg-black/20 border border-white/10">
                   <div className="flex items-center justify-between">
                     <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight">ที่อยู่เปิดบิล <span className="text-danger">*</span></label>
                     {selectedCustomer && (
@@ -1008,7 +1009,7 @@ export default function QuotationCreationPage() {
               <ChoiceInput historyKey="sales.deliveryTerms" value={incoTerms} onChange={setIncoTerms} options={["จัดส่งฟรี", "คิดค่าจัดส่งตามระยะทาง", "จัดส่งผ่านขนส่งเอกชน", "ลูกค้ารับสินค้าเอง", ...DELIVERY_TERMS]} placeholder="เช่น ส่งถึงหน้างานลูกค้า" className="w-full" />
             </div>
             <div className="space-y-0.5 col-span-12">
-              <div className="flex items-center justify-between gap-2">
+              <div data-compact-controls="" className="flex items-center justify-between gap-2">
                 <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight">สถานที่จัดส่ง</label>
                 <PillButton
                   type="button"
@@ -1329,7 +1330,7 @@ export default function QuotationCreationPage() {
 
         {/* WHT Selector */}
         <div className="flex flex-col gap-2 border-b border-white/5 pb-3.5">
-          <div className="flex items-center justify-between">
+          <div data-compact-controls="" className="flex items-center justify-between">
             <span className="text-[12px] font-semibold text-white/60">หัก ณ ที่จ่าย</span>
             <PillButton
               type="button"

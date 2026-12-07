@@ -142,7 +142,7 @@ export function DocumentAttachmentsCard({
                 </span>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div data-compact-controls="" className="flex items-center gap-1.5 shrink-0">
                 {file.url && (
                   <a
                     href={file.url}

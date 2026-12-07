@@ -22,10 +22,14 @@ input::placeholder, textarea::placeholder {
 .surface-light { --placeholder: rgb(15 23 42 / 0.4); }
 
 :root {
-  /* ความสูงปุ่ม/ช่องกรอกทั้งระบบ (PillButton/PillInput: h-8 → sm, h-9 → md, h-12 → lg) — แก้ที่นี่ที่เดียว */
-  --control-h-sm: 26px;  /* ตาราง แถบเครื่องมือ (เดิม 32 → 28 → 26px) */
-  --control-h-md: 30px;  /* ฟอร์ม ปุ่มหลักของหน้า (เดิม 36 → 32 → 30px) */
+  /* ความสูงช่องกรอกและปุ่มในช่องตาราง (PillInput/PillSelect: h-8 → sm, h-9 → md, h-12 → lg) — แก้ที่นี่ที่เดียว */
+  --control-h-sm: 26px;  /* ตาราง แถบเครื่องมือย่อย (เดิม 32 → 28 → 26px) */
+  --control-h-md: 30px;  /* ฟอร์ม แท็บย่อย (เดิม 36 → 32 → 30px) */
   --control-h-lg: 40px;  /* POS / มือถือ (เดิม 48 → 44 → 40px) */
+  /* ความสูงกลางของปุ่มอิสระ (ปุ่มที่ไม่อยู่ภายใต้ช่องตาราง/แถวรายการ/ช่องกรอก) — แก้ที่นี่ที่เดียว */
+  --button-h-sm: 36px;   /* ปุ่มมาตรฐาน h-8 (เดิม 26px → 36px) */
+  --button-h-md: 40px;   /* ปุ่มหลักของหน้า/แถบเครื่องมือ h-9 (เดิม 30px → 40px) */
+  --button-h-lg: 48px;   /* ปุ่มใหญ่ POS / มือถือ h-12 (เดิม 40px → 48px) */
   --placeholder: rgb(255 255 255 / 0.36);
   --background: #0D0D0D;
   --surface-0: #0D0D0D;   /* Base app canvas */
@@ -586,6 +590,25 @@ body {
   max-width: 50%;
   padding-top: 3px;
 }
+/* ===== ค่ากลางความสูงปุ่มอิสระ (ไม่อยู่ภายใต้ช่องตาราง/แถวรายการ/ช่องกรอก) =====
+ * ปุ่มอิสระ (.nexus-btn, ปุ่ม/แท็บใน .module-toolbar) ใช้ --button-h-sm/md/lg (36/40/48px)
+ * ปุ่มที่อยู่ภายในช่องตาราง แถวรายการ ช่องกรอก หรือกลุ่มปุ่มย่อยในช่อง คงความสูงกะทัดรัด 26/30/40px */
+.nexus-btn,
+.module-toolbar > .module-tabs button,
+.module-toolbar-actions > button,
+.module-toolbar-actions > a,
+.module-toolbar-actions > div > button,
+.module-toolbar-actions > span > button {
+  --control-h-sm: var(--button-h-sm);
+  --control-h-md: var(--button-h-md);
+  --control-h-lg: var(--button-h-lg);
+}
+:is(td, th, [data-item-row], [data-schedule-table], [data-smart-select], [data-stepper-input], [data-discount-input], [data-compact-controls]) .nexus-btn {
+  --control-h-sm: 26px;
+  --control-h-md: 30px;
+  --control-h-lg: 40px;
+}
+
 .module-toolbar-actions > button,
 .module-toolbar-actions > a,
 .module-toolbar-actions > div > button,

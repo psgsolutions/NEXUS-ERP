@@ -402,14 +402,52 @@ input, select, textarea, button, td, th {
   opacity: 1;
 }
 
-/* ฟอร์มการ์ดมาตรฐานเดียวกับตารางสินค้า: มีค่าแล้วไร้กรอบ (โหมดอ่าน) · ช่องว่างมีกรอบจาง · ชี้/โฟกัสขึ้นกรอบคมชัด */
+/* ฟอร์มการ์ดมาตรฐานเดียวกับตารางสินค้า (1ก + 2ก):
+   - ข้อมูลในการ์ด 15px font-semibold สูง 32px (เท่ากันทั้งโหมดอ่าน/แก้ ไม่กระตุก และไม่ตัดวรรณยุกต์ไทย)
+   - มีค่าแล้ว: ไร้กรอบ 3 ด้าน เหลือเส้นใต้บางมากนำสายตา · ช่องว่าง: กรอบแคปซูลจาง · ชี้/โฟกัส: กรอบแคปซูลเต็ม */
+.nexus-clean-form input[data-filled],
+.nexus-clean-form [role="combobox"],
+.nexus-clean-form [data-discount-input],
+.nexus-clean-form [data-readonly-value] {
+  height: 32px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.nexus-clean-form textarea[data-filled] {
+  font-size: 15px;
+  font-weight: 500;
+}
+.nexus-clean-form [data-discount-input] > input {
+  font-size: 15px;
+  font-weight: 600;
+}
+.nexus-clean-form [data-smart-select] input[data-filled] {
+  padding-left: 0.625rem;
+}
+.nexus-clean-form [data-readonly-value] {
+  border-radius: 0;
+  border: 1px solid transparent;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  background-color: transparent;
+}
 .nexus-clean-form input[data-filled="true"],
 .nexus-clean-form textarea[data-filled="true"],
 .nexus-clean-form [role="combobox"][data-filled="true"],
 .nexus-clean-form [data-discount-input][data-filled="true"] {
   background-color: transparent;
   border-color: transparent;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  border-radius: 0;
   backdrop-filter: none;
+}
+/* แถวในตารางงวดชำระมีเส้นคั่นแถวอยู่แล้ว ไม่ซ้อนเส้นใต้ช่อง และใช้ขนาดกะทัดรัดเท่าตารางสินค้า */
+.nexus-clean-form [data-schedule-table] input[data-filled] {
+  height: max(var(--control-h-sm), 30px);
+  font-size: 14px;
+}
+.nexus-clean-form [data-schedule-table] input[data-filled="true"] {
+  border-bottom-color: transparent;
+  border-radius: 9999px;
 }
 .nexus-clean-form input[data-filled="false"],
 .nexus-clean-form textarea[data-filled="false"],
@@ -420,16 +458,20 @@ input, select, textarea, button, td, th {
   backdrop-filter: none;
 }
 .nexus-clean-form input[data-filled]:hover,
-.nexus-clean-form textarea[data-filled]:hover,
 .nexus-clean-form [role="combobox"]:hover,
 .nexus-clean-form [data-smart-select]:hover input[data-filled],
 .nexus-clean-form [data-stepper-input]:hover input[data-filled],
 .nexus-clean-form [data-discount-input]:hover {
   background-color: rgba(255, 255, 255, 0.03);
   border-color: rgba(255, 255, 255, 0.3);
+  border-radius: 9999px;
+}
+.nexus-clean-form textarea[data-filled]:hover {
+  background-color: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.3);
+  border-radius: 0.75rem;
 }
 .nexus-clean-form input[data-filled]:focus,
-.nexus-clean-form textarea[data-filled]:focus,
 .nexus-clean-form [role="combobox"]:focus,
 .nexus-clean-form [role="combobox"][aria-expanded="true"],
 .nexus-clean-form [data-smart-select][data-open="true"] input[data-filled],
@@ -437,10 +479,17 @@ input, select, textarea, button, td, th {
 .nexus-clean-form [data-discount-input]:focus-within {
   background-color: rgba(255, 255, 255, 0.05);
   border-color: var(--nexus-teal);
+  border-radius: 9999px;
+}
+.nexus-clean-form textarea[data-filled]:focus {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: var(--nexus-teal);
+  border-radius: 0.75rem;
 }
 .nexus-clean-form input[data-invalid="true"],
 .nexus-clean-form input[data-invalid="true"]:hover {
   border-color: var(--danger);
+  border-radius: 9999px;
   background-color: rgba(255, 59, 48, 0.04);
 }
 /* ไอคอนลูกศรของช่องเลือกในฟอร์มการ์ด: กะทัดรัดและซ่อนเมื่อมีค่าแล้ว (โผล่เมื่อชี้หรือโฟกัส) */

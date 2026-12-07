@@ -73,8 +73,8 @@ export function QuotationTermsCards({
   const set = (id: string, patch: Partial<PaymentSchedule>) => onSchedules(schedules.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   const HK: Record<string, string> = { "การรับประกัน": "quotation.warranty", "ขอบเขตงาน": "quotation.scope", "ข้อยกเว้น": "quotation.exclusions" };
   const field = (label: string, value: string, onChange: (v: string) => void, placeholder: string, multi = false) => (
-    <div className="space-y-1">
-      <label className="text-[12px] font-semibold text-white/60">{label}</label>
+    <div className="space-y-0.5">
+      <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">{label}</label>
       <FieldHistory k={HK[label] || "quotation.term"} value={value} onPick={readOnly ? () => undefined : onChange}>
         {multi ? (
           // หลายบรรทัด (ขอบเขตงานจาก BOM เป็นรายข้อ) — พิมพ์ลงใบเสนอราคาตามบรรทัด
@@ -84,7 +84,7 @@ export function QuotationTermsCards({
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
             rows={Math.min(12, Math.max(2, value.split(/\r?\n/).length + (value ? 1 : 0)))}
-            className="px-2.5 py-1.5 text-[12px]"
+            className="px-2.5 py-1.5 text-[15px]"
           />
         ) : (
           <PillInput
@@ -92,7 +92,7 @@ export function QuotationTermsCards({
             disabled={readOnly}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
-            className="w-full h-8 px-2.5 text-[12px] font-bold"
+            className="w-full h-8 px-2.5 text-[15px] font-semibold"
           />
         )}
       </FieldHistory>
@@ -110,7 +110,7 @@ export function QuotationTermsCards({
             </PillButton>
           )}
         </div>
-        <div className="rounded-2xl border border-white/10 bg-black/20 overflow-hidden">
+        <div data-schedule-table="" className="rounded-2xl border border-white/10 bg-black/20 overflow-hidden">
           <div className="grid grid-cols-[minmax(0,1fr)_84px_108px_32px] items-center gap-x-1.5 px-2.5 py-1.5 bg-white/[0.03] border-b border-white/10 text-[12px] font-semibold text-white/55">
             <span>งวดชำระ</span>
             <span className="text-right">สัดส่วน</span>

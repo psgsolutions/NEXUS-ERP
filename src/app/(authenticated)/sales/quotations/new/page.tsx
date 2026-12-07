@@ -739,10 +739,10 @@ export default function QuotationCreationPage() {
             )}
           </div>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {/* Customer Smart Select (คงช่องค้นหาช่องเดียวตลอดเหมือนตารางสินค้า) */}
-            <div className="space-y-1">
-              <label className="text-[12px] font-semibold text-white/60 flex items-center justify-between">
+            <div className="space-y-0.5">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight flex items-center justify-between">
                 <span>ค้นหาและเลือกลูกค้า <span className="text-danger">*</span></span>
                 {customersLoading && <span className="text-[11px] text-white/40">กำลังโหลด...</span>}
               </label>
@@ -758,11 +758,11 @@ export default function QuotationCreationPage() {
                 placeholder="พิมพ์ชื่อลูกค้า เลขผู้เสียภาษี รหัส หรือเบอร์โทรเพื่อค้นหา..."
                 allowCustom={true}
                 className="w-full"
-                inputClassName="text-[12px] font-bold"
+                inputClassName="text-[15px] font-semibold"
                 dropdownClassName="min-w-[440px] max-w-[92vw]"
               />
               {selectedCustomer && (
-                <p className="text-[12px] text-white/55 px-2 leading-relaxed">
+                <p className="text-[12px] text-white/55 px-2.5 pt-0.5 leading-relaxed">
                   รูปแบบเอกสารลูกค้า: {docProfileSummary(selectedCustomer).join(" · ")}{" "}
                   <a href={`/customers/${encodeURIComponent(selectedCustomer.id)}`} target="_blank" rel="noreferrer" className="text-nexus-teal hover:underline">แก้ไข</a>
                   {profileNotice && <span className="block text-warning">{profileNotice}</span>}
@@ -776,35 +776,38 @@ export default function QuotationCreationPage() {
             </div>
 
             {/* Address Lines & Details (Collapsible single-line with Edit Toggle) */}
-            <div className="space-y-2.5 pt-0.5">
+            <div className="space-y-3 pt-0.5">
               {selectedCustomer && !isEditingAddress ? (
-                <div
-                  onClick={() => setIsEditingAddress(true)}
-                  className="flex items-center justify-between px-2.5 py-1.5 rounded-2xl bg-transparent border border-transparent hover:border-white/25 hover:bg-white/[0.02] cursor-pointer transition-colors group/addr"
-                  title="คลิกเพื่อแก้ไขที่อยู่เปิดบิล"
-                >
-                  <div className="flex min-w-0 flex-1 items-start gap-2 text-[12px] text-white/85">
-                    <span className="text-nexus-teal shrink-0 font-bold">📍</span>
-                    <span className="min-w-0 break-words line-clamp-2 leading-snug" title={formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode })}>
-                      {formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode }) || "ยังไม่ได้ระบุที่อยู่"}
-                    </span>
-                  </div>
-                  <PillButton
-                    type="button"
-                    variant="ghost"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setIsEditingAddress(true);
-                    }}
-                    className="h-8 px-2.5 text-[11px] text-nexus-teal normal-case tracking-normal ml-2 shrink-0 opacity-75 group-hover/addr:opacity-100"
+                <div className="space-y-0.5">
+                  <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ที่อยู่เปิดบิล <span className="text-danger">*</span></label>
+                  <div
+                    onClick={() => setIsEditingAddress(true)}
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded-none hover:rounded-2xl bg-transparent border border-transparent border-b-white/[0.08] hover:border-white/25 hover:bg-white/[0.02] cursor-pointer transition-all group/addr"
+                    title="คลิกเพื่อแก้ไขที่อยู่เปิดบิล"
                   >
-                    <Edit3 size={12} /> แก้ไขที่อยู่
-                  </PillButton>
+                    <div className="flex min-w-0 flex-1 items-start gap-2 text-[14px] font-medium text-white/90">
+                      <span className="text-nexus-teal shrink-0">📍</span>
+                      <span className="min-w-0 break-words line-clamp-2 leading-snug" title={formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode })}>
+                        {formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode }) || "ยังไม่ได้ระบุที่อยู่"}
+                      </span>
+                    </div>
+                    <PillButton
+                      type="button"
+                      variant="ghost"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsEditingAddress(true);
+                      }}
+                      className="h-8 px-2.5 text-[11px] text-nexus-teal normal-case tracking-normal ml-2 shrink-0 opacity-70 group-hover/addr:opacity-100"
+                    >
+                      <Edit3 size={12} /> แก้ไขที่อยู่
+                    </PillButton>
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-2 p-2.5 rounded-2xl bg-black/20 border border-white/10">
                   <div className="flex items-center justify-between">
-                    <label className="text-[12px] font-semibold text-white/60">ที่อยู่เปิดบิล <span className="text-danger">*</span></label>
+                    <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight">ที่อยู่เปิดบิล <span className="text-danger">*</span></label>
                     {selectedCustomer && (
                       <PillButton
                         type="button"
@@ -822,94 +825,94 @@ export default function QuotationCreationPage() {
                       value={addrLine1}
                       onChange={(e) => setAddrLine1(e.target.value)}
                       placeholder="บ้านเลขที่ / อาคาร / ชั้น / หมู่บ้าน"
-                      className="col-span-12 h-8 px-2.5 text-[12px] font-bold text-white"
+                      className="col-span-12 h-8 px-2.5 text-[15px] font-semibold text-white"
                     />
                     <PillInput
                       type="text"
                       value={addrLine2}
                       onChange={(e) => setAddrLine2(e.target.value)}
                       placeholder="ซอย / ถนน"
-                      className="col-span-6 h-8 px-2.5 text-[12px] font-bold text-white"
+                      className="col-span-6 h-8 px-2.5 text-[15px] font-semibold text-white"
                     />
                     <PillInput
                       type="text"
                       value={subDistrict}
                       onChange={(e) => setSubDistrict(e.target.value)}
                       placeholder="แขวง / ตำบล"
-                      className="col-span-6 h-8 px-2.5 text-[12px] font-bold text-white"
+                      className="col-span-6 h-8 px-2.5 text-[15px] font-semibold text-white"
                     />
                     <PillInput
                       type="text"
                       value={district}
                       onChange={(e) => setDistrict(e.target.value)}
                       placeholder="เขต / อำเภอ"
-                      className="col-span-5 h-8 px-2.5 text-[12px] font-bold text-white"
+                      className="col-span-5 h-8 px-2.5 text-[15px] font-semibold text-white"
                     />
                     <PillInput
                       type="text"
                       value={province}
                       onChange={(e) => setProvince(e.target.value)}
                       placeholder="จังหวัด"
-                      className="col-span-4 h-8 px-2.5 text-[12px] font-bold text-white"
+                      className="col-span-4 h-8 px-2.5 text-[15px] font-semibold text-white"
                     />
                     <PillInput
                       type="text"
                       value={postalCode}
                       onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, '').slice(0, 5))}
                       placeholder="รหัสไปรษณีย์"
-                      className="col-span-3 h-8 px-2 text-[12px] font-bold font-mono text-center text-white"
+                      className="col-span-3 h-8 px-2 text-[15px] font-semibold font-mono text-center text-white"
                     />
                   </div>
                 </div>
               )}
 
               <div className="grid grid-cols-12 gap-2">
-                <div className="col-span-7 space-y-1">
-                  <label className="text-[12px] font-semibold text-white/60">เลขผู้เสียภาษี (13 หลัก) <span className="text-danger">*</span></label>
+                <div className="col-span-7 space-y-0.5">
+                  <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">เลขผู้เสียภาษี (13 หลัก) <span className="text-danger">*</span></label>
                   <PillInput
                     type="text"
                     value={customerTaxId}
                     onChange={(e) => setCustomerTaxId(e.target.value.replace(/\D/g, '').slice(0, 13))}
                     placeholder="เลขประจำตัวผู้เสียภาษี 13 หลัก"
                     data-invalid={customerTaxId.length > 0 && customerTaxId.length < 13 ? "true" : undefined}
-                    className="w-full h-8 px-2.5 text-[12px] font-bold font-mono text-white"
+                    className="w-full h-8 px-2.5 text-[15px] font-semibold font-mono text-white"
                   />
                 </div>
-                <div className="col-span-5 space-y-1">
-                  <label className="text-[12px] font-semibold text-white/60">สาขา</label>
+                <div className="col-span-5 space-y-0.5">
+                  <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">สาขา</label>
                   <PillInput
                     type="text"
                     value={customerBranch}
                     onChange={(e) => setCustomerBranch(e.target.value)}
                     placeholder="สำนักงานใหญ่ หรือ เลขสาขา"
-                    className="w-full h-8 px-2.5 text-[12px] font-bold text-white"
+                    className="w-full h-8 px-2.5 text-[15px] font-semibold text-white"
                   />
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-[12px] font-semibold text-white/60">ข้อมูลผู้ติดต่อ <span className="text-danger">*</span></label>
+              <div className="space-y-0.5">
+                <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ข้อมูลผู้ติดต่อ <span className="text-danger">*</span></label>
                 <div className="grid grid-cols-12 gap-2">
                   <PillInput
                     type="text"
                     value={contactPerson}
                     onChange={(e) => setContactPerson(e.target.value)}
                     placeholder="ชื่อผู้ติดต่อ"
-                    className="col-span-5 h-8 px-2.5 text-[12px] font-bold text-white"
+                    className="col-span-5 h-8 px-2.5 text-[15px] font-semibold text-white"
                   />
                   <PillInput
                     type="text"
                     value={contactPhone}
                     onChange={(e) => setContactPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     placeholder="เบอร์โทรศัพท์"
-                    className="col-span-3 h-8 px-2 text-[12px] font-bold font-mono text-white"
+                    className="col-span-3 h-8 px-2 text-[15px] font-semibold font-mono text-white"
                   />
                   <PillInput
                     type="text"
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
                     placeholder="อีเมล"
-                    className="col-span-4 h-8 px-2.5 text-[12px] font-bold text-white"
+                    className="col-span-4 h-8 px-2.5 text-[15px] font-semibold text-white"
                   />
                 </div>
               </div>
@@ -922,13 +925,13 @@ export default function QuotationCreationPage() {
           <h3 className="text-base font-semibold text-white/85 flex items-center gap-2 border-b border-white/10 pb-2">
             รายละเอียดการขาย
           </h3>
-          <div className="grid grid-cols-12 gap-x-2.5 gap-y-2.5">
-            <div className="space-y-1 col-span-6">
-              <label className="text-[12px] font-semibold text-white/60">ประเภทงานเสนอราคา</label>
+          <div className="grid grid-cols-12 gap-x-2.5 gap-y-3">
+            <div className="space-y-0.5 col-span-6">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ประเภทงานเสนอราคา</label>
               <PillSelect
                 value={quotationType}
                 onChange={(e) => setQuotationType(e.target.value)}
-                className="h-8 text-[12px] text-white"
+                className="h-8 text-[15px] font-semibold text-white"
                 aria-label="ประเภทงานเสนอราคา"
               >
                 <option value="SALE">ขายทั่วไป</option>
@@ -937,8 +940,8 @@ export default function QuotationCreationPage() {
                 <option value="PROJECT_GOV">งานประมูลราชการ</option>
               </PillSelect>
             </div>
-            <div className="space-y-1 col-span-6">
-              <label className="text-[12px] font-semibold text-white/60">พนักงานขาย</label>
+            <div className="space-y-0.5 col-span-6">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">พนักงานขาย</label>
               <SmartSelect
                 value={selectedSalespersonId}
                 onChange={(val) => setSelectedSalespersonId(val)}
@@ -946,47 +949,47 @@ export default function QuotationCreationPage() {
                 placeholder={usersLoading ? "กำลังโหลดข้อมูล..." : "เลือกพนักงานขาย..."}
                 allowCustom={false}
                 className="w-full"
-                inputClassName="text-[12px] font-bold"
+                inputClassName="text-[15px] font-semibold"
               />
             </div>
-            <div className="space-y-1 col-span-3">
-              <label className="text-[12px] font-semibold text-white/60">โอกาสปิด</label>
+            <div className="space-y-0.5 col-span-3">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">โอกาสปิด</label>
               <StepperInput
                 value={probability}
                 onChange={(val) => setProbability(val)}
                 min={0}
                 max={100}
                 suffix="%"
-                className="text-white font-bold"
+                className="text-white font-semibold"
               />
             </div>
-            <div className="space-y-1 col-span-4">
-              <label className="text-[12px] font-semibold text-white/60">เวลาจัดส่ง</label>
+            <div className="space-y-0.5 col-span-4">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">เวลาจัดส่ง</label>
               <StepperInput
                 value={expectedDeliveryDays}
                 onChange={(val) => setExpectedDeliveryDays(val)}
                 min={0}
                 suffix="วัน"
-                className="text-white font-bold"
+                className="text-white font-semibold"
               />
             </div>
-            <div className="space-y-1 col-span-5">
-              <label className="text-[12px] font-semibold text-white/60">คาดว่าปิดจบ</label>
+            <div className="space-y-0.5 col-span-5">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">คาดว่าปิดจบ</label>
               <NexusDatePicker
                 value={expectedCloseDate}
                 onChange={(e) => setExpectedCloseDate(e.target.value)}
                 data-invalid={!dateValidation.isValid ? "true" : undefined}
                 className={cn(
-                  "w-full h-8 px-2 text-[12px] font-bold font-mono text-center",
+                  "w-full h-8 px-2 text-[15px] font-semibold font-mono text-center",
                   !dateValidation.isValid ? "text-danger" : "text-white"
                 )}
               />
               {!dateValidation.isValid && (
-                <p className="text-[11px] font-bold text-danger mt-0.5">{dateValidation.error}</p>
+                <p className="text-[11px] font-bold text-danger mt-0.5 pl-2.5">{dateValidation.error}</p>
               )}
             </div>
-            <div className="space-y-1 col-span-12">
-              <label className="text-[12px] font-semibold text-white/60">ชื่อโครงการ</label>
+            <div className="space-y-0.5 col-span-12">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ชื่อโครงการ</label>
               <SmartSelect
                 value={projectId}
                 onChange={(val) => {
@@ -998,16 +1001,16 @@ export default function QuotationCreationPage() {
                 placeholder="เลือกโครงการจากระบบ..."
                 allowCustom={false}
                 className="w-full"
-                inputClassName="text-[12px] font-bold"
+                inputClassName="text-[15px] font-semibold"
               />
             </div>
-            <div className="space-y-1 col-span-12 relative">
-              <label className="text-[12px] font-semibold text-white/60">เงื่อนไขการส่ง</label>
+            <div className="space-y-0.5 col-span-12 relative">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">เงื่อนไขการส่ง</label>
               <ChoiceInput historyKey="sales.deliveryTerms" value={incoTerms} onChange={setIncoTerms} options={["จัดส่งฟรี", "คิดค่าจัดส่งตามระยะทาง", "จัดส่งผ่านขนส่งเอกชน", "ลูกค้ารับสินค้าเอง", ...DELIVERY_TERMS]} placeholder="เช่น ส่งถึงหน้างานลูกค้า" className="w-full" />
             </div>
-            <div className="space-y-1 col-span-12">
+            <div className="space-y-0.5 col-span-12">
               <div className="flex items-center justify-between gap-2">
-                <label className="text-[12px] font-semibold text-white/60">สถานที่จัดส่ง</label>
+                <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight">สถานที่จัดส่ง</label>
                 <PillButton
                   type="button"
                   variant="ghost"
@@ -1025,7 +1028,7 @@ export default function QuotationCreationPage() {
                 value={deliveryAddress}
                 onChange={(e) => setDeliveryAddress(e.target.value)}
                 placeholder="ระบุสถานที่จัดส่ง หรือคลิกปุ่มด้านบน"
-                className="w-full h-8 px-2.5 text-[12px] font-bold text-white"
+                className="w-full h-8 px-2.5 text-[15px] font-semibold text-white"
               />
             </div>
           </div>
@@ -1037,50 +1040,50 @@ export default function QuotationCreationPage() {
             <Calendar size={16} className="text-nexus-teal drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]" /> ข้อมูลเอกสาร
           </h3>
 
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             <div className="grid grid-cols-12 gap-2">
-              <div className="col-span-6 space-y-1">
-                <label className="text-[12px] font-semibold text-white/60">วันที่ออก <span className="text-danger">*</span></label>
-                <NexusDatePicker value={docDate} onChange={(e) => setDocDate(e.target.value)} className="w-full h-8 px-2 text-nexus-teal text-[12px] font-bold font-mono text-center" />
+              <div className="col-span-6 space-y-0.5">
+                <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">วันที่ออก <span className="text-danger">*</span></label>
+                <NexusDatePicker value={docDate} onChange={(e) => setDocDate(e.target.value)} className="w-full h-8 px-2 text-nexus-teal text-[15px] font-semibold font-mono text-center" />
               </div>
-              <div className="col-span-6 space-y-1">
-                <label className="text-[12px] font-semibold text-white/60">ใช้งานได้ถึง</label>
-                <div className="w-full h-[max(var(--control-h-sm),30px)] rounded-full px-2.5 flex items-center justify-center bg-transparent border border-transparent text-nexus-teal text-[12px] font-bold whitespace-nowrap overflow-hidden pointer-events-none select-none cursor-default" title={`อีก ${validDays} วัน`}>
+              <div className="col-span-6 space-y-0.5">
+                <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ใช้งานได้ถึง</label>
+                <div data-readonly-value="" className="w-full px-2.5 flex items-center justify-center text-nexus-teal font-semibold whitespace-nowrap overflow-hidden pointer-events-none select-none cursor-default" title={`อีก ${validDays} วัน`}>
                   {validUntil ? new Date(`${validUntil}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "-"}
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-12 gap-2">
-              <div className="col-span-5 space-y-1">
-                <label className="text-[12px] font-semibold text-white/60">ยืนราคา <span className="text-danger">*</span></label>
+              <div className="col-span-5 space-y-0.5">
+                <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ยืนราคา <span className="text-danger">*</span></label>
                 <StepperInput
                   value={validDays}
                   onChange={(val) => setValidDays(val || 0)}
                   min={0}
                   suffix="วัน"
-                  className="font-bold text-white"
+                  className="font-semibold text-white"
                 />
               </div>
-              <div className="col-span-7 space-y-1">
-                <label className="text-[12px] font-semibold text-white/60">เงื่อนไขชำระ</label>
+              <div className="col-span-7 space-y-0.5">
+                <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">เงื่อนไขชำระ</label>
                 <ChoiceInput historyKey="sales.paymentTerms" value={paymentTerms} onChange={setPaymentTerms} options={PAYMENT_TERMS} placeholder="เลือกหรือพิมพ์เงื่อนไขชำระ" className="w-full" />
               </div>
             </div>
 
-            <div className="space-y-1">
-              <label className="text-[12px] font-semibold text-white/60">เลขอ้างอิง</label>
+            <div className="space-y-0.5">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">เลขอ้างอิง</label>
               <PillInput
                 type="text"
                 value={referenceNo}
                 onChange={(e) => setReferenceNo(e.target.value)}
                 placeholder="เช่น PR-2026-001"
-                className="w-full h-8 px-2.5 text-[12px] font-bold text-nexus-teal font-mono"
+                className="w-full h-8 px-2.5 text-[15px] font-semibold text-nexus-teal font-mono"
               />
             </div>
             <div className="space-y-1">
-              <label className="text-[12px] font-semibold text-white/60">ลายเซ็น · ตราประทับในเอกสาร</label>
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 min-h-8" title="ใส่ลายเซ็น/ตราประทับอิเล็กทรอนิกส์ตามที่ตั้งไว้ที่ ตั้งค่า › ลายเซ็น · ตราประทับ — ไม่ติ๊ก = เว้นช่องไว้เซ็น/ประทับด้วยมือ">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ลายเซ็น · ตราประทับในเอกสาร</label>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 min-h-8 pl-2.5" title="ใส่ลายเซ็น/ตราประทับอิเล็กทรอนิกส์ตามที่ตั้งไว้ที่ ตั้งค่า › ลายเซ็น · ตราประทับ — ไม่ติ๊ก = เว้นช่องไว้เซ็น/ประทับด้วยมือ">
                 <PillCheckbox label="ใส่ตราประทับ" checked={useStamp} onChange={(e) => setUseStamp(e.target.checked)} className="text-[12px] text-white/80" />
                 <PillCheckbox label="ใส่ลายเซ็น" checked={useSignature} onChange={(e) => setUseSignature(e.target.checked)} className="text-[12px] text-white/80" />
               </div>
@@ -1136,7 +1139,7 @@ export default function QuotationCreationPage() {
               value={termsAndConditions}
               onChange={(e) => setTermsAndConditions(e.target.value)}
               placeholder="ระบุเงื่อนไขการค้า..."
-              className="h-32 px-2.5 py-1.5 text-[12px] text-white resize-none"
+              className="h-32 px-2.5 py-1.5 text-[15px] text-white resize-none"
             />
           </FieldHistory>
         </div>
@@ -1155,7 +1158,7 @@ export default function QuotationCreationPage() {
               value={remark}
               onChange={(e) => setRemark(e.target.value)}
               placeholder="หมายเหตุเพิ่มเติมที่ต้องการแสดงบนเอกสาร..."
-              className="h-24 px-2.5 py-1.5 text-[12px] text-white resize-none"
+              className="h-24 px-2.5 py-1.5 text-[15px] text-white resize-none"
             />
           </FieldHistory>
           <div className="flex flex-wrap gap-1.5 pt-0.5">
@@ -1180,7 +1183,7 @@ export default function QuotationCreationPage() {
               value={internalNotes}
               onChange={(e) => setInternalNotes(e.target.value)}
               placeholder="ระบุเหตุผลการให้ส่วนลด หรือข้อความสำหรับผู้อนุมัติ (ลูกค้าจะไม่เห็นข้อความนี้)..."
-              className="h-32 px-2.5 py-1.5 text-[12px] text-warning/90 resize-none"
+              className="h-32 px-2.5 py-1.5 text-[15px] text-warning/90 resize-none"
             />
           </FieldHistory>
         </div>
@@ -1341,8 +1344,8 @@ export default function QuotationCreationPage() {
         </div>
 
         {/* Document Discount Selector (แคปซูลรวม % / ฿ เหมือนตารางสินค้า) */}
-        <div className="flex flex-col gap-1.5 border-b border-white/5 pb-3.5">
-          <span className="text-[12px] font-semibold text-white/60">ส่วนลดท้ายบิล/เอกสาร</span>
+        <div className="flex flex-col gap-1 border-b border-white/5 pb-3.5">
+          <span className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight">ส่วนลดท้ายบิล/เอกสาร</span>
           <DiscountInput
             type={docDiscountType}
             value={docDiscountValue}

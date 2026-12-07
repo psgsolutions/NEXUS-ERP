@@ -313,10 +313,7 @@ export default function QuotationCreationPage() {
   // Document Discount & Terms State (Patch 7 & 10)
   const [docDiscountType, setDocDiscountType] = useState<'PERCENT' | 'AMOUNT'>('AMOUNT');
   const [docDiscountValue, setDocDiscountValue] = useState<number>(0);
-  const [paymentSchedules, setPaymentSchedules] = useState<Array<{ id: string; name: string; percent: number; amount: number }>>([
-    { id: '1', name: 'งวดที่ 1 (มัดจำ)', percent: 50, amount: 0 },
-    { id: '2', name: 'งวดที่ 2 (ส่งมอบงาน)', percent: 50, amount: 0 }
-  ]);
+  const [paymentSchedules, setPaymentSchedules] = useState<Array<{ id: string; name: string; percent: number; amount: number }>>([]);
   const [warrantyTerms, setWarrantyTerms] = useState("รับประกันสินค้า 1 ปี");
   const [scopeOfWork, setScopeOfWork] = useState("");
   const [exclusions, setExclusions] = useState("");

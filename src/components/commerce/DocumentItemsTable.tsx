@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useRef, useLayoutEffect } from "react";
+import React, { useState, useMemo, useRef, useLayoutEffect, useEffect } from "react";
 import { Plus, Trash2, Search, ChevronUp, ChevronDown, CornerDownRight, AlignLeft, Copy, AlertTriangle } from "lucide-react";
 import { PillButton, Modal, cn, PillInput, PillSelect } from "@/components/ui/Base";
 import { formatCurrency, calculateLineGP } from "@/lib/erp-logic";
@@ -20,6 +20,7 @@ import { QuoteBomPanel } from "@/components/commerce/QuoteBomPanel";
 import { useBom } from "@/hooks/useBom";
 import { applyLineInputs, lineInputs, lineSpec, lineWarnings, linePriceByMarkup } from "@/lib/bom-quote";
 import { exVat, withAutoPrice } from "@/lib/vat-markup";
+import { cleanNumberText, hasLineContent, parseNumberText } from "@/lib/item-draft";
 
 export interface DocumentItemsTableProps {
   items: any[];
@@ -73,16 +74,47 @@ const gridStyle = (tier: Tier): React.CSSProperties => ({
 // คงไว้เพื่อความเข้ากันได้กับโค้ดที่ import ไปใช้
 export const ITEM_GRID = "grid items-center gap-x-1.5";
 
+/**
+ * ช่องตัวเลขในตาราง: คลิกแล้วเลือกทั้งช่อง ลบจนว่างได้ระหว่างพิมพ์
+ * ออกจากช่องโดยว่าง (หรือต่ำกว่าค่าต่ำสุด) = คืนค่าที่มีตอนคลิกเข้า
+ */
+function useNumberText({ value, min = 0, format, onType, onRevert }: {
+  value: unknown; min?: number; format?: (n: number) => string;
+  onType: (n: number) => void; onRevert: (original: number) => void;
+}) {
+  const [text, setText] = useState<string | null>(null);
+  const original = useRef(0);
+  const current = Number(value) || 0;
+  return {
+    type: "text" as const,
+    inputMode: "decimal" as const,
+    value: text ?? (current ? (format ? format(current) : String(current)) : ""),
+    onFocus: (e: React.FocusEvent<HTMLInputElement>) => {
+      const el = e.target;
+      original.current = current;
+      setText(current ? String(current) : "");
+      requestAnimationFrame(() => el.select());
+    },
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+      const next = cleanNumberText(e.target.value);
+      setText(next);
+      const n = parseNumberText(next, min);
+      if (n !== null) onType(n);
+    },
+    onBlur: () => {
+      if (text !== null && parseNumberText(text, min) === null) onRevert(original.current);
+      setText(null);
+    },
+  };
+}
+
 const CompactVerticalStepperInput = ({ value, onChange, min = 0 }: { value: number, onChange: (val: number) => void, min?: number }) => {
+  const field = useNumberText({ value, min, onType: onChange, onRevert: onChange });
   return (
     <div className="relative flex items-center bg-transparent border border-white/20 hover:border-white/30 rounded-full h-8 w-full group/stepper transition-colors focus-within:border-nexus-teal/50 focus-within:bg-white/[0.02]">
       <PillInput
-        type="number"
-        value={value === 0 ? "" : value}
-        onChange={(e) => onChange(Math.max(min, Number(e.target.value) || 0))}
-        onFocus={(e) => e.target.select()}
-        className="flex-1 w-full h-full bg-transparent text-center font-mono text-[12px] font-black text-white px-1 focus:outline-none rounded-full not-italic [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-        min={min}
+        {...field}
+        className="flex-1 w-full h-full bg-transparent text-center font-mono text-[12px] font-black text-white px-1 focus:outline-none rounded-full not-italic"
       />
       <div className="absolute right-1 top-1 bottom-1 flex flex-col items-center justify-between w-4 opacity-0 group-hover/stepper:opacity-100 focus-within:opacity-100 transition-opacity bg-black/40 rounded-full overflow-hidden border border-white/10">
         <button
@@ -181,8 +213,9 @@ const InlineRow = ({
   const canSeeCost = canViewCost(roles);
   const [activeSearchField, setActiveSearchField] = useState<'sku' | 'name' | null>(null);
   const [searchTerm, setSearchTerm] = useState(item.productId ? item.name : "");
-  const [isEditingPrice, setIsEditingPrice] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  const unitOnFocus = useRef("");
+  const priceManualOnFocus = useRef(false);
 
   const matchedProduct = useMemo(() => {
     if (!item.productId && !item.sku) return null;
@@ -262,6 +295,18 @@ const InlineRow = ({
   const bomWarn = spec ? lineWarnings(item, bom.settings, bom.resolve, includedVatRate) : [];
   const lowMarkup = bomWarn.find((w: any) => w.kind === "lowMarkup");
   const setPrice = (v: number) => (spec ? updateItemFields(item.id, { price: v, priceManual: true }) : updateItem(item.id, "price", v));
+
+  const money = (n: number) => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const priceField = useNumberText({
+    value: item.price, format: money, onType: setPrice,
+    onRevert: (v) => updateItemFields(item.id, spec ? { price: v, priceManual: priceManualOnFocus.current } : { price: v }),
+  });
+  // ส่วนลดไม่ได้ดึงมาจากข้อมูลสินค้า: ลบจนว่าง = ไม่มีส่วนลด
+  const discountField = useNumberText({
+    value: item.discountValue,
+    onType: (v) => updateItem(item.id, "discountValue", v),
+    onRevert: () => updateItem(item.id, "discountValue", 0),
+  });
 
   const handleItemTypeChange = (newType: string) => {
     let defaultWht = item.whtRate;
@@ -438,6 +483,8 @@ const InlineRow = ({
       type="text"
       value={item.unit || ""}
       onChange={(e) => updateItem(item.id, "unit", e.target.value)}
+      onFocus={() => { unitOnFocus.current = item.unit || ""; }}
+      onBlur={() => { if (!String(item.unit || "").trim() && unitOnFocus.current) updateItem(item.id, "unit", unitOnFocus.current); }}
       className="w-full h-8 px-1 rounded-full bg-black/20 border border-white/20 hover:border-white/30 focus:bg-white/[0.02] text-center font-bold text-[12px] text-white/80 focus:outline-none focus:border-nexus-teal transition-colors not-italic"
     />
   ) : (
@@ -446,34 +493,16 @@ const InlineRow = ({
 
   const priceText = item.price ? Number(item.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
   const renderPrice = () => !isLocked ? (
-    isEditingPrice ? (
-      <PillInput
-        type="number"
-        autoFocus
-        value={item.price === 0 ? "" : item.price}
-        onChange={(e) => setPrice(Number(e.target.value) || 0)}
-        onFocus={(e) => e.target.select()}
-        onBlur={() => setIsEditingPrice(false)}
-        className={cn(
-          "w-full h-8 px-1.5 rounded-full bg-black/20 border hover:border-white/30 focus:bg-white/[0.02] text-right font-mono text-[12px] text-white/80 focus:outline-none focus:border-nexus-teal transition-colors not-italic [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none",
-          isBelowStandard ? "border-warning/60" : "border-white/20"
-        )}
-      />
-    ) : (
-      <PillInput
-        type="text"
-        readOnly
-        value={priceText}
-        onClick={() => setIsEditingPrice(true)}
-        onFocus={() => setIsEditingPrice(true)}
-        title={lowMarkup && canSeeCost ? lowMarkup.text : isBelowStandard ? `ต่ำกว่าราคามาตรฐาน ${deviationPercent}%` : undefined}
-        data-low-markup={lowMarkup && canSeeCost ? "1" : undefined}
-        className={cn(
-          "w-full h-8 px-1.5 rounded-full bg-black/20 border hover:border-white/30 text-right font-mono text-[12px] focus:outline-none transition-colors not-italic cursor-text",
-          isBelowStandard || (lowMarkup && canSeeCost) ? "border-warning/60 text-warning" : "border-white/20 text-white/80"
-        )}
-      />
-    )
+    <PillInput
+      {...priceField}
+      onFocus={(e) => { priceManualOnFocus.current = !!item.priceManual; priceField.onFocus(e); }}
+      title={lowMarkup && canSeeCost ? lowMarkup.text : isBelowStandard ? `ต่ำกว่าราคามาตรฐาน ${deviationPercent}%` : undefined}
+      data-low-markup={lowMarkup && canSeeCost ? "1" : undefined}
+      className={cn(
+        "w-full h-8 px-1.5 rounded-full bg-black/20 border hover:border-white/30 focus:bg-white/[0.02] text-right font-mono text-[12px] focus:outline-none focus:border-nexus-teal transition-colors not-italic",
+        isBelowStandard || (lowMarkup && canSeeCost) ? "border-warning/60 text-warning" : "border-white/20 text-white/80"
+      )}
+    />
   ) : (
     <div className="text-right"><p className="font-mono text-[12px] text-white/80 not-italic">{priceText || "0.00"}</p></div>
   );
@@ -489,12 +518,9 @@ const InlineRow = ({
         {item.discountType === 'AMOUNT' ? '฿' : '%'}
       </button>
       <input
-        type="number"
-        value={item.discountValue === 0 ? "" : item.discountValue}
-        onChange={(e) => updateItem(item.id, "discountValue", Number(e.target.value) || 0)}
+        {...discountField}
         placeholder="0"
-        onFocus={(e) => e.target.select()}
-        className="w-full min-w-0 bg-transparent text-right font-mono text-[12px] text-white px-1 focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+        className="w-full min-w-0 bg-transparent text-right font-mono text-[12px] text-white px-1 focus:outline-none"
       />
     </div>
   ) : (
@@ -760,6 +786,9 @@ export function DocumentItemsTable({
   priceVat
 }: DocumentItemsTableProps) {
   const [isConfirmingClear, setIsConfirmingClear] = useState(false);
+  // แถวร่าง: เห็นบนจอแต่ยังไม่อยู่ในเอกสาร จนกว่าจะมีชื่อ/รหัสสินค้า (จึงไม่ถูกบันทึกเป็นแถวว่าง)
+  const [draft, setDraft] = useState<any | null>(null);
+  const draftOpen = !!draft && !isLocked;
 
   // วัดความกว้างจริงของตารางเพื่อเลือกชุดคอลัมน์ที่พอดี (ไม่ใช้ scrollbar แนวนอน)
   const containerRef = useRef<HTMLDivElement>(null);
@@ -832,24 +861,44 @@ export function DocumentItemsTable({
     onChange(newItems, { subtotal: sub, taxAmount: tax, grandTotal: sub + tax - totalWht });
   };
 
+  const newLine = (itemType: string = 'PRODUCT') => ({
+    id: Date.now() + Math.random(),
+    productId: null,
+    sku: "",
+    name: "",
+    qty: itemType === 'GROUP_HEADER' ? 0 : 1,
+    unit: "ชิ้น",
+    price: 0,
+    cost: 0,
+    costPrice: 0,
+    itemType: itemType,
+    whtRate: itemType === 'SERVICE' || itemType === 'LABOR' ? 3 : 0,
+    discountType: 'PERCENT',
+    discountValue: 0
+  });
+
   const addItem = (itemType: string = 'PRODUCT') => {
     if (isLocked) return;
-    notifyChange([...items, {
-      id: Date.now(),
-      productId: null,
-      sku: "",
-      name: "",
-      qty: itemType === 'GROUP_HEADER' ? 0 : 1,
-      unit: "ชิ้น",
-      price: 0,
-      cost: 0,
-      costPrice: 0,
-      itemType: itemType,
-      whtRate: itemType === 'SERVICE' || itemType === 'LABOR' ? 3 : 0,
-      discountType: 'PERCENT',
-      discountValue: 0
-    }]);
+    if (itemType === 'GROUP_HEADER') {
+      setDraft(null);
+      notifyChange([...items, newLine(itemType)]);
+    } else if (!draft) {
+      setDraft(newLine());
+    }
   };
+
+  // คลิกนอกตาราง (ไม่นับเมนูลอยของตาราง) = ปิดแถวร่าง
+  // หน่วงหนึ่งจังหวะให้ช่องค้นหาส่งชื่อที่พิมพ์ค้างเข้าเอกสารก่อน
+  useEffect(() => {
+    if (!draftOpen) return;
+    const close = (e: MouseEvent) => {
+      const target = e.target as Element;
+      if (containerRef.current?.contains(target) || target.closest?.("[data-floating-layer]")) return;
+      setTimeout(() => setDraft(null), 0);
+    };
+    document.addEventListener("mousedown", close, true);
+    return () => document.removeEventListener("mousedown", close, true);
+  }, [draftOpen]);
 
   const duplicateItem = (id: number) => {
     if (isLocked) return;
@@ -892,6 +941,7 @@ export function DocumentItemsTable({
 
   const removeItem = (id: number) => {
     if (isLocked) return;
+    if (draft?.id === id) { setDraft(null); return; }
     notifyChange(items.filter(i => i.id !== id && i.parentId !== id));
   };
 
@@ -908,6 +958,7 @@ export function DocumentItemsTable({
       if (currentRowIndex !== -1) {
         newItems.splice(currentRowIndex, 1);
       }
+      if (draft?.id === id) setDraft(newLine());
       notifyChange(newItems);
     } else {
       updateItemFields(id, product);
@@ -916,13 +967,20 @@ export function DocumentItemsTable({
 
   const updateItemFields = (id: number, fields: any) => {
     if (isLocked) return;
+    if (draft?.id === id) {
+      const next = { ...draft, ...fields };
+      if (hasLineContent(next)) {
+        notifyChange([...items, next]);
+        setDraft(newLine());
+      } else {
+        setDraft(next);
+      }
+      return;
+    }
     notifyChange(items.map(i => i.id === id ? { ...i, ...fields } : i));
   };
 
-  const updateItem = (id: number, field: string, value: any) => {
-    if (isLocked) return;
-    notifyChange(items.map(i => i.id === id ? { ...i, [field]: value } : i));
-  };
+  const updateItem = (id: number, field: string, value: any) => updateItemFields(id, { [field]: value });
 
   return (
     <div ref={containerRef} className="nexus-items-table border border-white/10 rounded-xl bg-white/[0.01] shadow-2xl">
@@ -946,7 +1004,7 @@ export function DocumentItemsTable({
 
       {/* Body Rows */}
       <div className="flex flex-col">
-        {items.map((item, index) => (
+        {(draftOpen ? [...items, draft] : items).map((item, index) => (
           <InlineRow
             key={item.id}
             item={item}
@@ -967,9 +1025,17 @@ export function DocumentItemsTable({
             includedVatRate={priceVat?.included ? priceVat.rate : 0}
           />
         ))}
-        {items.length === 0 && (
-          <div className="min-h-[48px] flex items-center justify-center text-center py-6">
-            <p className="text-white/70 font-semibold text-[12px] tracking-[0.2em]">ไม่มีรายการสินค้า</p>
+        {items.length === 0 && !draftOpen && (
+          <div
+            className={cn("min-h-[40px] flex items-center justify-center text-center border-b border-white/5", !isLocked && "cursor-pointer hover:bg-white/[0.03]")}
+            {...(isLocked ? {} : {
+              role: "button",
+              tabIndex: 0,
+              onClick: () => addItem(),
+              onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); addItem(); } },
+            })}
+          >
+            <p className="text-white/70 font-semibold text-[12px]">{isLocked ? "ไม่มีรายการสินค้า" : "ไม่มีรายการสินค้า · คลิกเพื่อเพิ่ม"}</p>
           </div>
         )}
       </div>

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, Send, Building2, Calendar, Plus, Info, AlertTriangle, Search, Trash2, FileText, Mail, MessageSquare, Download, Edit3, ChevronDown, CheckCircle2, Lock, Share2 } from 'lucide-react';
 import { PillButton, PillCheckbox, PillSelect, PillTextarea, cn, NexusDatePicker, GlassCard, Modal, PillInput } from "@/components/ui/Base";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
-import { QuotationTermsCards } from "@/components/commerce/QuotationTermsCards";
+import { QuotationPaymentSchedulesCard, QuotationWarrantyTermsCard } from "@/components/commerce/QuotationTermsCards";
 import { DocumentAttachmentsCard } from "@/components/commerce/DocumentAttachmentsCard";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { PAYMENT_TERMS, DELIVERY_TERMS } from "@/lib/choices";
@@ -722,12 +722,11 @@ export default function QuotationCreationPage() {
   );
 
   const leftContent = (
-    <div className="space-y-6 w-full">
-      {/* 1. Header Cards Grid */}
-      {/* จอไม่กว้างพอ: ลูกค้าเต็มแถว แล้วรายละเอียดการขาย + ข้อมูลเอกสารคู่กันด้านล่าง; จอกว้าง (≥1700px) เรียงสามใบในแถวเดียว */}
-      <div className="grid grid-cols-1 md:grid-cols-2 min-[1700px]:flex min-[1700px]:flex-row gap-4 items-stretch">
+    <div className="space-y-4 w-full">
+      {/* แถว 1: ข้อมูลลูกค้า / รายละเอียดการขาย */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
         {/* Customer Information Card */}
-        <div className="nexus-clean-form md:col-span-2 min-w-0 flex-[2] bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-3 border-l-4 border-l-nexus-teal hover:border-white/25 transition-colors relative z-[30]">
+        <div className="nexus-clean-form min-w-0 bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-3 border-l-4 border-l-nexus-teal hover:border-white/25 transition-colors relative z-[30]">
           <div className="flex items-center justify-between border-b border-white/10 pb-2">
             <h3 className="text-base font-semibold text-white/85 flex items-center gap-2">
               <Building2 size={16} className="text-nexus-teal drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]" /> ข้อมูลลูกค้า
@@ -921,7 +920,7 @@ export default function QuotationCreationPage() {
         </div>
 
         {/* 2. Extended CRM & Logistics Data */}
-        <div className="nexus-clean-form flex-1 min-w-0 bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-3 border-l-4 border-l-nexus-blue hover:border-white/25 transition-colors relative z-[20]">
+        <div className="nexus-clean-form min-w-0 bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-3 border-l-4 border-l-nexus-blue hover:border-white/25 transition-colors relative z-[25]">
           <h3 className="text-base font-semibold text-white/85 flex items-center gap-2 border-b border-white/10 pb-2">
             รายละเอียดการขาย
           </h3>
@@ -1034,8 +1033,12 @@ export default function QuotationCreationPage() {
           </div>
         </div>
 
+      </div>
+
+      {/* แถว 2: ข้อมูลเอกสาร / ข้อกำหนดและการรับประกัน / เงื่อนไขการชำระเงิน */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch relative z-[20]">
         {/* 3. Document Info */}
-        <div className="nexus-clean-form w-full min-w-0 min-[1700px]:w-[25%] shrink-0 bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-3 border-l-4 border-l-purple-500 hover:border-white/25 transition-colors relative z-[10]">
+        <div className="nexus-clean-form min-w-0 bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-3 border-l-4 border-l-nexus-teal hover:border-white/25 transition-colors">
           <h3 className="text-base font-semibold text-white/85 flex items-center gap-2 border-b border-white/10 pb-2">
             <Calendar size={16} className="text-nexus-teal drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]" /> ข้อมูลเอกสาร
           </h3>
@@ -1090,10 +1093,27 @@ export default function QuotationCreationPage() {
             </div>
           </div>
         </div>
+        {/* ข้อกำหนดและการรับประกัน */}
+        <QuotationWarrantyTermsCard
+          warrantyTerms={warrantyTerms}
+          onWarranty={setWarrantyTerms}
+          scopeOfWork={scopeOfWork}
+          onScope={setScopeOfWork}
+          exclusions={exclusions}
+          onExclusions={setExclusions}
+          items={items}
+        />
+
+        {/* เงื่อนไขการชำระเงิน (งวดชำระ) */}
+        <QuotationPaymentSchedulesCard
+          grandTotal={summary.grandTotal}
+          schedules={paymentSchedules}
+          onSchedules={setPaymentSchedules}
+        />
       </div>
 
-      {/* Line Items Table */}
-      <div className="bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-4 border-l-4 border-l-emerald-500 hover:border-white/25 relative z-[10]">
+      {/* แถว 3: รายการสินค้า / บริการ */}
+      <div className="bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-4 border-l-4 border-l-emerald-500 hover:border-white/25 relative z-[15]">
         <div className="flex items-center justify-between border-b border-white/10 pb-4 h-[36px]">
           <h3 className="text-base font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2">
             รายการสินค้า / บริการ
@@ -1118,18 +1138,8 @@ export default function QuotationCreationPage() {
         />
       </div>
 
-      {/* Attachments Section */}
-      <DocumentAttachmentsCard
-        attachments={attachments}
-        onChange={setAttachments}
-      />
-
-      {/* งวดชำระ + ข้อกำหนดและการรับประกัน (ส่วนกลาง ใช้ร่วมกับหน้าแก้ไข) */}
-      <QuotationTermsCards grandTotal={summary.grandTotal} schedules={paymentSchedules} onSchedules={setPaymentSchedules}
-        warrantyTerms={warrantyTerms} onWarranty={setWarrantyTerms} scopeOfWork={scopeOfWork} onScope={setScopeOfWork} exclusions={exclusions} onExclusions={setExclusions} items={items} />
-
-      {/* T&C, Remarks, and Internal Notes */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      {/* แถว 4: เงื่อนไขการค้า / หมายเหตุ / หมายเหตุภายใน */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
         <div className="nexus-clean-form bg-neutral-900/90 border border-white/15 rounded-3xl p-4 shadow-2xl space-y-3 border-l-4 border-l-nexus-teal hover:border-white/25 transition-colors">
           <h3 className="text-base font-semibold text-white/85 flex items-center gap-2 border-b border-white/10 pb-2">
             เงื่อนไขการค้า
@@ -1188,6 +1198,12 @@ export default function QuotationCreationPage() {
           </FieldHistory>
         </div>
       </div>
+
+      {/* แถว 5: เอกสารแนบ */}
+      <DocumentAttachmentsCard
+        attachments={attachments}
+        onChange={setAttachments}
+      />
     </div>
   );
 

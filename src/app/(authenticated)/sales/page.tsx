@@ -64,7 +64,7 @@ import { useCustomers } from "@/hooks/useCustomers";
 import { db } from "@/lib/firebase-client";
 import { collection, query, where, onSnapshot, doc, setDoc, orderBy, limit } from "firebase/firestore";
 
-export async function handleConvertSOApi(quoteId: string, companyId: string) {
+async function handleConvertSOApi(quoteId: string, companyId: string) {
   const res = await apiFetch("/api/sales/convert-so", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

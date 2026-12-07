@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
+import { getCompanySettings } from "@/lib/company-settings.server";
+import { vatIncludedRate } from "@/lib/vat-markup";
 import { can } from "@/lib/permissions";
 import { prepareSequence } from "@/lib/sequence-server";
 import { auditServer } from "@/services/audit.server";
@@ -30,7 +32,8 @@ export async function POST(request: Request) {
     const header = cleanHeader(body.header);
     const lines = normalizeLines(body.lines);
     // ยอดเงินหัวเอกสารคำนวณจากรายการที่ server (ไม่เชื่อยอดจากหน้าจอ)
-    Object.assign(header, quotationTotals(header, lines));
+    const { vatRate } = await getCompanySettings(companyId);
+    Object.assign(header, quotationTotals(header, lines, vatRate));
     header.productIds = productIdsOf(lines);
     if (!lines.some((l) => l.itemType !== "GROUP_HEADER")) throw new ApiAuthError(400, "กรุณาเพิ่มรายการสินค้าหรือบริการอย่างน้อย 1 รายการ");
     if (!header.customerId && !str(body.newCustomer?.name).trim() && !str(header.customerName).trim()) throw new ApiAuthError(400, "กรุณาระบุลูกค้า");
@@ -52,8 +55,8 @@ export async function POST(request: Request) {
       const threshold = submit ? await companyGpThreshold(tx, companyId) : 0;
 
       // ---- คำนวณ ----
-      const gp = submit ? grossProfitPercent(lines, header.docDiscountAmount) : null;
-      const status = submit ? submitStatus(gp!, threshold, requiresApproval, overQuoteLimit(apiUser.roles, quoteLimitAmount(header, lines))) : "DRAFT";
+      const gp = submit ? grossProfitPercent(lines, header.docDiscountAmount, vatIncludedRate(header.taxType, vatRate)) : null;
+      const status = submit ? submitStatus(gp!, threshold, requiresApproval, overQuoteLimit(apiUser.roles, quoteLimitAmount(header, lines, vatRate))) : "DRAFT";
       const docNo = seq.number;
 
       // ---- เขียน ----

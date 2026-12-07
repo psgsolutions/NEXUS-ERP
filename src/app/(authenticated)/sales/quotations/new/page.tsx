@@ -33,6 +33,9 @@ import { useCustomers } from "@/hooks/useCustomers";
 import { useCompanyProjects } from "@/hooks/useCompanyProjects";
 import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
 import { useAuth } from "@/context/AuthContext";
+import { repriceForTaxType, vatIncludedRate } from "@/lib/vat-markup";
+import { customerAddressParts, formatAddress } from "@/lib/address";
+import { resolveCompanySettings } from "@/lib/company-settings";
 import { SmartSelect, StepperInput, SciFiDropdownPortal } from "@/components/ui/SmartComponents";
 import { searchAddressByPostalCode } from "@/lib/thailand-address-helper";
 import { db } from "@/lib/firebase-client";
@@ -130,73 +133,13 @@ export default function QuotationCreationPage() {
   useEffect(() => {
     if (selectedCustomer) {
       setIsEditingAddress(false);
-      if (selectedCustomer.addrLine1) {
-        setAddrLine1(selectedCustomer.addrLine1 || "");
-        setAddrLine2(selectedCustomer.addrLine2 || "");
-        setSubDistrict(selectedCustomer.subDistrict || "");
-        setDistrict(selectedCustomer.district || "");
-        setProvince(selectedCustomer.province || "");
-        setPostalCode(selectedCustomer.postalCode || "");
-      } else if (selectedCustomer.address) {
-        const extractLastPrefix = (textStr: string, prefixes: string[]) => {
-          let bestIdx = -1;
-          for (const p of prefixes) {
-            const idx = textStr.lastIndexOf(p);
-            if (idx > bestIdx && (idx === 0 || textStr[idx - 1] === ' ' || textStr[idx - 1] === '/')) {
-              bestIdx = idx;
-            } else if (idx > bestIdx && [".", "จ", "อ", "ต", "ข", "ถ", "ซ"].includes(p[0])) {
-              bestIdx = idx;
-            }
-          }
-          if (bestIdx !== -1) {
-            return {
-              extracted: textStr.substring(bestIdx).trim(),
-              rest: textStr.substring(0, bestIdx).trim()
-            };
-          }
-          return { extracted: "", rest: textStr };
-        };
-
-        let remaining = selectedCustomer.address.replace(/\s+/g, " ").trim();
-        let pCode = "", prov = "", dist = "", subDist = "", road = "", soi = "", addr1 = "";
-
-        const pMatch = remaining.match(/\s*(\d{5})$/);
-        if (pMatch) {
-          pCode = pMatch[1];
-          remaining = remaining.substring(0, pMatch.index).trim();
-        }
-
-        let res = extractLastPrefix(remaining, ["จังหวัด", "จ.", "กทม.", "กทม", "กรุงเทพ"]);
-        if (res.extracted) { prov = res.extracted; remaining = res.rest; }
-
-        res = extractLastPrefix(remaining, ["เขต", "อำเภอ", "อ."]);
-        if (res.extracted) { dist = res.extracted; remaining = res.rest; }
-
-        res = extractLastPrefix(remaining, ["แขวง", "แขง", "ตำบล", "ตำบล.", "ข.", "ต."]);
-        if (res.extracted) { subDist = res.extracted; remaining = res.rest; }
-
-        res = extractLastPrefix(remaining, ["ถนน", "ถ."]);
-        if (res.extracted) { road = res.extracted; remaining = res.rest; }
-
-        res = extractLastPrefix(remaining, ["ซอย", "ซ."]);
-        if (res.extracted) { soi = res.extracted; remaining = res.rest; }
-
-        addr1 = remaining;
-
-        setAddrLine1(addr1);
-        setAddrLine2([soi, road].filter(Boolean).join(" "));
-        setSubDistrict(subDist);
-        setDistrict(dist);
-        setProvince(prov);
-        setPostalCode(pCode);
-      } else {
-        setAddrLine1("");
-        setAddrLine2("");
-        setSubDistrict("");
-        setDistrict("");
-        setProvince("");
-        setPostalCode("");
-      }
+      const a = customerAddressParts(selectedCustomer);
+      setAddrLine1(a.line1);
+      setAddrLine2(a.line2);
+      setSubDistrict(a.subDistrict);
+      setDistrict(a.district);
+      setProvince(a.province);
+      setPostalCode(a.postalCode);
       setCustomerTaxId(selectedCustomer.taxId || selectedCustomer.customerTaxId || "");
       if (selectedCustomer.customerBranch || selectedCustomer.branch || selectedCustomer.branchCode) {
         setCustomerBranch(selectedCustomer.customerBranch || selectedCustomer.branch || selectedCustomer.branchCode);
@@ -257,7 +200,7 @@ export default function QuotationCreationPage() {
       const taxId = c.taxId || c.customerTaxId || "";
       const contact = c.contactPerson || c.contact || c.primaryContact || "";
       const phone = c.contactPhone || c.phone || c.mobile || "";
-      const addr = c.address || [c.addrLine1, c.subDistrict, c.province].filter(Boolean).join(" ") || "";
+      const addr = formatAddress(customerAddressParts(c));
       const descParts = [];
       if (code) descParts.push(`รหัส: ${code}`);
       if (taxId) descParts.push(`เลขผู้เสียภาษี: ${taxId}`);
@@ -302,11 +245,7 @@ export default function QuotationCreationPage() {
   const [whtRate, setWhtRate] = useState<number>(0);
 
   const handleTaxTypeChange = (newType: VatTypeV3) => {
-    if (newType === "INCLUSIVE_AUTO" && taxType !== "INCLUSIVE_AUTO") {
-      setItems(prev => prev.map(item => ({ ...item, price: Math.ceil((item.price || 0) * 1.07) })));
-    } else if (taxType === "INCLUSIVE_AUTO" && newType !== "INCLUSIVE_AUTO") {
-      setItems(prev => prev.map(item => ({ ...item, price: Math.round((item.price || 0) / 1.07) })));
-    }
+    setItems(prev => repriceForTaxType(prev, taxType, newType, vatRate));
     setTaxType(newType);
   };
 
@@ -374,10 +313,7 @@ export default function QuotationCreationPage() {
   // Document Discount & Terms State (Patch 7 & 10)
   const [docDiscountType, setDocDiscountType] = useState<'PERCENT' | 'AMOUNT'>('AMOUNT');
   const [docDiscountValue, setDocDiscountValue] = useState<number>(0);
-  const [paymentSchedules, setPaymentSchedules] = useState<Array<{ id: string; name: string; percent: number; amount: number }>>([
-    { id: '1', name: 'งวดที่ 1 (มัดจำ)', percent: 50, amount: 0 },
-    { id: '2', name: 'งวดที่ 2 (ส่งมอบงาน)', percent: 50, amount: 0 }
-  ]);
+  const [paymentSchedules, setPaymentSchedules] = useState<Array<{ id: string; name: string; percent: number; amount: number }>>([]);
   const [warrantyTerms, setWarrantyTerms] = useState("รับประกันสินค้า 1 ปี");
   const [scopeOfWork, setScopeOfWork] = useState("");
   const [exclusions, setExclusions] = useState("");
@@ -413,6 +349,7 @@ export default function QuotationCreationPage() {
   // อ่านเฉพาะเอกสารบริษัทตัวเอง (tenant rules ไม่อนุญาตให้ list companies ทั้งหมด)
   const { data: companyDoc } = useRealtimeDocument(effectiveCompanyId ? `companies/${effectiveCompanyId}` : null);
   const companyDocs = useMemo<any[]>(() => (companyDoc ? [companyDoc] : []), [companyDoc]);
+  const vatRate = resolveCompanySettings(companyDoc).vatRate;
   const companyConfig = useMemo(() => {
     const matched = companyDocs.find((c: any) => c.id === effectiveCompanyId || c.companyId === effectiveCompanyId);
     return matched?.settings || {};
@@ -448,8 +385,8 @@ export default function QuotationCreationPage() {
       };
     });
 
-    return calculateERPDocument(calcItems, taxType, true, whtRate, 7, docDiscountType, docDiscountValue);
-  }, [items, taxType, whtRate, docDiscountType, docDiscountValue]);
+    return calculateERPDocument(calcItems, taxType, true, whtRate, vatRate, docDiscountType, docDiscountValue);
+  }, [items, taxType, whtRate, vatRate, docDiscountType, docDiscountValue]);
 
   const rainbow = getProfitRainbowColor(summary.profitMargin);
 
@@ -482,7 +419,7 @@ export default function QuotationCreationPage() {
       customer: {
         name: selectedCustomer ? getCustomerName(selectedCustomer) : customerSearchTerm,
         taxId: customerTaxId, branchCode: (branchText.match(/\d{5}/) || [""])[0], branchName: branchText,
-        address: [addrLine1, addrLine2, subDistrict, district, province, postalCode].filter(Boolean).join(" "),
+        address: formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode }),
         contact: contactPerson, phone: contactPhone, email: contactEmail,
       },
       lines: quotationLines(items.map((it: any) => ({ ...it, itemType: it.itemType, productName: it.name, unitPrice: it.price, uom: it.unit }))),
@@ -560,13 +497,13 @@ export default function QuotationCreationPage() {
         // ลูกค้าใหม่: เซิร์ฟเวอร์สร้างให้ในการบันทึกครั้งเดียวกัน
         newCustomer = {
           name: customerSearchTerm.trim(),
-          address: [addrLine1, addrLine2, subDistrict, district, province, postalCode].filter(Boolean).join(" "),
+          address: formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode }),
           taxId: customerTaxId,
         };
         finalCustomerName = customerSearchTerm.trim();
       }
 
-      const fullAddressStr = [addrLine1, addrLine2, subDistrict, district, province, postalCode].filter(Boolean).join(" ");
+      const fullAddressStr = formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode });
 
       const headerPayload = {
         docDate,
@@ -850,9 +787,11 @@ export default function QuotationCreationPage() {
               {!selectedCustomerId ? (
                 <div className="relative">
                   <SmartSelect
-                    value={selectedCustomerId}
+                    value={customerSearchTerm}
                     onChange={(val) => {
-                      setSelectedCustomerId(val);
+                      const found = customers.find(c => c.id === val);
+                      setSelectedCustomerId(found ? found.id : "");
+                      setCustomerSearchTerm(found ? getCustomerName(found) : val);
                       setIsCustomerSearchActive(false);
                     }}
                     options={customerOptions}
@@ -896,9 +835,9 @@ export default function QuotationCreationPage() {
             <div className="space-y-3 pt-1">
               {selectedCustomer && !isEditingAddress ? (
                 <div className="flex items-center justify-between p-2.5 px-4 rounded-2xl bg-black/30 border border-white/10">
-                  <div className="flex items-center gap-2 truncate text-[12px] text-white/90">
+                  <div className="flex min-w-0 flex-1 items-start gap-2 text-[12px] text-white/90">
                     <span className="text-nexus-teal shrink-0 font-bold">📍</span>
-                    <span className="truncate">{[addrLine1, addrLine2, subDistrict, district, province, postalCode].filter(Boolean).join(" ") || selectedCustomer.address || "ยังไม่ได้ระบุที่อยู่"}</span>
+                    <span className="min-w-0 break-words line-clamp-2" title={formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode })}>{formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode }) || "ยังไม่ได้ระบุที่อยู่"}</span>
                   </div>
                   <button
                     type="button"
@@ -929,7 +868,7 @@ export default function QuotationCreationPage() {
                     placeholder="บ้านเลขที่ / อาคาร / ชั้น / หมู่บ้าน"
                     className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-full px-4 py-0 text-[12px] font-bold text-white focus:text-nexus-teal focus:outline-none transition-all"
                   />
-                  <div className="grid grid-cols-5 gap-2 pt-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
                     <PillInput
                       type="text"
                       value={addrLine2}
@@ -1203,7 +1142,7 @@ export default function QuotationCreationPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    const billingAdd = [addrLine1, addrLine2, subDistrict, district, province, postalCode].filter(Boolean).join(" ");
+                    const billingAdd = formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode });
                     setDeliveryAddress(billingAdd);
                   }}
                   className="text-[11px] text-nexus-teal/80 hover:text-nexus-teal font-bold bg-nexus-teal/10 hover:bg-nexus-teal/20 px-2 py-0.5 rounded transition-colors flex items-center gap-1"
@@ -1299,6 +1238,8 @@ export default function QuotationCreationPage() {
           items={items}
           onChange={setItems}
           taxType={taxType}
+          markupVatRate={taxType === "INCLUSIVE_AUTO" ? vatRate : undefined}
+          priceVat={taxType === "NON_VAT" ? undefined : { rate: vatRate, included: vatIncludedRate(taxType, vatRate) > 0 }}
           customerId={selectedCustomerId}
           priceDeviationWarningPercent={priceDeviationWarningPercent}
         />
@@ -1460,7 +1401,7 @@ export default function QuotationCreationPage() {
             </button>
             <button
               type="button"
-              title="แยก VAT: ราคาสินค้ายังไม่รวมภาษี ระบบจะคำนวณ VAT 7% เพิ่มจากยอดรวม"
+              title="แยก VAT: ราคาสินค้ายังไม่รวมภาษี ระบบจะคำนวณ VAT ตามอัตราของบริษัท เพิ่มจากยอดรวม"
               onClick={() => handleTaxTypeChange("EXCLUSIVE")}
               className={cn(
                 "flex-1 h-8 rounded-full flex flex-col items-center justify-center text-[12px] font-black uppercase tracking-widest transition-all",
@@ -1471,7 +1412,7 @@ export default function QuotationCreationPage() {
             </button>
             <button
               type="button"
-              title="รวม VAT (ปกติ): ราคาสินค้ารวม VAT 7% แล้ว ระบบจะถอด VAT ออกมาคำนวณแยก"
+              title="รวม VAT (ปกติ): ราคาสินค้ารวม VAT ตามอัตราของบริษัท แล้ว ระบบจะถอด VAT ออกมาคำนวณแยก"
               onClick={() => handleTaxTypeChange("INCLUSIVE")}
               className={cn(
                 "flex-1 h-8 rounded-full flex flex-col items-center justify-center gap-[1px] text-[12px] font-black uppercase tracking-widest transition-all leading-none",
@@ -1483,7 +1424,7 @@ export default function QuotationCreationPage() {
             </button>
             <button
               type="button"
-              title="รวม VAT (บวกเพิ่ม): ราคาสินค้ารวม VAT 7% โดยคำนวณบวก VAT เพิ่มจากฐานราคาทุน/ขาย"
+              title="รวม VAT (บวกเพิ่ม): ราคาสินค้ารวม VAT ตามอัตราของบริษัท โดยคำนวณบวก VAT เพิ่มจากฐานราคาทุน/ขาย"
               onClick={() => handleTaxTypeChange("INCLUSIVE_AUTO")}
               className={cn(
                 "flex-1 h-8 rounded-full flex flex-col items-center justify-center gap-[1px] text-[12px] font-black uppercase tracking-widest transition-all leading-none",

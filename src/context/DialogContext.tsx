@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useMemo, useState, ReactNode, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { PillButton } from "@/components/ui/Base";
+import { PillButton, PillInput } from "@/components/ui/Base";
 import { X, AlertTriangle, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -104,9 +104,9 @@ export function DialogProvider({ children }: { children: ReactNode }) {
             </div>
 
             {config.type === "prompt" && (
-              <input ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} placeholder={config.placeholder}
+              <PillInput ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} placeholder={config.placeholder}
                 onKeyDown={(e) => { if (e.key === "Enter") handleClose(text); if (e.key === "Escape") handleClose(null); }}
-                className="w-full h-11 px-4 rounded-2xl bg-white/[0.04] border border-white/10 text-white text-[14px] leading-[1.9] outline-none focus:border-nexus-teal/40" />
+                className="w-full h-9 px-4 rounded-2xl text-[14px]" />
             )}
 
             <div className="flex items-center justify-end gap-3 mt-2">

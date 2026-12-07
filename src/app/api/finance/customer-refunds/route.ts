@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { EWALLET_METHOD } from "@/lib/payment-channels";
 import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
@@ -21,7 +22,7 @@ import { getCompanySettings } from "@/lib/company-settings.server";
  * ยอดค้างคืนลูกค้า (invoice.refundDue) เกิดจากใบลดหนี้หลังลูกค้าชำระแล้ว หรือยกเลิกใบเพิ่มหนี้/ส่วนที่ชำระเกิน
  * ทำในทรานแซกชันเดียว:
  *  - คืนได้ไม่เกินยอดค้างคืน, เลขที่ RF ออกพร้อมการบันทึก (ไม่ซ้ำ ไม่ข้าม)
- *  - บันทึกบัญชี (รออนุมัติ): Dr ลูกหนี้การค้า 1131-00 / Cr เงินสด 1111-00 หรือ เงินฝากธนาคาร 1112-00
+ *  - บันทึกบัญชี (รออนุมัติ): Dr ลูกหนี้การค้า 1131-00 / Cr เงินสด 1111-00, เงินฝากธนาคาร 1112-00 หรือ e-Wallet 1114-00
  *  - ยกเลิก: ยอดค้างคืนกลับมา, รายการบัญชียังไม่อนุมัติ -> ยกเลิกทิ้ง, ลงบัญชีแล้ว -> กลับรายการลงวันที่ยกเลิก
  */
 
@@ -29,6 +30,7 @@ const METHODS = {
   CASH: { label: "เงินสด", account: { code: "1111-00", name: "เงินสด" } },
   TRANSFER: { label: "โอนเงิน", account: { code: "1112-00", name: "เงินฝากธนาคาร" } },
   CHEQUE: { label: "เช็ค", account: { code: "1112-00", name: "เงินฝากธนาคาร" } },
+  EWALLET: EWALLET_METHOD,
 } as const;
 type Method = keyof typeof METHODS;
 

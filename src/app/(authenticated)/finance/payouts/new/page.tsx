@@ -3,7 +3,7 @@
 import { useSystemDialog } from "@/context/DialogContext";
 import React, { useState, useEffect } from 'react';
 import { useRealtimeCollection } from '@/hooks/useRealtimeCollection';
-import { PillInput, PillButton, GlassCard, PillSelect } from '@/components/ui/Base';
+import { PillInput, PillButton, PillTextarea, GlassCard, PillSelect } from '@/components/ui/Base';
 import { Save, HardHat, FileText, ArrowLeft } from 'lucide-react';
 import { db } from '@/lib/firebase-client';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
@@ -12,6 +12,7 @@ import { apiFetch } from "@/lib/api-client";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { DocumentStepper } from "@/components/ui/DocumentStepper";
 import { FieldHistory } from "@/components/ui/FieldHistory";
+import { SmartSelect } from "@/components/ui/SmartComponents";
 
 export default function CreatePayoutPage() {
   const { showAlert } = useSystemDialog();
@@ -131,12 +132,7 @@ export default function CreatePayoutPage() {
           </h3>
           
           <Field label="อ้างอิงใบสั่งขาย *" required>
-            <PillSelect value={formData.soId} onChange={handleSoChange} placeholder="-- เลือกใบสั่งขาย --" className="h-9 text-[12px]" aria-label="ใบสั่งขาย">
-              <option value="">-- เลือกใบสั่งขาย --</option>
-              {salesOrders.map(so => (
-                <option key={so.id} value={so.id}>{`${so.soCode} : ${so.customerName}`}</option>
-              ))}
-            </PillSelect>
+            <SmartSelect allowCustom={false} inputClassName="h-9" value={formData.soId} onChange={(v) => handleSoChange({ target: { value: v } } as React.ChangeEvent<HTMLSelectElement>)} placeholder="พิมพ์เลขใบสั่งขายหรือชื่อลูกค้า" options={salesOrders.map((so) => ({ value: so.id, label: `${so.soCode} : ${so.customerName}` }))} />
           </Field>
         </div>
 
@@ -237,10 +233,10 @@ export default function CreatePayoutPage() {
           หมายเหตุ
         </label>
         <FieldHistory k="payout.remarks" value={formData.remarks} onPick={(v) => setFormData({ ...formData, remarks: v })}>
-          <textarea
+          <PillTextarea
             value={formData.remarks}
             onChange={e => setFormData({...formData, remarks: e.target.value})}
-            className="w-full h-24 p-4 bg-black/40 border border-white/10 rounded-2xl text-[12px] font-bold text-white resize-none outline-none focus:border-cyan-400/50 custom-scrollbar"
+            className="h-24 p-4 bg-black/40 rounded-2xl text-[12px] font-bold resize-none focus:border-cyan-400/50 custom-scrollbar"
             placeholder="หมายเหตุการจ่ายเงิน..."
           />
         </FieldHistory>

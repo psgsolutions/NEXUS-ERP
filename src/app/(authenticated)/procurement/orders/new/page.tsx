@@ -46,6 +46,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { PAYMENT_TERMS } from "@/lib/choices";
 import { DEPARTMENTS } from "@/lib/hr";
+import { SmartSelect } from "@/components/ui/SmartComponents";
 
 const ORDER_TYPES: { id: POType, label: string, icon: any }[] = [
   { id: 'STOCK', label: 'สต็อกพัสดุ', icon: <Package size={14} /> },
@@ -263,16 +264,7 @@ function NewPurchaseOrderScreen() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           <Field label="ผู้จัดจำหน่าย *">
-            <PillSelect
-              value={form.supplier}
-              onChange={(e) => setForm({...form, supplier: e.target.value})}
-              className="w-full h-9 px-6 rounded-full bg-white/[0.02] border-white/10 text-[12px] font-bold"
-            >
-              <option value="">{suppliers.length === 0 ? "ยังไม่มีข้อมูลผู้จัดจำหน่าย" : "เลือกคู่ค้า..."}</option>
-              {suppliers.map((s: any) => (
-                <option key={s.id} value={s.id}>{s.name || s.supplierName || s.id}</option>
-              ))}
-            </PillSelect>
+            <SmartSelect allowCustom={false} inputClassName="h-9" value={form.supplier} onChange={(v) => setForm({...form, supplier: v})} placeholder={suppliers.length === 0 ? "ยังไม่มีข้อมูลผู้จัดจำหน่าย" : "พิมพ์ชื่อหรือรหัสคู่ค้า"} options={suppliers.map((s: any) => ({ value: s.id, label: s.name || s.supplierName || s.id, description: [s.code || s.supplierCode, s.taxId].filter(Boolean).join(" • ") }))} />
           </Field>
 
           <Field label="เลขอ้างอิง">
@@ -288,16 +280,7 @@ function NewPurchaseOrderScreen() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           {form.order_type === 'PROJECT' && (
             <Field label="โครงการที่อ้างอิง *">
-              <PillSelect 
-                value={form.project_id} 
-                onChange={(e) => setForm({...form, project_id: e.target.value})} 
-                className="w-full h-9 px-6 rounded-full bg-white/[0.02] border-white/10 text-[12px] font-bold"
-              >
-                <option value="">{projects.length === 0 ? "ยังไม่มีโครงการ" : "เลือกโครงการ..."}</option>
-                {projects.map((p: any) => (
-                  <option key={p.id} value={p.id}>{p.projectId || p.id} - {p.title || p.name || p.projectName || "-"}</option>
-                ))}
-              </PillSelect>
+              <SmartSelect allowCustom={false} inputClassName="h-9" value={form.project_id} onChange={(v) => setForm({...form, project_id: v})} placeholder={projects.length === 0 ? "ยังไม่มีโครงการ" : "พิมพ์รหัสหรือชื่อโครงการ"} options={projects.map((p: any) => ({ value: p.id, label: `${p.projectId || p.id} - ${p.projectName || p.title || p.name || "-"}` }))} />
             </Field>
           )}
           {form.order_type === 'CONSUMABLE' && (

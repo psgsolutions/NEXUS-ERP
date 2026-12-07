@@ -14,6 +14,7 @@ import { AttachmentPicker, uploadAttachments } from "@/components/shared/Attachm
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
 import { INBOX_DOC_TYPES, INBOX_STATUS, needsSubstitute, normalizeInboxData, type InboxData, type InboxDocType, type InboxStatus } from "@/lib/expense-inbox";
 import { money, thaiDate } from "@/lib/documents/format";
+import { SmartSelect } from "@/components/ui/SmartComponents";
 
 /**
  * ถ่ายบิล/ใบเสร็จเบิกเงิน — ถ่ายรูป (หรือเลือกหลายรูป) → AI อ่านร้านค้า รายการ ยอดเงิน → ตรวจ/แก้ → ฝ่ายบัญชียืนยันเป็นรายจ่าย
@@ -216,10 +217,10 @@ function InboxCard({ item, canConfirm, mine, employees, projects, post, onDone, 
                 <PillInput inputMode="decimal" value={l.qty} onChange={(e) => setLine(i, { qty: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 })} className="h-8 w-14 text-[12px] text-right font-mono" title="จำนวน" />
                 <PillInput inputMode="decimal" value={l.unitPrice} onChange={(e) => setLine(i, { unitPrice: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 })} className="h-8 w-24 text-[12px] text-right font-mono" title="ราคาต่อหน่วย" />
                 <span className="w-24 text-right text-[12px] font-mono text-white/80">{money(l.amount)}</span>
-                {editable && <button type="button" onClick={() => set({ items: d.items.filter((_x, j) => j !== i) })} aria-label="ลบรายการ" className="w-7 h-7 flex items-center justify-center text-white/40 hover:text-danger"><Trash2 size={13} /></button>}
+                {editable && <PillButton type="button" variant="ghost" onClick={() => set({ items: d.items.filter((_x, j) => j !== i) })} aria-label="ลบรายการ" className="w-8 h-8 p-0 text-white/40 hover:text-danger"><Trash2 size={13} /></PillButton>}
               </div>
             ))}
-            {editable && <button type="button" onClick={() => set({ items: [...d.items, { description: "", qty: 1, unitPrice: 0, amount: 0 }] })} className="text-[12px] text-nexus-teal hover:underline flex items-center gap-1"><Plus size={12} /> เพิ่มรายการ</button>}
+            {editable && <PillButton type="button" variant="ghost" onClick={() => set({ items: [...d.items, { description: "", qty: 1, unitPrice: 0, amount: 0 }] })} className="h-8 px-3 text-[12px] text-nexus-teal"><Plus size={12} /> เพิ่มรายการ</PillButton>}
           </div>
           {d.docType === "TAX_INVOICE" && (
             <div className="flex flex-wrap items-center gap-2 text-[12px] text-white/60">
@@ -238,9 +239,9 @@ function InboxCard({ item, canConfirm, mine, employees, projects, post, onDone, 
         {busy && <span className="text-[12px] text-nexus-teal flex items-center gap-1"><Loader2 size={12} className="animate-spin" /> {busy}</span>}
         {open && canConfirm && (
           <div className="w-full flex flex-wrap items-center gap-2 pt-1">
-            <div className="w-full sm:w-[210px]"><PillSelect value={emp} onChange={(e) => setEmp(String(e.target.value))} className="h-9 w-full text-[12px]"><option value="">ผู้จ่ายเงิน (ผู้เบิก)…</option>{employees.map((e) => <option key={e.id} value={e.id}>{empName(e)}</option>)}</PillSelect></div>
-            <div className="w-full sm:w-[230px]"><PillSelect value={acct} onChange={(e) => { acctTouched.current = true; setAcct(String(e.target.value)); }} className="h-9 w-full text-[12px]" title={acctHint || undefined}>{EXPENSE_ACCOUNTS.map((a) => <option key={a.code} value={a.code}>{a.code} {a.name}</option>)}</PillSelect></div>
-            <div className="w-full sm:w-[210px]"><PillSelect value={proj} onChange={(e) => setProj(String(e.target.value))} className="h-9 w-full text-[12px]"><option value="">ไม่เข้าโครงการ</option>{projects.map((p: any) => <option key={p.id} value={p.id}>{p.projectName || p.title || p.id}</option>)}</PillSelect></div>
+            <div className="w-full sm:w-[210px]"><SmartSelect allowCustom={false} inputClassName="h-9" value={emp} onChange={setEmp} placeholder="ผู้จ่ายเงิน (ผู้เบิก)…" options={employees.map((e) => ({ value: e.id, label: `${empName(e)}` }))} /></div>
+            <div className="w-full sm:w-[230px]"><SmartSelect allowCustom={false} inputClassName="h-9" value={acct} onChange={(v) => { if (!v) return; acctTouched.current = true; setAcct(v); }} placeholder="บัญชีค่าใช้จ่าย" options={EXPENSE_ACCOUNTS.map((a) => ({ value: a.code, label: `${a.code} ${a.name}` }))} /></div>
+            <div className="w-full sm:w-[210px]"><SmartSelect allowCustom={false} inputClassName="h-9" value={proj} onChange={setProj} placeholder="ไม่เข้าโครงการ" options={projects.map((p: any) => ({ value: p.id, label: `${p.projectName || p.title || p.id}` }))} /></div>
             <div className="ml-auto flex gap-2">
               {rejecting ? (
                 <>

@@ -483,7 +483,7 @@ function PosSettings({ company, companyId, onClose, onSaved }: { company: any; c
   );
 }
 
-/** ตั้งเครื่องนี้เป็นเครื่อง POS: ไม่ออกจากระบบอัตโนมัติเมื่อไม่มีการใช้งาน 30 นาที (มีผลเฉพาะเบราว์เซอร์เครื่องนี้ ทันที) */
+/** ตั้งเครื่องนี้เป็นเครื่อง POS: ไม่ออกจากระบบอัตโนมัติเมื่อไม่มีการใช้งาน (มีผลเฉพาะเบราว์เซอร์เครื่องนี้ ทันที) */
 function PosDeviceToggle() {
   const [on, setOn] = useState(false);
   useEffect(() => { setOn(isPosDevice()); }, []);
@@ -493,7 +493,7 @@ function PosDeviceToggle() {
       <Monitor size={18} className={on ? "text-nexus-teal shrink-0" : "text-white/50 shrink-0"} />
       <div className="flex-1 min-w-0">
         <p className="text-[14px] font-bold text-white">{on ? "เครื่องนี้เป็นเครื่อง POS" : "เครื่องนี้ยังไม่ใช่เครื่อง POS"}</p>
-        <p className="text-[12px] text-white/55">{on ? "ไม่ออกจากระบบอัตโนมัติ ไม่ว่าจะเปิดหน้าไหน (ปิดทุกแท็บแล้วยังต้องล็อกอินใหม่)" : "เครื่องทั่วไป: ไม่มีการใช้งาน 30 นาที ระบบออกให้อัตโนมัติ (ยกเว้นตอนเปิดหน้าขาย POS)"}</p>
+        <p className="text-[12px] text-white/55">{on ? "ไม่ออกจากระบบอัตโนมัติ ไม่ว่าจะเปิดหน้าไหน (ปิดทุกแท็บแล้วยังต้องล็อกอินใหม่)" : "เครื่องทั่วไป: ออกอัตโนมัติตามเวลาที่ผู้ใช้ตั้งไว้ (ค่าเริ่มต้น 30 นาที ยกเว้นตอนเปิดหน้าขาย POS)"}</p>
       </div>
       <PillButton variant={on ? "ghost" : "confirm"} className="h-9 px-4 text-xs font-bold" onClick={toggle} data-pos-device-btn>
         {on ? "ยกเลิกเครื่อง POS" : "ทำเครื่องนี้เป็นเครื่อง POS"}

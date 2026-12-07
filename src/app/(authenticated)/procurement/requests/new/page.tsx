@@ -16,6 +16,7 @@ import {
   PillButton, 
   PillInput, 
   PillSelect, 
+  PillTextarea,
   PillTabs, 
   NexusDataField, 
   GlassCard, 
@@ -317,21 +318,12 @@ export default function NewPurchaseRequestPage() {
 
           <div className="space-y-6">
             <Field label="โครงการที่อ้างอิง">
-              <PillSelect
-                value={header.projectRef}
-                onChange={(e) => setHeader({...header, projectRef: e.target.value})}
-                className="w-full h-9 rounded-full px-6 text-[12px] font-bold bg-white/[0.02]"
-              >
-                <option value="">{projects.length === 0 ? "ยังไม่มีโครงการ" : "ไม่ระบุโครงการ"}</option>
-                {projects.map((pj: any) => (
-                  <option key={pj.id} value={pj.id}>{pj.projectId || pj.id} - {pj.title || pj.name || pj.projectName || "-"}</option>
-                ))}
-              </PillSelect>
+              <SmartSelect allowCustom={false} inputClassName="h-9" value={header.projectRef} onChange={(v) => setHeader({...header, projectRef: v})} placeholder={projects.length === 0 ? "ยังไม่มีโครงการ" : "ไม่ระบุโครงการ"} options={projects.map((p: any) => ({ value: p.id, label: `${p.projectId || p.id} - ${p.projectName || p.title || p.name || "-"}` }))} />
             </Field>
             <Field label="วัตถุประสงค์ / ความจำเป็น *" required>
               <FieldHistory k="pr.reason" value={header.reason} onPick={(v) => setHeader({ ...header, reason: v })}>
-                <textarea 
-                  className="w-full h-32 rounded-3xl bg-white/[0.02] border border-white/5 text-white text-[12px] font-bold p-6 focus:outline-none focus:border-cyan-400/40 transition-all custom-scrollbar"
+                <PillTextarea
+                  className="h-32 rounded-3xl bg-white/[0.02] border-white/5 text-[12px] font-bold p-6 focus:border-cyan-400/40 custom-scrollbar"
                   value={header.reason}
                   onChange={(e) => setHeader({...header, reason: e.target.value})}
                   placeholder="ระบุเหตุผลความจำเป็นในการจัดซื้อครั้งนี้..."

@@ -4,11 +4,14 @@ import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth"
 import { adminDb } from "@/lib/firebase-admin";
 import { can } from "@/lib/permissions";
 import { auditServer } from "@/services/audit.server";
+import { glOfAccountType, normalizeAccountType } from "@/lib/payment-channels";
 
 /**
  * [API-SERVER] ทะเบียนบัญชีธนาคารของบริษัท (companies/{id}/bank_accounts)
  * Endpoint: POST /api/finance/bank-accounts
  *  - { companyId, action: "create", name, bankName, accountNo, branch?, accountType?, openingBalance?, openingDate? }
+ *    accountType: SAVINGS | CURRENT | FIXED (ลงบัญชี 1112-00) หรือ EWALLET (เงินใน e-Wallet 1114-00, bankName = ผู้ให้บริการ, accountNo = เลขร้านค้า/เบอร์)
+ *    เปลี่ยนชนิดระหว่างบัญชีธนาคารกับ e-Wallet ภายหลังไม่ได้ (รหัสบัญชีแยกประเภทต่างกัน) ให้สร้างบัญชีใหม่
  *  - { companyId, action: "update", id, ...ฟิลด์เดียวกัน, legacyLabels?: string[] }
  *  - { companyId, action: "setActive", id, active }
  * - เฉพาะผู้มีสิทธิ์ finance:edit; ยอดยกมาใช้เป็นจุดเริ่มสมุดเงินฝาก
@@ -27,7 +30,7 @@ function fields(body: any) {
   return {
     name, accountNo,
     bankName: str(body.bankName, 80), branch: str(body.branch, 80),
-    accountType: ["SAVINGS", "CURRENT", "FIXED"].includes(String(body.accountType)) ? String(body.accountType) : "SAVINGS",
+    accountType: normalizeAccountType(body.accountType),
     openingBalance,
     openingDate: isDate(body.openingDate) ? String(body.openingDate) : "",
     legacyLabels: (Array.isArray(body.legacyLabels) ? body.legacyLabels : []).map((x: any) => str(x, 80)).filter(Boolean).slice(0, 10),
@@ -50,7 +53,7 @@ export async function POST(request: Request) {
       const dup = await col.where("accountNo", "==", f.accountNo).limit(1).get();
       if (!dup.empty) throw new ApiAuthError(409, `มีบัญชีเลขที่ ${f.accountNo} อยู่แล้ว`);
       const ref = col.doc();
-      await ref.create({ id: ref.id, companyId, ...f, glCode: "1112-00", active: true, createdBy: apiUser.uid, createdAt: now, updatedAt: now, isDeleted: false });
+      await ref.create({ id: ref.id, companyId, ...f, glCode: glOfAccountType(f.accountType).code, active: true, createdBy: apiUser.uid, createdAt: now, updatedAt: now, isDeleted: false });
       await auditServer.logCreate(apiUser.uid, companyId, "BANK_ACCOUNT", ref.id, f);
       return NextResponse.json({ success: true, id: ref.id });
     }
@@ -63,6 +66,9 @@ export async function POST(request: Request) {
 
     if (action === "update") {
       const f = fields(body);
+      if (glOfAccountType(f.accountType).code !== glOfAccountType(snap.data()!.accountType).code) {
+        throw new ApiAuthError(400, "เปลี่ยนชนิดระหว่างบัญชีธนาคารกับ e-Wallet ไม่ได้ ให้สร้างบัญชีใหม่");
+      }
       await ref.update({ ...f, updatedBy: apiUser.uid, updatedAt: now });
       await auditServer.logUpdate(apiUser.uid, companyId, "BANK_ACCOUNT", id, snap.data(), f);
       return NextResponse.json({ success: true, id });

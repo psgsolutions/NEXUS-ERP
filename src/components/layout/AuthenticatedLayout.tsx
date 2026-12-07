@@ -51,6 +51,8 @@ import { useAuth } from "@/context/AuthContext";
 import { auth as firebaseAuth } from "@/lib/firebase-client";
 import { signOut } from "firebase/auth";
 import { IdleGuard } from "@/components/layout/IdleGuard";
+import { SecuritySettingsModal } from "@/components/layout/SecuritySettingsModal";
+import { FloatingLayer } from "@/components/ui/FloatingLayer";
 import { EntitySelector } from "@/components/layout/EntitySelector";
 import { NotificationBell } from "@/components/layout/NotificationBell";
 import { HelpButton } from "@/components/guide/HelpPanel";
@@ -75,6 +77,20 @@ export default function AuthenticatedLayout({
   const pageAllowed = loading || !pathname || canAccessRoute(roles, pathname);
   const [isProfileOpen, setIsProfileOpen] = React.useState(false);
   const profileRef = React.useRef<HTMLDivElement>(null);
+  const [isSecurityOpen, setIsSecurityOpen] = React.useState(false);
+  const profileMenuRef = React.useRef<HTMLDivElement>(null);
+  // เมนูผู้ใช้อยู่ชั้นบนสุด (portal) จึงต้องปิดเองเมื่อคลิกข้างนอกหรือกด Esc
+  React.useEffect(() => {
+    if (!isProfileOpen) return;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!profileRef.current?.contains(t) && !profileMenuRef.current?.contains(t)) setIsProfileOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setIsProfileOpen(false); };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };
+  }, [isProfileOpen]);
 
   const handleLogout = async () => {
     try {
@@ -89,6 +105,7 @@ export default function AuthenticatedLayout({
     <OnboardingHost>
     <div className="flex h-screen overflow-hidden bg-surface-0 text-white selection:bg-nexus-teal/30">
       {user && <IdleGuard />}
+      {user && <SecuritySettingsModal isOpen={isSecurityOpen} onClose={() => setIsSecurityOpen(false)} />}
       <CommandPalette />
       
       {/* [1] Sidebar — พับเหลือไอคอน (72px) · เอาเม้าวางขยายทับเนื้อหา (240px) · เอาเม้าออกพับทันที
@@ -242,8 +259,8 @@ export default function AuthenticatedLayout({
                   </div>
                </div>
 
-               {isProfileOpen && (
-                 <div className="absolute top-full right-0 mt-3 w-72 z-[99999] bg-surface-0/90 backdrop-blur-3xl border border-white/10 rounded-2xl shadow-[0_20px_50px_-15px_rgba(0,0,0,0.9)] p-2 duration-200">
+               {/* ต้องเป็น FloatingLayer: เมนูแบบ absolute ใน header ถูกเนื้อหาหน้าวาดทับจนมองไม่เห็น */}
+               <FloatingLayer ref={profileMenuRef} anchorRef={profileRef} open={isProfileOpen} align="right" matchWidth={false} gap={12} maxHeight={560} className="w-72 bg-surface-0/90 backdrop-blur-3xl border border-white/10 rounded-2xl shadow-[0_20px_50px_-15px_rgba(0,0,0,0.9)] p-2">
                     {/* Top Accent Line */}
                     <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-nexus-teal via-nexus-blue to-nexus-teal rounded-t-2xl" />
                     
@@ -266,7 +283,7 @@ export default function AuthenticatedLayout({
                     </div>
 
                     {/* ลายเซ็นอิเล็กทรอนิกส์ของผู้ใช้ (ทุกตำแหน่ง) */}
-                    <Link href="/my-signature" className="w-full h-9 flex items-center gap-3 px-4 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition-all text-left group">
+                    <Link href="/my-signature" onClick={() => setIsProfileOpen(false)} className="w-full h-9 flex items-center gap-3 px-4 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition-all text-left group">
                        <PenLine size={15} className="text-white/20 group-hover:text-nexus-teal transition-colors" />
                        <span className="text-[11px] font-semibold uppercase tracking-wider">ลายเซ็นของฉัน</span>
                     </Link>
@@ -274,7 +291,7 @@ export default function AuthenticatedLayout({
                        <UserCog size={15} className="text-white/20 group-hover:text-nexus-blue transition-colors" />
                        <span className="text-[11px] font-semibold uppercase tracking-wider">ตั้งค่าโปรไฟล์</span>
                     </button>
-                    <button className="w-full h-9 flex items-center gap-3 px-4 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition-all text-left group">
+                    <button type="button" onClick={() => { setIsProfileOpen(false); setIsSecurityOpen(true); }} data-security-settings className="w-full h-9 flex items-center gap-3 px-4 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition-all text-left group">
                        <ShieldCheck size={15} className="text-white/20 group-hover:text-nexus-teal transition-colors" />
                        <span className="text-[11px] font-semibold uppercase tracking-wider">ความปลอดภัย</span>
                     </button>
@@ -288,8 +305,7 @@ export default function AuthenticatedLayout({
                        <LogOut size={15} className="text-white/20 group-hover:text-danger transition-colors" />
                        <span className="text-[11px] font-semibold uppercase tracking-wider">ออกจากระบบ</span>
                     </button>
-                 </div>
-               )}
+               </FloatingLayer>
             </div>
           </div>
         </header>

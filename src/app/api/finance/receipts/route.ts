@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { EWALLET_METHOD } from "@/lib/payment-channels";
 import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
@@ -16,7 +17,7 @@ import { getCompanySettings } from "@/lib/company-settings.server";
 /**
  * [API-SERVER] รับชำระเงินจากลูกค้า (ใบเสร็จรับเงิน)
  * Endpoint: POST /api/finance/receipts
- * body: { companyId, customerId, paymentDate (YYYY-MM-DD), paymentMethod: CASH|TRANSFER|CHEQUE,
+ * body: { companyId, customerId, paymentDate (YYYY-MM-DD), paymentMethod: CASH|TRANSFER|CHEQUE|EWALLET,
  *         bankAccount?, reference?, note?, lines: [{ invoiceDocId, amount, whtRate }] }
  *
  * ทำใน transaction เดียว:
@@ -24,7 +25,7 @@ import { getCompanySettings } from "@/lib/company-settings.server";
  *  - สร้างใบเสร็จ companies/{id}/receipts/{RE...}
  *  - ตัดยอดใบแจ้งหนี้: paidAmount / balance / paymentStatus (partial | paid)
  *  - บันทึกบัญชี (draft รอฝ่ายบัญชีอนุมัติ):
- *      Dr เงินสด 1111-00 หรือ เงินฝากธนาคาร 1112-00  (เงินที่ได้รับจริง)
+ *      Dr เงินสด 1111-00 หรือ เงินฝากธนาคาร 1112-00 หรือ เงินใน e-Wallet 1114-00 (เงินที่ได้รับจริง)
  *      Dr ภาษีเงินได้ถูกหัก ณ ที่จ่าย 1154-00         (ลูกค้าหักไว้)
  *      Cr ลูกหนี้การค้า 1131-00                       (ยอดที่ตัดหนี้)
  *  - ใบแจ้งหนี้งานบริการที่ VAT เกิดตอนรับเงิน (vatTiming "receipt" เช่น งวดงานโครงการ, ม.78/1):
@@ -35,6 +36,7 @@ const METHODS = {
   CASH: { label: "เงินสด", account: { code: "1111-00", name: "เงินสด" } },
   TRANSFER: { label: "โอนเงิน", account: { code: "1112-00", name: "เงินฝากธนาคาร" } },
   CHEQUE: { label: "เช็ค", account: { code: "1112-00", name: "เงินฝากธนาคาร" } },
+  EWALLET: EWALLET_METHOD,
 } as const;
 type Method = keyof typeof METHODS;
 

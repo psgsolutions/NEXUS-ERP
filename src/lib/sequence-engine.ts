@@ -2,10 +2,10 @@
  * [MASTER-STRATEGY-ID]
  * Nexus Intelligence Sequence Engine V1.0
  * ระบบรันเลขเอกสารอัจฉริยะสำหรับ Enterprise ERP
- * ออกเลขที่ server เท่านั้น: sequence-server.ts (ใน API) หรือ nextDocumentNumber() จาก sequence-client.ts
+ * ออกเลขที่ server เท่านั้น: sequence-server.ts (ใน API)
  */
 
-export type SequencePrefix = "NXI" | "INV" | "POS" | "QT" | "PRJ" | "SO" | "PO" | "FIN" | "EXP" | "CUS" | "EMP" | "SUP" | "PRD" | "WO" | "DN" | "PR" | "WHT" | "RE" | "RV" | "PV" | "RF" | "GR" | "IV" | "TAX" | "JOB" | "TK" | "BL" | "CN" | "DBN" | "PB" | "ADV" | "SC" | "SUB" | "LOT" | "RP";
+export type SequencePrefix = "NXI" | "INV" | "POS" | "QT" | "PRJ" | "SO" | "PO" | "FIN" | "EXP" | "CUS" | "EMP" | "SUP" | "PRD" | "WO" | "DN" | "PR" | "WHT" | "RE" | "RV" | "PV" | "RF" | "GR" | "IV" | "TAX" | "JOB" | "TK" | "BL" | "CN" | "DBN" | "PB" | "ADV" | "PCV" | "SC" | "SUB" | "LOT" | "RP";
 
 export interface ResolvedSequenceFormat {
   prefixPart: string; // ส่วนหน้าเลขลำดับ (ใช้เป็นเงื่อนไขรีเซ็ต: เปลี่ยนเมื่อขึ้นเดือน/ปีใหม่)

@@ -226,6 +226,7 @@ function PaymentForm() {
           <div className="space-y-1 md:col-span-2">
             <label className="text-[12px] font-bold text-white/70 ml-1">ผู้รับเงิน <span className="text-danger">*</span></label>
             <SmartSelect
+              allowCustom={false}
               options={payeeOptions}
               value={payeeKey}
               onChange={(v) => { setPayeeKey(v); setLines({}); }}

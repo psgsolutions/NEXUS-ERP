@@ -18,7 +18,6 @@ import { assertPeriodOpen } from "@/lib/period-close-service";
 import { normalizeAccountCode } from "@/lib/chart-of-accounts";
 import { todayIn } from "@/lib/datetime";
 import { getCompanySettings } from "@/lib/company-settings.server";
-export { assertPeriodOpen };
 
 
 export async function POST(request: Request) {

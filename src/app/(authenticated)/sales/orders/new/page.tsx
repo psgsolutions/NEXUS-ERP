@@ -3,7 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, Send, Building2, Calendar, Percent, Plus, MapPin, Paperclip, AlertTriangle, ShieldCheck } from "lucide-react";
-import { PillButton, PillSelect, PillInput, cn, NexusDatePicker, GlassCard } from "@/components/ui/Base";
+import { PillButton, PillSelect, PillInput, PillTextarea, cn, NexusDatePicker, GlassCard } from "@/components/ui/Base";
 import { computeDocTotals } from "@/lib/doc-totals";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
 import { formatCurrency } from "@/lib/erp-logic";
@@ -16,6 +16,7 @@ import { apiFetch } from "@/lib/api-client";
 import { db } from "@/lib/firebase-client";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { FieldHistory } from "@/components/ui/FieldHistory";
+import { SmartSelect } from "@/components/ui/SmartComponents";
 
 type TaxType = "exclusive" | "inclusive" | "none";
 
@@ -46,7 +47,6 @@ export default function SalesOrderPage() {
   const [taxType, setTaxType] = useState<TaxType>("exclusive");
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
   const [items, setItems] = useState<any[]>([]);
-  const [isCustomerSelectorOpen, setIsCustomerSelectorOpen] = useState(false);
   const [isSameAsBilling, setIsSameAsBilling] = useState(true);
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [projectId, setProjectId] = useState("");
@@ -173,44 +173,16 @@ export default function SalesOrderPage() {
 
           <div className="space-y-4 relative">
             <Field label="ชื่อลูกค้า *">
-              <div className="relative w-full">
-                <div
-                  onClick={() => setIsCustomerSelectorOpen(!isCustomerSelectorOpen)}
-                  className="w-full h-9 bg-white/[0.02] rounded-full px-6 flex items-center justify-between cursor-pointer hover:border-cyan-500/50 transition-all group"
-                >
-                  <span className={cn("text-[12px] font-bold", customer ? "text-white" : "text-white/30")}>
-                    {customer ? customerName(customer) : customersLoading ? "กำลังโหลดรายชื่อลูกค้า..." : "เลือกลูกค้า"}
-                  </span>
-                  <Plus size={16} className="text-white/30 group-hover:text-cyan-400 transition-all" />
-                </div>
-
-                {isCustomerSelectorOpen && (
-                  <div className="absolute top-11 left-0 w-full max-h-80 overflow-y-auto bg-surface-2 border border-white/10 rounded-xl shadow-2xl p-2 z-50">
-                    {customers.length === 0 && !customersLoading && (
-                      <p className="p-3 text-[12px] text-white/40">ยังไม่มีข้อมูลลูกค้าในบริษัทนี้</p>
-                    )}
-                    {customers.map((c: any) => (
-                      <div
-                        key={c.id}
-                        onClick={() => {
-                          setSelectedCustomerId(c.id);
-                          setIsCustomerSelectorOpen(false);
-                        }}
-                        className="p-3 hover:bg-white/5 rounded-lg cursor-pointer transition-all"
-                      >
-                        <p className="text-[12px] font-bold text-white">{customerName(c)}</p>
-                        <p className="text-[11px] text-white/30 mt-1 font-mono">{c.taxId || "-"} • <span className="font-sans">{customerAddress(c) || "-"}</span></p>
-                      </div>
-                    ))}
-                    <div
-                      onClick={() => router.push("/customers/new")}
-                      className="p-3 mt-2 border-t border-white/5 hover:bg-cyan-500/10 rounded-lg cursor-pointer text-cyan-400 flex items-center gap-2"
-                    >
-                      <Plus size={14} /> <span className="text-[12px] font-bold">เพิ่มลูกค้าใหม่...</span>
-                    </div>
-                  </div>
-                )}
-              </div>
+              <SmartSelect
+                allowCustom={false}
+                inputClassName="h-9"
+                value={selectedCustomerId}
+                onChange={setSelectedCustomerId}
+                placeholder={customersLoading ? "กำลังโหลดรายชื่อลูกค้า..." : customers.length ? "พิมพ์ชื่อ รหัส หรือเลขผู้เสียภาษีเพื่อค้นหา" : "ยังไม่มีข้อมูลลูกค้าในบริษัทนี้"}
+                options={customers.map((c: any) => ({ value: c.id, label: customerName(c), description: [c.customerCode || c.code, c.taxId, customerAddress(c)].filter(Boolean).join(" • ") }))}
+                onAddNew={() => router.push("/customers/new")}
+                addNewLabel="เพิ่มลูกค้าใหม่"
+              />
             </Field>
 
             <div className="grid grid-cols-2 gap-6 pt-2">
@@ -243,11 +215,11 @@ export default function SalesOrderPage() {
                   </label>
                 </div>
                 {!isSameAsBilling ? (
-                  <textarea
+                  <PillTextarea
                     value={deliveryAddress}
                     onChange={e => setDeliveryAddress(e.target.value)}
                     placeholder="ระบุสถานที่จัดส่งหรือไซต์งาน..."
-                    className="w-full h-24 p-3 text-[12px] bg-white/[0.02] border border-white/10 rounded-xl text-white placeholder-white/30 focus:outline-none focus:border-cyan-500/50"
+                    className="h-24 p-3 text-[12px] bg-white/[0.02] placeholder-white/30 focus:border-cyan-500/50"
                   />
                 ) : (
                   <p className="text-[12px] font-bold text-white/30">
@@ -281,12 +253,7 @@ export default function SalesOrderPage() {
                   </PillSelect>
                 </Field>
                 <Field label="โครงการ / Cost Center">
-                  <PillSelect value={projectId} onChange={(e) => setProjectId(e.target.value)} className="w-full h-9 rounded-full px-6 bg-white/[0.02] text-[12px] font-bold">
-                    <option value="">-- ไม่ระบุโครงการ --</option>
-                    {projects.map((p: any) => (
-                      <option key={p.id} value={p.id}>{p.projectId || p.id} - {p.title || p.name || p.projectName || "-"}</option>
-                    ))}
-                  </PillSelect>
+                  <SmartSelect allowCustom={false} inputClassName="h-9" value={projectId} onChange={setProjectId} placeholder="ไม่ระบุโครงการ" options={projects.map((p: any) => ({ value: p.id, label: `${p.projectId || p.id} - ${p.projectName || p.title || p.name || "-"}` }))} />
                 </Field>
               </div>
             </div>

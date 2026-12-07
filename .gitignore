@@ -68,3 +68,8 @@ recovered_page.tsx
 
 # ชุดไฟล์นำเข้า/ราคา (ข้อมูลบริษัท) — ไม่เก็บใน git
 /file/
+
+# ไฟล์ชั่วคราวและแผนงานของ AI (AGENTS.md หัวข้อ D: ห้าม commit)
+/scratch/
+/brain/
+/.agents/brain/

@@ -48,10 +48,10 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  // ออกอัตโนมัติเพราะไม่มีการใช้งาน 30 นาที — แจ้งให้รู้ (แสดงครั้งเดียว)
+  // ออกอัตโนมัติเพราะไม่มีการใช้งานนานเกินเวลาที่ตั้งไว้ — แจ้งให้รู้ (แสดงครั้งเดียว)
   useEffect(() => {
     try {
-      if (sessionStorage.getItem("nx_logout_reason") === "idle") { setNotice("ออกจากระบบอัตโนมัติ เพราะไม่มีการใช้งานนาน 30 นาที — กรุณาเข้าสู่ระบบอีกครั้ง"); sessionStorage.removeItem("nx_logout_reason"); }
+      if (sessionStorage.getItem("nx_logout_reason") === "idle") { setNotice("ออกจากระบบอัตโนมัติ เพราะไม่มีการใช้งานนานเกินเวลาที่ตั้งไว้ — กรุณาเข้าสู่ระบบอีกครั้ง"); sessionStorage.removeItem("nx_logout_reason"); }
     } catch { /* ไม่มี storage */ }
   }, []);
 

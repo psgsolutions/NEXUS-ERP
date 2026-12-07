@@ -507,10 +507,14 @@ export function SectionWords({ c, align, bracket, prefix }: { c: Ctx; align?: "l
   return <T style={[c.s.words, align ? { textAlign: align } : {}]}>{prefix ? `${prefix} ` : ""}{bracket ? `(${w})` : w}</T>;
 }
 
-export function SectionNotes({ c, align }: { c: Ctx; align?: "left" | "center" | "right" }) {
-  // ข้อมูลที่วางแยกแล้ว (เช่น เงื่อนไขการชำระเงินในกล่องเลขที่) ไม่แสดงซ้ำในหมายเหตุ
+/** ข้อความที่กล่องหมายเหตุต้องแสดง — ข้อมูลที่วางแยกแล้ว (เช่น เงื่อนไขการชำระเงินในกล่องเลขที่) ไม่แสดงซ้ำ */
+export function noteList(c: Ctx): string[] {
   const shown = [...(c.shown || [])];
-  const notes = [...(c.doc.notes || []), c.per.extraNote || ""].filter(Boolean).filter((n) => !shown.some((l) => n.startsWith(`${l}:`)));
+  return [...(c.doc.notes || []), c.per.extraNote || ""].filter(Boolean).filter((n) => !shown.some((l) => n.startsWith(`${l}:`)));
+}
+
+export function SectionNotes({ c, align }: { c: Ctx; align?: "left" | "center" | "right" }) {
+  const notes = noteList(c);
   // แบบฟอร์ม: หัวข้อ "หมายเหตุ" แสดงเสมอแม้ไม่มีหมายเหตุ
   if (!notes.length && !c.t.formStyle) return null;
   const list = <View style={{ gap: 2, flex: c.t.formStyle ? 1 : undefined }}>{notes.map((t, i) => <T key={i} style={[c.t.formStyle ? {} : c.s.small, align ? { textAlign: align } : {}]}>{t}</T>)}</View>;

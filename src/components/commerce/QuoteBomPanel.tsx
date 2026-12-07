@@ -16,21 +16,26 @@ import { canViewCost } from "@/lib/permissions";
 import type { BomSettings, CodeResolver } from "@/lib/bom";
 import { crewRatesByCode, laborCompare, prDraftLines, purchaseRows, quoteBom, roundingLine } from "@/lib/bom-quote";
 import { savePrDraft } from "@/lib/pr-draft";
+import { exVat } from "@/lib/vat-markup";
+import { vatOf } from "@/lib/money";
 import { useSystemDialog } from "@/context/DialogContext";
 
 const money = (n: number) => Number(n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const qtyText = (n: number) => Number(n || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 });
 const TONE: Record<string, string> = { WEB: "text-nexus-blue", Y: "text-danger" };
 
-export function QuoteBomPanel({ items, settings, resolve, products, isLocked, onUpsertRounding, docRef }: {
+export function QuoteBomPanel({ items, settings, resolve, products, isLocked, onUpsertRounding, docRef, priceVat }: {
   items: any[]; settings: BomSettings; resolve: CodeResolver; products: any[]; isLocked?: boolean; onUpsertRounding: (line: Record<string, any>) => void;
   /** เลขเอกสารต้นทาง (เช่น QT-…) ใส่ในเหตุผลของใบขอซื้อ */
   docRef?: string;
+  /** VAT ของใบ: included = ราคาที่กรอกรวม VAT แล้ว (ไม่ส่ง = ใบไม่มี VAT) */
+  priceVat?: { rate: number; included: boolean };
 }) {
   const { roles } = useAuth();
   const { showAlert } = useSystemDialog();
   const seeCost = canViewCost(roles);
-  const q = useMemo(() => quoteBom(items, settings, resolve), [items, settings, resolve]);
+  const includedRate = priceVat?.included ? priceVat.rate : 0;
+  const q = useMemo(() => quoteBom(items, settings, resolve, includedRate), [items, settings, resolve, includedRate]);
   const byId = useMemo(() => new Map<string, any>(products.map((p: any) => [p.id, p])), [products]);
   const buy = useMemo(() => purchaseRows(q.rows, byId), [q.rows, byId]);
   const labor = useMemo(() => laborCompare(q.rows, crewRatesByCode(products)), [q.rows, products]);
@@ -38,9 +43,12 @@ export function QuoteBomPanel({ items, settings, resolve, products, isLocked, on
 
   const rounding = items.find((i) => i.bomRounding);
   const roundingOk = rounding ? Math.abs(Number(rounding.cost || 0) - Math.max(0, q.roundingDiff)) < 0.005 : q.roundingDiff <= 0.005;
-  const otherSale = q.sale + (rounding ? Number(rounding.price || 0) * Number(rounding.qty || 1) : 0);
+  const entered = q.sale + (rounding ? Number(rounding.price || 0) * Number(rounding.qty || 1) : 0);
+  // กำไรคิดจากยอดก่อน VAT เสมอ · แสดงยอดรวม VAT คู่กันให้เทียบกับท้ายบิล
+  const sale = exVat(entered, includedRate);
+  const saleWithVat = !priceVat ? null : priceVat.included ? entered : entered + vatOf(entered, priceVat.rate);
   const totalCost = q.cost;
-  const markup = totalCost > 0 ? otherSale / totalCost - 1 : null;
+  const markup = totalCost > 0 ? sale / totalCost - 1 : null;
   const unmapped = buy.filter((b) => !b.mapped).length;
   // ส่งรายการที่ต้องซื้อไปหน้าสร้างใบขอซื้อ (แท็บใหม่: งานในใบเสนอราคาที่ยังไม่บันทึกไม่หาย)
   const toPr = () => {
@@ -55,7 +63,7 @@ export function QuoteBomPanel({ items, settings, resolve, products, isLocked, on
     <details className="border-t border-white/10 px-4 py-3" data-quote-bom>
       <summary className="cursor-pointer text-[12px] font-bold text-nexus-teal flex items-center gap-2 flex-wrap">
         <Layers size={13} /> BOM ทั้งใบ ({q.lines.length} บรรทัด · {q.rows.length} รายการ)
-        <span className="font-normal text-white/60">ต้นทุนหลังปัด {money(totalCost)} · ราคาขาย {money(otherSale)}{markup !== null ? ` · markup ${Math.round(markup * 1000) / 10}%` : ""}</span>
+        <span className="font-normal text-white/60">ต้นทุนหลังปัด {money(totalCost)} · ราคาขาย{priceVat ? "ก่อน VAT" : ""} {money(sale)}{saleWithVat !== null ? ` · รวม VAT ${money(saleWithVat)}` : ""}{markup !== null ? ` · markup ${Math.round(markup * 1000) / 10}%` : ""}</span>
         {q.warnings.length > 0 && <span className="font-normal text-warning flex items-center gap-1"><AlertTriangle size={12} /> เตือน {q.warnings.length}</span>}
         <span className="font-normal text-white/40">(เห็นเฉพาะผู้ดูต้นทุนได้)</span>
       </summary>

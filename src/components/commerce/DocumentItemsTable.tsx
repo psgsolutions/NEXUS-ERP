@@ -20,7 +20,8 @@ import { QuoteBomPanel } from "@/components/commerce/QuoteBomPanel";
 import { useBom } from "@/hooks/useBom";
 import { applyLineInputs, lineInputs, lineSpec, lineWarnings, linePriceByMarkup } from "@/lib/bom-quote";
 import { exVat, withAutoPrice } from "@/lib/vat-markup";
-import { cleanNumberText, hasLineContent, parseNumberText } from "@/lib/item-draft";
+import { hasLineContent } from "@/lib/item-draft";
+import { useNumberText } from "@/hooks/useNumberText";
 
 export interface DocumentItemsTableProps {
   items: any[];
@@ -74,40 +75,6 @@ const gridStyle = (tier: Tier): React.CSSProperties => ({
 // คงไว้เพื่อความเข้ากันได้กับโค้ดที่ import ไปใช้
 export const ITEM_GRID = "grid items-center gap-x-1.5";
 
-/**
- * ช่องตัวเลขในตาราง: คลิกแล้วเลือกทั้งช่อง ลบจนว่างได้ระหว่างพิมพ์
- * ออกจากช่องโดยว่าง (หรือต่ำกว่าค่าต่ำสุด) = คืนค่าที่มีตอนคลิกเข้า
- */
-function useNumberText({ value, min = 0, format, onType, onRevert }: {
-  value: unknown; min?: number; format?: (n: number) => string;
-  onType: (n: number) => void; onRevert: (original: number) => void;
-}) {
-  const [text, setText] = useState<string | null>(null);
-  const original = useRef(0);
-  const current = Number(value) || 0;
-  return {
-    type: "text" as const,
-    inputMode: "decimal" as const,
-    value: text ?? (current ? (format ? format(current) : String(current)) : ""),
-    onFocus: (e: React.FocusEvent<HTMLInputElement>) => {
-      const el = e.target;
-      original.current = current;
-      setText(current ? String(current) : "");
-      requestAnimationFrame(() => el.select());
-    },
-    onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
-      const next = cleanNumberText(e.target.value);
-      setText(next);
-      const n = parseNumberText(next, min);
-      if (n !== null) onType(n);
-    },
-    onBlur: () => {
-      if (text !== null && parseNumberText(text, min) === null) onRevert(original.current);
-      setText(null);
-    },
-  };
-}
-
 const CompactVerticalStepperInput = ({
   value,
   onChange,
@@ -125,7 +92,7 @@ const CompactVerticalStepperInput = ({
   return (
     <div
       className={cn(
-        "relative flex items-center border rounded-full h-8 w-full group/stepper transition-colors focus-within:border-nexus-teal focus-within:bg-white/[0.04]",
+        "relative flex items-center border rounded-full h-[max(var(--control-h-sm),30px)] w-full group/stepper transition-colors focus-within:border-nexus-teal focus-within:bg-white/[0.04]",
         inPanel
           ? "bg-black/20 border-white/20 hover:border-white/30"
           : cn(
@@ -458,7 +425,7 @@ const InlineRow = ({
           }}
           title={item.sku || undefined}
           className={cn(
-            "w-full h-8 px-1.5 rounded-full border flex items-center transition-colors cursor-pointer group/trigger",
+            "w-full h-[max(var(--control-h-sm),30px)] px-1.5 rounded-full border flex items-center transition-colors cursor-pointer group/trigger",
             rowTriggerSurface(activeSearchField === 'sku', inPanel)
           )}
         >
@@ -506,7 +473,7 @@ const InlineRow = ({
           }}
           title={item.name || undefined}
           className={cn(
-            "relative w-full h-8 px-2 rounded-full border flex items-center transition-colors cursor-pointer group/trigger",
+            "relative w-full h-[max(var(--control-h-sm),30px)] px-2 rounded-full border flex items-center transition-colors cursor-pointer group/trigger",
             rowTriggerSurface(activeSearchField === 'name', inPanel)
           )}
         >
@@ -591,7 +558,7 @@ const InlineRow = ({
   const renderDiscount = (inPanel = false) => !isLocked ? (
     <div
       className={cn(
-        "flex items-center w-full h-8 border rounded-full p-0.5 transition-colors focus-within:border-nexus-teal focus-within:bg-white/[0.04]",
+        "flex items-center w-full h-[max(var(--control-h-sm),30px)] border rounded-full p-0.5 transition-colors focus-within:border-nexus-teal focus-within:bg-white/[0.04]",
         inPanel
           ? "bg-black/20 border-white/20 hover:border-white/30"
           : cn(

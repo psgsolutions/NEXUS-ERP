@@ -236,7 +236,7 @@ export interface BaseDocument {
 
 ### งานค้าง
 
-- **ตารางรายการสินค้า (2026-12-07):** พฤติกรรม (PR #25 `claude/items-table-behaviour`) รวมเข้า main แล้ว · งานหน้าตาส่วนแรก (G1–G4) ทำแล้วใน branch `gemini/items-table-ui` (ตรวจ offline ผ่านหมด ยังไม่ได้เปิดหน้าจริงกับ Firestore) · ส่วนที่สอง (G5–G9) รอรวม `claude/project-name-choice` ตาม `docs/GEMINI_HANDOFF_ITEMS_TABLE_TH.md`
+- **ตารางรายการสินค้า (2026-12-07):** พฤติกรรม (PR #25 `claude/items-table-behaviour`) รวมเข้า main แล้ว · งานหน้าตาส่วนแรก (G1–G4) ทำแล้วใน branch `gemini/items-table-ui` · ปรับการ์ดและช่องกรอกหน้า `/sales/quotations/new` + คอมโพเนนต์กลาง (`Base`, `SmartComponents`, `QuotationTermsCards`, `DocumentAttachmentsCard`, `useNumberText`) ให้สูงเท่ากัน 30px และใช้โหมดอ่านไร้กรอบ + ความสามารถแบบตารางสินค้าแล้วใน branch `gemini/quotation-cards-ui` (ตรวจ offline ผ่านครบ ยังไม่ได้เปิดหน้าจริงกับ Firestore) · เหลือหน้าแก้ไข `/sales/quotations/[id]` และ G8–G9 หลังรวม `claude/project-name-choice`
 - **บั๊กค้าง (Claude):** ไฟล์แนบใบเสนอราคาไม่ได้ถูกอัปโหลดจริง (`DocumentAttachmentsCard`) · ตารางรายการยังฝัง VAT 7 และอัตรา WHT ในโค้ด
 
 | เรื่อง | สถานะ | ทำต่ออย่างไร |

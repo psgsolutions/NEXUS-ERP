@@ -401,6 +401,79 @@ input, select, textarea, button, td, th {
 .nexus-items-table [data-item-row] [role="combobox"][aria-expanded="true"] > svg {
   opacity: 1;
 }
+
+/* ฟอร์มการ์ดมาตรฐานเดียวกับตารางสินค้า: มีค่าแล้วไร้กรอบ (โหมดอ่าน) · ช่องว่างมีกรอบจาง · ชี้/โฟกัสขึ้นกรอบคมชัด */
+.nexus-clean-form input[data-filled="true"],
+.nexus-clean-form textarea[data-filled="true"],
+.nexus-clean-form [role="combobox"][data-filled="true"],
+.nexus-clean-form [data-discount-input][data-filled="true"] {
+  background-color: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+}
+.nexus-clean-form input[data-filled="false"],
+.nexus-clean-form textarea[data-filled="false"],
+.nexus-clean-form [role="combobox"][data-filled="false"],
+.nexus-clean-form [data-discount-input][data-filled="false"] {
+  background-color: rgba(255, 255, 255, 0.02);
+  border-color: rgba(255, 255, 255, 0.15);
+  backdrop-filter: none;
+}
+.nexus-clean-form input[data-filled]:hover,
+.nexus-clean-form textarea[data-filled]:hover,
+.nexus-clean-form [role="combobox"]:hover,
+.nexus-clean-form [data-smart-select]:hover input[data-filled],
+.nexus-clean-form [data-stepper-input]:hover input[data-filled],
+.nexus-clean-form [data-discount-input]:hover {
+  background-color: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.nexus-clean-form input[data-filled]:focus,
+.nexus-clean-form textarea[data-filled]:focus,
+.nexus-clean-form [role="combobox"]:focus,
+.nexus-clean-form [role="combobox"][aria-expanded="true"],
+.nexus-clean-form [data-smart-select][data-open="true"] input[data-filled],
+.nexus-clean-form [data-stepper-input]:focus-within input[data-filled],
+.nexus-clean-form [data-discount-input]:focus-within {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: var(--nexus-teal);
+}
+.nexus-clean-form input[data-invalid="true"],
+.nexus-clean-form input[data-invalid="true"]:hover {
+  border-color: var(--danger);
+  background-color: rgba(255, 59, 48, 0.04);
+}
+/* ไอคอนลูกศรของช่องเลือกในฟอร์มการ์ด: กะทัดรัดและซ่อนเมื่อมีค่าแล้ว (โผล่เมื่อชี้หรือโฟกัส) */
+.nexus-clean-form [role="combobox"] {
+  padding-left: 0.625rem;
+  padding-right: 1.75rem;
+}
+.nexus-clean-form [role="combobox"] > svg {
+  right: 0.5rem;
+  transition: opacity 150ms ease, transform 150ms ease, color 150ms ease;
+}
+.nexus-clean-form [role="combobox"][data-filled="true"] > svg,
+.nexus-clean-form [data-smart-select][data-filled="true"] [data-select-chevron] {
+  opacity: 0;
+}
+.nexus-clean-form [role="combobox"]:hover > svg,
+.nexus-clean-form [role="combobox"]:focus > svg,
+.nexus-clean-form [role="combobox"][aria-expanded="true"] > svg,
+.nexus-clean-form [data-smart-select]:hover [data-select-chevron],
+.nexus-clean-form [data-smart-select]:focus-within [data-select-chevron],
+.nexus-clean-form [data-smart-select][data-open="true"] [data-select-chevron] {
+  opacity: 1;
+}
+/* ปุ่มสลับ % / ฿ ในช่องส่วนลดท้ายบิล: จางเมื่อไม่ได้แก้ และชัดเมื่อชี้หรือโฟกัส */
+.nexus-clean-form [data-discount-input][data-filled="false"] > button {
+  background-color: transparent;
+  color: rgba(255, 255, 255, 0.4);
+}
+.nexus-clean-form [data-discount-input]:hover > button,
+.nexus-clean-form [data-discount-input]:focus-within > button {
+  background-color: rgba(0, 255, 209, 0.18);
+  color: var(--nexus-teal);
+}
 .nexus-table {
   table-layout: auto !important;
   min-width: 0 !important;

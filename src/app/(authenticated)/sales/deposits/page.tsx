@@ -14,6 +14,7 @@ import {
   Landmark,
   Loader2,
   Printer,
+  Smartphone,
   Wallet,
 } from "lucide-react";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
@@ -56,13 +57,14 @@ import { fromSatang, percentOfSatang, toSatang } from "@/lib/money";
 import { can } from "@/lib/permissions";
 
 type FilterTab = "all" | "open" | "applied" | "cancelled";
-type PayMethod = "TRANSFER" | "CHEQUE" | "CASH";
+type PayMethod = "TRANSFER" | "EWALLET" | "CHEQUE" | "CASH";
 
 /** สถานะใบสั่งขายที่ยังรับมัดจำได้ ตามที่ API เขียนจริง (Draft/Confirmed จากหน้าสร้าง, DELIVERED จากการส่งของ) */
 const OPEN_SO_STATUSES = ["Draft", "DRAFT", "Confirmed", "CONFIRMED", "DELIVERED"];
 
 const METHODS: { id: PayMethod; label: string; icon: React.ReactNode }[] = [
   { id: "TRANSFER", label: "โอนเงิน", icon: <Landmark size={14} /> },
+  { id: "EWALLET", label: "e-Wallet", icon: <Smartphone size={14} /> },
   { id: "CHEQUE", label: "เช็ค", icon: <FileText size={14} /> },
   { id: "CASH", label: "เงินสด", icon: <Banknote size={14} /> },
 ];
@@ -680,7 +682,7 @@ function SalesDepositsPage() {
 
             <div className="space-y-1.5">
               <label className="text-[12px] font-bold text-white/70 ml-1 block">วิธีรับเงิน</label>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-2 gap-1.5">
                 {METHODS.map((m) => (
                   <PillButton
                     key={m.id}

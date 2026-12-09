@@ -46,7 +46,7 @@ export default function SettlementDocument({ kind }: { kind: "receipt" | "paymen
   const lines: any[] = Array.isArray(d?.lines) ? d.lines : [];
   const appliedInvoiceNo = String(d?.appliedInvoiceNo || "").trim();
   const canCancel = isDeposit
-    ? !!d && !cancelled && !d.isSample && !appliedInvoiceNo && can(roles, "finance:edit")
+    ? !!d && !cancelled && !d.isSample && !appliedInvoiceNo && (can(roles, "finance:edit") || can(roles, "sales:billing")) // ตรงกับสิทธิ์ของ /api/sales/deposits
     : !!d && !cancelled && !d.isSample && lines.length > 0 && can(roles, "finance:edit");
 
   const cancel = async () => {

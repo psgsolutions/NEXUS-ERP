@@ -8,6 +8,7 @@ import { quotationLines, totalsRows } from "./build";
 import { thaiDate, toDateStr } from "./format";
 import { customerDocProfile } from "./customer-profile.server";
 import { showDocDate } from "@/lib/customer-doc-profile";
+import { formatAmount, resolveCompanySettings } from "@/lib/company-settings";
 
 /**
  * เอกสารภาษีฝั่งขาย -> DocumentModel
@@ -23,7 +24,7 @@ async function companyAndDoc(companyId: string, path: string, notFound: string) 
   const [company, snap] = await Promise.all([adminDb.doc(`companies/${companyId}`).get(), adminDb.doc(path).get()]);
   if (!snap.exists || snap.data()!.isDeleted === true && !snap.data()!.cancelReason) throw new ApiAuthError(404, notFound);
   const d = snap.data()!;
-  return { d, seller: mergeSeller(documentProfileOf(company.data()), d.sellerSnapshot) };
+  return { d, seller: mergeSeller(documentProfileOf(company.data()), d.sellerSnapshot), locale: resolveCompanySettings(company.data()).locale };
 }
 
 /** ลูกค้าจาก snapshot (รองรับทั้งรูปแบบใบสั่งขายและใบเสนอราคา) */
@@ -93,7 +94,7 @@ function progressBillModel(d: any, seller: any, id: string): DocumentModel {
 }
 
 export async function loadInvoice(companyId: string, id: string): Promise<DocumentModel> {
-  const { d, seller } = await companyAndDoc(companyId, `companies/${companyId}/invoices/${id}`, "ไม่พบใบกำกับภาษี");
+  const { d, seller, locale } = await companyAndDoc(companyId, `companies/${companyId}/invoices/${id}`, "ไม่พบใบกำกับภาษี");
   // ลูกหนี้ยกมา: เอกสารตัวจริงออกจากระบบเดิม ระบบนี้ไม่พิมพ์ซ้ำ
   if (d.docKind === "opening") throw new ApiAuthError(400, `${str(d.invoiceNo || id)} เป็นยอดยกมาจากระบบเดิม — ไม่มีเอกสารให้พิมพ์ในระบบนี้`);
   if (d.vatTiming === "receipt") return progressBillModel(d, seller, id);
@@ -124,7 +125,7 @@ export async function loadInvoice(companyId: string, id: string): Promise<Docume
     amountInWords: num(d.grandTotal),
     notes: [
       ...(d.depositDeducted && num(d.depositDeducted.gross) > 0
-        ? [`หักเงินมัดจำแล้ว ${num(d.depositDeducted.gross).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท (${(Array.isArray(d.depositDeducted.receiptNos) ? d.depositDeducted.receiptNos : []).join(", ")}) · คงเหลือที่ต้องชำระ ${num(d.balance).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท`]
+        ? [`หักเงินมัดจำแล้ว ${formatAmount(d.depositDeducted.gross, locale)} บาท (${(Array.isArray(d.depositDeducted.receiptNos) ? d.depositDeducted.receiptNos : []).join(", ")}) · คงเหลือที่ต้องชำระ ${formatAmount(d.balance, locale)} บาท`]
         : []),
       ...(d.remark ? [str(d.remark)] : []),
       ...(d.replacesInvoiceNo ? [`ใบกำกับภาษีฉบับนี้ออกแทนฉบับเดิมเลขที่ ${d.replacesInvoiceNo}${d.replaceReason ? ` ซึ่งยกเลิกเนื่องจาก ${d.replaceReason}` : ""}`] : []),
@@ -174,7 +175,7 @@ export async function loadBillingNote(companyId: string, id: string): Promise<Do
 }
 
 export async function loadReceipt(companyId: string, id: string): Promise<DocumentModel> {
-  const { d, seller } = await companyAndDoc(companyId, `companies/${companyId}/receipts/${id}`, "ไม่พบใบเสร็จรับเงิน");
+  const { d, seller, locale } = await companyAndDoc(companyId, `companies/${companyId}/receipts/${id}`, "ไม่พบใบเสร็จรับเงิน");
   const isDeposit = d.docKind === "deposit";
   const wht = num(d.totalWht);
   const taxInv = d.isTaxInvoice === true;
@@ -211,7 +212,7 @@ export async function loadReceipt(companyId: string, id: string): Promise<Docume
       lines: rawItems.map((it) => ({
         code: str(d.salesOrderNo),
         description: str(it.name || `เงินมัดจำตามใบสั่งขาย ${str(d.salesOrderNo)}`),
-        detail: wht > 0 ? `หัก ณ ที่จ่าย ${num(d.whtRate)}% = ${wht.toLocaleString("th-TH", { minimumFractionDigits: 2 })} บาท` : "",
+        detail: wht > 0 ? `หัก ณ ที่จ่าย ${num(d.whtRate)}% = ${formatAmount(wht, locale)} บาท` : "",
         amount: taxInv ? num(it.amount ?? base) : gross,
       })),
       totals: [
@@ -254,7 +255,7 @@ export async function loadReceipt(companyId: string, id: string): Promise<Docume
       description: l.vatOnReceipt
         ? `ค่าบริการตามใบแจ้งหนี้${l.milestoneName ? ` (${str(l.milestoneName)})` : ""}${l.projectName ? ` โครงการ ${str(l.projectName)}` : ""}`
         : "ชำระค่าสินค้า/บริการ ตามใบกำกับภาษี",
-      detail: l.whtAmount ? `หัก ณ ที่จ่าย ${num(l.whtRate)}% = ${num(l.whtAmount).toLocaleString("th-TH", { minimumFractionDigits: 2 })} บาท` : "",
+      detail: l.whtAmount ? `หัก ณ ที่จ่าย ${num(l.whtRate)}% = ${formatAmount(l.whtAmount, locale)} บาท` : "",
       amount: num(l.amount),
     })),
     totals: [

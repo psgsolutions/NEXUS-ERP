@@ -8,6 +8,8 @@ import { voidOrReverseJournal } from "@/lib/journal-reversal.server";
 import { auditServer } from "@/services/audit.server";
 import { employeeName } from "@/lib/hr";
 import { computeLine, payrollTotals, periodEnd, periodLabel, type PayrollInput } from "@/lib/payroll";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] เงินเดือนประจำงวด (หนึ่งเอกสารต่อเดือน: companies/{c}/payrolls/{YYYY-MM})
@@ -24,7 +26,6 @@ import { computeLine, payrollTotals, periodEnd, periodLabel, type PayrollInput }
 
 const str = (v: any, max = 200) => String(v ?? "").trim().slice(0, max);
 const r2 = (n: number) => Math.round(n * 100) / 100;
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
 export async function POST(request: Request) {
   try {
@@ -32,6 +33,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "hr:edit")) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอสำหรับเงินเดือน");
     const period = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(body.period || "")) ? body.period : "";
     if (!period) throw new ApiAuthError(400, "งวดเงินเดือนไม่ถูกต้อง");
@@ -107,7 +109,7 @@ export async function POST(request: Request) {
     }
 
     if (action === "pay") {
-      const payDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.payDate || "")) ? body.payDate : todayBkk();
+      const payDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.payDate || "")) ? body.payDate : todayIn(tz);
       const bankAccount = str(body.bankAccount, 120);
       if (!bankAccount) throw new ApiAuthError(400, "กรุณาระบุบัญชีธนาคารที่จ่าย");
       await assertPeriodOpen(companyId, payDate);
@@ -138,7 +140,7 @@ export async function POST(request: Request) {
     if (action === "cancel") {
       const reason = str(body.reason, 300);
       if (!reason) throw new ApiAuthError(400, "กรุณาระบุเหตุผลการยกเลิก");
-      const cancelDate = todayBkk();
+      const cancelDate = todayIn(tz);
       await assertPeriodOpen(companyId, cancelDate);
       const result = await adminDb.runTransaction(async (tx) => {
         const snap = await tx.get(ref);

@@ -16,6 +16,8 @@ import { auditServer } from "@/services/audit.server";
 
 import { assertPeriodOpen } from "@/lib/period-close-service";
 import { normalizeAccountCode } from "@/lib/chart-of-accounts";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 
 export async function POST(request: Request) {
@@ -23,6 +25,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { companyId, description, reference, items, bookType = "JV", date } = body;
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     const userId = apiUser.email || apiUser.uid;
     if (!can(apiUser.roles, "finance:edit")) {
       return NextResponse.json({ success: false, error: "สิทธิ์การใช้งานไม่เพียงพอสำหรับการบันทึกบัญชี" }, { status: 403 });
@@ -58,7 +61,7 @@ export async function POST(request: Request) {
     }
 
     // วันที่รายการเป็น YYYY-MM-DD ตามเวลาไทย (ใช้จัดเข้างวดบัญชี/ภาษี)
-    const postingDate = typeof date === "string" && /^\d{4}-\d{2}-\d{2}/.test(date) ? date.slice(0, 10) : new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+    const postingDate = typeof date === "string" && /^\d{4}-\d{2}-\d{2}/.test(date) ? date.slice(0, 10) : todayIn(tz);
 
     // 3. Period Lock Check
     await assertPeriodOpen(companyId, postingDate);

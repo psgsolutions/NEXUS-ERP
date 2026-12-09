@@ -8,6 +8,8 @@ import { buildWhtRecords, computePP30 } from "@/lib/tax-calc";
 import { getRecords } from "@/lib/master-store.server";
 import { cashFlow, findAnomalies, salesProfit, salesYears, type SalesBy } from "@/lib/management-reports";
 import { listProducts } from "@/lib/product-store.server";
+import { thisMonthIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] รายงานบัญชีและภาษี (คำนวณที่ server จากข้อมูลจริง)
@@ -22,7 +24,6 @@ import { listProducts } from "@/lib/product-store.server";
 const YM = /^\d{4}-(0[1-9]|1[0-2])$/;
 const REPORTS = ["tb", "gl", "pl", "bs", "cf", "sales-customer", "sales-product", "sales-salesperson", "sales-brand", "sales-project", "anomalies", "vat-out", "vat-in", "pnd3", "pnd53"] as const;
 type Report = (typeof REPORTS)[number];
-const thisMonth = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
 
 export async function POST(request: Request) {
   try {
@@ -30,11 +31,12 @@ export async function POST(request: Request) {
     const companyId = String(body.companyId || "").trim();
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "finance:view")) throw new ApiAuthError(403, "รายงานบัญชีเปิดได้เฉพาะฝ่ายบัญชีและผู้บริหาร");
 
     const report = String(body.report || "") as Report;
     if (!REPORTS.includes(report)) throw new ApiAuthError(400, "ไม่พบรายงานที่ต้องการ");
-    const to = YM.test(String(body.to || "")) ? String(body.to) : thisMonth();
+    const to = YM.test(String(body.to || "")) ? String(body.to) : thisMonthIn(tz);
     const from = YM.test(String(body.from || "")) ? String(body.from) : to;
     if (from > to) throw new ApiAuthError(400, "ช่วงเวลาไม่ถูกต้อง (เดือนเริ่มต้องไม่เกินเดือนสิ้นสุด)");
     const fromDate = `${from}-01`, toDate = monthEnd(to);

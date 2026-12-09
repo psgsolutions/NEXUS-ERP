@@ -10,6 +10,8 @@ import { getRecord } from "@/lib/master-store.server";
 import { getProduct } from "@/lib/product-store.server";
 import { loadReorder } from "@/lib/reorder.server";
 import type { ReorderLine } from "@/lib/reorder";
+import { addDays, todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] ใบสั่งซื้อ (PO)
@@ -34,6 +36,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     const action = str(body.action, 20);
     const now = admin.firestore.FieldValue.serverTimestamp();
     const allowed = action === "approve" ? can(apiUser.roles, "procurement:approve") : EDIT.some((p) => can(apiUser.roles, p)) || can(apiUser.roles, "procurement:approve");
@@ -73,7 +76,7 @@ export async function POST(request: Request) {
           reference: str(h.reference, 120), prRef: prId,
           projectId: str(h.projectId, 120), projectName: str(h.projectName, 200),
           department: str(h.department, 120), warehouseCode: orderType === "STOCK" ? str(h.warehouseCode, 40) : "",
-          date: isDate(h.date) ? h.date : new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10),
+          date: isDate(h.date) ? h.date : todayIn(tz),
           expectedDate: isDate(h.expectedDate) ? h.expectedDate : "",
           vatType: vatType === "exclusive" ? "Exclusive" : vatType === "inclusive" ? "Inclusive" : "None",
           currency, exchangeRate: rate,
@@ -113,7 +116,7 @@ export async function POST(request: Request) {
       const groups = (Array.isArray(body.groups) ? body.groups : []).slice(0, 50);
       if (!groups.length) throw new ApiAuthError(400, "เลือกสินค้าที่ต้องการสั่งซื้ออย่างน้อย 1 รายการ");
       const lines = new Map((await loadReorder(companyId, { includeUnset: true })).map((l) => [l.productId, l]));
-      const today = new Date(Date.now() + 7 * 3600e3);
+      const today = todayIn(tz);
       const plan: { supplierId: string; items: { l: ReorderLine; qty: number }[] }[] = [];
       const seen = new Set<string>();
       for (const g of groups) {
@@ -138,7 +141,7 @@ export async function POST(request: Request) {
         const lead = Math.max(7, ...g.items.map((x) => x.l.leadTimeDays || 0));
         const r = await createPo({
           supplierId: g.supplierId, orderType: "STOCK", vatType: "exclusive", source: "REORDER",
-          date: today.toISOString().slice(0, 10), expectedDate: new Date(today.getTime() + lead * 86_400_000).toISOString().slice(0, 10),
+          date: today, expectedDate: addDays(today, lead),
           remark: `สั่งซื้อตามจุดสั่งซื้อ: สินค้า ${g.items.length} รายการ (สร้างจากรายการแนะนำของระบบ)`,
         }, g.items.map(({ l, qty }) => ({ productId: l.productId, sku: l.sku, name: l.name, qty, unit: l.unit, price: l.unitCost, cost: l.unitCost, itemType: "PRODUCT" })), "");
         created.push({ poCode: r.poCode, supplierId: g.supplierId, items: g.items.length, total: r.total });

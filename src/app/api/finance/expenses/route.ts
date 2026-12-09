@@ -7,6 +7,8 @@ import { prepareSequence } from "@/lib/sequence-server";
 import { auditServer } from "@/services/audit.server";
 import { EXPENSE_ACCOUNTS, suggestExpenseAccount } from "@/lib/payables";
 import { createExpenseClaim } from "@/lib/expenses.server";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] ตั้งค่าใช้จ่ายรอจ่าย (companies/{id}/expenses) — จ่ายจริงผ่าน /api/finance/payments
@@ -20,7 +22,6 @@ import { createExpenseClaim } from "@/lib/expenses.server";
 
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 const r2 = (n: number) => Math.round(n * 100) / 100;
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86400e3).toISOString().slice(0, 10);
 
 export async function POST(request: Request) {
@@ -29,6 +30,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     const action = str(body.action, 20);
     const now = admin.firestore.FieldValue.serverTimestamp();
     const base = { companyId, createdBy: apiUser.uid, createdByEmail: apiUser.email || "", createdAt: now, updatedAt: now, isDeleted: false, status: "Awaiting Payment" };
@@ -67,7 +69,7 @@ export async function POST(request: Request) {
           ...(po.supplierSnapshot ? { supplierSnapshot: po.supplierSnapshot } : {}),
           ...(Number(po.whtAmount) > 0 ? { whtAmount: r2(Number(po.whtAmount)), netPayable: r2(Number(po.netPayable) || (Number(po.totalAmount) || 0) - Number(po.whtAmount)) } : {}),
           poDate: po.date || "", reference: po.reference || "",
-          issuedAt: now, dueDate: addDays(todayBkk(), term),
+          issuedAt: now, dueDate: addDays(todayIn(tz), term),
         });
         tx.update(poRef, { expenseId: code, updatedAt: now, updatedBy: apiUser.uid });
         return code;
@@ -95,7 +97,7 @@ export async function POST(request: Request) {
           supplierName: name, vendor: name, taxId: str(body.subcontractorTaxId, 20), vendorType: "INDIVIDUAL",
           soId: so.id, soCode: str(so.data()!.documentNo || body.soCode, 60), projectId: so.data()!.projectId || "",
           expenseAccountCode: "5121-00", description: str(body.remarks, 1000) || `ค่าแรงช่าง ${name}`, items,
-          subTotal, vatAmount: 0, totalAmount: subTotal, defaultWhtRate: 3, dueDate: todayBkk(),
+          subTotal, vatAmount: 0, totalAmount: subTotal, defaultWhtRate: 3, dueDate: todayIn(tz),
         });
         return code;
       });

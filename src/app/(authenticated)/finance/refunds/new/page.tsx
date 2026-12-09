@@ -8,12 +8,13 @@ import { SmartSelect } from "@/components/ui/SmartComponents";
 import { Field, FIELD_W, NumCell } from "@/components/projects/ProjectPlanEditors";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
+import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
+import { formatAmount, resolveCompanySettings } from "@/lib/company-settings";
+import { todayIn } from "@/lib/datetime";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { BankPaymentFields, bankError, bankPayload, emptyBank } from "@/components/finance/BankPaymentFields";
 
-const baht = (n: number) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 const METHODS = [
   { code: "TRANSFER", label: "โอนเงิน", account: "1112-00 เงินฝากธนาคาร" },
   { code: "EWALLET", label: "e-Wallet", account: "1114-00 เงินใน e-Wallet" },
@@ -26,13 +27,17 @@ export default function NewCustomerRefundPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { companyId, role, roles } = useAuth();
+  const { data: companyDoc } = useRealtimeDocument<any>(companyId ? `companies/${companyId}` : null);
+  const settings = useMemo(() => resolveCompanySettings(companyDoc), [companyDoc]);
+  const baht = (n: number) => formatAmount(n, settings.locale);
+  const today = todayIn(settings.timezone);
   const { data: invoices } = useRealtimeCollection<any>(companyId ? `companies/${companyId}/invoices` : "");
   const due = useMemo(() => invoices.filter((i: any) => Number(i.refundDue) > 0.009 && !i.isSample), [invoices]);
 
   const [invoiceDocId, setInvoiceDocId] = useState(searchParams?.get("invoice") || "");
   const inv = due.find((i: any) => i.id === invoiceDocId);
   const [amount, setAmount] = useState(0);
-  const [refundDate, setRefundDate] = useState(today);
+  const [refundDate, setRefundDate] = useState(() => todayIn(settings.timezone));
   const [method, setMethod] = useState("TRANSFER");
   const [bank, setBank] = useState(emptyBank);
   const [reference, setReference] = useState("");
@@ -47,7 +52,7 @@ export default function NewCustomerRefundPage() {
     !inv && "เลือกใบกำกับภาษีที่มียอดค้างคืน",
     !(amount > 0) && "ระบุจำนวนเงินที่คืน",
     inv && amount > Number(inv.refundDue) + 0.009 && "คืนเกินยอดค้างคืน",
-    refundDate > today() && "ลงวันที่ล่วงหน้าไม่ได้",
+    refundDate > today && "ลงวันที่ล่วงหน้าไม่ได้",
     bankError(method, bank, "จ่ายคืน"),
   ].filter(Boolean) as string[];
 

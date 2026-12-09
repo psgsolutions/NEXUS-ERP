@@ -62,6 +62,7 @@ import { PurchaseRequestModal } from "@/components/commerce/PurchaseRequestModal
 import { ExpenseModal } from "@/components/commerce/ExpenseModal";
 import { WHTModal } from "@/components/commerce/WHTModal";
 import { useUrlTab } from "@/hooks/useUrlTab";
+import { thisMonthIn } from "@/lib/datetime";
 
 type ProcSubModule = "suppliers" | "pr" | "po" | "receipt" | "expense" | "wht";
 
@@ -137,7 +138,7 @@ export default function ProcurementPage() {
     };
   });
   // ตัวเลขหัวหน้า (ข้อมูลจริง): ยอดสั่งซื้อเดือนนี้, ใบสั่งซื้อรอรับสินค้า, เอกสารรออนุมัติ
-  const thisMonth = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
+  const thisMonth = thisMonthIn();
   const poMonthTotal = initialPOs
     .filter((po: any) => po.normalizedStatus !== "CANCELLED" && !po.isSample && toDay(po.poDate || po.orderDate || po.createdAt).startsWith(thisMonth))
     .reduce((sum: number, po: any) => sum + po.totalAmount, 0);

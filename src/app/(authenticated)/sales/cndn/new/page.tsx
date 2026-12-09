@@ -12,17 +12,20 @@ import { useSystemDialog } from "@/context/DialogContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { CNDN_REASONS, CNDN_TYPE_TH, cndnAmounts, cndnLines, type CnDnType , applyArDelta } from "@/lib/cndn";
 import { PillCheckbox, NexusTable, NexusTableRow, NexusTableCell } from "@/components/ui/Base";
+import { todayIn } from "@/lib/datetime";
 
 const baht = (n: any) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const today = () => todayIn();
 const thDate = (d?: string) => (d ? new Date(`${String(d).slice(0, 10)}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "-");
 
 function CnDnForm() {
   const router = useRouter();
   const qs = useSearchParams();
   const { companyId, role, roles } = useAuth();
+  const { vatRate } = useCompanySettings();
   const { showConfirm } = useSystemDialog();
   const canSave = can(roles, "sales:billing") || can(roles, "finance:edit");
   const { data: invoices } = useRealtimeCollection<any>(companyId ? `companies/${companyId}/invoices` : "");
@@ -55,8 +58,8 @@ function CnDnForm() {
   const balanceBefore = inv ? (inv.balance !== undefined ? Number(inv.balance) : (Number(inv.grandTotal) || 0) - (Number(inv.paidAmount) || 0)) : 0;
   const invItems: any[] = Array.isArray(inv?.items) ? inv.items : [];
   const lineInput = Object.entries(qtyBy).filter(([, q]) => Number(q) > 0).map(([n, q]) => ({ lineNo: Number(n), qty: Number(q), ...(priceBy[Number(n)] ? { unitPrice: Number(priceBy[Number(n)]) } : {}) }));
-  const byLines = inv && lineInput.length ? cndnLines(inv, lineInput, type) : null;
-  const calc = cndnAmounts(byLines ? byLines.amount : Number(amount) || 0, inv || {});
+  const byLines = inv && lineInput.length ? cndnLines(inv, lineInput, type, vatRate) : null;
+  const calc = cndnAmounts(byLines ? byLines.amount : Number(amount) || 0, inv || {}, vatRate);
   const stockable = (it: any) => it.productId && !["SERVICE", "LABOR"].includes(String(it.itemType || "PRODUCT").toUpperCase());
   const valueAfter = type === "CN" ? valueBefore - calc.amount : valueBefore + calc.amount;
   // ยอดค้างชำระกับยอดค้างคืนหักกลบกัน: ลดหนี้เกินยอดค้าง (ลูกค้าชำระแล้ว) -> ส่วนเกินเป็นยอดค้างคืนลูกค้า

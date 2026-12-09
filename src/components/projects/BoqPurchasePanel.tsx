@@ -7,13 +7,14 @@ import { GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillI
 import { WhatHappens } from "@/components/guide/Guidance";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
+import { todayIn } from "@/lib/datetime";
 
 /**
  * ขอซื้อตาม BOQ ของโครงการ: เลือกรายการสินค้า/วัสดุ ใส่จำนวนที่ต้องการ -> ใบขอซื้อ 1 ใบอ้างอิงโครงการ
  * แสดงจำนวนที่ขอซื้อไปแล้ว (ใบขอซื้อของโครงการนี้ที่ยังไม่ยกเลิก) เพื่อไม่ขอซ้ำ — แอดมินออกใบสั่งซื้อต่อจากใบขอซื้อ
  */
 const money = (n: number) => n.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const todayBkk = () => todayIn();
 const keyOf = (l: any) => String(l.sku || l.productId || l.name || "").trim().toLowerCase();
 
 export function BoqPurchasePanel({ companyId, docId, project, lines, requester, onClose }: { companyId: string; docId: string; project: any; lines: any[]; requester: string; onClose: () => void }) {

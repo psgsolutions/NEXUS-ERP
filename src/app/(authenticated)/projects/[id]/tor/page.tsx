@@ -8,6 +8,7 @@ import { PillButton } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { db } from "@/lib/firebase-client";
 import { docSectionsFor, thaiDate, type Sector } from "@/lib/project-templates";
+import { todayIn } from "@/lib/datetime";
 
 /** พิมพ์ร่างขอบเขตของงาน (TOR) / รายละเอียดโครงการ จากข้อความที่บันทึกไว้ในโครงการ */
 export default function ProjectTorPrintPage() {
@@ -86,7 +87,7 @@ export default function ProjectTorPrintPage() {
               ))}
             </div>
           ) : (
-            <p className="mt-10 text-right text-[12px]">จัดทำเมื่อ {thaiDate(new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10))}</p>
+            <p className="mt-10 text-right text-[12px]">จัดทำเมื่อ {thaiDate(todayIn())}</p>
           )}
         </div>
       )}

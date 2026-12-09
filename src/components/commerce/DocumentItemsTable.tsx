@@ -21,6 +21,9 @@ import { useBom } from "@/hooks/useBom";
 import { applyLineInputs, lineInputs, lineSpec, lineWarnings, linePriceByMarkup } from "@/lib/bom-quote";
 import { exVat, withAutoPrice } from "@/lib/vat-markup";
 import { cleanNumberText, hasLineContent, parseNumberText } from "@/lib/item-draft";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
+import { THAI_DEFAULTS } from "@/lib/company-settings";
+import { vatOf } from "@/lib/money";
 
 export interface DocumentItemsTableProps {
   items: any[];
@@ -206,7 +209,8 @@ const InlineRow = ({
   customerId,
   bom,
   markupVatRate,
-  includedVatRate = 0
+  includedVatRate = 0,
+  whtRates = THAI_DEFAULTS.whtRates
 }: any) => {
   const { role, roles, checkPermission } = useAuth();
   const canEditProduct = checkPermission ? checkPermission("inventory:edit") : can(roles, "inventory:edit");
@@ -536,7 +540,7 @@ const InlineRow = ({
       className="h-8 px-2 pr-7 font-mono text-[12px]"
       aria-label="หัก ณ ที่จ่าย"
     >
-      {[0, 1, 2, 3, 5].map((r) => <option key={r} value={String(r)}>{`${r}%`}</option>)}
+      {(whtRates as number[]).map((r) => <option key={r} value={String(r)}>{`${r}%`}</option>)}
     </PillSelect>
   ) : (
     <div className="text-center"><p className="font-mono text-[12px] text-white/60">{item.whtRate || 0}%</p></div>
@@ -842,7 +846,7 @@ export function DocumentItemsTable({
     return Array.from(map.values());
   }, [companyProducts]);
 
-  const taxRate = 7;
+  const { vatRate: taxRate, whtRates } = useCompanySettings();
 
   const notifyChange = (newItems: any[]) => {
     let sub = 0;
@@ -857,7 +861,7 @@ export function DocumentItemsTable({
       const whtR = Number(item.whtRate) || 0;
       totalWht += finalLineAmt * (whtR / 100);
     });
-    const tax = sub * (taxRate / 100);
+    const tax = vatOf(sub, taxRate);
     onChange(newItems, { subtotal: sub, taxAmount: tax, grandTotal: sub + tax - totalWht });
   };
 
@@ -1023,6 +1027,7 @@ export function DocumentItemsTable({
             bom={bom}
             markupVatRate={markupVatRate}
             includedVatRate={priceVat?.included ? priceVat.rate : 0}
+            whtRates={whtRates}
           />
         ))}
         {items.length === 0 && !draftOpen && (

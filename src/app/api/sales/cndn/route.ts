@@ -39,7 +39,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
-    const { timezone: tz } = await getCompanySettings(companyId);
+    const { timezone: tz, vatRate: companyVatRate } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "sales:billing") && !can(apiUser.roles, "finance:edit")) throw new ApiAuthError(403, "ออกเอกสารเรียกเก็บเงินได้เฉพาะฝ่ายบัญชี/การเงินหรือฝ่ายขายที่มีสิทธิ์วางบิล");
 
     const type: CnDnType | "" = body.type === "CN" || body.type === "DN" ? body.type : "";
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     // รายการที่ลด/เพิ่ม + สินค้าที่รับคืน (อ่านใบกำกับก่อนเพื่อสร้างรายการเคลื่อนไหวสต็อก ตรวจซ้ำในทรานแซกชัน)
     const rawItems = Array.isArray(body.items) ? body.items.slice(0, 300) : [];
     const pre = (await invRef.get()).data() || {};
-    const preLines = rawItems.length ? cndnLines(pre, rawItems, type) : { lines: [] as CnDnLine[], amount: 0, error: "" };
+    const preLines = rawItems.length ? cndnLines(pre, rawItems, type, companyVatRate) : { lines: [] as CnDnLine[], amount: 0, error: "" };
     if (preLines.error) throw new ApiAuthError(400, preLines.error);
     const returnToStock = type === "CN" && body.returnToStock === true && preLines.lines.length > 0;
     const stockLines = returnToStock ? preLines.lines.filter((l) => l.productId && isStockItem({ itemType: l.itemType })) : [];
@@ -87,9 +87,9 @@ export async function POST(request: Request) {
       const seq = await take(tx);
 
       // ---- คำนวณ ----
-      const byLines = rawItems.length ? cndnLines(inv, rawItems, type) : null;
+      const byLines = rawItems.length ? cndnLines(inv, rawItems, type, companyVatRate) : null;
       if (byLines?.error) throw new ApiAuthError(400, byLines.error);
-      const { amount, vatAmount, totalAmount, vatRate } = cndnAmounts(byLines ? byLines.amount : Number(body.amount), inv);
+      const { amount, vatAmount, totalAmount, vatRate } = cndnAmounts(byLines ? byLines.amount : Number(body.amount), inv, companyVatRate);
       if (amount <= 0) throw new ApiAuthError(400, "จำนวนเงินต้องมากกว่า 0");
       const originalAmount = r2(Number(inv.subTotal) || 0);
       const creditedBefore = r2(Number(inv.creditNoteTotal) || 0);   // ผลรวมใบลดหนี้ก่อนหน้า (ก่อน VAT)

@@ -12,6 +12,7 @@ import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { ADVANCE_STATUS_TH, clearingJournal, normalizeClearItems, type AdvanceStatus } from "@/lib/cash-advance";
 import { SmartSelect } from "@/components/ui/SmartComponents";
+import { todayIn } from "@/lib/datetime";
 
 /**
  * เงินทดรองจ่าย: ผู้ทำงานหน้างานขอเบิกเงินสดไปซื้อของก่อน → แอดมินการเงินจ่าย → ผู้เบิกเคลียร์ด้วยใบเสร็จ
@@ -19,7 +20,7 @@ import { SmartSelect } from "@/components/ui/SmartComponents";
  */
 
 const money = (n: number) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const todayBkk = () => todayIn();
 const TONE: Record<AdvanceStatus, string> = { REQUESTED: "text-warning", PAID: "text-nexus-blue", CLEARED: "text-nexus-teal", REJECTED: "text-white/40" };
 const daysSince = (d?: string) => (d ? Math.floor((Date.parse(`${todayBkk()}T00:00:00Z`) - Date.parse(`${d}T00:00:00Z`)) / 86400e3) : 0);
 

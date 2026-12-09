@@ -66,6 +66,9 @@ import { useProducts } from "@/hooks/useProducts";
 import { hasDatasheet, productSpecText } from "@/lib/spec-items";
 import { ProjectPlanSection } from "@/components/projects/ProjectPlanSection";
 import { billingTimeline, checkPlan, docPlan, docSla, EMPTY_TEMPLATE, generatePlan, installmentsFromTimeline, methodCode, normalizeOverrides, normalizeProfile, normalizeTemplate, timelineFromInstallments, type PlanContext, type PlanOverrides, type PlanProfile, type TemplateConfig } from "@/lib/project-plan";
+import { todayIn } from "@/lib/datetime";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
+import { vatOf } from "@/lib/money";
 
 const STEPS = [
   { title: "ข้อมูลโครงการ" },
@@ -87,7 +90,7 @@ const DAY = 86400e3;
 
 const baht = (n: number) => `฿${(Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const r2 = (n: number) => Math.round(n * 100) / 100;
-const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const today = () => todayIn();
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 const daysBetween = (a: string, b: string) => {
   const s = Date.parse(`${a}T00:00:00Z`);
@@ -100,6 +103,7 @@ export default function NewProjectPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, companyId, role, roles } = useAuth();
+  const { vatRate } = useCompanySettings();
   const currentCompanyId = companyId || "";
   const [step, setStep] = useState(0);
   const [visited, setVisited] = useState<Set<number>>(() => new Set([0]));
@@ -558,7 +562,7 @@ export default function NewProjectPage() {
     if (selectedCustomerId.trim().length < 2) { setStep(0); return showToast("กรุณาระบุลูกค้าก่อนออกใบเสนอราคา", true); }
     if (budget.equipCount + budget.laborCount === 0) return showToast("กรุณาเพิ่มรายการสินค้าหรืองานบริการก่อน", true);
     const docDate = today();
-    const vat = r2(budget.totalRev * 0.07);
+    const vat = vatOf(budget.totalRev, vatRate);
     const qLines = [
       ...documentItems.map((it: any) => ({
         itemType: it.itemType || "PRODUCT", productId: it.productId || "", sku: it.sku || "", productName: it.name || "",

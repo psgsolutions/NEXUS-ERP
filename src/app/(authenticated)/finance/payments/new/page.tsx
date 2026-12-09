@@ -16,6 +16,8 @@ import { can } from "@/lib/permissions";
 import { toMillis } from "@/lib/dashboard-metrics";
 import { expenseAccountOf, payeeKeyOf } from "@/lib/payables";
 import { BankPaymentFields, bankError, bankPayload, emptyBank } from "@/components/finance/BankPaymentFields";
+import { todayIn } from "@/lib/datetime";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
 
 type Method = "CASH" | "TRANSFER" | "CHEQUE";
 const METHODS: { id: Method; label: string; icon: React.ReactNode; account: string }[] = [
@@ -23,7 +25,6 @@ const METHODS: { id: Method; label: string; icon: React.ReactNode; account: stri
   { id: "CHEQUE", label: "เช็ค", icon: <FileText size={14} />, account: "1112-00 เงินฝากธนาคาร" },
   { id: "CASH", label: "เงินสด", icon: <Banknote size={14} />, account: "1111-00 เงินสด" },
 ];
-const WHT_RATES = [0, 1, 2, 3, 5];
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const baht = (n: number) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -54,6 +55,7 @@ function PaymentForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { companyId, role, roles } = useAuth();
+  const { whtRates } = useCompanySettings();
   const canSave = can(roles, "finance:edit");
 
   const { data: expenses, loading } = useRealtimeCollection<any>(companyId ? `companies/${companyId}/expenses` : "");
@@ -106,7 +108,7 @@ function PaymentForm() {
   }, [payables]);
 
   const [payeeKey, setPayeeKey] = useState("");
-  const [paymentDate, setPaymentDate] = useState(() => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10));
+  const [paymentDate, setPaymentDate] = useState(() => todayIn());
   const [method, setMethod] = useState<Method>("TRANSFER");
   const [bank, setBank] = useState(emptyBank);
   const [reference, setReference] = useState("");
@@ -289,7 +291,7 @@ function PaymentForm() {
                     <span className="text-[12px] text-white/70" title="ใช้อัตราตามหนังสือรับรองที่ออกไว้แล้ว">{p.certWhtRate}% (50 ทวิ)</span>
                   ) : (
                     <PillSelect value={String(l.whtRate)} onChange={(e) => setLine(p, { whtRate: Number(e.target.value) })} className="h-9 w-[92px] pl-4 pr-8 text-sm" disabled={!l.selected}>
-                      {WHT_RATES.map((r) => <option key={r} value={String(r)}>{r}%</option>)}
+                      {whtRates.map((r) => <option key={r} value={String(r)}>{r}%</option>)}
                     </PillSelect>
                   )}
                 </NexusTableCell>

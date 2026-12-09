@@ -12,6 +12,7 @@ import { apiFetch } from "@/lib/api-client";
 import { canAny } from "@/lib/permissions";
 import { JOB_STATUS } from "@/lib/jobs";
 import { OPEN_TICKET_STATUSES, SLA_HOURS, TICKET_CATEGORIES, TICKET_CHANNELS, TICKET_PRIORITY, TICKET_STATUS, slaRemainingHours, ticketCategoryLabel, ticketChannelLabel, type TicketPriority } from "@/lib/service-tickets";
+import { todayIn } from "@/lib/datetime";
 
 /**
  * งานบริการและแจ้งซ่อม: รับเรื่อง → ส่งให้ช่าง (สร้างงานในศูนย์จ่ายงาน) → ช่างปิดงาน = แก้ไขแล้ว → ปิดเรื่อง
@@ -19,7 +20,7 @@ import { OPEN_TICKET_STATUSES, SLA_HOURS, TICKET_CATEGORIES, TICKET_CHANNELS, TI
  */
 type Filter = "open" | "overdue" | "resolved" | "all";
 const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }) : "-");
-const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const today = () => todayIn();
 
 function Sla({ t }: { t: any }) {
   if (!OPEN_TICKET_STATUSES.includes(t.status)) return <span className="text-white/30">-</span>;

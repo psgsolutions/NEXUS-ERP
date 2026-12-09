@@ -1,4 +1,5 @@
 import { dateKeyIn } from "./datetime";
+import { THAI_DEFAULTS } from "./company-settings";
 /**
  * โปรไฟล์เอกสารของลูกค้า (ฟังก์ชันล้วน — ใช้ทั้งหน้าจอ, API และ unit test)
  * เก็บที่ companies/{c}/customers/{id}.docProfile (ของบริษัท ไม่ใช่ข้อมูลกลาง)
@@ -65,7 +66,7 @@ const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 const day = (v: any) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 1 && n <= 31 ? n : null; };
 
 /** ทำความสะอาดค่าที่รับจากหน้าจอ (ใช้ที่ server ก่อนบันทึก) */
-export function normalizeDocProfile(raw: any): DocProfile {
+export function normalizeDocProfile(raw: any, whtRates: readonly number[] = THAI_DEFAULTS.whtRates): DocProfile {
   const r = raw && typeof raw === "object" ? raw : {};
   const orgType: OrgType = ORG_TYPES.includes(r.orgType) ? r.orgType : "PRIVATE";
   const out: DocProfile = { orgType };
@@ -78,7 +79,7 @@ export function normalizeDocProfile(raw: any): DocProfile {
     const n = Math.round(Number(r.creditTermDays));
     if (Number.isFinite(n) && n >= 0 && n <= 365) out.creditTermDays = n;
   }
-  if (r.whtRate !== undefined && r.whtRate !== null && r.whtRate !== "" && [0, 1, 2, 3, 5].includes(Number(r.whtRate))) out.whtRate = Number(r.whtRate);
+  if (r.whtRate !== undefined && r.whtRate !== null && r.whtRate !== "" && whtRates.includes(Number(r.whtRate))) out.whtRate = Number(r.whtRate);
   if (r.notes && typeof r.notes === "object") {
     const notes = Object.fromEntries(["quotation", "billingNote", "invoice", "receipt"].map((k) => [k, str(r.notes[k], 500)]).filter(([, v]) => v));
     if (Object.keys(notes).length) out.notes = notes;

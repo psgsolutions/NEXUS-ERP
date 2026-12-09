@@ -1,5 +1,6 @@
 import { normalizeRecipe } from "./service-recipe";
 import { DEFAULT_VAT_RATE, divRound, fromSatang, percentOfSatang, rateBp, roundBaht, splitVatInclusiveSatang, toSatang, vatOnBaseSatang } from "./money";
+import { THAI_DEFAULTS } from "./company-settings";
 /**
  * ยอดเอกสารซื้อ/ขายจากรายการ — server คำนวณซ้ำเสมอ (ไม่เชื่อตัวเลขจากหน้าจอ)
  * ใช้กับ ใบขอซื้อ / ใบสั่งซื้อ / ใบสั่งขาย
@@ -35,7 +36,7 @@ export function lineDiscount(it: any): number {
 }
 
 /** ทำความสะอาดรายการ (เก็บเฉพาะฟิลด์ที่ใช้) — ตัดหัวข้อกลุ่มและบรรทัดจำนวน 0 ออก */
-export function sanitizeLines(raw: any, max = 300): any[] {
+export function sanitizeLines(raw: any, max = 300, whtRates: readonly number[] = THAI_DEFAULTS.whtRates): any[] {
   return (Array.isArray(raw) ? raw : []).slice(0, max)
     .filter((it: any) => it && it.itemType !== "GROUP_HEADER" && num(it.qty) > 0)
     .map((it: any, i: number) => ({
@@ -51,7 +52,7 @@ export function sanitizeLines(raw: any, max = 300): any[] {
       cost: r2(Math.max(0, num(it.cost ?? it.costPrice))),
       discountType: it.discountType === "AMOUNT" ? "AMOUNT" : "PERCENT",
       discountValue: r2(Math.max(0, num(it.discountValue ?? (str(it.discount).endsWith("%") ? str(it.discount).slice(0, -1) : 0)))),
-      whtRate: [0, 1, 2, 3, 5].includes(num(it.whtRate)) ? num(it.whtRate) : 0,
+      whtRate: whtRates.includes(num(it.whtRate)) ? num(it.whtRate) : 0,
       isOptional: !!it.isOptional,
       // สูตรงานบริการ: วัสดุต่อหน่วย (เบิกตอนส่งของ = สูตร × จำนวน)
       recipe: str(it.itemType).toUpperCase() === "SERVICE" ? normalizeRecipe(it.recipe) : null,

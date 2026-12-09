@@ -5,6 +5,7 @@
  */
 import { accountTypeOf, type PostingLine } from "./financial-reports";
 import { dateKeyIn } from "./datetime";
+import { DEFAULT_VAT_RATE, vatOf } from "./money";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
@@ -227,7 +228,7 @@ const daysBetween = (a: string, b: string) => Math.abs(new Date(`${a}T00:00:00Z`
  * ค่าใช้จ่ายซ้ำ (ผู้รับเงิน+ยอดเดียวกันภายใน 7 วัน) · จ่ายเงินซ้ำ (ผู้รับ+ยอดเดียวกันวันเดียวกัน) · ขายต่ำกว่าทุน ·
  * ส่วนลดต่อรายการ ≥ 30% · ภาษีขายไม่ตรง 7% ของฐาน (ต่างเกิน 1 บาท) · รายการบัญชีร่างค้างเกิน 30 วัน (นับถึง to)
  */
-export function findAnomalies(d: { invoices: any[]; expenses: any[]; payments: any[]; journals: any[] }, from: string, to: string, companyId: string): Anomaly[] {
+export function findAnomalies(d: { invoices: any[]; expenses: any[]; payments: any[]; journals: any[] }, from: string, to: string, companyId: string, vatRate: number = DEFAULT_VAT_RATE): Anomaly[] {
   const out: Anomaly[] = [];
   const inR = (x: string) => !!x && x >= from && x <= to;
   const jl = (id: string) => `/finance/journal/${encodeURIComponent(`companies/${companyId}/journal_entries/${id}`)}`;
@@ -260,7 +261,8 @@ export function findAnomalies(d: { invoices: any[]; expenses: any[]; payments: a
       if (pct >= 30) out.push({ kind: "ส่วนลดสูงผิดปกติ", severity: "medium", date, docNo: no, detail: `${it.name || it.productName || "-"} ลด ${Math.round(pct)}%`, amount: r2((gross * pct) / 100), link: "/sales" });
     }
     const sub = Number(inv.subTotal) || 0, vat = Number(inv.vatAmount) || 0;
-    if (vat > 0 && Math.abs(vat - sub * 0.07) > 1) out.push({ kind: "ภาษีขายไม่ตรง 7%", severity: "high", date, docNo: no, detail: `ฐาน ${sub.toLocaleString("th-TH")} ภาษี ${vat.toLocaleString("th-TH")} (ควรเป็น ${r2(sub * 0.07).toLocaleString("th-TH")})`, amount: r2(vat - sub * 0.07), link: "/sales" });
+    const expectVat = vatOf(sub, vatRate);
+    if (vat > 0 && Math.abs(vat - expectVat) > 1) out.push({ kind: `ภาษีขายไม่ตรง ${vatRate}%`, severity: "high", date, docNo: no, detail: `ฐาน ${sub.toLocaleString("th-TH")} ภาษี ${vat.toLocaleString("th-TH")} (ควรเป็น ${expectVat.toLocaleString("th-TH")})`, amount: r2(vat - expectVat), link: "/sales" });
   }
   // รายการบัญชีร่างค้างนาน
   for (const j of d.journals) {

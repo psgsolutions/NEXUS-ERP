@@ -33,12 +33,12 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
-    const { timezone: tz, vatRate } = await getCompanySettings(companyId);
+    const { timezone: tz, vatRate, whtRates } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "sales:edit")) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
 
     const h = body.header || {};
     const status = body.status === "Confirmed" ? "Confirmed" : "Draft";
-    const items = sanitizeLines(body.items);
+    const items = sanitizeLines(body.items, undefined, whtRates);
     if (!items.length) throw new ApiAuthError(400, "กรุณาเพิ่มรายการสินค้าหรือบริการอย่างน้อย 1 รายการ");
     const vatMode = normalizeVatMode(h.vatType);
     const t = computeDocTotals(items, vatMode, "lines", 0, vatRate);

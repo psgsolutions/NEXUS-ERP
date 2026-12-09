@@ -5,11 +5,12 @@ import { Loader2, Sparkles } from "lucide-react";
 import { GlassCard, PillButton, PillInput } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api-client";
+import { addMonths, thisMonthIn } from "@/lib/datetime";
 
 /** สรุปผลประกอบการรายเดือนภาษาไทย (ตัวเลขจากระบบ · AI เรียบเรียง หรือสรุปแบบกฎเมื่อไม่มี AI) */
 export function MonthlySummaryCard() {
   const { companyId } = useAuth();
-  const prev = (() => { const d = new Date(Date.now() + 7 * 3600e3); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); })();
+  const prev = addMonths(thisMonthIn(), -1);
   const [month, setMonth] = useState(prev);
   const [res, setRes] = useState<{ monthLabel: string; text: string; source: "ai" | "rule"; note?: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -30,7 +31,7 @@ export function MonthlySummaryCard() {
           <Sparkles size={18} className="text-nexus-teal" />
           <h3 className="text-[15px] font-bold text-white">สรุปผลประกอบการรายเดือน</h3>
         </div>
-        <PillInput type="month" value={month} max={new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7)} onChange={(e) => e.target.value && setMonth(e.target.value)} className="h-9 w-[160px] text-sm font-mono" aria-label="เดือน" />
+        <PillInput type="month" value={month} max={thisMonthIn()} onChange={(e) => e.target.value && setMonth(e.target.value)} className="h-9 w-[160px] text-sm font-mono" aria-label="เดือน" />
         <PillButton variant="confirm" className="h-9 px-4 text-xs font-bold" disabled={busy || !companyId} onClick={run}>{busy ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />} สรุปเดือนนี้</PillButton>
       </div>
       {error && <p className="text-[12px] text-danger">{error}</p>}

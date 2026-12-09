@@ -8,6 +8,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useCustomers } from "@/hooks/useCustomers";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { customerSchedule } from "@/lib/customer-doc-profile";
+import { todayIn } from "@/lib/datetime";
 
 /**
  * รอบวางบิล / รับเงินของลูกค้า 30 วันข้างหน้า (ตามโปรไฟล์เอกสารลูกค้า) — สำหรับผู้ทำหน้าที่วางบิล/รับเงิน
@@ -21,7 +22,7 @@ export function CustomerScheduleCard() {
   const { companyId } = useAuth();
   const { data: customers } = useCustomers();
   const { data: invoices } = useRealtimeCollection<any>(companyId ? `companies/${companyId}/invoices` : "");
-  const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+  const today = todayIn();
   const events = useMemo(() => customerSchedule(customers as any[], invoices, today, 30), [customers, invoices, today]);
   const configured = (customers as any[]).some((c) => c.docProfile?.billingDay || c.docProfile?.paymentDay);
 

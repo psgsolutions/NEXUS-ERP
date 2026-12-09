@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const companyId = String(body.companyId || "").trim();
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
-    const { timezone: tz } = await getCompanySettings(companyId);
+    const { timezone: tz, vatRate } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "finance:view")) throw new ApiAuthError(403, "รายงานบัญชีเปิดได้เฉพาะฝ่ายบัญชีและผู้บริหาร");
 
     const report = String(body.report || "") as Report;
@@ -51,7 +51,7 @@ export async function POST(request: Request) {
     }
     if (report === "anomalies") {
       const [invoices, expenses, payments, jes] = await Promise.all([col("invoices"), col("expenses"), col("payments"), journals()]);
-      const rows = findAnomalies({ invoices, expenses, payments, journals: jes }, fromDate, toDate, companyId);
+      const rows = findAnomalies({ invoices, expenses, payments, journals: jes }, fromDate, toDate, companyId, vatRate);
       return NextResponse.json({ ...base, rows, high: rows.filter((r) => r.severity === "high").length });
     }
     if (report.startsWith("sales-")) {

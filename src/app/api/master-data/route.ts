@@ -336,7 +336,7 @@ export async function POST(request: Request) {
     if (!can(apiUser.roles, schema.editPermission) && !(profileOnly && can(apiUser.roles, "finance:edit")) && !salesInfoOnly) throw new ApiAuthError(403, `ไม่มีสิทธิ์แก้ไขข้อมูล${schema.label}`);
     if (entity === "customers" && body.changes?.docProfile !== undefined) {
       // ตรวจค่าที่ server และบันทึกผู้แก้ล่าสุด (โปรไฟล์อยู่ที่ข้อมูลของบริษัทเสมอ)
-      body.changes.docProfile = { ...normalizeDocProfile(body.changes.docProfile), updatedBy: apiUser.email || apiUser.uid, updatedAt: new Date().toISOString() };
+      body.changes.docProfile = { ...normalizeDocProfile(body.changes.docProfile, (await getCompanySettings(companyId)).whtRates), updatedBy: apiUser.email || apiUser.uid, updatedAt: new Date().toISOString() };
       body.scope = "company";
     }
     // สูตรงานบริการ (วัสดุ + ค่าแรงต่อหน่วย): ตรวจค่าที่ server เก็บเป็นข้อมูลของบริษัท

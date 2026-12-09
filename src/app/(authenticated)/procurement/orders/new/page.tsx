@@ -38,6 +38,7 @@ import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { DocumentStepper } from "@/components/ui/DocumentStepper";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { useWarehouses } from "@/hooks/useWarehouses";
 import { useSuppliers } from "@/hooks/useCustomers";
 import { apiFetch } from "@/lib/api-client";
@@ -123,9 +124,10 @@ function NewPurchaseOrderScreen() {
     ));
   };
 
+  const { vatRate } = useCompanySettings();
   const financials = useMemo(() => {
-    return calculateFinancials(items, form.vat_type);
-  }, [items, form.vat_type]);
+    return calculateFinancials(items, form.vat_type, 0, vatRate);
+  }, [items, form.vat_type, vatRate]);
 
   const financialsTHB = useMemo(() => {
     if (form.currency === "THB") return financials;

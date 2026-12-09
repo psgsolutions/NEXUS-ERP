@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
-    const { timezone: tz } = await getCompanySettings(companyId);
+    const { timezone: tz, vatRate } = await getCompanySettings(companyId);
     const action = str(body.action, 20);
     const now = admin.firestore.FieldValue.serverTimestamp();
     const role = apiUser.role;
@@ -69,7 +69,7 @@ export async function POST(request: Request) {
       if (!str(h.reason)) throw new ApiAuthError(400, "กรุณาระบุวัตถุประสงค์ / ความจำเป็น");
       const vatMode = normalizeVatMode(h.vatMode);
       const whtRate = [0, 1, 2, 3, 5].includes(Number(h.whtRate)) ? Number(h.whtRate) : 0;
-      const t = computeDocTotals(items, vatMode, whtRate);
+      const t = computeDocTotals(items, vatMode, whtRate, 0, vatRate);
       const take = await prepareSequence("PR", companyId);
 
       const prCode = await adminDb.runTransaction(async (tx) => {

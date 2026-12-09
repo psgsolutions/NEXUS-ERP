@@ -58,6 +58,9 @@ import { can } from "@/lib/permissions";
 type FilterTab = "all" | "open" | "applied" | "cancelled";
 type PayMethod = "TRANSFER" | "CHEQUE" | "CASH";
 
+/** สถานะใบสั่งขายที่ยังรับมัดจำได้ ตามที่ API เขียนจริง (Draft/Confirmed จากหน้าสร้าง, DELIVERED จากการส่งของ) */
+const OPEN_SO_STATUSES = ["Draft", "DRAFT", "Confirmed", "CONFIRMED", "DELIVERED"];
+
 const METHODS: { id: PayMethod; label: string; icon: React.ReactNode }[] = [
   { id: "TRANSFER", label: "โอนเงิน", icon: <Landmark size={14} /> },
   { id: "CHEQUE", label: "เช็ค", icon: <FileText size={14} /> },
@@ -99,9 +102,20 @@ function SalesDepositsPage() {
     depositConstraints,
     false
   );
-  const { data: rawOrders } = useRealtimeCollection<any>(
-    companyId ? `companies/${companyId}/sales_orders` : ""
+  // โหลดเฉพาะใบสั่งขายที่ยังรับมัดจำได้ (ร่าง/อนุมัติ/ส่งของแล้ว) ไม่โหลดใบที่ออกใบกำกับหรือยกเลิกแล้ว เพื่อประหยัดโควตา
+  const openOrderConstraints = useMemo(() => [where("status", "in", OPEN_SO_STATUSES)], []);
+  const { data: openOrders } = useRealtimeCollection<any>(
+    companyId ? `companies/${companyId}/sales_orders` : "",
+    openOrderConstraints
   );
+  // เปิดจากหน้าใบสั่งขาย (?so=): อ่านใบนั้นตรง ๆ ด้วย เผื่อสถานะรุ่นเก่าที่ไม่อยู่ในรายการข้างบน
+  const { data: presetOrder } = useRealtimeDocument<any>(
+    companyId && presetSoId && !presetSoId.includes("/") ? `companies/${companyId}/sales_orders/${presetSoId}` : null
+  );
+  const rawOrders = useMemo(() => {
+    if (!presetOrder || presetOrder.companyId !== companyId || openOrders.some((o) => o.id === presetOrder.id)) return openOrders;
+    return [...openOrders, presetOrder];
+  }, [openOrders, presetOrder, companyId]);
 
   const deposits = useMemo(() => {
     return rawDeposits

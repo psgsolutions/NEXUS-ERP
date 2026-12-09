@@ -17,7 +17,7 @@
 6. **เขตเวลา สกุลเงิน อัตราภาษี รูปแบบวันที่/ตัวเลข มาจากตั้งค่าบริษัท** (`companies/{id}.settings` ผ่าน `resolveCompanySettings()` หรือ `getCompanySettings(companyId)` ฝั่ง server · ค่าว่างใช้ `THAI_DEFAULTS`)
    - วันที่: `todayIn()`, `dateKeyIn()`, `monthKeyIn()`, `timeIn()`, `startOfDayMs()` (`src/lib/datetime.ts`) ห้าม `Date.now() + 7 * 3600e3` หรือ `"T00:00:00+07:00"`
    - อัตรา: ส่ง `settings.vatRate` / `settings.whtRates` เข้า helper ห้ามฝัง `7`, `0.07`, `[0, 1, 2, 3, 5]` · แสดงเงินด้วย `formatAmount()` / `formatCurrency()`
-   - โค้ดเก่าที่ยังฝังค่ากำลังทยอยย้าย แก้ไฟล์ไหนให้ย้ายจุดในไฟล์นั้นด้วย
+   - โค้ดเก่าที่ยังฝังค่ากำลังทยอยย้าย แก้ไฟล์ไหนให้ย้ายจุดในไฟล์นั้นด้วย · `npm run check:regional` (อยู่ใน `check:static`) กันจุดใหม่ ลดได้แล้วรัน `--update`
 7. **ข้อมูลหลัก (สินค้า ผู้ขาย ผู้รับเหมา ลูกค้า) เขียนผ่าน `/api/master-data` เท่านั้น** ข้อมูลกลางอยู่ `groups/{g}/…` ส่วนสต็อก ต้นทุน ราคา `supplierConfig` `serviceRecipe` `bomCode` `refCost` อยู่ `companies/{c}/…` · เอกสารของบริษัทต้องมี `companyId` ไม่อย่างนั้นหน้าจอไม่แสดง
 8. **สต็อกเปลี่ยนผ่าน `processStockMovements()` (`src/lib/stock-service.ts`) เท่านั้น** IN สร้างล็อต OUT ตัด FIFO · `listPrice` ใน `supplierConfig` เป็นราคาก่อนส่วนลด ห้ามใช้คิดต้นทุนหรือ GP
 9. **UI** (รายละเอียดใน `docs/UI_STANDARD_TH.md`)

@@ -162,7 +162,8 @@ export default function WhtReceivedPage() {
       const res = await apiFetch("/api/finance/wht-received", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ companyId, action: "list", from, to, status: statusFilter }),
+        // โหลดทุกสถานะครั้งเดียว แล้วกรองสถานะในหน้าจอ (เปลี่ยนตัวกรองไม่ต้องอ่านใบเสร็จทั้งช่วงซ้ำ)
+        body: JSON.stringify({ companyId, action: "list", from, to, status: "all" }),
       });
       const result: WhtReceivedResponse = await res.json();
       if (!res.ok || !result.success) {
@@ -179,7 +180,7 @@ export default function WhtReceivedPage() {
     } finally {
       setLoading(false);
     }
-  }, [companyId, from, to, statusFilter, rangeError]);
+  }, [companyId, from, to, rangeError]);
 
   useEffect(() => {
     load();
@@ -206,6 +207,8 @@ export default function WhtReceivedPage() {
     const q = searchQuery.trim().toLowerCase();
     return rows.filter((r) => {
       if (selectedCustomerKey && customerKeyOf(r) !== selectedCustomerKey) return false;
+      if (statusFilter === "pending" && r.cert) return false;
+      if (statusFilter === "received" && !r.cert) return false;
       if (!q) return true;
       return (
         r.receiptNo.toLowerCase().includes(q) ||
@@ -215,7 +218,7 @@ export default function WhtReceivedPage() {
         (r.cert?.certNo || "").toLowerCase().includes(q)
       );
     });
-  }, [rows, searchQuery, selectedCustomerKey]);
+  }, [rows, searchQuery, selectedCustomerKey, statusFilter]);
 
   const filteredCustomers = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();

@@ -297,8 +297,12 @@ export function TaxDueCard({
           <div className="space-y-3">
             {items.map((t) => {
               const isCredit = t.form === "VAT30" && t.amount < 0;
+              // ภ.ง.ด.3/53 ไม่ต้องยื่นในเดือนที่ไม่มีการหักภาษี (ภ.พ.30 ต้องยื่นทุกเดือนแม้ไม่มียอด)
+              const nothingToFile = t.form !== "VAT30" && t.count === 0;
               const status = t.filed
                 ? { badge: "active" as const, label: "ยื่นแล้ว", icon: <CheckCircle2 size={13} className="text-emerald-400" /> }
+                : nothingToFile
+                ? { badge: "inactive" as const, label: "ไม่มีรายการ", icon: <CheckCircle2 size={13} className="text-white/40" /> }
                 : t.daysLeft < 0
                 ? { badge: "danger" as const, label: `เลยกำหนด ${Math.abs(t.daysLeft)} วัน`, icon: <AlertTriangle size={13} className="text-rose-400" /> }
                 : t.daysLeft <= 5

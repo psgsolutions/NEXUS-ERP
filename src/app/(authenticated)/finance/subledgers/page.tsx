@@ -12,6 +12,7 @@ import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { parseStatementCsv, type StatementRow } from "@/lib/subledgers";
 import { SmartSelect } from "@/components/ui/SmartComponents";
+import { thisMonthIn } from "@/lib/datetime";
 
 type TabId = "ar-aging" | "ar-statement" | "ap-aging" | "ap-statement" | "bank" | "cheques" | "reconcile" | "assets" | "valuation";
 const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
@@ -31,7 +32,7 @@ const RANGE: TabId[] = ["ar-statement", "ap-statement", "bank"];
 const money = (n: number) => (n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dash = (n: number) => (n ? money(n) : "-");
 const dateTh = (d: string) => { if (!d) return "-"; const [y, m, dd] = d.split("-").map(Number); return `${String(dd).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y + 543}`; };
-const thisMonth = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
+const thisMonth = () => thisMonthIn();
 const TH_MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 const monthLabel = (ym: string) => { const [y, m] = ym.split("-").map(Number); return `${TH_MONTHS[m - 1]} ${y + 543}`; };
 

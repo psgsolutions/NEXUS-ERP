@@ -43,6 +43,7 @@ import { apiFetch } from "@/lib/api-client";
 import { docProfileSummary, effectiveDocProfile, quotationDefaults } from "@/lib/customer-doc-profile";
 import { partyDocName } from "@/lib/party-identity";
 import { FieldHistory } from "@/components/ui/FieldHistory";
+import { addDays, todayIn } from "@/lib/datetime";
 
 export default function QuotationCreationPage() {
   const { showAlert } = useSystemDialog();
@@ -90,7 +91,7 @@ export default function QuotationCreationPage() {
   const [projectId, setProjectId] = useState("");
   const [docDate, setDocDate] = useState(new Date().toISOString().split('T')[0]);
   const [validDays, setValidDays] = useState<number>(30);
-  const [validUntil, setValidUntil] = useState(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
+  const [validUntil, setValidUntil] = useState(() => addDays(todayIn(), 30));
   const [paymentTerms, setPaymentTerms] = useState("เงินสด");
   const [referenceNo, setReferenceNo] = useState("");
   // ใส่ลายเซ็น/ตราประทับอิเล็กทรอนิกส์ในใบเสนอราคาฉบับนี้หรือไม่ (ค่าเริ่มต้น = ใส่ตามที่ตั้งไว้)

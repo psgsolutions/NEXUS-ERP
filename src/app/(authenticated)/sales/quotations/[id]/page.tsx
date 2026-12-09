@@ -44,6 +44,7 @@ import { doc, collection, getDoc, getDocs } from "firebase/firestore";
 import { apiFetch } from "@/lib/api-client";
 import { partyDocName } from "@/lib/party-identity";
 import { FieldHistory } from "@/components/ui/FieldHistory";
+import { addDays, todayIn } from "@/lib/datetime";
 
 export default function QuotationEditPage() {
   const { showAlert, showConfirm, showPrompt } = useSystemDialog();
@@ -93,7 +94,7 @@ export default function QuotationEditPage() {
   const [quotationType, setQuotationType] = useState("SALE");
   const [isQuotationTypeDropdownActive, setIsQuotationTypeDropdownActive] = useState(false);
   const [docDate, setDocDate] = useState(new Date().toISOString().split('T')[0]);
-  const [validUntil, setValidUntil] = useState(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
+  const [validUntil, setValidUntil] = useState(() => addDays(todayIn(), 30));
   const [paymentTerms, setPaymentTerms] = useState("เครดิต 30 วัน");
   const [referenceNo, setReferenceNo] = useState("");
   // ใส่ลายเซ็น/ตราประทับอิเล็กทรอนิกส์ในใบเสนอราคาฉบับนี้หรือไม่ (ค่าเริ่มต้น = ใส่ตามที่ตั้งไว้)
@@ -393,7 +394,7 @@ export default function QuotationEditPage() {
           setQuotationNumber(data.documentNo || data.quotationNumber || data.quoteId || docSnap.id);
           setQuotationType(data.quotationType || "SALE");
           setDocDate(data.docDate || data.date || new Date().toISOString().split('T')[0]);
-          setValidUntil(data.validUntil || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
+          setValidUntil(data.validUntil || addDays(todayIn(), 30));
           setPaymentTerms(data.paymentTerms || "เครดิต 30 วัน");
           setReferenceNo(data.referenceNo || data.customerPoNo || "");
           setUseStamp(data.useStamp !== false);

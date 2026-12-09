@@ -12,9 +12,10 @@ import { useSystemDialog } from "@/context/DialogContext";
 import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
+import { todayIn } from "@/lib/datetime";
 
 const baht = (n: any) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const today = () => todayIn();
 const journalHref = (companyId: string, id: string) => `/finance/journal/${encodeURIComponent(`companies/${companyId}/journal_entries/${id}`)}`;
 
 /** หน้าเอกสารใบเสร็จรับเงิน / ใบสำคัญจ่าย พร้อมการยกเลิก (คืนยอดค้าง + กลับรายการบัญชี) */

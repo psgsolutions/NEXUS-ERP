@@ -5,11 +5,14 @@ import { adminDb } from "@/lib/firebase-admin";
 import { can } from "@/lib/permissions";
 import { normalizePromptPayId } from "@/lib/promptpay";
 import { auditServer } from "@/services/audit.server";
+import { resolveCompanySettings, validateCompanySettingsPatch } from "@/lib/company-settings";
+import { invalidateCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] ตั้งค่าบริษัทที่หน้าเว็บเขียนตรงไม่ได้แล้ว (กฎฐานข้อมูลปิด companies/{id} และ settings/*)
  * POST /api/settings/company
  *  - { companyId, action: "sequenceFormats", formats: { QT: "QT-[YYMM]-[0000]", ... } }   รูปแบบเลขที่เอกสาร
+ *  - { companyId, action: "regional", settings: { timezone?, currency?, locale?, calendar?, vatRate?, whtRates? } }  ภาษาและภูมิภาค/อัตราภาษี (ส่งเฉพาะช่องที่แก้)
  *  - { companyId, action: "promptPay", promptPayId }                                       รหัสพร้อมเพย์หน้าร้าน (ว่าง = ใช้เลขผู้เสียภาษี)
  * สิทธิ์: settings:manage
  */
@@ -41,6 +44,23 @@ export async function POST(request: Request) {
       const changed = Object.fromEntries(Object.entries(clean).filter(([k, v]) => (before[k] || "") !== v));
       if (Object.keys(changed).length) await auditServer.logUpdate(apiUser.uid, companyId, "SEQUENCE_FORMATS", companyId, Object.fromEntries(Object.keys(changed).map((k) => [k, before[k] || ""])), changed);
       return NextResponse.json({ success: true, changed: Object.keys(changed) });
+    }
+
+    if (body.action === "regional") {
+      // ภาษาและภูมิภาค + อัตราภาษี (companies/{id}.settings.*) — ค่าว่างใช้ค่าไทย (company-settings.ts)
+      const { value, errors } = validateCompanySettingsPatch(body.settings);
+      const firstError = Object.values(errors)[0];
+      if (firstError) throw new ApiAuthError(400, firstError);
+      if (!Object.keys(value).length) throw new ApiAuthError(400, "ไม่มีค่าที่ต้องการแก้");
+      const ref = adminDb.doc(`companies/${companyId}`);
+      const before = resolveCompanySettings((await ref.get()).data());
+      const changed = Object.fromEntries(Object.entries(value).filter(([k, v]) => JSON.stringify((before as any)[k]) !== JSON.stringify(v)));
+      if (Object.keys(changed).length) {
+        await ref.update({ ...Object.fromEntries(Object.entries(changed).map(([k, v]) => [`settings.${k}`, v])), updatedAt: now, updatedBy: apiUser.uid });
+        invalidateCompanySettings(companyId);
+        await auditServer.logUpdate(apiUser.uid, companyId, "COMPANY_REGIONAL", companyId, Object.fromEntries(Object.keys(changed).map((k) => [k, (before as any)[k]])), changed);
+      }
+      return NextResponse.json({ success: true, settings: { ...before, ...value }, changed: Object.keys(changed) });
     }
 
     if (body.action === "promptPay") {

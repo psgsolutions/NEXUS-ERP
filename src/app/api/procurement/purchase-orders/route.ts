@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
-    const { timezone: tz } = await getCompanySettings(companyId);
+    const { timezone: tz, vatRate } = await getCompanySettings(companyId);
     const action = str(body.action, 20);
     const now = admin.firestore.FieldValue.serverTimestamp();
     const allowed = action === "approve" ? can(apiUser.roles, "procurement:approve") : EDIT.some((p) => can(apiUser.roles, p)) || can(apiUser.roles, "procurement:approve");
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
       const rate = currency === "THB" ? 1 : Math.max(0.0001, Number(h.exchangeRate) || 1);
       const vatType = normalizeVatMode(h.vatType);
       // หัก ณ ที่จ่ายรายบรรทัด (ค่าบริการ/ค่าแรงในใบสั่งซื้อ) — ใช้ตั้งเบิกและจ่ายเงิน
-      const t = computeDocTotals(items, vatType, "lines");
+      const t = computeDocTotals(items, vatType, "lines", 0, vatRate);
       const sup = (await getRecord("suppliers", companyId, str(h.supplierId, 120)))?.data || null;
       const take = await prepareSequence("PO", companyId);
 

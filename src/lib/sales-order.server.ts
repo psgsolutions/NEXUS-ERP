@@ -67,10 +67,11 @@ export async function convertToSalesOrder(quoteId: string, companyId: string, us
   }))).filter((l) => !l.isOptional);
   if (!items.length) throw new ApiAuthError(400, "ใบเสนอราคานี้ไม่มีรายการที่แปลงได้");
   const vatMode = quoteVatMode(q0);
-  const t = computeDocTotals(items, vatMode, "lines", num(q0.docDiscountAmount));
+  const settings = await getCompanySettings(companyId);
+  const t = computeDocTotals(items, vatMode, "lines", num(q0.docDiscountAmount), settings.vatRate);
   const groupId = await groupIdOfCompany(companyId);
   const take = await prepareSequence("SO", companyId);
-  const today = todayIn((await getCompanySettings(companyId)).timezone);
+  const today = todayIn(settings.timezone);
   const now = admin.firestore.FieldValue.serverTimestamp();
   const name = str(partyDocName(c) || q0.customerName, 200);
   const billing = str(q0.customerAddress || q0.customerSnapshot?.address || c.address, 1000);

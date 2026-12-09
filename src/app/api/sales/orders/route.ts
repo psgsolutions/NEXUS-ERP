@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
-    const { timezone: tz } = await getCompanySettings(companyId);
+    const { timezone: tz, vatRate } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "sales:edit")) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
 
     const h = body.header || {};
@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     const items = sanitizeLines(body.items);
     if (!items.length) throw new ApiAuthError(400, "กรุณาเพิ่มรายการสินค้าหรือบริการอย่างน้อย 1 รายการ");
     const vatMode = normalizeVatMode(h.vatType);
-    const t = computeDocTotals(items, vatMode, "lines");
+    const t = computeDocTotals(items, vatMode, "lines", 0, vatRate);
     const customerId = str(h.customerId, 120);
     if (!customerId) throw new ApiAuthError(400, "กรุณาเลือกลูกค้า");
 

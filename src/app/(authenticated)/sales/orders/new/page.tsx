@@ -17,6 +17,7 @@ import { db } from "@/lib/firebase-client";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { FieldHistory } from "@/components/ui/FieldHistory";
 import { SmartSelect } from "@/components/ui/SmartComponents";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
 
 type TaxType = "exclusive" | "inclusive" | "none";
 
@@ -95,7 +96,8 @@ export default function SalesOrderPage() {
   }, [invoices, customer]);
   const creditRemaining = creditLimit - currentBalance;
   // หัก ณ ที่จ่ายรายบรรทัด (สูตรเดียวกับ server)
-  const wht = useMemo(() => computeDocTotals(items.filter((it) => it.itemType !== "GROUP_HEADER"), taxType, "lines"), [items, taxType]);
+  const { vatRate } = useCompanySettings();
+  const wht = useMemo(() => computeDocTotals(items.filter((it) => it.itemType !== "GROUP_HEADER"), taxType, "lines", 0, vatRate), [items, taxType, vatRate]);
   const isCreditExceeded = hasCreditLimit && summary.grandTotal > creditRemaining;
 
   const saveOrder = async (status: "Draft" | "Confirmed") => {

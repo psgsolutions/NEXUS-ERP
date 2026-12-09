@@ -4,11 +4,12 @@ import React, { useMemo } from "react";
 import { Layers, RotateCcw } from "lucide-react";
 import { PillButton, PillInput, cn } from "@/components/ui/Base";
 import { allocateLots, lotAgeDays, type LotPick } from "@/lib/stock-lots";
+import { startOfDayMs } from "@/lib/datetime";
 
 export interface OpenLotView { lotNo: string; qtyRemaining: number; receivedDate: string; supplierName?: string; projectName?: string; unitCost?: number; grNo?: string; source?: string }
 
 const money = (n: number) => Number(n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const day = (d: string) => (d ? new Date(d + "T00:00:00+07:00").toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "-");
+const day = (d: string) => (d ? new Date(startOfDayMs(d)).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "-");
 
 /**
  * เลือก Lot ที่จะตัดออก: ไม่กรอก = ระบบตัดแบบเข้าก่อนออกก่อน (FIFO) · กรอกจำนวนที่ Lot ใด = ใช้ Lot นั้นก่อน ที่เหลือเติมแบบ FIFO

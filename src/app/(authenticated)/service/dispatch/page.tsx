@@ -12,6 +12,7 @@ import { apiFetch } from "@/lib/api-client";
 import { matQty, matUnit, normalizeRecipe } from "@/lib/service-recipe";
 import { JOB_PRIORITY, JOB_STATUS, JOB_TYPES, jobTypeLabel, toolsOut, type Job, type JobItem, type JobPriority, type JobType } from "@/lib/jobs";
 import { FieldHistory } from "@/components/ui/FieldHistory";
+import { todayIn } from "@/lib/datetime";
 
 /** ศูนย์จ่ายงาน: สร้างงาน มอบหมายผู้รับงาน และติดตามสถานะ (ข้อมูลผ่าน /api/jobs) */
 const COLUMNS: { id: string; title: string; statuses: string[]; hint: string }[] = [
@@ -21,7 +22,7 @@ const COLUMNS: { id: string; title: string; statuses: string[]; hint: string }[]
   { id: "done", title: "เสร็จแล้ว", statuses: ["DONE"], hint: "ปิดงานล่าสุด" },
 ];
 const thDate = (d?: string) => { if (!d) return ""; const [y, m, dd] = d.split("-").map(Number); return `${dd}/${m}/${y + 543}`; };
-const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const today = () => todayIn();
 const PRIORITY_CLS: Record<string, string> = { URGENT: "bg-danger/15 text-danger border-danger/30", HIGH: "bg-warning/15 text-warning border-warning/30", NORMAL: "bg-white/5 text-white/60 border-white/10", LOW: "bg-white/5 text-white/40 border-white/10" };
 
 export default function DispatchPage() {

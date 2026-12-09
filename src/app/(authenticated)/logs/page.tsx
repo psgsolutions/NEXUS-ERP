@@ -7,6 +7,7 @@ import { GlassCard, NexusSearchInput, NexusTable, NexusTableCell, NexusTableRow,
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api-client";
 import { ACTION_TH, moduleLabel } from "@/lib/log-labels";
+import { dateKeyIn, todayIn } from "@/lib/datetime";
 
 interface LogRow { id: string; action: string; module: string; targetId: string; actor: string; createdAt: string | null }
 
@@ -49,8 +50,8 @@ export default function LogsPage() {
     (module === "ALL" || moduleLabel(l.module) === module) &&
     (!term || [l.targetId, l.actor, moduleLabel(l.module), l.module].some((v) => String(v || "").toLowerCase().includes(term))));
 
-  const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
-  const todayCount = logs.filter((l) => l.createdAt && new Date(new Date(l.createdAt).getTime() + 7 * 3600e3).toISOString().slice(0, 10) === today).length;
+  const today = todayIn();
+  const todayCount = logs.filter((l) => l.createdAt && dateKeyIn(l.createdAt) === today).length;
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden bg-transparent">

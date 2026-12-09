@@ -11,6 +11,7 @@ import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { expenseAccountOf } from "@/lib/payables";
+import { todayIn } from "@/lib/datetime";
 
 const baht = (n: number) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -22,7 +23,7 @@ function TaxInvoiceForm() {
   const { data: e, loading } = useRealtimeDocument<any>(companyId && expenseId ? `companies/${companyId}/expenses/${expenseId}` : null);
 
   const [taxInvoiceNo, setTaxInvoiceNo] = useState("");
-  const [taxInvoiceDate, setTaxInvoiceDate] = useState(() => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10));
+  const [taxInvoiceDate, setTaxInvoiceDate] = useState(() => todayIn());
   const [supplierTaxId, setSupplierTaxId] = useState("");
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);

@@ -9,6 +9,7 @@ import { quotationLines, totalsRows } from "./build";
 import { thaiDate, toDateStr } from "./format";
 import { periodEnd } from "@/lib/payroll";
 import { VOUCHER_STATUS_TH, type VoucherStatus } from "@/lib/petty-cash";
+import { formatAmount, resolveCompanySettings } from "@/lib/company-settings";
 
 /**
  * เอกสารฝั่งจัดซื้อ/การเงิน/บุคคล -> DocumentModel
@@ -310,6 +311,7 @@ export async function loadPettyCashVoucher(companyId: string, id: string): Promi
   if (v.companyId && v.companyId !== companyId) throw new ApiAuthError(404, `ไม่พบใบสำคัญจ่ายเงินสดย่อย ${voucherNo}`);
   const fund = fundSnap.exists ? fundSnap.data()! : {};
   const seller = mergeSeller(documentProfileOf(companySnap.data()), v.sellerSnapshot);
+  const { locale } = resolveCompanySettings(companySnap.data());
   const items: any[] = Array.isArray(v.items) ? v.items : [];
   const total = num(v.total);
   const vat = num(v.vat);
@@ -336,7 +338,7 @@ export async function loadPettyCashVoucher(companyId: string, id: string): Promi
       const detailParts = [
         it.accountName ? `บัญชี ${str(it.accountName)}` : "",
         it.taxInvoiceNo ? `ใบกำกับภาษี ${str(it.taxInvoiceNo)}` : "",
-        itemVat > 0 ? `ภาษีซื้อ ${itemVat.toLocaleString("th-TH", { minimumFractionDigits: 2 })} บาท` : "",
+        itemVat > 0 ? `ภาษีซื้อ ${formatAmount(itemVat, locale)} บาท` : "",
       ].filter(Boolean);
       return {
         code: str(it.accountCode),

@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
-    const { timezone: tz, vatRate } = await getCompanySettings(companyId);
+    const { timezone: tz, vatRate, whtRates } = await getCompanySettings(companyId);
     const action = str(body.action, 20);
     const now = admin.firestore.FieldValue.serverTimestamp();
     const allowed = action === "approve" ? can(apiUser.roles, "procurement:approve") : EDIT.some((p) => can(apiUser.roles, p)) || can(apiUser.roles, "procurement:approve");
@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     const approvalLimit = purchaseApprovalLimit(apiUser.roles);
 
     const createPo = async (h: any, rawItems: any, prId: string) => {
-      const items = sanitizeLines(rawItems).map((it) => ({ ...it, qtyReceived: 0 }));
+      const items = sanitizeLines(rawItems, undefined, whtRates).map((it) => ({ ...it, qtyReceived: 0 }));
       if (!str(h.supplierId)) throw new ApiAuthError(400, "กรุณาระบุคู่ค้า");
       if (!items.length) throw new ApiAuthError(400, "กรุณาเพิ่มรายการสั่งซื้อ");
       const orderType = str(h.orderType, 20) || "STOCK";

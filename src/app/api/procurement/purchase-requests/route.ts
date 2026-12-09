@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
-    const { timezone: tz, vatRate } = await getCompanySettings(companyId);
+    const { timezone: tz, vatRate, whtRates } = await getCompanySettings(companyId);
     const action = str(body.action, 20);
     const now = admin.firestore.FieldValue.serverTimestamp();
     const role = apiUser.role;
@@ -63,12 +63,12 @@ export async function POST(request: Request) {
     if (action === "create" || action === "reorderCreate") {
       if (!EDIT.some((p) => can(apiUser.roles, p))) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
       const h = reorder?.h || body.header || {};
-      const items = sanitizeLines(reorder?.items || body.items);
+      const items = sanitizeLines(reorder?.items || body.items, undefined, whtRates);
       if (!items.length) throw new ApiAuthError(400, "กรุณาเพิ่มรายการที่ต้องการขอซื้อ");
       if (!isDate(h.requiredDate)) throw new ApiAuthError(400, "กรุณาระบุวันที่ต้องการใช้งาน");
       if (!str(h.reason)) throw new ApiAuthError(400, "กรุณาระบุวัตถุประสงค์ / ความจำเป็น");
       const vatMode = normalizeVatMode(h.vatMode);
-      const whtRate = [0, 1, 2, 3, 5].includes(Number(h.whtRate)) ? Number(h.whtRate) : 0;
+      const whtRate = whtRates.includes(Number(h.whtRate)) ? Number(h.whtRate) : 0;
       const t = computeDocTotals(items, vatMode, whtRate, 0, vatRate);
       const take = await prepareSequence("PR", companyId);
 

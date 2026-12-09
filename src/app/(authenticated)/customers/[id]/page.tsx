@@ -19,6 +19,7 @@ import { RecordDeleteButton } from "@/components/shared/RecordDeleteButton";
 import { CustomerHistoryCard } from "@/components/shared/CustomerHistoryCard";
 import { ThaiAddressAutocomplete } from "@/components/ui/ThaiAddressAutocomplete";
 import { customerAddressParts, formatAddress } from "@/lib/address";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
 
 /**
  * ข้อมูลลูกค้า + โปรไฟล์เอกสาร (รูปแบบเอกสาร/การวางบิล/รับเงิน ของลูกค้ารายนี้)
@@ -41,6 +42,7 @@ export default function CustomerDetailPage() {
   const id = decodeURIComponent(String(params.id || ""));
   const router = useRouter();
   const { companyId, roles } = useAuth();
+  const { whtRates } = useCompanySettings();
   const canEditBasic = can(roles, "sales:edit");
   const canEditProfile = canEditBasic || can(roles, "finance:edit");
 
@@ -222,7 +224,7 @@ export default function CustomerDetailPage() {
                 <Field label="ลูกค้ามักหัก ณ ที่จ่าย" tip="ส่วนราชการหักภาษี ณ ที่จ่าย 1% · เอกชนจ่ายค่าบริการมัก 3% · ใช้เป็นค่าเริ่มต้นตอนรับชำระ">
                   <PillSelect value={profile.whtRate === undefined || profile.whtRate === null ? "" : String(profile.whtRate)} onChange={(e) => setP({ whtRate: e.target.value === "" ? undefined : Number(e.target.value) })} className="w-full h-9 text-sm">
                     <option value="">ตามประเภทองค์กร ({defaults.whtRate ? `${defaults.whtRate}%` : "ไม่หัก"})</option>
-                    {[0, 1, 2, 3, 5].map((r) => <option key={r} value={r}>{r === 0 ? "ไม่หัก" : `${r}%`}</option>)}
+                    {whtRates.map((r) => <option key={r} value={r}>{r === 0 ? "ไม่หัก" : `${r}%`}</option>)}
                   </PillSelect>
                 </Field>
                 <Field label="รับวางบิลทุกวันที่" tip="ระบบแจ้งเตือนก่อนถึงรอบวางบิลของลูกค้า · ว่าง = ไม่มีรอบ">

@@ -53,6 +53,20 @@ describe("calculateERPDocument (สตางค์ผ่าน money.ts)", () =>
     expect(r.netPayable).toBe(1657.54);
   });
 
+  it("มีบรรทัดติดลบ: ส่วนลดเอกสารแจกเฉพาะบรรทัดบวก ไม่ทำให้ฐาน WHT เพี้ยน", () => {
+    const r = calculateERPDocument(
+      [
+        line({ id: "a", projectPrice: 1000, whtRate: 0 }),
+        line({ id: "b", projectPrice: 1000, whtRate: 3 }),
+        line({ id: "c", projectPrice: -1000, whtRate: 0 }),
+      ],
+      "NON_VAT", true, 0, 7, "AMOUNT", 100,
+    );
+    expect(r.subTotal).toBe(900);
+    // b รับส่วนลด 50 → ฐาน 950 → WHT 28.50
+    expect(r.whtAmount).toBe(28.5);
+  });
+
   it("WHT ใน INCLUSIVE คิดจากฐานก่อน VAT", () => {
     const r = calculateERPDocument([line({ projectPrice: 1070, whtRate: 3 })], "INCLUSIVE", true, 0, 7);
     expect(r.subTotal).toBe(1000);

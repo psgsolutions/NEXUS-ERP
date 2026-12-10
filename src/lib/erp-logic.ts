@@ -114,13 +114,15 @@ export function calculateERPDocument(
   }
 
   // 3. กระจายส่วนลดเอกสารลงรายบรรทัดตามสัดส่วน (บรรทัดสุดท้ายรับเศษ ให้รวมกันเท่าส่วนลดพอดี) เพื่อหาฐาน WHT
+  // ตัวหารใช้ผลรวมเฉพาะบรรทัดบวก: ถ้ามีบรรทัดติดลบ (ส่วนลด/เครดิต) ส่วนลดเอกสารจะไม่ถูกแจกเกินจนบรรทัดท้ายติดลบ
   const positive = lineDetails.filter(d => d.lineNetS > 0);
+  const positiveSumS = positive.reduce((s, d) => s + d.lineNetS, 0);
   let whtS = 0;
   let allocatedS = 0;
   positive.forEach(({ item, lineNetS }, i) => {
     const lineDocDiscS = i === positive.length - 1
       ? docDiscS - allocatedS
-      : prorateSatang(docDiscS, lineNetS, netAfterLineDiscS);
+      : prorateSatang(docDiscS, lineNetS, positiveSumS);
     allocatedS += lineDocDiscS;
     const effectiveLineNetS = lineNetS - lineDocDiscS;
     const lineBaseS = isInclusive ? splitVatInclusiveSatang(effectiveLineNetS, vatPct).base : effectiveLineNetS;

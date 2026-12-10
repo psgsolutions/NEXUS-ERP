@@ -1,4 +1,5 @@
 {
+  "installCommand": "npm ci --legacy-peer-deps --no-audit --no-fund --ignore-scripts && npx patch-package",
   "crons": [
     {
       "path": "/api/cron/warranty-ma-check",

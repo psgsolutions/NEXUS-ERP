@@ -11,6 +11,7 @@ import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { can } from "@/lib/permissions";
 import { EMPLOYEE_STATUS, EMPLOYMENT_TYPES, employeeName, employeeStatus } from "@/lib/hr";
 import { RecordDeleteButton } from "@/components/shared/RecordDeleteButton";
+import { addDays, thisMonthIn, todayIn } from "@/lib/datetime";
 
 const baht = (n: any) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const thDate = (d?: string) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" }) : "-");
@@ -36,7 +37,7 @@ export default function EmployeeDetailPage() {
   const e = employees.find((x: any) => x.id === key || String(x.employeeId || "").trim() === key) || null;
 
   // เวลาทำงาน 60 วันล่าสุด
-  const since = useMemo(() => new Date(Date.now() + 7 * 3600e3 - 60 * 86400e3).toISOString().slice(0, 10), []);
+  const since = useMemo(() => addDays(todayIn(), -60), []);
   const filter = useMemo(() => (e ? [where("employeeDocId", "==", e.id)] : [where("employeeDocId", "==", "__none__")]), [e?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const { data: recs } = useRealtimeCollection<any>("attendance", filter);
   const days = useMemo(() => {
@@ -48,7 +49,7 @@ export default function EmployeeDetailPage() {
     });
     return Array.from(m.values()).sort((a, b) => b.date.localeCompare(a.date));
   }, [recs, since]);
-  const month = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
+  const month = thisMonthIn();
   const monthDays = days.filter((d) => d.date.startsWith(month));
 
   if (loading) return <div className="p-10 text-center text-white/50 text-sm">กำลังโหลดข้อมูลพนักงาน...</div>;

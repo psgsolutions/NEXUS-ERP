@@ -14,8 +14,9 @@ import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { POSITIONS, THAI_BANKS, WORK_LOCATIONS } from "@/lib/choices";
 import { BANKS, DEPARTMENTS, EMPLOYEE_STATUS, EMPLOYMENT_TYPES, PREFIXES } from "@/lib/hr";
+import { todayIn } from "@/lib/datetime";
 
-const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const today = () => todayIn();
 const EMPTY = {
   prefix: "Mr.", firstName: "", lastName: "", nickname: "", citizenId: "", phone: "", email: "",
   position: "", department: DEPARTMENTS[0], employmentType: "permanent", joinDate: today(), workLocation: "", status: "active",

@@ -7,7 +7,7 @@ const path = require('path');
  *    h-8 ตาราง/แถบเครื่องมือ · h-9 ฟอร์ม · h-12 POS/มือถือ (ไม่ใส่ = ค่าตั้งต้น h-8)
  * 2) <button> <input> <select> <textarea> ดิบนอก src/components/ui ห้ามเพิ่มจากค่าฐาน (ui-primitives-baseline.json)
  *    ช่องที่ต้องดิบโดยธรรมชาติไม่นับ: input type file/range/checkbox/radio/color/hidden
- * 3) ห้ามเพิ่มปุ่มสีทึบ (AGENTS.md F.6) และ <Link>/<a> ที่แต่งเป็นปุ่มเอง (ใช้ PillLink) จากค่าฐาน
+ * 3) ห้ามเพิ่มปุ่มสีทึบ (docs/UI_STANDARD_TH.md ข้อ 6) และ <Link>/<a> ที่แต่งเป็นปุ่มเอง (ใช้ PillLink) จากค่าฐาน
  * 4) <button> ใน src/components/ui ที่กำหนดความสูง h-8/h-9/h-12 ต้องครอบด้วย controlSize()
  * ลดได้แล้ว: node scripts/check-ui-primitives.js --update เพื่อบันทึกค่าฐานใหม่
  */

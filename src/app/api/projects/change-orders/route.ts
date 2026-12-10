@@ -10,6 +10,7 @@ import { REVISABLE, quotationDocNo, writeQuotationRevision } from "@/lib/quotati
 import { normalizeProjectStatus } from "@/lib/project-status";
 import { notifyInTx } from "@/lib/notifications.server";
 import { CHANGEABLE_STATUSES, CHANGE_ORDER_TYPES, changeOrderPatch, normalizeChangeOrder } from "@/lib/change-orders";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] การเปลี่ยนแปลงระหว่างดำเนินโครงการ
@@ -35,6 +36,7 @@ export async function POST(request: Request) {
     const docId = str(body.projectDocId);
     if (!companyId || !docId) throw new ApiAuthError(400, "ข้อมูลไม่ครบ");
     const apiUser = await requireApiUser(request, companyId);
+    const { vatRate } = await getCompanySettings(companyId);
     const action = String(body.action || "");
     // ปรับใบเสนอราคาเป็นงานฝ่ายขาย ส่วนการยื่น/อนุมัติคำขอเป็นงานโครงการ
     if (action === "reviseQuotation" ? !can(apiUser.roles, "sales:edit") : !can(apiUser.roles, "projects:edit")) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
@@ -71,7 +73,7 @@ export async function POST(request: Request) {
         const linesSnap = await tx.get(qRef.collection("lines"));
         const lines = normalizeLines(projectItemsToQuotationLines(p.items));
         if (!lines.some((l) => l.itemType !== "GROUP_HEADER")) throw new ApiAuthError(400, "โครงการไม่มีรายการ");
-        const totals = quotationTotals(lines, q.taxType, q.docDiscountAmount);
+        const totals = quotationTotals(lines, q.taxType, q.docDiscountAmount, vatRate);
         const changeSummary = `${co.coNo}: ${co.summary || ""} — ${co.reason || ""}`.slice(0, 500);
 
         let out: { mode: "revision" | "updated"; quotationId: string; docNo: string };

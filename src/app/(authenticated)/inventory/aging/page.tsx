@@ -6,12 +6,13 @@ import { ArrowLeft, Download, Hourglass, Loader2 } from "lucide-react";
 import { GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillCheckbox, PillInput, PillSelect, cn } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api-client";
+import { todayIn } from "@/lib/datetime";
 
 /** สินค้าเคลื่อนไหวช้า และมูลค่าสต็อกตามอายุ (นับจากวันเบิกออกล่าสุด) */
 const money = (n: number) => (n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const qty = (n: number) => (n || 0).toLocaleString("th-TH", { maximumFractionDigits: 3 });
 const dateTh = (d: string) => { if (!d) return "-"; const [y, m, dd] = d.split("-").map(Number); return `${String(dd).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y + 543}`; };
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const todayBkk = () => todayIn();
 
 export default function StockAgingPage() {
   const router = useRouter();

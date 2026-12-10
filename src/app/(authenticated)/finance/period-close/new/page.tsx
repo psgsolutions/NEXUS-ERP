@@ -12,6 +12,7 @@ import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
 import { THAI_MONTHS } from "@/lib/period";
 import { can } from "@/lib/permissions";
+import { zonedParts } from "@/lib/datetime";
 
 interface JournalRow { id: string; path: string; journalNo: string; date: string; description: string; amount: number; diff?: number }
 interface PeriodRow { id: string; year: number; month: number; status: string; closedAt: string | null; closedBy: string; reopenedAt: string | null; reopenedBy: string; reopenReason: string }
@@ -29,7 +30,7 @@ interface Inspection {
 
 const baht = (n: number) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const thDate = (iso?: string | null) => (iso ? new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "-");
-const nowBkk = () => { const d = new Date(Date.now() + 7 * 3600e3); return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1 }; };
+const nowBkk = () => { const p = zonedParts(Date.now())!; return { year: p.year, month: p.month }; };
 
 export default function PeriodClosePage() {
   const router = useRouter();

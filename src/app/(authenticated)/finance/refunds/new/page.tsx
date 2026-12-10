@@ -11,9 +11,10 @@ import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { BankPaymentFields, bankError, bankPayload, emptyBank } from "@/components/finance/BankPaymentFields";
+import { todayIn } from "@/lib/datetime";
 
 const baht = (n: number) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const today = () => todayIn();
 const METHODS = [
   { code: "TRANSFER", label: "โอนเงิน", account: "1112-00 เงินฝากธนาคาร" },
   { code: "CASH", label: "เงินสด", account: "1111-00 เงินสด" },

@@ -6,9 +6,10 @@ import { ChevronDown, ChevronRight, Layers, Loader2 } from "lucide-react";
 import { GlassCard, PillTabs, cn } from "@/components/ui/Base";
 import { apiFetch } from "@/lib/api-client";
 import { lotAgeDays } from "@/lib/stock-lots";
+import { startOfDayMs } from "@/lib/datetime";
 
 const money = (n: number) => Number(n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const day = (d: string) => (d ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? d + "T00:00:00+07:00" : d).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "-");
+const day = (d: string) => (d ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(d) ? startOfDayMs(d) : d).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "-");
 
 /**
  * Lot ของสินค้า (หน้ารายสินค้า): สรุปรับ/จ่าย · Lot ที่ยังมีของ (เรียงเข้าก่อนออกก่อน) / ทั้งหมด

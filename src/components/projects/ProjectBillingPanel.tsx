@@ -9,6 +9,7 @@ import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
 import { InfoTip } from "@/components/guide/Guidance";
 import { advanceBillAmounts, advanceRecovery, progressBillAmounts } from "@/lib/project-billing";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
 
 /**
  * เรียกเก็บเงินตามงวดงาน: ออกใบแจ้งหนี้ทีละงวด (หักเงินประกันผลงาน) ติดตามรับชำระ และเบิกคืนเงินประกัน
@@ -30,6 +31,7 @@ interface Status {
 
 export function ProjectBillingPanel({ companyId, docId, customerId }: { companyId: string; docId: string; customerId?: string }) {
   const { showConfirm, showPrompt, showAlert } = useSystemDialog();
+  const { whtRates } = useCompanySettings();
   const [st, setSt] = useState<Status | null>(null);
   const [busy, setBusy] = useState("");
   const [retention, setRetention] = useState("");
@@ -128,7 +130,7 @@ export function ProjectBillingPanel({ companyId, docId, customerId }: { companyI
           <label className="text-[12px] font-bold text-white/60 ml-1">ลูกค้าหัก ณ ที่จ่าย<InfoTip text="งานรับเหมา/บริการ ลูกค้านิติบุคคลมักหัก 3% จากยอดก่อน VAT — ตั้งไว้ที่นี่เพื่อให้ใบแจ้งหนี้แสดงยอดสุทธิที่ลูกค้าจะโอน และเป็นค่าเริ่มต้นตอนรับชำระ" /></label>
           <div className="w-[120px]">
             <PillSelect value={String(wht)} onChange={(e) => setWht(String(e.target.value))} disabled={!st.canBill} className="h-9 text-[14px]" aria-label="หัก ณ ที่จ่าย">
-              {[0, 1, 2, 3, 5].map((r) => <option key={r} value={String(r)}>{r === 0 ? "ไม่หัก" : `${r}%`}</option>)}
+              {whtRates.map((r) => <option key={r} value={String(r)}>{r === 0 ? "ไม่หัก" : `${r}%`}</option>)}
             </PillSelect>
           </div>
         </div>

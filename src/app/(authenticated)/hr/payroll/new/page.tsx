@@ -16,9 +16,10 @@ import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { employeeName, employeeStatus } from "@/lib/hr";
 import { SSO_MAX_WAGE, computeLine, payrollTotals, periodEnd, periodLabel, type PayrollInput, type PayrollLine } from "@/lib/payroll";
+import { zonedIso } from "@/lib/datetime";
 
 const baht = (n: any) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const nowBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString();
+const nowBkk = () => zonedIso(Date.now());
 const STATUS: Record<string, { label: string; badge: "active" | "pending" | "warning" | "inactive" }> = {
   new: { label: "ยังไม่บันทึก", badge: "inactive" },
   draft: { label: "ร่าง", badge: "pending" },

@@ -1,4 +1,5 @@
 import { can } from "@/lib/permissions";
+import { DEFAULT_VAT_RATE, roundBaht, splitVatInclusive, vatOf } from "./money";
 /**
  * [STRATEGIC-LOGIC-V3.0]
  * Central Intelligence for Financial Calculations & ERP Logic
@@ -257,7 +258,7 @@ export const SCHEMA_VERSION = '2.9.5';
 /**
  * @deprecated Use calculateERPDocument instead
  */
-export function calculateFinancials(items: any[], vatType: VatType, discount: number = 0) {
+export function calculateFinancials(items: any[], vatType: VatType, discount: number = 0, vatRate: number = DEFAULT_VAT_RATE) {
   const rawNet = items.reduce((acc, item) => acc + (Number(item.qty || 0) * Number(item.price || 0)), 0);
   const cost = items.reduce((acc, item) => acc + (Number(item.qty || 0) * Number(item.cost || 0)), 0);
   
@@ -267,14 +268,16 @@ export function calculateFinancials(items: any[], vatType: VatType, discount: nu
   let total = 0;
   let subtotal = 0; // The true net revenue before tax
 
+  // สตางค์ผ่าน money.ts (กฎข้อ 1) · อัตรา VAT จากตั้งค่าบริษัท (กฎข้อ 6)
   if (vatType === 'Inclusive') {
-    vat = discountedNet - (discountedNet / 1.07);
-    total = discountedNet;
-    subtotal = discountedNet - vat;
+    const split = splitVatInclusive(discountedNet, vatRate);
+    vat = split.vatAmount;
+    total = roundBaht(discountedNet);
+    subtotal = split.subTotal;
   } else if (vatType === 'Exclusive') {
-    vat = discountedNet * 0.07;
-    total = discountedNet + vat;
-    subtotal = discountedNet;
+    subtotal = roundBaht(discountedNet);
+    vat = vatOf(subtotal, vatRate);
+    total = roundBaht(subtotal + vat);
   } else {
     vat = 0;
     total = discountedNet;

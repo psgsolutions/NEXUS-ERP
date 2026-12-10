@@ -6,6 +6,8 @@ import { can } from "@/lib/permissions";
 import { assertPeriodOpen } from "@/lib/period-close-service";
 import { auditServer } from "@/services/audit.server";
 import { monthlyDepreciation, assetBookValue, periodEndDate } from "@/lib/depreciation";
+import { thisMonthIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] ประมวลผลค่าเสื่อมราคาประจำงวด (วิธีเส้นตรง รายเดือน)
@@ -28,10 +30,11 @@ export async function POST(request: Request) {
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period)) throw new ApiAuthError(400, "งวดไม่ถูกต้อง (YYYY-MM)");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "finance:edit")) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
 
     const date = periodEndDate(period);
-    const todayBkk = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
+    const todayBkk = thisMonthIn(tz);
     if (period > todayBkk) throw new ApiAuthError(400, "ประมวลผลงวดในอนาคตไม่ได้");
     await assertPeriodOpen(companyId, date);
 

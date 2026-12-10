@@ -12,9 +12,11 @@ import { can } from "@/lib/permissions";
 import { lineDiscount } from "@/lib/doc-totals";
 import { afterGoodsReceipt, costsBefore } from "@/lib/price-alerts.server";
 import { spreadOtherCosts } from "@/lib/stock-lots";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /** ราคาทุนต่อหน่วยตามใบสั่งซื้อ (หลังส่วนลดบรรทัด ก่อน VAT เป็นบาท) — ไม่เชื่อราคาที่หน้าจอส่งมา */
-function poUnitCost(po: any, idx: number): number | null {
+function poUnitCost(po: any, idx: number, vatRate: number): number | null {
   const pi = (po?.items || [])[idx];
   if (!pi) return null;
   const qty = Number(pi.qty ?? pi.qtyOrdered) || 0;
@@ -22,7 +24,7 @@ function poUnitCost(po: any, idx: number): number | null {
   const net = (qty * (Number(pi.price ?? pi.unitPrice) || 0) - lineDiscount(pi)) / qty;
   const inclusive = String(po.vatType || "").toLowerCase().startsWith("incl");
   const rate = Number(po.exchangeRate) || 1;
-  return Math.round((inclusive ? net / 1.07 : net) * rate * 10000) / 10000;
+  return Math.round((inclusive ? (net * 100) / (100 + vatRate) : net) * rate * 10000) / 10000;
 }
 const isStockLine = (pi: any) => !!pi?.productId && !["SERVICE", "LABOR"].includes(String(pi?.itemType || "PRODUCT").toUpperCase());
 
@@ -48,6 +50,7 @@ export async function POST(request: Request) {
       items = []
     } = body;
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz, vatRate } = await getCompanySettings(companyId);
     const userId = apiUser.email || apiUser.uid;
     // รับสินค้าเข้าคลัง: เฉพาะฝ่ายคลัง/จัดซื้อ
     if (!can(apiUser.roles, "inventory:edit") && !can(apiUser.roles, "procurement:edit")) {
@@ -69,7 +72,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const postingDate = /^\d{4}-\d{2}-\d{2}/.test(String(receiptDate || "")) ? String(receiptDate).slice(0, 10) : new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+    const postingDate = /^\d{4}-\d{2}-\d{2}/.test(String(receiptDate || "")) ? String(receiptDate).slice(0, 10) : todayIn(tz);
     // ใบสั่งซื้อที่อ้างอิง (อ่านก่อนเพื่อใช้ราคาทุนตามใบสั่งซื้อ · ตรวจสถานะ/จำนวนซ้ำในทรานแซกชัน)
     const poPath = String(poDocPath || "");
     const poPre = /^companies\/[^/]+\/purchase_orders\/[^/]+$/.test(poPath) && poPath.split("/")[1] === companyId ? (await adminDb.doc(poPath).get()).data() || null : null;
@@ -91,7 +94,7 @@ export async function POST(request: Request) {
     const movements: StockMovement[] = [];
     // ราคาซื้อต่อหน่วย: ราคาในใบสั่งซื้อก่อน แล้วจึงราคาที่กรอก
     for (const item of items) {
-      const fromPo = poPre && item.poLineIndex !== null && item.poLineIndex !== undefined ? poUnitCost(poPre, Number(item.poLineIndex)) : null;
+      const fromPo = poPre && item.poLineIndex !== null && item.poLineIndex !== undefined ? poUnitCost(poPre, Number(item.poLineIndex), vatRate) : null;
       item.buyPrice = fromPo ?? Math.max(0, Number(item.unitPrice || item.price || item.cost || 0));
       item.priceSource = fromPo !== null ? "PO" : "MANUAL";
     }

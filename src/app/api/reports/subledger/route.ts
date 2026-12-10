@@ -6,6 +6,8 @@ import { agingSummary, payableRows, receivableRows } from "@/lib/executive-metri
 import { assetRegister, bankBook, bookOf, customerStatement, inventoryValuation, payeeKeyOf, stockCard, supplierStatement, type BankAccount } from "@/lib/subledgers";
 import { monthEnd } from "@/lib/financial-reports";
 import { listProducts } from "@/lib/product-store.server";
+import { thisMonthIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] บัญชีย่อยและทะเบียน
@@ -15,7 +17,6 @@ import { listProducts } from "@/lib/product-store.server";
  */
 
 const YM = /^\d{4}-(0[1-9]|1[0-2])$/;
-const thisMonth = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
 const str = (v: any, max = 200) => String(v ?? "").trim().slice(0, max);
 
 export async function POST(request: Request) {
@@ -24,8 +25,9 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     const report = str(body.report, 30);
-    const to = YM.test(String(body.to || "")) ? String(body.to) : thisMonth();
+    const to = YM.test(String(body.to || "")) ? String(body.to) : thisMonthIn(tz);
     const from = YM.test(String(body.from || "")) ? String(body.from) : to;
     if (from > to) throw new ApiAuthError(400, "ช่วงเวลาไม่ถูกต้อง");
     const fromDate = `${from}-01`, toDate = monthEnd(to);

@@ -20,6 +20,8 @@ import { can } from "@/lib/permissions";
 import { isPosDevice, setPosDevice } from "@/lib/session-guard";
 import { findProductByScan } from "@/lib/warehouse-location";
 import { normalizePromptPayId, promptPayPayload } from "@/lib/promptpay";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
+import { vatOf } from "@/lib/money";
 
 /**
  * ขายหน้าร้าน: สแกน/ค้นหาสินค้า → ตะกร้า → ชำระเงิน (เงินสด/พร้อมเพย์/โอน/บัตร) → พิมพ์ใบเสร็จ 80 มม.
@@ -41,6 +43,7 @@ const HOLD_KEY = "nexus_pos_held_bills";
 
 export default function POSPage() {
   const { companyId, roles } = useAuth();
+  const { vatRate } = useCompanySettings();
   const { showAlert, showConfirm } = useSystemDialog();
   const { data: products } = useProducts<any>();
   const { data: company } = useRealtimeDocument<any>(companyId ? `companies/${companyId}` : null);
@@ -95,9 +98,9 @@ export default function POSPage() {
     const subTotal = r2(cart.reduce((s, l) => s + l.price * l.qty, 0));
     const disc = r2(Math.max(0, Math.min(subTotal, Number(discount) || 0)));
     const net = r2(subTotal - disc);
-    const vat = r2(net * 0.07);
+    const vat = vatOf(net, vatRate);
     return { subTotal, discount: disc, net, vat, total: r2(net + vat), items: cart.reduce((s, l) => s + l.qty, 0) };
-  }, [cart, discount]);
+  }, [cart, discount, vatRate]);
 
   const hold = () => {
     if (!cart.length) return;

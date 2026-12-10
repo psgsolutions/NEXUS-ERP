@@ -8,6 +8,7 @@ import { isStockItem } from '@/lib/product-kind';
 import { assertPeriodOpen } from '@/lib/period-close-service';
 import { groupIdOfCompany } from '@/lib/company-group.server';
 import { fromSatang, roundBaht, toSatang, vatOf } from '@/lib/money';
+import { getCompanySettings } from '@/lib/company-settings.server';
 
 /**
  * [SERVER-ONLY: Admin SDK] ใช้ผ่าน POST /api/pos/checkout เท่านั้น
@@ -48,7 +49,7 @@ const RECEIPT_ACCOUNT: Record<POSPaymentMethod, { code: string; name: string }> 
 const round2 = roundBaht;
 
 /**
- * ขายหน้าร้าน (ราคาแยก VAT 7%) ใน transaction เดียว:
+ * ขายหน้าร้าน (ราคาแยก VAT ตามอัตราในตั้งค่าบริษัท) ใน transaction เดียว:
  *  - ตัดสต็อกสินค้า (products) ผ่าน stock engine + ลงต้นทุนขาย Dr 5111-00 / Cr 1141-00
  *  - บันทึกบิล (companies/{id}/sales_transactions) + รายได้ Dr เงินสด/ธนาคาร / Cr 4111-00 / Cr ภาษีขาย 2121-00
  * ราคาใช้ราคาขายหน้าร้านจากฐานข้อมูล (ไม่เชื่อราคาที่หน้าเว็บส่งมา)
@@ -78,7 +79,8 @@ export async function processPOSBatchCheckout(payload: POSCheckoutPayload): Prom
   const subTotal = round2(lines.reduce((s, l) => s + l.amount, 0));
   const discount = round2(Math.max(0, Math.min(subTotal, Number(payload.discount) || 0)));
   const netBeforeVat = round2(subTotal - discount);
-  const vatAmount = vatOf(netBeforeVat);
+  const { vatRate } = await getCompanySettings(companyId);
+  const vatAmount = vatOf(netBeforeVat, vatRate);
   const grandTotal = fromSatang(toSatang(netBeforeVat) + toSatang(vatAmount));
   const paymentRef = String(payload.paymentRef || '').trim().slice(0, 60);
   const c = payload.customer || {};

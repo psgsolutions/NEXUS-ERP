@@ -9,6 +9,8 @@ import { isStockItem } from "@/lib/product-kind";
 import { prepareSequence } from "@/lib/sequence-server";
 import { processStockMovements, type StockMovement } from "@/lib/stock-service";
 import { normalizePackOf, planRepack, repackShares } from "@/lib/repack";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * แบ่งบรรจุ (แบ่งขาย) — POST /api/inventory/repack { companyId, action }
@@ -28,6 +30,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const user = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     if (!can(user.roles, "inventory:edit")) throw new ApiAuthError(403, "ต้องมีสิทธิ์แก้ไขคลังสินค้า");
     const action = str(body.action, 20);
     const col = adminDb.collection(`companies/${companyId}/repacks`);
@@ -81,7 +84,7 @@ export async function POST(request: Request) {
         productId: p.id, sku: str(p.data.sku, 80), name: str(p.data.name, 300), unit, qty, unitCost: applied.unitCosts[i] ?? 0, lotNo: applied.lotNos[i] || "", movementId: applied.transactionIds[i] || "", ...extra,
       });
       result = {
-        rpNo, companyId, date: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), status: "done",
+        rpNo, companyId, date: todayIn(tz), status: "done",
         source: { ...line(src, 0, num(body.sourceQty), str(src.data.unit, 20)), piecesPerSource: num(body.piecesPerSource) },
         pieceUnit, totalPieces: plan.totalPieces, totalCost: Math.round((applied.totalValues[0] || 0) * 100) / 100,
         pack: packIdx > 0 ? line(pack, packIdx, plan.packs, str(pack.data.unit, 20) || "ถุง", { packSize: num(body.packSize) }) : null,

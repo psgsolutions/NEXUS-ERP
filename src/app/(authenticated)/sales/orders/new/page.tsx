@@ -17,6 +17,8 @@ import { db } from "@/lib/firebase-client";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { FieldHistory } from "@/components/ui/FieldHistory";
 import { SmartSelect } from "@/components/ui/SmartComponents";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
+import { splitVatInclusive, vatOf } from "@/lib/money";
 
 type TaxType = "exclusive" | "inclusive" | "none";
 
@@ -61,6 +63,7 @@ export default function SalesOrderPage() {
   const billingAddress = customerAddress(customer);
 
   // คำนวณยอดจากรายการ (ฟิลด์ qty / price / discountType / discountValue ของ DocumentItemsTable)
+  const { vatRate } = useCompanySettings();
   const summary = useMemo(() => {
     const lines = items.filter((it) => it.itemType !== "GROUP_HEADER");
     const subtotal = lines.reduce((acc, it) => acc + (Number(it.qty) || 0) * (Number(it.price) || 0), 0);
@@ -74,15 +77,14 @@ export default function SalesOrderPage() {
     let preVat = afterDiscount;
     let grandTotal = afterDiscount;
     if (taxType === "exclusive") {
-      vat = afterDiscount * 0.07;
+      vat = vatOf(afterDiscount, vatRate);
       grandTotal = afterDiscount + vat;
     } else if (taxType === "inclusive") {
-      preVat = afterDiscount / 1.07;
-      vat = afterDiscount - preVat;
+      ({ subTotal: preVat, vatAmount: vat } = splitVatInclusive(afterDiscount, vatRate));
     }
     const round = (n: number) => Math.round(n * 100) / 100;
     return { subtotal: round(subtotal), discount: round(discount), preVat: round(preVat), vat: round(vat), grandTotal: round(grandTotal) };
-  }, [items, taxType]);
+  }, [items, taxType, vatRate]);
 
   // วงเงินเครดิต: วงเงินจากข้อมูลลูกค้า, ยอดค้าง = ใบแจ้งหนี้ที่ยังไม่ชำระของลูกค้ารายนี้
   const creditLimit = Number(customer?.creditLimit ?? customer?.credit_limit ?? 0);
@@ -95,7 +97,7 @@ export default function SalesOrderPage() {
   }, [invoices, customer]);
   const creditRemaining = creditLimit - currentBalance;
   // หัก ณ ที่จ่ายรายบรรทัด (สูตรเดียวกับ server)
-  const wht = useMemo(() => computeDocTotals(items.filter((it) => it.itemType !== "GROUP_HEADER"), taxType, "lines"), [items, taxType]);
+  const wht = useMemo(() => computeDocTotals(items.filter((it) => it.itemType !== "GROUP_HEADER"), taxType, "lines", 0, vatRate), [items, taxType, vatRate]);
   const isCreditExceeded = hasCreditLimit && summary.grandTotal > creditRemaining;
 
   const saveOrder = async (status: "Draft" | "Confirmed") => {

@@ -8,6 +8,8 @@ import { notifyInTx } from "@/lib/notifications.server";
 import { auditServer } from "@/services/audit.server";
 import { JOB_TYPES } from "@/lib/jobs";
 import { SLA_HOURS, TICKET_CATEGORIES, TICKET_CHANNELS, jobTypeForCategory, type TicketPriority } from "@/lib/service-tickets";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] ใบแจ้งซ่อม/งานบริการ
@@ -45,6 +47,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     if (!canAny(apiUser.roles, ["sales:view", "projects:view", "inventory:view", "service:field"])) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
     const canEdit = canAny(apiUser.roles, ["sales:edit", "projects:edit", "inventory:edit", "projects:approve"]);
     const action = str(body.action, 20);
@@ -89,7 +92,7 @@ export async function POST(request: Request) {
       if (!snap || !snap.exists) return NextResponse.json({ success: true, found: false });
       const s = snap.data() as any;
       const end = typeof s.warrantyEndDate === "string" ? s.warrantyEndDate.slice(0, 10) : iso(s.warrantyEndDate)?.slice(0, 10) || "";
-      return NextResponse.json({ success: true, found: true, serial: { sn: s.sn || s.serialNo || snap.id, productName: s.productName || s.name || "", customerName: s.customerName || "", warrantyEndDate: end, inWarranty: !!end && end >= new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10) } });
+      return NextResponse.json({ success: true, found: true, serial: { sn: s.sn || s.serialNo || snap.id, productName: s.productName || s.name || "", customerName: s.customerName || "", warrantyEndDate: end, inWarranty: !!end && end >= todayIn(tz) } });
     }
 
     if (!canEdit) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอสำหรับการจัดการงานบริการ");

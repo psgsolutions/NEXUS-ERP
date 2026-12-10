@@ -35,6 +35,8 @@ import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { DEPARTMENTS } from "@/lib/hr";
 import { FieldHistory } from "@/components/ui/FieldHistory";
 import { takePrDraft } from "@/lib/pr-draft";
+import { splitVatInclusive, vatOf } from "@/lib/money";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
 
 function Field({ label, children, required }: { label: string; children: React.ReactNode; required?: boolean }) {
   return (
@@ -51,6 +53,7 @@ export default function NewPurchaseRequestPage() {
   const router = useRouter();
   const { showAlert, showConfirm } = useSystemDialog();
   const { user, companyId } = useAuth();
+  const { vatRate } = useCompanySettings();
 
   // ข้อมูลจริงของบริษัท
   const { data: suppliers } = useSuppliers<any>();
@@ -189,10 +192,9 @@ export default function NewPurchaseRequestPage() {
   let preVat = subtotal;
 
   if (vatMode === "exclude") {
-    vatAmount = subtotal * 0.07;
+    vatAmount = vatOf(subtotal, vatRate);
   } else if (vatMode === "include") {
-    preVat = subtotal / 1.07;
-    vatAmount = subtotal - preVat;
+    ({ subTotal: preVat, vatAmount } = splitVatInclusive(subtotal, vatRate));
   }
   
   const whtAmount = preVat * (whtRate / 100);

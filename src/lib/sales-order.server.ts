@@ -12,6 +12,7 @@ import { isStockItem } from "@/lib/product-kind";
 import { quotationStage } from "@/lib/quotation-status";
 import { ApiAuthError } from "@/lib/api-auth";
 import { todayIn } from "./datetime";
+import { getCompanySettings } from "./company-settings.server";
 
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 const num = (v: any) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -66,9 +67,11 @@ export async function convertToSalesOrder(quoteId: string, companyId: string, us
   }))).filter((l) => !l.isOptional);
   if (!items.length) throw new ApiAuthError(400, "ใบเสนอราคานี้ไม่มีรายการที่แปลงได้");
   const vatMode = quoteVatMode(q0);
-  const t = computeDocTotals(items, vatMode, "lines", num(q0.docDiscountAmount));
+  const settings = await getCompanySettings(companyId);
+  const t = computeDocTotals(items, vatMode, "lines", num(q0.docDiscountAmount), settings.vatRate);
   const groupId = await groupIdOfCompany(companyId);
   const take = await prepareSequence("SO", companyId);
+  const today = todayIn(settings.timezone);
   const now = admin.firestore.FieldValue.serverTimestamp();
   const name = str(partyDocName(c) || q0.customerName, 200);
   const billing = str(q0.customerAddress || q0.customerSnapshot?.address || c.address, 1000);
@@ -114,7 +117,7 @@ export async function convertToSalesOrder(quoteId: string, companyId: string, us
     }
     tx.create(adminDb.doc(`companies/${companyId}/sales_orders/${soId}`), {
       soId, documentNo: soId, companyId,
-      docDate: todayIn(),
+      docDate: today,
       quoteId, quotationNo: docNo, quotationRefNo: docNo,
       customerId: q.customerId, customerName: name,
       customerSnapshot: { name, taxId: str(c.taxId || q.customerTaxId, 20), branch: str(c.branchCode || c.branch || q.customerBranch, 40), address: billing },

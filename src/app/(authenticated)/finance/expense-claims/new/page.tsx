@@ -30,6 +30,8 @@ import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { db } from "@/lib/firebase-client";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { SmartSelect } from "@/components/ui/SmartComponents";
+import { fromSatang, toSatang, vatOf } from "@/lib/money";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
 
 export default function NewExpenseClaimPage() {
   const router = useRouter();
@@ -81,17 +83,18 @@ export default function NewExpenseClaimPage() {
   const [files, setFiles] = useState<PendingFile[]>([]);
   const employeeName = (e: any) => e ? (e.name || [e.firstName, e.lastName].filter(Boolean).join(" ") || e.employeeCode || e.id) : "";
 
+  const { vatRate } = useCompanySettings();
   const [vatAmount, setVatAmount] = useState(0);
   const [grandTotal, setGrandTotal] = useState(0);
 
   useEffect(() => {
     let vat = 0;
     if (formData.hasVat) {
-      vat = formData.subtotal * 0.07;
+      vat = vatOf(formData.subtotal, vatRate);
     }
     setVatAmount(vat);
-    setGrandTotal(formData.subtotal + vat);
-  }, [formData.subtotal, formData.hasVat]);
+    setGrandTotal(fromSatang(toSatang(formData.subtotal) + toSatang(vat)));
+  }, [formData.subtotal, formData.hasVat, vatRate]);
 
   const handleBack = async () => {
     if (formData.description !== "" || formData.subtotal > 0) {

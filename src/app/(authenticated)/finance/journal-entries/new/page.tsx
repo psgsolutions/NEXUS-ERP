@@ -11,13 +11,14 @@ import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { ACCOUNT_TYPE_TH, BOOK_TYPES, CHART_OF_ACCOUNTS } from "@/lib/chart-of-accounts";
+import { todayIn } from "@/lib/datetime";
 
 interface Line { id: number; accountCode: string; description: string; debit: string; credit: string }
 
 const baht = (n: number) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const num = (s: string) => Math.round((Number(String(s).replace(/,/g, "")) || 0) * 100) / 100;
 const cleanAmount = (s: string) => s.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1").replace(/^(\d*\.\d{0,2}).*$/, "$1");
-const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const today = () => todayIn();
 let seq = 0;
 const blankLine = (): Line => ({ id: ++seq, accountCode: "", description: "", debit: "", credit: "" });
 

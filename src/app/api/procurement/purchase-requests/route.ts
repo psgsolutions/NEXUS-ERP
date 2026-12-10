@@ -7,6 +7,8 @@ import { prepareSequence } from "@/lib/sequence-server";
 import { auditServer } from "@/services/audit.server";
 import { computeDocTotals, normalizeVatMode, sanitizeLines } from "@/lib/doc-totals";
 import { loadReorder } from "@/lib/reorder.server";
+import { addDays, todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] ใบขอซื้อ (PR)
@@ -29,6 +31,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz, vatRate, whtRates } = await getCompanySettings(companyId);
     const action = str(body.action, 20);
     const now = admin.firestore.FieldValue.serverTimestamp();
     const role = apiUser.role;
@@ -42,13 +45,13 @@ export async function POST(request: Request) {
       const pick = new Map<string, number>((Array.isArray(body.items) ? body.items : []).map((x: any) => [str(x?.productId, 120), Math.min(1_000_000, Math.max(0, Math.ceil(Number(x?.qty) || 0)))]));
       const chosen = lines.filter((l) => (pick.get(l.productId) || 0) > 0);
       if (!chosen.length) throw new ApiAuthError(400, "เลือกสินค้าที่ต้องการขอซื้ออย่างน้อย 1 รายการ (สินค้าต้องยังต่ำกว่าจุดสั่งซื้อ)");
-      const today = new Date(Date.now() + 7 * 3600e3);
+      const today = todayIn(tz);
       const lead = Math.max(7, ...chosen.map((l) => l.leadTimeDays || 0));
       const suppliers = [...new Set(chosen.map((l) => l.supplierId).filter(Boolean))];
       reorder = {
         h: {
           requester: str((apiUser as any).name || apiUser.email || "", 120), department: "คลังสินค้า", priority: "ปกติ",
-          requestDate: today.toISOString().slice(0, 10), requiredDate: new Date(today.getTime() + lead * 86_400_000).toISOString().slice(0, 10),
+          requestDate: today, requiredDate: addDays(today, lead),
           reason: `สั่งซื้อตามจุดสั่งซื้อ: สินค้า ${chosen.length} รายการต่ำกว่าจุดสั่งซื้อ (สร้างจากรายการแนะนำของระบบ)`,
           ...(suppliers.length === 1 ? { suggestedSupplierId: suppliers[0], suggestedSupplierName: chosen.find((l) => l.supplierId === suppliers[0])?.supplierName || "" } : {}),
           vatMode: "exclusive",
@@ -60,13 +63,13 @@ export async function POST(request: Request) {
     if (action === "create" || action === "reorderCreate") {
       if (!EDIT.some((p) => can(apiUser.roles, p))) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
       const h = reorder?.h || body.header || {};
-      const items = sanitizeLines(reorder?.items || body.items);
+      const items = sanitizeLines(reorder?.items || body.items, undefined, whtRates);
       if (!items.length) throw new ApiAuthError(400, "กรุณาเพิ่มรายการที่ต้องการขอซื้อ");
       if (!isDate(h.requiredDate)) throw new ApiAuthError(400, "กรุณาระบุวันที่ต้องการใช้งาน");
       if (!str(h.reason)) throw new ApiAuthError(400, "กรุณาระบุวัตถุประสงค์ / ความจำเป็น");
       const vatMode = normalizeVatMode(h.vatMode);
-      const whtRate = [0, 1, 2, 3, 5].includes(Number(h.whtRate)) ? Number(h.whtRate) : 0;
-      const t = computeDocTotals(items, vatMode, whtRate);
+      const whtRate = whtRates.includes(Number(h.whtRate)) ? Number(h.whtRate) : 0;
+      const t = computeDocTotals(items, vatMode, whtRate, 0, vatRate);
       const take = await prepareSequence("PR", companyId);
 
       const prCode = await adminDb.runTransaction(async (tx) => {
@@ -77,7 +80,7 @@ export async function POST(request: Request) {
           prCode: code, documentNo: code, companyId,
           requester: str(h.requester, 120), requesterUid: apiUser.uid,
           department: str(h.department, 120),
-          requestDate: isDate(h.requestDate) ? h.requestDate : new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10),
+          requestDate: isDate(h.requestDate) ? h.requestDate : todayIn(tz),
           requiredDate: isDate(h.requiredDate) ? h.requiredDate : "", priority: str(h.priority, 30),
           projectId: str(h.projectId, 120), projectName: str(h.projectName, 200),
           reason: str(h.reason, 1000),

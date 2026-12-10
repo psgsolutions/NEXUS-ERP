@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
-import { cleanValue, historyCollectionPath, KEY_RE, pushValue, type FieldHistoryScope, type HistoryValue } from "@/lib/field-history";
+import { cleanValue, historyCollectionPath, KEY_RE, mergeHistory, pushValue, SHARED_FALLBACK_BELOW, type FieldHistoryScope, type HistoryValue } from "@/lib/field-history";
 
 /**
  * ข้อมูลเก่าที่เคยบันทึกต่อช่องกรอก — POST /api/field-history { companyId, action, scope?, ... }
  *  get    { keys: string[] }                         → { values: { key: string[] } }
  *  record { entries: { key, value }[] }              บันทึกค่าที่เพิ่งบันทึกฟอร์มสำเร็จ (หน้าจอส่งมาหลังบันทึก)
  * ค่าเริ่มต้น scope = "user" (แยกเก็บตาม uid จาก token ที่ยืนยันแล้ว ไม่เชื่อ uid จากฝั่ง client) · เขียนผ่าน server เท่านั้น
+ * get แบบ user: ประวัติของผู้ใช้ยังน้อย (< SHARED_FALLBACK_BELOW) ต่อท้ายด้วยประวัติกลางเดิมของบริษัท (อ่านอย่างเดียว)
  */
 const str = (v: any, max = 200) => String(v ?? "").trim().slice(0, max);
 
@@ -26,6 +27,18 @@ export async function POST(request: Request) {
       const snaps = keys.length ? await adminDb.getAll(...keys.map((k: string) => col.doc(k))) : [];
       const values: Record<string, string[]> = {};
       snaps.forEach((s, i) => { values[keys[i]] = ((s.data()?.values || []) as HistoryValue[]).map((x) => x.v); });
+      // ประวัติของผู้ใช้ยังน้อย: เติมจากประวัติกลางของบริษัท (อ่านเพิ่มเฉพาะคีย์นั้น ไม่เกิน 20)
+      if (scope === "user") {
+        const thin = keys.filter((k: string) => values[k].length < SHARED_FALLBACK_BELOW);
+        if (thin.length) {
+          const shared = adminDb.collection(historyCollectionPath(companyId, null, "company"));
+          const sharedSnaps = await adminDb.getAll(...thin.map((k: string) => shared.doc(k)));
+          sharedSnaps.forEach((s, i) => {
+            const k = thin[i];
+            values[k] = mergeHistory(values[k], ((s.data()?.values || []) as HistoryValue[]).map((x) => x.v));
+          });
+        }
+      }
       return NextResponse.json({ success: true, values });
     }
 

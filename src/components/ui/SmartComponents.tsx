@@ -6,6 +6,7 @@ import { FloatingLayer } from "./FloatingLayer";
 import { OverflowTip, useOverflowTip } from "./OverflowTip";
 import { cn, controlSize, PillButton, PillInput, PillSelect, SignatureGlow } from "@/components/ui/Base";
 import { Search, Plus, ChevronDown, Minus, ChevronUp } from "lucide-react";
+import { useChoiceUsage } from "@/hooks/useChoiceUsage";
 
 export { PillSelect, SignatureGlow };
 
@@ -32,6 +33,10 @@ interface SmartSelectProps {
   className?: string;
   /** คลาสของช่องกรอก (เช่น "h-9" ให้สูงเท่าช่องข้างเคียง) */
   inputClassName?: string;
+  /** ชื่อช่องสำหรับจำรายการที่เลือกบ่อย (ไม่ใส่ = ใช้ placeholder) */
+  usageKey?: string;
+  /** ไม่ยกรายการที่เลือกบ่อยขึ้นบน (รายการที่ลำดับมีความหมาย) */
+  noUsageSort?: boolean;
 }
 
 /** แสดงตัวเลือกครั้งละไม่เกินเท่านี้ (รายการยาว เช่น สินค้า ให้พิมพ์ค้นต่อ) */
@@ -49,8 +54,11 @@ export function SmartSelect({
   addNewLabel = "เพิ่มข้อมูลใหม่",
   disabled = false,
   className,
-  inputClassName
+  inputClassName,
+  usageKey,
+  noUsageSort = false
 }: SmartSelectProps) {
+  const usage = useChoiceUsage(usageKey || placeholder, noUsageSort);
   const [isOpen, setIsOpen] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -124,7 +132,7 @@ export function SmartSelect({
 
     if (matchingOpt) {
       // ค่าเดิมไม่ต้องแจ้งซ้ำ: หลายหน้าล้างรายการที่กรอกไว้เมื่อค่าเปลี่ยน
-      if (matchingOpt.value !== value) onChange(matchingOpt.value);
+      if (matchingOpt.value !== value) { usage.record(matchingOpt.value); onChange(matchingOpt.value); }
       setSearchQuery(matchingOpt.label);
     } else if (allowCustom) {
       if (onCreateOption) {
@@ -162,15 +170,20 @@ export function SmartSelect({
     searchQuery.trim().toLowerCase() === selectedOption.label.trim().toLowerCase()
   );
 
+  // รายการที่ผู้ใช้คนนี้เลือกบ่อยขึ้นบนสุด (src/lib/choice-usage.ts) · ตอนค้นหาก็ยังอยู่บนในผลที่ตรง
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- usage.version แทนตัวนับการเลือก
+  const ranked = useMemo(() => usage.rank(uniqueOptions, (o: SmartSelectOption) => o.value || ""), [uniqueOptions, usage.version]);
+  const rankedOptions = ranked.items;
   const filteredOptions = useMemo(() => {
-    if (!searchable) return uniqueOptions;
-    if (isQueryMatchingSelectedLabel || !searchQuery.trim()) return uniqueOptions;
+    if (!searchable) return rankedOptions;
+    if (isQueryMatchingSelectedLabel || !searchQuery.trim()) return rankedOptions;
     const query = searchQuery.trim().toLowerCase();
-    return uniqueOptions.filter((opt: SmartSelectOption) =>
+    return rankedOptions.filter((opt: SmartSelectOption) =>
       opt.label.toLowerCase().includes(query) ||
       (opt.description && opt.description.toLowerCase().includes(query))
     );
-  }, [searchable, isQueryMatchingSelectedLabel, searchQuery, uniqueOptions]);
+  }, [searchable, isQueryMatchingSelectedLabel, searchQuery, rankedOptions]);
+  const frequentEnd = filteredOptions === rankedOptions ? ranked.frequentEnd : -1;
 
   const isCustomTyped = useMemo(() => {
     if (!allowCustom) return false;
@@ -181,6 +194,7 @@ export function SmartSelect({
   }, [allowCustom, isFocused, searchQuery, selectedOption, value, uniqueOptions]);
 
   const handleSelect = (optValue: string) => {
+    if (optValue !== value) usage.record(optValue);
     onChange(optValue);
     const chosen = uniqueOptions.find((o: SmartSelectOption) => o.value === optValue) || { value: optValue, label: optValue };
     setSearchQuery(chosen.label);
@@ -368,7 +382,8 @@ export function SmartSelect({
                       ? "bg-white/15 border-nexus-teal/60 text-white font-bold ring-1 ring-nexus-teal/40 shadow-neon-teal"
                       : value === opt.value
                         ? "bg-nexus-teal/20 border-nexus-teal/30 text-nexus-teal font-bold"
-                        : "border-transparent text-white/80 hover:bg-white/10"
+                        : "border-transparent text-white/80 hover:bg-white/10",
+                    index === frequentEnd && "mb-1.5 relative after:content-[''] after:absolute after:left-3 after:right-3 after:-bottom-1 after:h-px after:bg-white/10"
                   )}
                 >
                   <span className="font-bold flex items-center justify-between">

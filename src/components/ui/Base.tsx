@@ -10,6 +10,7 @@ import { X, Sparkles, ChevronLeft, ChevronDown, Plus, Check, ArrowUp, ArrowDown,
 import { cn } from "@/lib/utils";
 import { FloatingLayer } from "./FloatingLayer";
 import { OverflowTip, useOverflowTip } from "./OverflowTip";
+import { useChoiceUsage } from "@/hooks/useChoiceUsage";
 
 /** ข้อความล้วนของ label (string/ตัวเลข/องค์ประกอบซ้อน) — ใช้ tooltip ข้อความเต็ม */
 export function nodeText(n: React.ReactNode): string {
@@ -163,7 +164,13 @@ export function NexusSearchInput({
   );
 }
 
-export function PillSelect({ className, children, value, onChange, placeholder = "เลือกรายการ...", ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & { placeholder?: string }) {
+export function PillSelect({ className, children, value, onChange, placeholder = "เลือกรายการ...", usageKey, noUsageSort, ...props }: React.SelectHTMLAttributes<HTMLSelectElement> & {
+  placeholder?: string;
+  /** ชื่อช่องสำหรับจำรายการที่เลือกบ่อย (ไม่ใส่ = ใช้ name / aria-label / placeholder) */
+  usageKey?: string;
+  /** ไม่ยกรายการที่เลือกบ่อยขึ้นบน (รายการที่ลำดับมีความหมาย เช่น เดือน ขนาด) */
+  noUsageSort?: boolean;
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -173,8 +180,9 @@ export function PillSelect({ className, children, value, onChange, placeholder =
   const labelRef = React.useRef<HTMLSpanElement>(null);
   const tip = useOverflowTip(labelRef);
 
+  const usage = useChoiceUsage(usageKey || props.name || (props as any)["aria-label"] || placeholder, noUsageSort);
   // Parse children to get labels and values
-  const options = React.Children.map(children, (child) => {
+  const parsedOptions = React.Children.map(children, (child) => {
     if (React.isValidElement(child) && child.type === "option") {
       return {
         value: child.props.value !== undefined ? child.props.value : child.props.children,
@@ -184,6 +192,8 @@ export function PillSelect({ className, children, value, onChange, placeholder =
     }
     return null;
   })?.filter(Boolean) || [];
+  // รายการที่ผู้ใช้คนนี้เลือกบ่อยขึ้นบนสุด (src/lib/choice-usage.ts)
+  const { items: options, frequentEnd } = usage.rank(parsedOptions as any[], (o: any) => String(o?.value ?? ""));
 
   // เทียบแบบข้อความ (ตัวเลือกตัวเลข 1 ต้องตรงกับค่า "1") และแสดงตัวเลือกค่าว่างได้ (เช่น "ไม่ระบุ" / "ตามค่าตั้งต้น")
   const selectedOption = options.find(opt => String(opt.value ?? "") === String(value ?? "") && (opt.value !== "" || opt.label !== undefined));
@@ -217,6 +227,7 @@ export function PillSelect({ className, children, value, onChange, placeholder =
   }, []);
 
   const handleSelectOption = (optValue: any) => {
+    if (String(optValue ?? "") !== String(value ?? "")) usage.record(optValue);
     if (onChange) {
       const event = { target: { value: optValue } } as any;
       onChange(event);
@@ -319,7 +330,8 @@ export function PillSelect({ className, children, value, onChange, placeholder =
                   ? "bg-white/15 border-nexus-teal/60 text-white font-bold ring-1 ring-nexus-teal/40 shadow-neon-teal"
                   : String(opt.value) === String(value ?? "")
                     ? "bg-nexus-teal/20 border-nexus-teal/30 text-nexus-teal font-black" 
-                    : "border-transparent text-white/90 hover:bg-white/10 hover:text-white"
+                    : "border-transparent text-white/90 hover:bg-white/10 hover:text-white",
+                idx === frequentEnd && "mb-1.5 after:content-[''] after:absolute after:left-3 after:right-3 after:-bottom-1 after:h-px after:bg-white/10 relative"
               )}
             >
               <span className="truncate pr-2" title={nodeText(opt.label) || undefined}>{opt.label}</span>

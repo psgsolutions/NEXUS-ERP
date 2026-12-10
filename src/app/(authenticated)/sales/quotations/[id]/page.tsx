@@ -233,7 +233,6 @@ export default function QuotationEditPage() {
   const [probability, setProbability] = useState<number>(50);
   const [expectedCloseDate, setExpectedCloseDate] = useState("");
   const [nextFollowUpDate, setNextFollowUpDate] = useState("");
-  const [attachments, setAttachments] = useState<any[]>([]);
   const [revisionNumber, setRevisionNumber] = useState<number>(1);
   const [parentQuotationId, setParentQuotationId] = useState<string | null>(null);
   const [revisionHistory, setRevisionHistory] = useState<any[]>([]);
@@ -405,7 +404,6 @@ export default function QuotationEditPage() {
           setRevisionHistory(data.revisionHistory || []);
           setLinkedSo(data.linkedSo || "");
           setSupersededBy(data.supersededBy ? { id: data.supersededBy, no: data.supersededByNo || "" } : null);
-          setAttachments(data.attachments || []);
           setCustomerSnapshot(data.customerSnapshot || null);
           setNextFollowUpDate(data.nextFollowUpDate || "");
 
@@ -727,7 +725,6 @@ export default function QuotationEditPage() {
         revisionNumber: revisionNumber || 1,
         parentQuotationId: parentQuotationId || null,
         revisionHistory: revisionHistory || [],
-        attachments: attachments || [],
         customerSnapshot: customerSnapshotPayload,
         nextFollowUpDate: nextFollowUpDate || "",
         docDate,
@@ -1398,9 +1395,8 @@ export default function QuotationEditPage() {
 
       {/* File Attachments Card */}
       <DocumentAttachmentsCard
-        attachments={attachments}
-        onChange={setAttachments}
-        readOnly={status !== "DRAFT"}
+        ownerId={params.id || undefined}
+        readOnly={isLocked}
       />
 
       {/* Revision History Panel */}

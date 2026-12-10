@@ -7,7 +7,8 @@ import { ArrowLeft, Save, Send, Building2, Calendar, Plus, Info, AlertTriangle, 
 import { PillButton, PillCheckbox, cn, NexusDatePicker, GlassCard, Modal, PillInput } from "@/components/ui/Base";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
 import { QuotationTermsCards } from "@/components/commerce/QuotationTermsCards";
-import { DocumentAttachmentsCard } from "@/components/commerce/DocumentAttachmentsCard";
+import { DocumentAttachmentsCard, uploadQuotationAttachments } from "@/components/commerce/DocumentAttachmentsCard";
+import type { PendingFile } from "@/lib/attachments";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { PAYMENT_TERMS, DELIVERY_TERMS } from "@/lib/choices";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
@@ -253,7 +254,7 @@ export default function QuotationCreationPage() {
   // Extended CRM & Logistics Data (Batch B)
   const [probability, setProbability] = useState<number>(50);
   const [expectedCloseDate, setExpectedCloseDate] = useState("");
-  const [attachments, setAttachments] = useState<any[]>([]);
+  const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([]);
   const [leadSource] = useState("");
   const [projectName, setProjectName] = useState("");
   const [incoTerms, setIncoTerms] = useState("");
@@ -559,7 +560,6 @@ export default function QuotationCreationPage() {
         deliveryAddress,
 
         // Batch B New Fields
-        attachments: attachments || [],
         customerSnapshot: {
           customerId: finalCustomerId,
           name: finalCustomerName,
@@ -618,25 +618,54 @@ export default function QuotationCreationPage() {
       // รหัสคำขอของการสร้างใบนี้ (คงเดิมจนสร้างสำเร็จ) — เน็ตหลุดแล้วกดบันทึกซ้ำ เซิร์ฟเวอร์คืนใบเดิม ไม่สร้างซ้ำ
       if (!createKey.current) createKey.current = crypto.randomUUID();
       // บันทึกผ่านเซิร์ฟเวอร์: ครั้งแรกสร้างใบใหม่ (ออกเลขที่จริง) ครั้งถัดไปบนหน้าเดิมเป็นการแก้ไขใบเดิม
-      const endpoint = savedQuotationId ? `/api/quotations/${encodeURIComponent(savedQuotationId)}/save` : "/api/quotations/create";
-      const res = await apiFetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          companyId,
-          submit: isSubmit,
-          requiresApproval: isSubmit && (isGpBelowThreshold || showCreditWarning),
-          sendChannel,
-          header: headerPayload,
-          lines: linesPayload,
-          newCustomer,
-          productWritebacks,
-          ...(savedQuotationId ? {} : { requestKey: createKey.current }),
-        }),
-      });
-      const saved = await res.json();
-      if (!res.ok || !saved.success) throw new Error(saved.error || "บันทึกไม่สำเร็จ");
-      if (saved.id) setSavedQuotationId(saved.id);
+      const send = async (quotationId: string, submit: boolean, preDraft = false) => {
+        const endpoint = quotationId ? `/api/quotations/${encodeURIComponent(quotationId)}/save` : "/api/quotations/create";
+        const res = await apiFetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            companyId,
+            submit,
+            requiresApproval: submit && (isGpBelowThreshold || showCreditWarning),
+            sendChannel: preDraft ? undefined : sendChannel,
+            header: headerPayload,
+            lines: linesPayload,
+            newCustomer: headerPayload.customerId ? null : newCustomer,
+            productWritebacks,
+            ...(quotationId ? {} : { requestKey: createKey.current }),
+          }),
+        });
+        const out = await res.json();
+        if (!res.ok || !out.success) throw new Error(out.error || "บันทึกไม่สำเร็จ");
+        return out;
+      };
+      // ไฟล์แนบที่เลือกไว้ก่อนบันทึก: อัปโหลดเมื่อมีเลขที่ใบแล้ว และต้องก่อนส่ง (ใบที่ส่งแล้วแนบไฟล์เพิ่มไม่ได้)
+      // ไฟล์ที่อัปโหลดสำเร็จออกจากคิว ที่เหลือคงไว้ให้กดบันทึกซ้ำ
+      let attachError = "";
+      const flushFiles = async (quotationId: string) => {
+        if (!pendingFiles.length || !companyId) return;
+        let done = 0;
+        try { await uploadQuotationAttachments(companyId, quotationId, pendingFiles.slice(), (n) => { done = n; }); }
+        catch (e: any) { attachError = e.message; }
+        setPendingFiles(pendingFiles.slice(done));
+      };
+      let quotationId = savedQuotationId;
+      if (!quotationId && pendingFiles.length && isSubmit) {
+        // ใบใหม่ที่จะส่งทันที: บันทึกเป็นร่างก่อน แนบไฟล์ แล้วจึงส่ง
+        const draft = await send("", false, true);
+        quotationId = draft.id;
+        if (draft.docNo) setQuotationNumber(draft.docNo);
+        // ลูกค้าใหม่ถูกสร้างตอนบันทึกร่างแล้ว: ส่งรอบถัดไปใช้รหัสนั้น ไม่สร้างซ้ำ
+        if (draft.customerId && !headerPayload.customerId) {
+          headerPayload.customerId = draft.customerId;
+          headerPayload.customerSnapshot = { ...headerPayload.customerSnapshot, customerId: draft.customerId };
+        }
+        await flushFiles(quotationId);
+        setSavedQuotationId(quotationId);
+      } else if (quotationId) await flushFiles(quotationId);
+      const saved = await send(quotationId, isSubmit);
+      if (!quotationId && saved.id) await flushFiles(saved.id);
+      if (saved.id || quotationId) setSavedQuotationId(saved.id || quotationId);
       if (saved.docNo) setQuotationNumber(saved.docNo);
       if (saved.status) setStatus(saved.status);
       if (selectedCustomer && !selectedCustomer.docProfile?.locked && (taxType === "EXCLUSIVE" || taxType === "INCLUSIVE") && taxType !== effectiveDocProfile(selectedCustomer).priceDisplay) setLearnPrice(taxType);
@@ -648,6 +677,7 @@ export default function QuotationCreationPage() {
       }
 
       setShowSuccessModal(true);
+      if (attachError) showAlert(`บันทึกใบเสนอราคาแล้ว แต่แนบไฟล์ไม่สำเร็จ: ${attachError}\nกดบันทึกอีกครั้งเพื่อแนบไฟล์ที่เหลือ`, "แนบไฟล์ไม่ครบ", "warning");
     } catch (error: any) {
       console.error("Save error:", error);
       showAlert("เกิดข้อผิดพลาดในการบันทึกข้อมูล: " + error.message, "เกิดข้อผิดพลาด", "error");
@@ -1248,8 +1278,10 @@ export default function QuotationCreationPage() {
 
       {/* Attachments Section */}
       <DocumentAttachmentsCard
-        attachments={attachments}
-        onChange={setAttachments}
+        ownerId={savedQuotationId || undefined}
+        pending={pendingFiles}
+        onPending={setPendingFiles}
+        readOnly={!!savedQuotationId && !["DRAFT", "PENDING_APPROVAL", "REJECTED"].includes(status)}
       />
 
       {/* งวดชำระ + ข้อกำหนดและการรับประกัน (ส่วนกลาง ใช้ร่วมกับหน้าแก้ไข) */}

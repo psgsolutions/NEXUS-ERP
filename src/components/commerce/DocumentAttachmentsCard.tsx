@@ -1,87 +1,105 @@
 "use client";
 
-import React, { useState } from "react";
-import { Paperclip, FileText, Trash2, UploadCloud, Download, Image as ImageIcon, FileCode } from "lucide-react";
-import { PillButton, cn } from "@/components/ui/Base";
-import { DocumentAttachment } from "@/types/database";
+import React, { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { Paperclip, FileText, Trash2, UploadCloud, Download, Image as ImageIcon, Loader2 } from "lucide-react";
+import { PillButton } from "@/components/ui/Base";
+import { useAuth } from "@/context/AuthContext";
+import { apiFetch } from "@/lib/api-client";
+import { ATTACHMENT_MAX, prepareAttachment, type PendingFile } from "@/lib/attachments";
+import { uploadAttachments } from "@/components/shared/AttachmentPicker";
+
+/**
+ * ไฟล์แนบของใบเสนอราคา — เก็บจริงผ่าน /api/attachments (ownerType "quotation")
+ *  - ownerId: ใบที่บันทึกแล้ว → แสดง เปิด อัปโหลด และลบได้ทันที
+ *  - ไม่มี ownerId (ใบใหม่ยังไม่บันทึก) → เก็บไว้ใน pending แล้วหน้าจออัปโหลดด้วย uploadQuotationAttachments() หลังบันทึก
+ * รูปย่อในเบราว์เซอร์ก่อนส่ง · PDF ต้องไม่เกินขนาดที่ฐานข้อมูลรับได้ (ยังไม่มี Cloud Storage จึงยังไม่รองรับ DWG)
+ */
+export const uploadQuotationAttachments = (companyId: string, quotationId: string, files: PendingFile[], onProgress?: (done: number) => void) =>
+  uploadAttachments(companyId, "quotation", quotationId, files, onProgress);
 
 interface DocumentAttachmentsCardProps {
-  attachments?: DocumentAttachment[];
-  onChange?: (attachments: DocumentAttachment[]) => void;
-  isLocked?: boolean;
+  ownerId?: string;
+  pending?: PendingFile[];
+  onPending?: (files: PendingFile[]) => void;
   readOnly?: boolean;
 }
 
-const ALLOWED_EXTENSIONS = [".pdf", ".dwg", ".jpg", ".jpeg", ".png"];
-const MAX_FILE_SIZE_MB = 10;
-const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
+type Saved = { id: string; name: string; mime: string; size: number; uploadedByName?: string; createdAt?: string };
 
-export function DocumentAttachmentsCard({
-  attachments = [],
-  onChange,
-  isLocked = false,
-  readOnly = false
-}: DocumentAttachmentsCardProps) {
-  const effectiveLocked = isLocked || readOnly;
-  const [uploading, setUploading] = useState(false);
+const PDF_MAX_KB = Math.round(ATTACHMENT_MAX / 1370);
+
+function downloadDataUrl(data: string, name: string) {
+  const a = document.createElement("a");
+  a.href = data;
+  a.download = name;
+  a.click();
+}
+
+export function DocumentAttachmentsCard({ ownerId, pending = [], onPending, readOnly = false }: DocumentAttachmentsCardProps) {
+  const { companyId } = useAuth();
+  const live = !!ownerId;
+  const [saved, setSaved] = useState<Saved[]>([]);
+  const [busy, setBusy] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [view, setView] = useState<{ name: string; mime: string; data: string } | null>(null);
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setErrorMsg("");
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
+  const post = useCallback(async (body: Record<string, any>) => {
+    const res = await apiFetch("/api/attachments", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId, ...body }) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok || !d.success) throw new Error(d.error || "ไม่สำเร็จ");
+    return d;
+  }, [companyId]);
 
-    const newAttachments: DocumentAttachment[] = [...attachments];
+  const reload = useCallback(async () => {
+    if (!live || !companyId) { setSaved([]); return; }
+    setSaved((await post({ action: "list", ownerType: "quotation", ownerId })).files || []);
+  }, [live, companyId, ownerId, post]);
+  useEffect(() => { reload().catch((e: any) => setErrorMsg(`โหลดไฟล์แนบไม่สำเร็จ: ${e.message}`)); }, [reload]);
 
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      const fileNameLower = file.name.toLowerCase();
-      const ext = fileNameLower.substring(fileNameLower.lastIndexOf("."));
-
-      if (!ALLOWED_EXTENSIONS.includes(ext)) {
-        setErrorMsg(`ไฟล์ ${file.name} ไม่ได้รับอนุญาต (รองรับเฉพาะ PDF, DWG, JPG, PNG)`);
-        return;
-      }
-
-      if (file.size > MAX_FILE_SIZE_BYTES) {
-        setErrorMsg(`ไฟล์ ${file.name} มีขนาดเกินกำหนด (${(file.size / (1024 * 1024)).toFixed(1)}MB > สูงสุด ${MAX_FILE_SIZE_MB}MB)`);
-        return;
-      }
-
-      // Convert small file to Data URL / Blob URL for client demonstration or store metadata
-      const fakePath = `attachments/${Date.now()}_${file.name}`;
-      const objectUrl = URL.createObjectURL(file);
-
-      newAttachments.push({
-        path: fakePath,
-        filename: file.name,
-        uploadedAt: new Date().toISOString(),
-        uploadedBy: "ผู้ใช้งานปัจจุบัน",
-        fileSize: file.size,
-        fileType: file.type || ext.replace(".", ""),
-        url: objectUrl
-      });
-    }
-
-    if (onChange) {
-      onChange(newAttachments);
-    }
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const list = e.target.files ? Array.from(e.target.files) : [];
     e.target.value = "";
+    if (!list.length) return;
+    setErrorMsg("");
+    const prepared: PendingFile[] = [];
+    const errors: string[] = [];
+    for (const [i, f] of list.entries()) {
+      setBusy(`กำลังเตรียมไฟล์ ${i + 1}/${list.length}…`);
+      try { prepared.push(await prepareAttachment(f)); } catch (err: any) { errors.push(err.message); }
+    }
+    if (live && companyId && prepared.length) {
+      try { await uploadQuotationAttachments(companyId, ownerId!, prepared); } catch (err: any) { errors.push(err.message); }
+      await reload().catch((err: any) => errors.push(`โหลดไฟล์แนบไม่สำเร็จ: ${err.message}`));
+    } else if (prepared.length) {
+      onPending?.([...pending, ...prepared]);
+    }
+    setErrorMsg(errors.join(" · "));
+    setBusy("");
   };
 
-  const handleRemove = (index: number) => {
-    if (effectiveLocked) return;
-    const updated = attachments.filter((_, i) => i !== index);
-    if (onChange) onChange(updated);
+  const openSaved = async (f: Saved) => {
+    try { setView((await post({ action: "get", id: f.id })).file); } catch (err: any) { setErrorMsg(err.message); }
   };
+  const removeSaved = async (f: Saved) => {
+    try { await post({ action: "remove", id: f.id }); await reload(); } catch (err: any) { setErrorMsg(err.message); }
+  };
+  const removePending = (index: number) => onPending?.(pending.filter((_, i) => i !== index));
 
-  const getFileIcon = (filename: string) => {
-    const ext = filename.toLowerCase().substring(filename.lastIndexOf("."));
-    if (ext === ".pdf") return <FileText size={16} className="text-danger" />;
-    if ([".jpg", ".jpeg", ".png"].includes(ext)) return <ImageIcon size={16} className="text-nexus-teal" />;
-    if (ext === ".dwg") return <FileCode size={16} className="text-[#FFCC00]" />;
-    return <Paperclip size={16} className="text-white/60" />;
-  };
+  const getFileIcon = (mime: string) =>
+    mime === "application/pdf" ? <FileText size={16} className="text-danger" /> : <ImageIcon size={16} className="text-nexus-teal" />;
+
+  const rows: { key: string; name: string; mime: string; size: number; note: string; open: () => void; remove: () => void }[] = [
+    ...saved.map((f) => ({
+      key: f.id, name: f.name, mime: f.mime, size: f.size,
+      note: [f.uploadedByName, f.createdAt ? f.createdAt.slice(0, 10) : ""].filter(Boolean).join(" • "),
+      open: () => openSaved(f), remove: () => removeSaved(f),
+    })),
+    ...pending.map((f, i) => ({
+      key: `pending-${i}-${f.name}`, name: f.name, mime: f.mime, size: f.size, note: "รออัปโหลดเมื่อบันทึก",
+      open: () => setView({ name: f.name, mime: f.mime, data: f.data }), remove: () => removePending(i),
+    })),
+  ];
 
   return (
     <div className="bg-neutral-900/90 border border-white/15 rounded-3xl overflow-hidden shadow-2xl border-l-4 border-l-nexus-teal p-6 space-y-4">
@@ -97,90 +115,76 @@ export function DocumentAttachmentsCard({
           </h3>
         </div>
         <span className="text-[11px] font-mono text-white/50 bg-white/[0.04] px-2.5 py-1 rounded-full border border-white/10">
-          {attachments.length} ไฟล์
+          {rows.length} ไฟล์
         </span>
       </div>
 
-      {/* Description & Requirements */}
-      <div className="text-[12px] text-white/60 flex items-center justify-between">
-        <span>รองรับไฟล์ประเภท: <strong className="text-nexus-teal">.PDF, .DWG, .JPG, .PNG</strong> (ขนาดไม่เกิน 10MB ต่อไฟล์)</span>
+      <div className="text-[12px] text-white/60">
+        รองรับไฟล์ประเภท: <strong className="text-nexus-teal">.PDF, .JPG, .PNG</strong> (PDF ไม่เกิน {PDF_MAX_KB} KB · รูปย่อให้อัตโนมัติ · สูงสุด 20 ไฟล์)
       </div>
 
       {errorMsg && (
-        <div className="p-3 bg-danger/10 border border-danger/30 rounded-2xl text-[12px] text-danger font-bold flex items-center gap-2">
-          <span>⚠️ {errorMsg}</span>
+        <div className="p-3 bg-danger/10 border border-danger/30 rounded-2xl text-[12px] text-danger font-bold">
+          {errorMsg}
         </div>
       )}
 
-      {/* Upload Zone */}
-      {!effectiveLocked && (
+      {!readOnly && (
         <label className="border-2 border-dashed border-white/20 hover:border-nexus-teal/60 bg-white/[0.01] hover:bg-white/[0.03] rounded-2xl p-4 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all group">
-          <UploadCloud size={24} className="text-nexus-teal/60 group-hover:text-nexus-teal transition-colors" />
+          {busy ? <Loader2 size={24} className="text-nexus-teal animate-spin" /> : <UploadCloud size={24} className="text-nexus-teal/60 group-hover:text-nexus-teal transition-colors" />}
           <span className="text-[12px] font-bold text-white/80 group-hover:text-white transition-colors">
-            คลิกเพื่อเลือกไฟล์ หรือลากไฟล์มาวางที่นี่
+            {busy || "คลิกเพื่อเลือกไฟล์ (เลือกได้หลายไฟล์)"}
           </span>
-          <input
-            type="file"
-            multiple
-            accept=".pdf,.dwg,.jpg,.jpeg,.png"
-            onChange={handleFileUpload}
-            className="hidden"
-          />
+          <input type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" onChange={handleFileUpload} disabled={!!busy} className="hidden" />
         </label>
       )}
 
-      {/* Attachments List */}
       <div className="space-y-2 max-h-[220px] overflow-y-auto custom-scrollbar">
-        {attachments.map((file, idx) => (
-          <div
-            key={idx}
-            className="flex items-center justify-between p-3 rounded-2xl bg-black/40 border border-white/10 hover:border-nexus-teal/40 transition-all group/file"
-          >
+        {rows.map((file) => (
+          <div key={file.key} className="flex items-center justify-between p-3 rounded-2xl bg-black/40 border border-white/10 hover:border-nexus-teal/40 transition-all group/file">
             <div className="flex items-center gap-3 min-w-0">
-              {getFileIcon(file.filename)}
-              <div className="truncate">
-                <p className="text-[12px] font-bold text-white truncate group-hover/file:text-nexus-teal transition-colors">
-                  {file.filename}
-                </p>
-                <p className="text-[11px] font-mono text-white/40">
-                  {file.fileSize ? `${(file.fileSize / 1024).toFixed(0)} KB` : "ไม่ทราบขนาด"} • อัปโหลดเมื่อ {file.uploadedAt ? file.uploadedAt.split("T")[0] : "วันนี้"}
+              {getFileIcon(file.mime)}
+              <div className="min-w-0">
+                <p className="text-[12px] font-bold text-white truncate group-hover/file:text-nexus-teal transition-colors" title={file.name}>{file.name}</p>
+                <p className="text-[11px] font-mono text-white/40 truncate">
+                  {file.size ? `${Math.max(1, Math.round(file.size / 1024))} KB` : "ไม่ทราบขนาด"}{file.note ? ` • ${file.note}` : ""}
                 </p>
               </div>
             </div>
-
             <div className="flex items-center gap-2 shrink-0">
-              {file.url && (
-                <a
-                  href={file.url}
-                  download={file.filename}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="p-1.5 rounded-full bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal hover:bg-nexus-teal/20 transition-all"
-                  title="ดาวน์โหลดไฟล์"
-                >
-                  <Download size={14} />
-                </a>
-              )}
-              {!isLocked && (
-                <button
-                  type="button"
-                  onClick={() => handleRemove(idx)}
-                  className="p-1.5 rounded-full bg-danger/10 border border-danger/30 text-danger/70 hover:text-danger hover:bg-danger/20 transition-all"
-                  title="ลบไฟล์แนบ"
-                >
+              <PillButton variant="primary" onClick={file.open} className="h-8 w-8 p-0 flex items-center justify-center" title="เปิดดูและดาวน์โหลด" aria-label={`เปิด ${file.name}`}>
+                <Download size={14} />
+              </PillButton>
+              {!readOnly && (
+                <PillButton variant="danger" onClick={file.remove} className="h-8 w-8 p-0 flex items-center justify-center" title="ลบไฟล์แนบ" aria-label={`ลบ ${file.name}`}>
                   <Trash2 size={14} />
-                </button>
+                </PillButton>
               )}
             </div>
           </div>
         ))}
 
-        {attachments.length === 0 && (
-          <div className="py-4 text-center text-white/30 text-[12px]">
-            ยังไม่มีเอกสารแนบในรายการนี้
-          </div>
+        {rows.length === 0 && (
+          <div className="py-4 text-center text-white/30 text-[12px]">ยังไม่มีเอกสารแนบในรายการนี้</div>
         )}
       </div>
+
+      {view && typeof document !== "undefined" && createPortal(
+        <div className="fixed inset-0 z-[100000] flex items-center justify-center p-4" onClick={() => setView(null)}>
+          <div className="absolute inset-0 bg-black/85" />
+          <div className="relative max-w-[95vw] max-h-[92vh] flex flex-col items-center gap-2" onClick={(e) => e.stopPropagation()}>
+            {view.mime === "application/pdf"
+              ? <iframe title={view.name} src={view.data} className="w-[90vw] h-[85vh] rounded-xl bg-white" />
+              // eslint-disable-next-line @next/next/no-img-element -- ไฟล์แนบ (data URL)
+              : <img src={view.data} alt={view.name} className="max-w-[92vw] max-h-[85vh] rounded-xl" />}
+            <div className="flex gap-2">
+              <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={() => downloadDataUrl(view.data, view.name)}>ดาวน์โหลด</PillButton>
+              <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={() => setView(null)}>ปิด</PillButton>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }

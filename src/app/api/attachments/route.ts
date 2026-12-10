@@ -14,8 +14,11 @@ import { ATTACHMENT_MAX, ATTACHMENT_OWNERS, ATTACHMENT_TYPES, SHARED_ATTACHMENT_
  * เก็บที่ companies/{id}/attachments (client อ่าน/เขียนตรงไม่ได้) — ย้ายไป Cloud Storage ได้ภายหลังโดยไม่ต้องแก้หน้าจอ
  * ดูได้: ผู้อัปโหลด และฝ่ายบัญชี/การเงิน (เอกสารประกอบการเบิก/จ่าย)
  * ไฟล์ของสินค้า (product): ทุกคนที่ดูสินค้าได้เปิดดูได้ · แนบ/ลบได้เฉพาะผู้มีสิทธิ์แก้ไขคลังสินค้า
+ * ไฟล์ของใบเสนอราคา (quotation): ดู = ฝ่ายขาย · แนบ/ลบ = ผู้มีสิทธิ์แก้ไขงานขาย และต้องเป็นใบของบริษัทนี้
  */
 const str = (v: any, max = 200) => String(v ?? "").trim().slice(0, max);
+/** สถานะใบเสนอราคาที่ยังแก้ไขได้ (ตรงกับหน้าแก้ไข) — ใบที่ส่งลูกค้าแล้ว ไฟล์แนบต้องคงตามที่ส่ง */
+const QUOTATION_EDITABLE = ["DRAFT", "PENDING_APPROVAL", "REJECTED"];
 
 export async function POST(request: Request) {
   try {
@@ -26,15 +29,22 @@ export async function POST(request: Request) {
     const col = adminDb.collection(`companies/${companyId}/attachments`);
     const finance = can(apiUser.roles, "finance:view");
     const isShared = (owner: unknown) => SHARED_ATTACHMENT_OWNERS.includes(owner as AttachmentOwner);
-    // สินค้า: ดู = คลัง/ขาย/จัดซื้อ แก้ = คลัง · โครงการ: ดู = โครงการ แก้ = แก้ไขโครงการ
-    const viewShared = (owner: unknown) => owner === "project" ? can(apiUser.roles, "projects:view") : can(apiUser.roles, "inventory:view") || can(apiUser.roles, "sales:view") || can(apiUser.roles, "procurement:view");
-    const editShared = (owner: unknown) => owner === "project" ? can(apiUser.roles, "projects:edit") : can(apiUser.roles, "inventory:edit");
+    // สินค้า: ดู = คลัง/ขาย/จัดซื้อ แก้ = คลัง · โครงการ: ดู = โครงการ แก้ = แก้ไขโครงการ · ใบเสนอราคา: ดู = ขาย แก้ = แก้ไขงานขาย
+    const viewShared = (owner: unknown) => owner === "project" ? can(apiUser.roles, "projects:view") : owner === "quotation" ? can(apiUser.roles, "sales:view") : can(apiUser.roles, "inventory:view") || can(apiUser.roles, "sales:view") || can(apiUser.roles, "procurement:view");
+    const editShared = (owner: unknown) => owner === "project" ? can(apiUser.roles, "projects:edit") : owner === "quotation" ? can(apiUser.roles, "sales:edit") : can(apiUser.roles, "inventory:edit");
+    const editDenied = (owner: unknown) => owner === "project" ? "แนบไฟล์โครงการได้เฉพาะผู้มีสิทธิ์แก้ไขโครงการ" : owner === "quotation" ? "แนบไฟล์ใบเสนอราคาได้เฉพาะผู้มีสิทธิ์แก้ไขงานขาย" : "แนบไฟล์สินค้าได้เฉพาะผู้มีสิทธิ์แก้ไขคลังสินค้า";
 
     if (action === "upload") {
       const ownerType = str(body.ownerType, 30) as AttachmentOwner;
       const ownerId = str(body.ownerId, 120);
       if (!ATTACHMENT_OWNERS.includes(ownerType) || !/^[A-Za-z0-9_.-]{1,120}$/.test(ownerId)) throw new ApiAuthError(400, "ไม่ระบุว่าแนบกับรายการไหน");
-      if (isShared(ownerType) && !editShared(ownerType)) throw new ApiAuthError(403, ownerType === "project" ? "แนบไฟล์โครงการได้เฉพาะผู้มีสิทธิ์แก้ไขโครงการ" : "แนบไฟล์สินค้าได้เฉพาะผู้มีสิทธิ์แก้ไขคลังสินค้า");
+      if (isShared(ownerType) && !editShared(ownerType)) throw new ApiAuthError(403, editDenied(ownerType));
+      // ใบเสนอราคา: ต้องมีอยู่จริงในบริษัทนี้ และยังแก้ไขได้
+      if (ownerType === "quotation") {
+        const q = await adminDb.doc(`companies/${companyId}/quotations/${ownerId}`).get();
+        if (!q.exists || q.get("isDeleted") === true) throw new ApiAuthError(404, "ไม่พบใบเสนอราคา");
+        if (!QUOTATION_EDITABLE.includes(String(q.get("status") || "DRAFT").toUpperCase())) throw new ApiAuthError(400, "ใบเสนอราคานี้ส่งแล้ว แนบไฟล์เพิ่มไม่ได้");
+      }
       const f = body.file || {};
       const mime = str(f.mime, 60), data = String(f.data || "");
       if (!ATTACHMENT_TYPES.includes(mime)) throw new ApiAuthError(400, "รองรับเฉพาะรูป JPG/PNG/WebP และ PDF");
@@ -71,6 +81,11 @@ export async function POST(request: Request) {
     }
     if (action === "remove") {
       if (!mine && !(shared ? editShared(snap.get("ownerType")) : can(apiUser.roles, "finance:edit"))) throw new ApiAuthError(403, "ลบได้เฉพาะผู้อัปโหลดหรือฝ่ายบัญชี");
+      if (snap.get("ownerType") === "quotation") {
+        if (!editShared("quotation")) throw new ApiAuthError(403, editDenied("quotation"));
+        const q = await adminDb.doc(`companies/${companyId}/quotations/${String(snap.get("ownerId"))}`).get();
+        if (q.exists && !QUOTATION_EDITABLE.includes(String(q.get("status") || "DRAFT").toUpperCase())) throw new ApiAuthError(400, "ใบเสนอราคานี้ส่งแล้ว ลบไฟล์แนบไม่ได้");
+      }
       await ref.delete();
       return NextResponse.json({ success: true });
     }

@@ -1,6 +1,1 @@
-{
-  "src/components/commerce/SalesOrderModal.tsx": 1,
-  "src/components/finance/PaymentModal.tsx": 1,
-  "src/components/finance/ReceiptModal.tsx": 1,
-  "src/context/DocumentFormContext.tsx": 2
-}
+{}

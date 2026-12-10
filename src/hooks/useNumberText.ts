@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { cleanNumberText, parseNumberText } from "@/lib/item-draft";
+import { cleanNumberText, parseNumberText, resolveNumberBlur } from "@/lib/item-draft";
 
 export interface UseNumberTextOptions {
   value: unknown;
@@ -13,6 +13,8 @@ export interface UseNumberTextOptions {
   showZero?: boolean;
   onType: (n: number) => void;
   onRevert?: (original: number) => void;
+  /** มีได้ = ช่องนี้ว่างได้: ลบจนว่างแล้วออกจากช่อง หรือผ่านช่องที่ว่างอยู่ จะเรียก onEmpty แทนการใส่ 0 */
+  onEmpty?: () => void;
 }
 
 /**
@@ -20,6 +22,7 @@ export interface UseNumberTextOptions {
  * - โฟกัสแล้วเลือกทั้งช่อง พิมพ์ทับได้ทันที
  * - ลบจนว่างได้ระหว่างพิมพ์ (ไม่บังคับเด้ง 0 ใส่ระหว่างกำลังลบ)
  * - ออกจากช่องโดยว่างหรือต่ำกว่าค่าต่ำสุด = คืนค่าเดิมตอนเข้าโฟกัส (หรือค่าที่ onRevert กำหนด)
+ *   ยกเว้นช่องที่ว่างได้ (มี onEmpty): ออกจากช่องโดยว่าง = ว่าง (ไม่กลายเป็น 0)
  * - ไม่รับค่าติดลบ และจัดรูปแบบตัวเลข (เช่น จุลภาค) อัตโนมัติเมื่อไม่ได้โฟกัส
  */
 export function useNumberText({
@@ -30,9 +33,10 @@ export function useNumberText({
   showZero = false,
   onType,
   onRevert,
+  onEmpty,
 }: UseNumberTextOptions) {
   const [text, setText] = useState<string | null>(null);
-  const original = useRef(0);
+  const original = useRef<number | null>(0);
   const hasNumeric = value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
   const current = hasNumeric ? Number(value) : 0;
 
@@ -50,7 +54,7 @@ export function useNumberText({
     value: text ?? display,
     onFocus: (e: React.FocusEvent<HTMLInputElement>) => {
       const el = e.target;
-      original.current = current;
+      original.current = hasNumeric ? current : null;
       setText(current !== 0 || (showZero && hasNumeric) ? String(current) : "");
       requestAnimationFrame(() => el.select());
     },
@@ -62,12 +66,11 @@ export function useNumberText({
     },
     onBlur: () => {
       if (text !== null) {
-        const parsed = parseNumberText(text, min);
-        if (parsed === null) {
-          (onRevert ?? onType)(original.current);
-        } else {
-          const clamped = clamp(parsed);
-          if (clamped !== parsed) onType(clamped);
+        const r = resolveNumberBlur(text, { original: original.current, min, max, nullable: !!onEmpty });
+        if (r.action === "revert") (onRevert ?? onType)(r.value);
+        else if (r.action === "set") {
+          if (r.value === null) onEmpty?.();
+          else onType(r.value);
         }
       }
       setText(null);

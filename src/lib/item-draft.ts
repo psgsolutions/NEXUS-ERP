@@ -19,3 +19,28 @@ export function parseNumberText(text: string, min = 0): number | null {
   const n = Number(text);
   return Number.isFinite(n) && n >= min ? n : null;
 }
+
+export type NumberBlurResult =
+  | { action: "keep" }
+  | { action: "set"; value: number | null }
+  | { action: "revert"; value: number };
+
+/**
+ * ผลตอนออกจากช่องตัวเลข
+ * - ค่าใช้ได้: เก็บไว้ (เกินค่าสูงสุด = ตัดลงเป็นค่าสูงสุด)
+ * - ว่าง: ช่องที่ว่างได้ (nullable) = ว่าง (null) · ช่องอื่น = คืนค่าเดิมตอนเข้าโฟกัส
+ * - ต่ำกว่าค่าต่ำสุด: คืนค่าเดิม (ถ้าค่าเดิมว่างและช่องว่างได้ = ว่างเหมือนเดิม)
+ */
+export function resolveNumberBlur(
+  text: string,
+  opts: { original: number | null; min?: number; max?: number; nullable?: boolean },
+): NumberBlurResult {
+  const { original, min = 0, max, nullable = false } = opts;
+  const parsed = parseNumberText(text, min);
+  if (parsed === null) {
+    if (nullable && (!/\d/.test(text) || original === null)) return { action: "set", value: null };
+    return { action: "revert", value: original ?? 0 };
+  }
+  if (max !== undefined && parsed > max) return { action: "set", value: max };
+  return { action: "keep" };
+}

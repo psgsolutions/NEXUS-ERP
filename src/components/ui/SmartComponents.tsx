@@ -649,6 +649,8 @@ export function StepperInput({
     showZero: value !== null && value !== undefined,
     onType: onChange,
     onRevert: onChange,
+    // ช่องว่างได้เหมือนเดิม: ลบจนว่างหรือผ่านช่องที่ว่างอยู่ = null ไม่ใช่ 0
+    onEmpty: () => onChange(null),
   });
   return (
     <div

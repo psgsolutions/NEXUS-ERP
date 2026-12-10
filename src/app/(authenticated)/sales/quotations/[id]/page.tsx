@@ -35,7 +35,7 @@ import { useCustomers } from "@/hooks/useCustomers";
 import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
 import { versionOf } from "@/lib/doc-version";
 import { useAuth } from "@/context/AuthContext";
-import { repriceForTaxType, vatIncludedRate } from "@/lib/vat-markup";
+import { convertAmountForTaxType, repriceForTaxType, vatIncludedRate } from "@/lib/vat-markup";
 import { customerAddressParts, formatAddress } from "@/lib/address";
 import { resolveCompanySettings } from "@/lib/company-settings";
 import { SmartSelect, StepperInput, SciFiDropdownPortal } from "@/components/ui/SmartComponents";
@@ -224,8 +224,11 @@ export default function QuotationEditPage() {
   const [docDiscountType, setDocDiscountType] = useState<'PERCENT' | 'AMOUNT'>('PERCENT');
   const [docDiscountValue, setDocDiscountValue] = useState<number>(0);
 
+  // เปลี่ยนรูปแบบภาษี: แปลงราคาและส่วนลดแบบจำนวนเงิน (ทั้งรายบรรทัดและท้ายบิล) ให้ยอดก่อน VAT คงเดิม
   const handleTaxTypeChange = (newType: VatTypeV3) => {
+    if (newType === taxType) return;
     setItems(prev => repriceForTaxType(prev, taxType, newType, vatRate));
+    if (docDiscountType === "AMOUNT") setDocDiscountValue(convertAmountForTaxType(docDiscountValue, taxType, newType, vatRate));
     setTaxType(newType);
   };
 

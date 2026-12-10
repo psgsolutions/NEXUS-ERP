@@ -159,7 +159,7 @@ export function ServiceRecipeEditor({ companyId, draft, onChange, canEdit, exclu
   return (
     <div className="space-y-3" data-recipe-editor>
       <label className="space-y-1 block max-w-[220px]"><span className="text-[11px] text-white/55">คิดราคาต่อ (หน่วยงาน)</span>
-        <ChoiceInput value={draft.unit} onChange={(v) => set({ unit: v })} options={SERVICE_UNITS} disabled={!canEdit} className="w-full" />
+        <ChoiceInput historyKey="service.unit" value={draft.unit} onChange={(v) => set({ unit: v })} options={SERVICE_UNITS} disabled={!canEdit} className="w-full" />
       </label>
 
       {/* ค่าแรง */}

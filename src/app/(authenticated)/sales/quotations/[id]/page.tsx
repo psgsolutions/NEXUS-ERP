@@ -9,6 +9,7 @@ import Link from "next/link";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
 import { DocumentAttachmentsCard } from "@/components/commerce/DocumentAttachmentsCard";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
+import { useCompanyProjects } from "@/hooks/useCompanyProjects";
 import { PAYMENT_TERMS, LEAD_SOURCES, DELIVERY_TERMS } from "@/lib/choices";
 import { QuotationTermsCards, type PaymentSchedule } from "@/components/commerce/QuotationTermsCards";
 import { PriceAlertBanner } from "@/components/shared/PriceAlertBanner";
@@ -240,6 +241,8 @@ export default function QuotationEditPage() {
   const [customerSnapshot, setCustomerSnapshot] = useState<any>(null);
   const [leadSource, setLeadSource] = useState("");
   const [projectName, setProjectName] = useState("");
+  const { data: rawProjects = [] } = useCompanyProjects();
+  const projectNameChoices = useMemo(() => rawProjects.map((p: any) => String(p.projectName || p.title || p.name || p.id)), [rawProjects]);
   const [incoTerms, setIncoTerms] = useState("");
   const [expectedDeliveryDays, setExpectedDeliveryDays] = useState<number>(30);
   const [shippingAddress, setShippingAddress] = useState("");
@@ -1290,19 +1293,20 @@ export default function QuotationEditPage() {
               <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">คาดว่าปิดจบ</label>
               <NexusDatePicker value={expectedCloseDate} onChange={(e) => setExpectedCloseDate(e.target.value)} className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-full px-4 py-0 leading-relaxed text-[12px] font-bold text-white font-mono focus:text-nexus-teal focus:outline-none transition-all text-left" />
             </div>
-            <div className="space-y-1 col-span-3">
+            <div className="space-y-1 col-span-6">
               <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">ชื่อโครงการ</label>
-              <PillInput
-                type="text"
+              <ChoiceInput
+                historyKey="quotation.projectName"
                 value={projectName}
-                onChange={(e) => setProjectName(e.target.value)}
-                placeholder="เช่น โครงการระบบเครือข่าย สนง.ใหญ่"
-                className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-full px-4 py-0 text-[12px] font-bold text-white focus:text-nexus-teal focus:outline-none transition-all text-left leading-relaxed"
+                onChange={setProjectName}
+                options={projectNameChoices}
+                placeholder="เลือกโครงการจากระบบ หรือพิมพ์ชื่อใหม่"
+                className="w-full"
               />
             </div>
-            <div className="space-y-1 col-span-3">
+            <div className="space-y-1 col-span-6">
               <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">แหล่งที่มา</label>
-              <ChoiceInput value={leadSource} onChange={setLeadSource} options={LEAD_SOURCES} placeholder="เช่น ลูกค้าแนะนำ, เว็บไซต์" className="w-full" />
+              <ChoiceInput historyKey="sales.leadSource" value={leadSource} onChange={setLeadSource} options={LEAD_SOURCES} placeholder="เช่น ลูกค้าแนะนำ, เว็บไซต์" className="w-full" />
             </div>
             <div className="space-y-1 col-span-6">
               <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">เงื่อนไขการส่งมอบ</label>

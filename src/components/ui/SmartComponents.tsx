@@ -17,6 +17,8 @@ interface SmartSelectOption {
   value: string;
   label: string;
   description?: string;
+  /** ป้ายกำกับสั้นท้ายแถว (เช่น "เคยบันทึก") */
+  badge?: string;
 }
 
 interface SmartSelectProps {
@@ -35,6 +37,10 @@ interface SmartSelectProps {
   inputClassName?: string;
   /** คลาสของเมนูลอย (เช่น ขยายกว้างกว่าช่องเมื่อรายการมีรายละเอียดหลายส่วน) */
   dropdownClassName?: string;
+  /** ข้อความป้ายสั้นในช่องเมื่อพิมพ์ค่าใหม่ที่ไม่อยู่ในรายการ */
+  customBadgeLabel?: string;
+  /** ข้อความแถบแจ้งด้านบนดรอปดาวน์เมื่อพิมพ์ค่าใหม่ */
+  customBannerMessage?: (typed: string) => string;
 }
 
 /** แสดงตัวเลือกครั้งละไม่เกินเท่านี้ (รายการยาว เช่น สินค้า ให้พิมพ์ค้นต่อ) */
@@ -53,7 +59,9 @@ export function SmartSelect({
   disabled = false,
   className,
   inputClassName,
-  dropdownClassName
+  dropdownClassName,
+  customBadgeLabel = "รายการใหม่",
+  customBannerMessage,
 }: SmartSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -305,10 +313,10 @@ export function SmartSelect({
         <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 z-10">
           {isCustomTyped && (
             <span
-              title={`จะสร้าง "${shownText.trim()}" เป็นรายการใหม่เมื่อกดบันทึก`}
+              title={customBannerMessage ? customBannerMessage(shownText.trim()) : `จะสร้าง "${shownText.trim()}" เป็นรายการใหม่เมื่อกดบันทึก`}
               className="text-[11px] leading-none px-2 py-0.5 rounded-full bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/40 font-semibold whitespace-nowrap shrink-0"
             >
-              รายการใหม่
+              {customBadgeLabel}
             </span>
           )}
           {hasClearable && (
@@ -370,13 +378,17 @@ export function SmartSelect({
         )}
       >
           {isCustomTyped && (
-            <div className="px-3 py-2 text-[12px] font-semibold text-nexus-teal bg-nexus-teal/20 border border-nexus-teal/40 backdrop-blur-md rounded-xl flex items-center justify-between mb-1">
-              <span>🆕 จะสร้าง &quot;{(isFocused ? searchQuery : (selectedOption ? selectedOption.label : (value || searchQuery || ""))).trim()}&quot; เป็นรายการใหม่เมื่อกดบันทึก</span>
+            <div className="px-3 py-2 text-[12px] font-semibold text-nexus-teal bg-nexus-teal/15 border border-nexus-teal/35 backdrop-blur-md rounded-xl flex items-center justify-between mb-1">
+              <span>
+                {customBannerMessage
+                  ? customBannerMessage((isFocused ? searchQuery : (selectedOption ? selectedOption.label : (value || searchQuery || ""))).trim())
+                  : `จะสร้าง "${(isFocused ? searchQuery : (selectedOption ? selectedOption.label : (value || searchQuery || ""))).trim()}" เป็นรายการใหม่เมื่อกดบันทึก`}
+              </span>
             </div>
           )}
           <div className="max-h-[260px] overflow-y-auto custom-scrollbar divide-y divide-white/10 p-0.5">
             {filteredOptions.length === 0 ? (
-              // พิมพ์ชื่อใหม่: แสดงแค่แถบ "จะสร้าง..." ด้านบนแถบเดียว (ไม่ซ้ำ)
+              // พิมพ์ชื่อใหม่: แสดงแค่แถบแจ้งด้านบนแถบเดียว (ไม่ซ้ำ)
               isCustomTyped ? null : <div className="p-3 text-center text-xs text-white/40 font-semibold">ไม่พบข้อมูลที่ค้นหา</div>
             ) : (
               filteredOptions.slice(0, MAX_SHOWN).map((opt: SmartSelectOption, index: number) => (
@@ -399,7 +411,14 @@ export function SmartSelect({
                 >
                   <span className="font-bold flex items-start justify-between gap-2 w-full min-w-0">
                     <span className="flex-1 min-w-0 break-words leading-snug">{opt.label}</span>
-                    {value === opt.value && <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-nexus-teal/20 text-nexus-teal whitespace-nowrap shrink-0">เลือกอยู่</span>}
+                    <span className="flex items-center gap-1 shrink-0">
+                      {opt.badge && (
+                        <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/[0.06] text-white/60 border border-white/10 whitespace-nowrap">
+                          {opt.badge}
+                        </span>
+                      )}
+                      {value === opt.value && <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-nexus-teal/20 text-nexus-teal whitespace-nowrap">เลือกอยู่</span>}
+                    </span>
                   </span>
                   {opt.description && (
                     <span className="text-[11px] text-white/55 font-normal line-clamp-1 leading-snug font-mono" title={opt.description}>{opt.description}</span>

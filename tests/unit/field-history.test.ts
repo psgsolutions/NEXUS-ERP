@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { KEY_RE, matchHistory, MAX_VALUES, pushValue } from "@/lib/field-history";
+import { historyCollectionPath, KEY_RE, matchHistory, MAX_VALUES, pushValue } from "@/lib/field-history";
 
 describe("ข้อมูลเก่าที่เคยบันทึกต่อช่องกรอก", () => {
   it("ค่าใหม่อยู่หน้าสุด ค่าซ้ำย้ายขึ้นหน้าและนับครั้ง · สั้นกว่า 2 ตัวไม่จำ · เก็บไม่เกินที่กำหนด", () => {
@@ -22,5 +22,12 @@ describe("ข้อมูลเก่าที่เคยบันทึกต�
   it("ชื่อช่องต้องเป็นรูปแบบที่กำหนด", () => {
     expect(KEY_RE.test("quotation.remark")).toBe(true);
     expect(KEY_RE.test("../x")).toBe(false);
+  });
+  it("แยก path เก็บประวัติต่อผู้ใช้ภายใต้บริษัทเป็นค่าเริ่มต้น และปฏิเสธอักขระแปลกปลอม", () => {
+    expect(historyCollectionPath("comp_1", "uid_abc")).toBe("companies/comp_1/field_history_users/uid_abc/fields");
+    expect(historyCollectionPath("comp_1", "uid_abc", "company")).toBe("companies/comp_1/field_history");
+    expect(() => historyCollectionPath("comp_1", "")).toThrow();
+    expect(() => historyCollectionPath("comp_1", "../other")).toThrow();
+    expect(() => historyCollectionPath("../bad", "uid_abc")).toThrow();
   });
 });

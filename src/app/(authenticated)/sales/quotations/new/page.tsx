@@ -991,16 +991,17 @@ export default function QuotationCreationPage() {
             </div>
             <div className="space-y-0.5 col-span-12">
               <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ชื่อโครงการ</label>
-              <SmartSelect
-                value={projectId}
+              <ChoiceInput
+                historyKey="quotation.projectName"
+                value={projectName}
                 onChange={(val) => {
-                  setProjectId(val);
-                  const matched = rawProjects.find((p: any) => p.id === val);
-                  if (matched) setProjectName(matched.name || matched.projectName || matched.id);
+                  setProjectName(val);
+                  // ชื่อตรงกับโครงการในระบบ = ผูกโครงการนั้น · พิมพ์ชื่อใหม่เอง = ไม่ผูก (ระบบจำชื่อไว้ให้ผู้ใช้นี้เลือกครั้งหน้าเมื่อบันทึกสำเร็จ)
+                  const matched = rawProjects.find((p: any) => (p.projectName || p.title || p.name || p.id) === val);
+                  setProjectId(matched ? matched.id : "");
                 }}
-                options={projectOptions}
-                placeholder="เลือกโครงการจากระบบ..."
-                allowCustom={false}
+                options={projectOptions.map((o: any) => o.label)}
+                placeholder="เลือกโครงการจากระบบ หรือพิมพ์ชื่อใหม่"
                 className="w-full"
                 inputClassName="text-[15px] font-semibold"
               />

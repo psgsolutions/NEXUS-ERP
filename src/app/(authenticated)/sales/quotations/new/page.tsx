@@ -98,6 +98,8 @@ export default function QuotationCreationPage() {
   // ใส่ลายเซ็น/ตราประทับอิเล็กทรอนิกส์ในใบเสนอราคาฉบับนี้หรือไม่ (ค่าเริ่มต้น = ใส่ตามที่ตั้งไว้)
   const [useStamp, setUseStamp] = useState(true);
   const createKey = useRef("");
+  // ลูกค้าใหม่ที่ระบบสร้างให้ตอนบันทึกครั้งก่อนบนหน้านี้ — บันทึกซ้ำใช้รหัสเดิม ไม่สร้างลูกค้าซ้ำ (ถ้ายังพิมพ์ชื่อเดิม)
+  const createdCustomer = useRef<{ id: string; name: string } | null>(null);
   const [useSignature, setUseSignature] = useState(true);
 
   useEffect(() => {
@@ -495,6 +497,10 @@ export default function QuotationCreationPage() {
       let finalCustomerName = getCustomerName(selectedCustomer);
       let newCustomer: { name: string; address: string; taxId: string } | null = null;
 
+      if (!finalCustomerId && createdCustomer.current && createdCustomer.current.name === customerSearchTerm.trim()) {
+        finalCustomerId = createdCustomer.current.id;
+        finalCustomerName = createdCustomer.current.name;
+      }
       if (!finalCustomerId && customerSearchTerm.trim()) {
         // ลูกค้าใหม่: เซิร์ฟเวอร์สร้างให้ในการบันทึกครั้งเดียวกัน
         newCustomer = {
@@ -664,6 +670,8 @@ export default function QuotationCreationPage() {
         setSavedQuotationId(quotationId);
       } else if (quotationId) await flushFiles(quotationId);
       const saved = await send(quotationId, isSubmit);
+      const newCustomerId = String(saved.customerId || headerPayload.customerId || "");
+      if (newCustomer && newCustomerId) createdCustomer.current = { id: newCustomerId, name: newCustomer.name };
       if (!quotationId && saved.id) await flushFiles(saved.id);
       if (saved.id || quotationId) setSavedQuotationId(saved.id || quotationId);
       if (saved.docNo) setQuotationNumber(saved.docNo);

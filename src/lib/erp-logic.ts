@@ -82,11 +82,13 @@ export function calculateERPDocument(
   const netAfterLineDisc = grossSubTotal - lineDiscountTotal;
 
   // 2. คำนวณส่วนลดระดับเอกสาร
+  // ส่วนลดไม่ติดลบ และ % ไม่เกิน 100: กันค่าค้างจากการสลับ ฿ เป็น % (ส่วนลด 5,000 บาท กลายเป็น 5000%)
+  const docDiscValue = Math.max(0, Number(docDiscountValue) || 0);
   let docDiscountAmount = 0;
   if (docDiscountType === 'PERCENT') {
-    docDiscountAmount = netAfterLineDisc * ((docDiscountValue || 0) / 100);
+    docDiscountAmount = netAfterLineDisc * (Math.min(100, docDiscValue) / 100);
   } else {
-    docDiscountAmount = docDiscountValue || 0;
+    docDiscountAmount = docDiscValue;
   }
 
   const totalDiscount = lineDiscountTotal + docDiscountAmount;

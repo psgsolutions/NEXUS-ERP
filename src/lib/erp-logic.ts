@@ -1,5 +1,8 @@
 import { can } from "@/lib/permissions";
-import { DEFAULT_VAT_RATE, roundBaht, splitVatInclusive, vatOf } from "./money";
+import {
+  DEFAULT_VAT_RATE, divRound, fromSatang, percentOfSatang, prorateSatang, roundBaht,
+  splitVatInclusive, splitVatInclusiveSatang, toSatang, vatOf, vatOnBaseSatang,
+} from "./money";
 /**
  * [STRATEGIC-LOGIC-V3.0]
  * Central Intelligence for Financial Calculations & ERP Logic
@@ -45,65 +48,63 @@ export interface CalcResult {
  * คำนวณลำดับ: ส่วนลดบรรทัด -> ส่วนลดเอกสาร -> ฐานภาษี -> VAT -> WHT
  */
 export function calculateERPDocument(
-  items: LineItem[], 
-  vatType: VatTypeV3, 
+  items: LineItem[],
+  vatType: VatTypeV3,
   isProjectContext: boolean = true,
   whtRate: number = 0,
-  vatPct: number = 7,
+  vatPct: number = DEFAULT_VAT_RATE,
   docDiscountType: 'PERCENT' | 'AMOUNT' = 'AMOUNT',
   docDiscountValue: number = 0
 ): CalcResult {
-  let grossSubTotal = 0;
-  let lineDiscountTotal = 0;
-  let totalCost = 0;
+  // คิดเป็นสตางค์ทั้งหมดผ่าน money.ts (AGENTS.md กฎข้อ 1) แล้วแปลงกลับเป็นบาทตอนคืนค่า
+  const isInclusive = vatType === 'INCLUSIVE' || vatType === 'INCLUSIVE_AUTO';
+  let grossS = 0;
+  let lineDiscS = 0;
+  let costS = 0;
 
-  // 1. คำนวณส่วนลดรายบรรทัด และยอดรวมขั้นต้น
+  // 1. ส่วนลดรายบรรทัด และยอดรวมขั้นต้น
   const lineDetails = items.map(item => {
     if (item.isGroupHeader || item.itemType === 'GROUP_HEADER') {
-      return { item, lineGross: 0, lineDisc: 0, lineNet: 0 };
+      return { item, lineNetS: 0 };
     }
-    const sellPrice = isProjectContext ? item.projectPrice : item.retailPrice;
-    const lineGross = sellPrice * item.qty;
-    grossSubTotal += lineGross;
-    totalCost += (item.costPrice || 0) * item.qty;
+    const qty = Number(item.qty) || 0;
+    const sellPrice = Number(isProjectContext ? item.projectPrice : item.retailPrice) || 0;
+    const lineGrossS = toSatang(sellPrice * qty);
+    grossS += lineGrossS;
+    costS += toSatang((Number(item.costPrice) || 0) * qty);
 
     let lineDisc = 0;
     if (item.discountType === 'PERCENT') {
-      lineDisc = lineGross * ((item.discountValue || 0) / 100);
+      lineDisc = percentOfSatang(lineGrossS, item.discountValue || 0);
     } else if (item.discountType === 'AMOUNT') {
-      lineDisc = item.discountValue || 0;
+      lineDisc = toSatang(item.discountValue || 0);
     }
-    lineDiscountTotal += lineDisc;
-    const lineNet = lineGross - lineDisc;
-
-    return { item, lineGross, lineDisc, lineNet };
+    lineDiscS += lineDisc;
+    return { item, lineNetS: lineGrossS - lineDisc };
   });
 
-  const netAfterLineDisc = grossSubTotal - lineDiscountTotal;
+  const netAfterLineDiscS = grossS - lineDiscS;
 
-  // 2. คำนวณส่วนลดระดับเอกสาร
-  let docDiscountAmount = 0;
-  if (docDiscountType === 'PERCENT') {
-    docDiscountAmount = netAfterLineDisc * ((docDiscountValue || 0) / 100);
-  } else {
-    docDiscountAmount = docDiscountValue || 0;
-  }
+  // 2. ส่วนลดระดับเอกสาร
+  const docDiscS = docDiscountType === 'PERCENT'
+    ? percentOfSatang(netAfterLineDiscS, docDiscountValue || 0)
+    : toSatang(docDiscountValue || 0);
 
-  const totalDiscount = lineDiscountTotal + docDiscountAmount;
+  const totalDiscS = lineDiscS + docDiscS;
 
   // ตรวจสอบกรณีส่วนลดเกินยอดรวม
-  if (totalDiscount > grossSubTotal && grossSubTotal > 0) {
+  if (totalDiscS > grossS && grossS > 0) {
     return {
-      grossSubTotal,
-      lineDiscountTotal,
-      docDiscountAmount,
-      totalDiscount,
+      grossSubTotal: fromSatang(grossS),
+      lineDiscountTotal: fromSatang(lineDiscS),
+      docDiscountAmount: fromSatang(docDiscS),
+      totalDiscount: fromSatang(totalDiscS),
       subTotal: 0,
       vatAmount: 0,
       grandTotal: 0,
       whtAmount: 0,
       netPayable: 0,
-      totalCost,
+      totalCost: fromSatang(costS),
       profitMargin: 0,
       rainbowColor: 'CRITICAL',
       thaiBahtText: 'ศูนย์บาทถ้วน',
@@ -112,72 +113,60 @@ export function calculateERPDocument(
     };
   }
 
-  // 3. กระจายส่วนลดเอกสารลงรายบรรทัดเพื่อคิด ฐานภาษี และ WHT
-  let totalWhtAmount = 0;
-  lineDetails.forEach(({ item, lineNet }) => {
-    if (lineNet <= 0) return;
-    const ratio = netAfterLineDisc > 0 ? lineNet / netAfterLineDisc : 0;
-    const lineDocDisc = docDiscountAmount * ratio;
-    const effectiveLineNet = lineNet - lineDocDisc;
-
-    let lineExVat = effectiveLineNet;
-    if (vatType === 'INCLUSIVE' || vatType === 'INCLUSIVE_AUTO') {
-      lineExVat = (effectiveLineNet * 100) / (100 + vatPct);
-    }
-
-    const effectiveLineWhtRate = item.whtRate ?? whtRate;
-    const lineWht = Math.round((lineExVat * (effectiveLineWhtRate / 100)) * 100) / 100;
-    totalWhtAmount += lineWht;
+  // 3. กระจายส่วนลดเอกสารลงรายบรรทัดตามสัดส่วน (บรรทัดสุดท้ายรับเศษ ให้รวมกันเท่าส่วนลดพอดี) เพื่อหาฐาน WHT
+  const positive = lineDetails.filter(d => d.lineNetS > 0);
+  let whtS = 0;
+  let allocatedS = 0;
+  positive.forEach(({ item, lineNetS }, i) => {
+    const lineDocDiscS = i === positive.length - 1
+      ? docDiscS - allocatedS
+      : prorateSatang(docDiscS, lineNetS, netAfterLineDiscS);
+    allocatedS += lineDocDiscS;
+    const effectiveLineNetS = lineNetS - lineDocDiscS;
+    const lineBaseS = isInclusive ? splitVatInclusiveSatang(effectiveLineNetS, vatPct).base : effectiveLineNetS;
+    whtS += percentOfSatang(lineBaseS, item.whtRate ?? whtRate);
   });
 
-  let subTotal = grossSubTotal - totalDiscount;
-  let vatAmount = 0;
-  let grandTotal = subTotal;
-
-  // 4. คำนวณภาษีมูลค่าเพิ่ม (VAT)
+  // 4. ภาษีมูลค่าเพิ่ม (VAT)
+  let subS = grossS - totalDiscS;
+  let vatS = 0;
   if (vatType === 'EXCLUSIVE') {
-    vatAmount = Math.round((subTotal * (vatPct / 100)) * 100) / 100;
-    grandTotal = subTotal + vatAmount;
-  } else if (vatType === 'INCLUSIVE' || vatType === 'INCLUSIVE_AUTO') {
-    const rawSub = (subTotal * 100) / (100 + vatPct);
-    vatAmount = Math.round((subTotal - rawSub) * 100) / 100;
-    subTotal = Math.round(rawSub * 100) / 100;
-    grandTotal = Math.round((subTotal + vatAmount) * 100) / 100;
-  } else {
-    vatAmount = 0;
-    grandTotal = subTotal;
+    vatS = vatOnBaseSatang(subS, vatPct);
+  } else if (isInclusive) {
+    const split = splitVatInclusiveSatang(subS, vatPct);
+    subS = split.base;
+    vatS = split.vat;
   }
+  const grandS = subS + vatS; // ยอดรวม = ก่อน VAT + VAT
 
-  // 5. คำนวณ หัก ณ ที่จ่าย (WHT) และ ยอดชำระสุทธิ
-  const whtAmount = Math.round(totalWhtAmount * 100) / 100;
-  const netPayable = grandTotal - whtAmount;
+  // 5. ยอดชำระสุทธิ = ยอดรวม − หัก ณ ที่จ่าย
+  const netPayableS = grandS - whtS;
 
-  // 6. คำนวณกำไรขั้นต้น (GP%) คิดบนยอดก่อน VAT หลังส่วนลด
-  const profit = subTotal - totalCost;
-  const profitMargin = subTotal > 0 ? (profit / subTotal) * 100 : 0;
+  // 6. กำไรขั้นต้น (GP%) คิดบนยอดก่อน VAT หลังส่วนลด
+  const profitMargin = subS > 0 ? fromSatang(divRound(BigInt(subS - costS) * BigInt(10000), BigInt(subS))) : 0;
   let rainbowColor: MarginColor = 'CRITICAL';
-
   if (profitMargin >= 40) rainbowColor = 'STRATEGIC';
   else if (profitMargin >= 25) rainbowColor = 'HEALTHY';
   else if (profitMargin >= 15) rainbowColor = 'TACTICAL';
 
-  const isBiddingTriggered = isProjectContext && grandTotal > 500000;
+  const grandTotal = fromSatang(grandS);
+  const netPayable = fromSatang(netPayableS);
 
   return {
-    grossSubTotal,
-    lineDiscountTotal,
-    docDiscountAmount,
-    totalDiscount,
-    subTotal,
-    vatAmount,
+    grossSubTotal: fromSatang(grossS),
+    lineDiscountTotal: fromSatang(lineDiscS),
+    docDiscountAmount: fromSatang(docDiscS),
+    totalDiscount: fromSatang(totalDiscS),
+    subTotal: fromSatang(subS),
+    vatAmount: fromSatang(vatS),
     grandTotal,
-    whtAmount,
+    whtAmount: fromSatang(whtS),
     netPayable,
-    totalCost,
-    profitMargin: Math.round(profitMargin * 100) / 100,
+    totalCost: fromSatang(costS),
+    profitMargin,
     rainbowColor,
     thaiBahtText: arabicToThaiBaht(netPayable),
-    isBiddingTriggered
+    isBiddingTriggered: isProjectContext && grandTotal > 500000
   };
 }
 
@@ -280,11 +269,11 @@ export function calculateFinancials(items: any[], vatType: VatType, discount: nu
     total = roundBaht(subtotal + vat);
   } else {
     vat = 0;
-    total = discountedNet;
-    subtotal = discountedNet;
+    total = roundBaht(discountedNet);
+    subtotal = total;
   }
 
-  const profit = subtotal - cost;
+  const profit = roundBaht(subtotal - cost);
   const gpPercent = subtotal > 0 ? Math.round((profit / subtotal) * 100) : 0;
 
   return {
@@ -367,9 +356,9 @@ export function calculateLineGP(price: number, cost: number): number {
   const p = Number(price) || 0;
   const c = Number(cost) || 0;
   if (p <= 0) return 0;
-  const profit = p - c;
-  const gp = (profit / p) * 100;
-  return Math.round(gp * 100) / 100;
+  const pS = toSatang(p);
+  if (pS <= 0) return 0;
+  return fromSatang(divRound(BigInt(pS - toSatang(c)) * BigInt(10000), BigInt(pS)));
 }
 
 /**

@@ -2,4 +2,4 @@
 
 กติกาทั้งหมดของ repo นี้อยู่ที่ `AGENTS.md` ที่ root ไฟล์เดียว อ่านทั้งไฟล์ก่อนเริ่มงาน (กฎร่วมหัวข้อ A, การแบ่งบทบาท, branch และ PR) ไฟล์นี้ไม่มีกติกาของตัวเอง
 
-ห้ามยึด `NEXUS_SPEC.md`, `docs/OPERATIONAL_PROTOCOL.md` หรือ `docs/SYSTEM_MANIFEST_FOR_AI.md` ซึ่งเลิกใช้แล้ว
+เอกสาร spec และ protocol รุ่นเก่าลบออกจาก repo แล้ว (ดูได้จากประวัติ git) ถ้าเจอเอกสารที่ขัดกับ `AGENTS.md` ให้ยึด `AGENTS.md`

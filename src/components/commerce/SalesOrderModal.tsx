@@ -15,7 +15,7 @@ import {
   Package,
   X
 } from "lucide-react";
-import { PillButton, PillInput, PillSelect, Modal, PillTabs, NexusDataField, CreatableCombobox, cn, NexusDatePicker } from "@/components/ui/Base";
+import { FormCard, FormField, PillButton, PillInput, PillSelect, PillTextarea, Modal, PillTabs, NexusDataField, CreatableCombobox, cn, NexusDatePicker } from "@/components/ui/Base";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { useCustomers } from "@/hooks/useCustomers";
 
@@ -127,66 +127,66 @@ export function SalesOrderModal({ isOpen, onClose, onSave }: SalesOrderModalProp
 
             <div className="space-y-10 animate-in fade-in slide-in-from-left-4 duration-500">
               {activeTab === "header" && (
-                <div className="space-y-10">
-                  <div className="grid grid-cols-2 gap-8">
-                    <Field label="ชื่อลูกค้า / นิติบุคคล *">
-                      <CreatableCombobox 
-                        value={header.customer}
-                        onChange={(val) => setHeader({...header, customer: val})}
-                        options={customers?.map((c: any) => ({ value: c.id, label: c.name })) || []}
-                        placeholder="เลือกจากฐานข้อมูล..."
-                        className="w-full"
-                      />
-                    </Field>
-                    <Field label="อ้างอิงใบเสนอราคา">
-                      <div className="relative">
-                         <FileText className="absolute left-4 top-1/2 -translate-y-1/2 text-white/10" size={18} />
-                         <PillInput 
-                           value={header.quotationRef}
-                           onChange={(e) => setHeader({...header, quotationRef: e.target.value})}
-                           placeholder="เช่น QT-2604-001" 
-                           className="w-full pl-12" 
-                         />
-                      </div>
-                    </Field>
-                  </div>
+                <div className="space-y-4">
+                  <FormCard title="ข้อมูลลูกค้าและเอกสาร" accent="teal">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <FormField label="ชื่อลูกค้า / นิติบุคคล" required>
+                        <CreatableCombobox
+                          value={header.customer}
+                          onChange={(val) => setHeader({...header, customer: val})}
+                          options={customers?.map((c: any) => ({ value: c.id, label: c.name })) || []}
+                          placeholder="เลือกจากฐานข้อมูล..."
+                          className="w-full"
+                        />
+                      </FormField>
+                      <FormField label="อ้างอิงใบเสนอราคา">
+                        <PillInput
+                          value={header.quotationRef}
+                          onChange={(e) => setHeader({...header, quotationRef: e.target.value})}
+                          placeholder="เช่น QT-2604-001"
+                          className="w-full h-8 font-mono"
+                        />
+                      </FormField>
+                      <FormField label="วันที่สั่งซื้อ">
+                        <NexusDatePicker
+                          value={header.orderDate}
+                          onChange={(e) => setHeader({...header, orderDate: e.target.value})}
+                          className="w-full h-8 font-mono text-center"
+                        />
+                      </FormField>
+                      <FormField label="วันที่กำหนดส่งมอบ">
+                        <NexusDatePicker
+                          value={header.deliveryDate}
+                          onChange={(e) => setHeader({...header, deliveryDate: e.target.value})}
+                          className="w-full h-8 font-mono text-center text-nexus-blue"
+                        />
+                      </FormField>
+                    </div>
+                  </FormCard>
 
-                  <div className="grid grid-cols-2 gap-8">
-                    <Field label="วันที่สั่งซื้อ">
-                      <NexusDatePicker value={header.orderDate}
-                        onChange={(e) => setHeader({...header, orderDate: e.target.value})}
-                        className="w-full" 
-                      />
-                    </Field>
-                    <Field label="วันที่กำหนดส่งมอบ">
-                      <NexusDatePicker value={header.deliveryDate}
-                        onChange={(e) => setHeader({...header, deliveryDate: e.target.value})}
-                        className="w-full text-nexus-blue" 
-                      />
-                    </Field>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-8 p-8 rounded-xl bg-white/[0.02] border border-white/5">
-                    <Field label="จำนวนเงินมัดจำ">
-                      <PillInput 
-                        type="number"
-                        value={header.depositAmount}
-                        onChange={(e) => setHeader({...header, depositAmount: parseFloat(e.target.value) || 0})}
-                        className="w-full text-nexus-teal font-semibold" 
-                      />
-                    </Field>
-                    <Field label="สถานะการชำระเงิน">
-                      <PillSelect 
-                        value={header.paymentStatus}
-                        onChange={(e) => setHeader({...header, paymentStatus: e.target.value})}
-                        className="w-full px-6"
-                      >
-                        <option value="pending">Pending (รอชำระ)</option>
-                        <option value="partial">Partial (ชำระบางส่วน)</option>
-                        <option value="paid">Paid (ชำระเต็ม)</option>
-                      </PillSelect>
-                    </Field>
-                  </div>
+                  <FormCard title="การมัดจำและการชำระเงิน" accent="blue">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <FormField label="จำนวนเงินมัดจำ">
+                        <PillInput
+                          type="number"
+                          value={header.depositAmount}
+                          onChange={(e) => setHeader({...header, depositAmount: parseFloat(e.target.value) || 0})}
+                          className="w-full h-8 text-nexus-teal font-mono"
+                        />
+                      </FormField>
+                      <FormField label="สถานะการชำระเงิน">
+                        <PillSelect
+                          value={header.paymentStatus}
+                          onChange={(e) => setHeader({...header, paymentStatus: e.target.value})}
+                          className="w-full h-8"
+                        >
+                          <option value="pending">รอชำระ</option>
+                          <option value="partial">ชำระบางส่วน</option>
+                          <option value="paid">ชำระเต็ม</option>
+                        </PillSelect>
+                      </FormField>
+                    </div>
+                  </FormCard>
                 </div>
               )}
 
@@ -256,43 +256,40 @@ export function SalesOrderModal({ isOpen, onClose, onSave }: SalesOrderModalProp
               )}
 
               {activeTab === "logistics" && (
-                <div className="space-y-10">
-                  <div className="space-y-6">
-                    <div className="flex items-center gap-3 text-nexus-blue"><Truck size={18} /><h4 className="text-[12px] font-semibold uppercase tracking-widest">ข้อมูลการจัดส่งสินค้า</h4></div>
-                    <div className="space-y-6">
-                       <Field label="วิธีการจัดส่ง">
-                          <PillSelect 
-                            value={header.shippingMethod}
-                            onChange={(e) => setHeader({...header, shippingMethod: e.target.value})}
-                            className="w-full px-6"
-                          >
-                             <option>ขนส่งบริษัท</option>
-                             <option>Messenger / Lalamove</option>
-                             <option>EMS / Kerry / Flash</option>
-                             <option>ลูกค้ามารับเอง</option>
-                          </PillSelect>
-                       </Field>
-                       <div className="grid grid-cols-2 gap-8">
-                          <Field label="ที่อยู่ในการจัดส่ง">
-                             <textarea 
-                               className="w-full h-32 rounded-xl bg-white/[0.03] border border-white/10 text-white text-[12px] font-bold p-6 focus:outline-none focus:border-nexus-blue/40"
-                               value={header.shippingAddress}
-                               onChange={(e) => setHeader({...header, shippingAddress: e.target.value})}
-                               placeholder="ระบุสถานที่ส่งสินค้า..."
-                             />
-                          </Field>
-                          <Field label="ที่อยู่ในการออกใบเสร็จ">
-                             <textarea 
-                               className="w-full h-32 rounded-xl bg-white/[0.03] border border-white/10 text-white text-[12px] font-bold p-6 focus:outline-none focus:border-nexus-blue/40"
-                               value={header.billingAddress}
-                               onChange={(e) => setHeader({...header, billingAddress: e.target.value})}
-                               placeholder="ระบุที่อยู่ตามใบกำกับภาษี..."
-                             />
-                          </Field>
-                       </div>
+                <FormCard title="ข้อมูลการจัดส่งสินค้า" icon={<Truck size={16} className="text-nexus-blue" />} accent="blue">
+                  <div className="space-y-3">
+                    <FormField label="วิธีการจัดส่ง">
+                      <PillSelect
+                        value={header.shippingMethod}
+                        onChange={(e) => setHeader({...header, shippingMethod: e.target.value})}
+                        className="w-full h-8"
+                      >
+                        <option>ขนส่งบริษัท</option>
+                        <option>Messenger / Lalamove</option>
+                        <option>EMS / Kerry / Flash</option>
+                        <option>ลูกค้ามารับเอง</option>
+                      </PillSelect>
+                    </FormField>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <FormField label="ที่อยู่ในการจัดส่ง">
+                        <PillTextarea
+                          className="h-32 resize-none"
+                          value={header.shippingAddress}
+                          onChange={(e) => setHeader({...header, shippingAddress: e.target.value})}
+                          placeholder="ระบุสถานที่ส่งสินค้า..."
+                        />
+                      </FormField>
+                      <FormField label="ที่อยู่ในการออกใบเสร็จ">
+                        <PillTextarea
+                          className="h-32 resize-none"
+                          value={header.billingAddress}
+                          onChange={(e) => setHeader({...header, billingAddress: e.target.value})}
+                          placeholder="ระบุที่อยู่ตามใบกำกับภาษี..."
+                        />
+                      </FormField>
                     </div>
                   </div>
-                </div>
+                </FormCard>
               )}
             </div>
           </div>
@@ -349,12 +346,4 @@ export function SalesOrderModal({ isOpen, onClose, onSave }: SalesOrderModalProp
   );
 }
 
-function Field({ label, children }: { label: string, children: React.ReactNode }) {
-  return (
-    <div className="space-y-3">
-      <label className="text-[12px] font-semibold text-white/30 uppercase tracking-widest ml-1">{label}</label>
-      {children}
-    </div>
-  );
-}
 

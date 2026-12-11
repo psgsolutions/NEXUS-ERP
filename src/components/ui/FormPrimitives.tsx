@@ -98,6 +98,8 @@ export interface FormFieldProps {
   /** ป้ายชื่อช่อง (11px สีจาง เยื้องให้ตรงแนวข้อมูล 15px) — รองรับเครื่องหมาย * ท้ายข้อความหรือ prop required */
   label: React.ReactNode;
   required?: boolean;
+  /** ไอคอนคำอธิบายเพิ่มเติมข้างลาเบล เช่น <InfoTip text="..." /> */
+  tip?: React.ReactNode;
   /** ปุ่มย่อยหรือสถานะขวาบนของลาเบล เช่น "กำลังโหลด..." หรือ "ใช้ที่อยู่เปิดบิล" */
   action?: React.ReactNode;
   /** ข้อความอธิบายเสริมใต้ช่อง */
@@ -117,6 +119,7 @@ export interface FormFieldProps {
 export function FormField({
   label,
   required,
+  tip,
   action,
   hint,
   error,
@@ -135,27 +138,28 @@ export function FormField({
     }
   }
 
+  const labelEl = (
+    <label
+      htmlFor={htmlFor}
+      className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight flex items-center gap-1 min-w-0"
+    >
+      <span className="truncate">
+        {renderedLabel}
+        {showRequired && <span className="text-danger ml-0.5">*</span>}
+      </span>
+      {tip && <span className="shrink-0 inline-flex items-center">{tip}</span>}
+    </label>
+  );
+
   return (
     <div className={cn("space-y-0.5 min-w-0", className)}>
       {action !== undefined ? (
         <div data-compact-controls="" className="flex items-center justify-between gap-2">
-          <label
-            htmlFor={htmlFor}
-            className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight truncate"
-          >
-            {renderedLabel}
-            {showRequired && <span className="text-danger ml-0.5">*</span>}
-          </label>
+          {labelEl}
           <div className="shrink-0 flex items-center gap-1.5">{action}</div>
         </div>
       ) : (
-        <label
-          htmlFor={htmlFor}
-          className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block truncate"
-        >
-          {renderedLabel}
-          {showRequired && <span className="text-danger ml-0.5">*</span>}
-        </label>
+        labelEl
       )}
       {children}
       {error && (

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { applyUnitFactors } from "@/lib/product-units.server";
 import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError, type ApiUser } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
@@ -244,7 +245,9 @@ export async function POST(request: Request) {
       };
       if (materials.length) {
         // วัสดุตัดสต็อกในทรานแซกชันเดียวกับการรับงาน (สต็อกไม่พอ = รับงานไม่ได้ แจ้งผู้จ่ายงานปรับรายการ)
-        const movements: StockMovement[] = materials.map((m) => ({ companyId, productId: m.productId!, type: "OUT", quantity: m.qty, referenceId: jobNo, userId: apiUser.email || apiUser.uid, ...(pj.warehouseLocation ? { fromLocation: pj.warehouseLocation } : {}) }));
+        // หน่วยหลายขนาด: วัสดุที่จ่ายเป็นขด/ลัง ตัดสต็อกเป็นหน่วยเล็กสุด
+        const issued = await applyUnitFactors(companyId, materials.map((m) => ({ productId: m.productId, unit: m.unit || "" })), "unit");
+        const movements: StockMovement[] = materials.map((m, i) => ({ companyId, productId: m.productId!, type: "OUT", quantity: Number(((Number(m.qty) || 0) * issued[i].uomConversionFactor).toPrecision(12)), referenceId: jobNo, userId: apiUser.email || apiUser.uid, ...(pj.warehouseLocation ? { fromLocation: pj.warehouseLocation } : {}) }));
         try {
           await processStockMovements(movements, (tx) => doAccept(tx, current!), validate);
         } catch (e: any) {

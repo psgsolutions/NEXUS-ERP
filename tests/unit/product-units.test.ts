@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineBaseQty, lineUnitFields, normalizeConversions, normalizeUnitPricing, productUnitChain, rateOf, resolveUnitChain, toBaseQty, unitPrice, unitPriceTable, unitsEnabled } from "@/lib/product-units";
+import { lineBaseQty, lineUnitFields, normalizeConversions, normalizeUnitPricing, productUnitChain, rateOf, toBaseMovement, resolveUnitChain, toBaseQty, unitPrice, unitPriceTable, unitsEnabled } from "@/lib/product-units";
 import { soPickRemaining } from "@/lib/picking";
 
 const rj45Tiers = [
@@ -171,5 +171,20 @@ describe("หน่วยในบรรทัดเอกสาร", () => {
     const left = soPickRemaining(so);
     expect(left.get("CABLE")).toBe(625 - 300);
     expect(left.get("RJ45")).toBe(100);
+  });
+});
+
+describe("toBaseMovement (รับของ/รับคืนเป็นหน่วยเล็กสุด)", () => {
+  it("2 ขด ขดละ 2,800 (305 เมตร) → 610 เมตร ต้นทุนเมตรละ 9.180328 ไม่ปัดขึ้น มูลค่ารวมเท่าเดิม", () => {
+    const m = toBaseMovement(2, 2800, 305);
+    expect(m).toEqual({ quantity: 610, unitCost: 9.180328, factor: 305 });
+    expect(Math.round(m.quantity * m.unitCost * 100) / 100).toBe(5600);
+  });
+  it("RJ45 1 ลัง 6,500 → 2,000 หัว หัวละ 3.25", () => {
+    expect(toBaseMovement(1, 6500, 2000)).toEqual({ quantity: 2000, unitCost: 3.25, factor: 2000 });
+  });
+  it("ไม่มีตัวแปลงหรือค่าเสีย = 1 (ต้นทุนเดิมไม่ถูกปัด)", () => {
+    expect(toBaseMovement(3, 12.3456789, undefined)).toEqual({ quantity: 3, unitCost: 12.3456789, factor: 1 });
+    expect(toBaseMovement(3, 10, 0).factor).toBe(1);
   });
 });

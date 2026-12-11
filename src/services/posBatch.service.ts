@@ -9,6 +9,7 @@ import { assertPeriodOpen } from '@/lib/period-close-service';
 import { groupIdOfCompany } from '@/lib/company-group.server';
 import { fromSatang, roundBaht, toSatang, vatOf } from '@/lib/money';
 import { getCompanySettings } from '@/lib/company-settings.server';
+import { productBaseUnit, productUnitChain, unitPrice, unitsEnabled } from '@/lib/product-units';
 
 /**
  * [SERVER-ONLY: Admin SDK] ใช้ผ่าน POST /api/pos/checkout เท่านั้น
@@ -72,7 +73,9 @@ export async function processPOSBatchCheckout(payload: POSCheckoutPayload): Prom
   for (const [productId, qty] of Array.from(qtyById.entries())) {
     const p = (await getProduct(companyId, productId, groupId))?.data;
     if (!p) throw new Error(`ไม่พบสินค้า ${productId}`);
-    const price = Number(p.pricing?.pricePOS ?? p.price ?? p.unitPrice ?? 0);
+    // หน้าร้านขายเป็นหน่วยเล็กสุด: สินค้าหลายหน่วยใช้ราคาหน่วยเล็กสุดจากตารางหน่วย (รวมบวกปลีกและค่าที่แก้เอง)
+    const unitTablePrice = unitsEnabled(p) ? unitPrice(productUnitChain(p), p.unitPricing, productBaseUnit(p)) : null;
+    const price = unitTablePrice ?? Number(p.pricing?.pricePOS ?? p.price ?? p.unitPrice ?? 0);
     lines.push({ productId, sku: p.sku || productId, name: p.name || productId, qty, price, amount: round2(price * qty), stocked: isStockItem(p) });
   }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { normalizeUnitPricing, rateOf, resolveUnitChain, toBaseQty, unitPrice, unitPriceTable } from "@/lib/product-units";
+import { lineBaseQty, lineUnitFields, normalizeConversions, normalizeUnitPricing, productUnitChain, rateOf, resolveUnitChain, toBaseQty, unitPrice, unitPriceTable, unitsEnabled } from "@/lib/product-units";
+import { soPickRemaining } from "@/lib/picking";
 
 const rj45Tiers = [
   { toUnit: "แพ็ค", relativeRate: 10, relativeToUnit: "หัว" },
@@ -112,5 +113,63 @@ describe("normalizeUnitPricing", () => {
       mainUnit: "พาเลท", mainCost: "6500", mainPrice: -1, retailMarkupPct: "",
       overrides: { หัว: { price: 6, cost: "x" }, ถุง: { price: 1 }, แพ็ค: { price: -5 } },
     }, chain)).toEqual({ mainUnit: "ลัง", mainCost: 6500, mainPrice: null, retailMarkupPct: 10, overrides: { หัว: { price: 6 } } });
+  });
+});
+
+const cable = {
+  unit: "เมตร",
+  conversions: [{ toUnit: "ขด", relativeRate: 305, relativeToUnit: "เมตร", rateToBase: 305 }],
+  unitPricing: { mainUnit: "ขด", mainCost: 2800, mainPrice: 3200 },
+};
+
+describe("normalizeConversions", () => {
+  it("แก้ rateToBase ให้สะสม ตัดขั้นเสีย และเก็บบาร์โค้ด", () => {
+    const out = normalizeConversions("หัว", [
+      { toUnit: "แพ็ค", relativeRate: 10, relativeToUnit: "หัว", rateToBase: 10, barcode: " 885 " },
+      { toUnit: "กล่อง", relativeRate: 10, relativeToUnit: "แพ็ค", rateToBase: 10 },
+      { toUnit: "ลัง", relativeRate: 20, relativeToUnit: "กล่อง", rateToBase: 20 },
+      { toUnit: "พาเลท", relativeRate: 5, relativeToUnit: "ไม่มี" },
+      { toUnit: "แพ็ค", relativeRate: 12, relativeToUnit: "หัว" },
+    ]);
+    expect(out.map((t) => [t.toUnit, t.rateToBase])).toEqual([["แพ็ค", 10], ["กล่อง", 100], ["ลัง", 2000]]);
+    expect(out[0].barcode).toBe("885");
+  });
+});
+
+describe("หน่วยในบรรทัดเอกสาร", () => {
+  it("เปิดใช้เฉพาะสินค้าที่ตั้ง unitPricing แล้ว (สินค้าเดิมนับหน่วยเดียวเหมือนเดิม)", () => {
+    expect(unitsEnabled(cable)).toBe(true);
+    const legacy = { unit: "ชิ้น", conversions: [{ toUnit: "กล่อง", relativeRate: 10, relativeToUnit: "ชิ้น" }] };
+    expect(unitsEnabled(legacy)).toBe(false);
+    expect(productUnitChain(legacy)).toEqual([{ unit: "ชิ้น", rateToBase: 1 }]);
+    expect(lineUnitFields(legacy, "กล่อง")).toEqual({ uomConversionFactor: 1, baseUom: "กล่อง" });
+  });
+
+  it("ขายเป็นขด = 305 เมตร · ขายเป็นเมตร = 1 · หน่วยที่ไม่รู้จัก = 1", () => {
+    expect(lineUnitFields(cable, "ขด")).toEqual({ uomConversionFactor: 305, baseUom: "เมตร" });
+    expect(lineUnitFields(cable, "เมตร")).toEqual({ uomConversionFactor: 1, baseUom: "เมตร" });
+    expect(lineUnitFields(cable, "ม้วน")).toEqual({ uomConversionFactor: 1, baseUom: "ม้วน" });
+    expect(lineUnitFields(null, "ชิ้น")).toEqual({ uomConversionFactor: 1, baseUom: "ชิ้น" });
+  });
+
+  it("จำนวนหน่วยเล็กสุดของบรรทัด · ไม่มีตัวแปลง = 1", () => {
+    expect(lineBaseQty({ qty: 2, uomConversionFactor: 305 })).toBe(610);
+    expect(lineBaseQty({ qty: 1.5, uomConversionFactor: 2000 })).toBe(3000);
+    expect(lineBaseQty({ quantity: 7 })).toBe(7);
+    expect(lineBaseQty({ qty: 3, uomConversionFactor: -1 })).toBe(3);
+  });
+
+  it("ค้างเบิกของใบสั่งขายนับเป็นหน่วยเล็กสุด", () => {
+    const so = {
+      items: [
+        { productId: "CABLE", qty: 2, uomConversionFactor: 305 },
+        { productId: "CABLE", qty: 15, uomConversionFactor: 1 },
+        { productId: "RJ45", qty: 1, uomConversionFactor: 100 },
+      ],
+      picked: { CABLE: 300 },
+    };
+    const left = soPickRemaining(so);
+    expect(left.get("CABLE")).toBe(625 - 300);
+    expect(left.get("RJ45")).toBe(100);
   });
 });

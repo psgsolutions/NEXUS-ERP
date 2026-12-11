@@ -1,4 +1,6 @@
 import { normalizePackOf } from "@/lib/repack";
+import { normalizeConversions, normalizeUnitPricing, resolveUnitChain } from "@/lib/product-units";
+import { getRecord } from "@/lib/master-store.server";
 import { NextResponse } from "next/server";
 import { normalizeRecipe } from "@/lib/service-recipe";
 import { normalizeRealModels } from "@/lib/bom-quote";
@@ -351,6 +353,16 @@ export async function POST(request: Request) {
       if ("realModels" in bag) { bag.realModels = normalizeRealModels(bag.realModels, str(body.id, 120)); bag.realModelIds = bag.realModels.map((m: any) => m.productId); }
       // ห่อเล็กที่แบ่งบรรจุจากสินค้าต้นทาง (สกรูถุงละ 50 ตัว ← กล่อง 1,000 ตัว)
       if ("packOf" in bag) { const po = normalizePackOf(bag.packOf); if (po) bag.packOf = po; else delete bag.packOf; }
+      // หน่วยหลายขนาด: แก้ rateToBase ให้สะสมจริง และราคาหน่วยหลักต้องอยู่ในสายหน่วย (ข้อมูลของบริษัท)
+      if ("conversions" in bag || "unitPricing" in bag) {
+        const cur = action === "update" && body.id ? (await getRecord("products", companyId, str(body.id, 120)))?.data || {} : {};
+        const base = str(bag.baseUnit || bag.unit || cur.baseUnit || cur.unit, 40).trim() || "ชิ้น";
+        if ("conversions" in bag) bag.conversions = normalizeConversions(base, bag.conversions);
+        const chain = resolveUnitChain(base, "conversions" in bag ? bag.conversions : cur.conversions);
+        const pricing = "unitPricing" in bag ? bag.unitPricing : cur.unitPricing;
+        if ("unitPricing" in bag || pricing) bag.unitPricing = pricing && typeof pricing === "object" ? normalizeUnitPricing(pricing, chain) : null;
+        // conversions/unitPricing ไม่อยู่ในรายการ shared จึงเก็บที่ข้อมูลของบริษัทเสมอ ไม่ต้องบังคับ scope (ไม่กระทบฟิลด์กลางที่แก้พร้อมกัน)
+      }
       if ("laborCode" in bag) bag.laborCode = /^[\w\-./"]{1,60}$/.test(String(bag.laborCode ?? "").trim()) ? String(bag.laborCode).trim() : "";
     }
     if (entity === "products" && action === "create" && body.data && typeof body.data === "object" && "serviceRecipe" in body.data) {

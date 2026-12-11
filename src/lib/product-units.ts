@@ -213,3 +213,66 @@ export function normalizeUnitPricing(input: unknown, chain: UnitLevel[]): UnitPr
     overrides,
   };
 }
+
+/**
+ * ทำความสะอาดโครงหน่วยก่อนบันทึก: เก็บเฉพาะขั้นที่ต่อสายได้ และแก้ rateToBase ให้เป็นค่าสะสมจริง
+ * (หน้าเพิ่มสินค้าเดิมบันทึก rateToBase = relativeRate ซึ่งผิดเมื่อมีหลายขั้น)
+ */
+export function normalizeConversions(baseUnit: string, tiers: unknown): Record<string, any>[] {
+  const list = (Array.isArray(tiers) ? tiers : []).slice(0, 20).filter((t) => t && typeof t === "object") as Record<string, any>[];
+  const chain = resolveUnitChain(baseUnit, list as UnitTierInput[]);
+  const rate = new Map(chain.map((l) => [l.unit, l.rateToBase]));
+  const seen = new Set<string>();
+  const out: Record<string, any>[] = [];
+  for (const t of list) {
+    const unit = clean(t.toUnit).slice(0, 40);
+    if (!rate.has(unit) || rate.get(unit) === 1 || seen.has(unit)) continue;
+    seen.add(unit);
+    const parent = clean(t.relativeToUnit).slice(0, 40);
+    out.push({
+      toUnit: unit,
+      relativeRate: posNum(t.relativeRate) || rate.get(unit)!,
+      relativeToUnit: parent && rate.has(parent) ? parent : clean(baseUnit) || "ชิ้น",
+      rateToBase: rate.get(unit)!,
+      barcode: clean(t.barcode).slice(0, 60),
+      ...(posNum(t.weightKg) ? { weightKg: posNum(t.weightKg) } : {}),
+      ...(t.dimensions && typeof t.dimensions === "object" ? { dimensions: { w: posNum(t.dimensions.w), l: posNum(t.dimensions.l), h: posNum(t.dimensions.h) } } : {}),
+    });
+  }
+  return out;
+}
+
+/** หน่วยเล็กสุดของสินค้า */
+export const productBaseUnit = (p: Record<string, any> | null | undefined) => clean(p?.baseUnit || p?.unit) || "ชิ้น";
+
+/**
+ * สินค้าเปิดใช้หลายหน่วยแล้วหรือยัง: ต้องตั้ง unitPricing (ผ่านตารางหน่วยในหน้าสินค้า)
+ * สินค้าเดิมที่มีแค่ conversions จากหน้าเพิ่มสินค้ารุ่นเก่า ยังนับเป็นหน่วยเดียว — สต็อกเดิมอาจนับเป็นหน่วยใหญ่อยู่
+ */
+export function unitsEnabled(p: Record<string, any> | null | undefined): boolean {
+  return !!(p?.unitPricing && typeof p.unitPricing === "object" && clean(p.unitPricing.mainUnit));
+}
+
+/** สายหน่วยของสินค้า (หน่วยเดียวเมื่อยังไม่เปิดใช้) */
+export function productUnitChain(p: Record<string, any> | null | undefined): UnitLevel[] {
+  const base = productBaseUnit(p);
+  return unitsEnabled(p) ? resolveUnitChain(base, p!.conversions) : [{ unit: base, rateToBase: 1 }];
+}
+
+/**
+ * ตัวแปลงหน่วยของบรรทัดเอกสาร (server คิดเอง ไม่เชื่อหน้าจอ)
+ * หน่วยที่ไม่อยู่ในสาย หรือสินค้ายังไม่เปิดหลายหน่วย = 1 (นับตามหน่วยที่พิมพ์ เหมือนเดิม)
+ */
+export function lineUnitFields(p: Record<string, any> | null | undefined, unit: string): { uomConversionFactor: number; baseUom: string } {
+  const base = productBaseUnit(p);
+  if (!unitsEnabled(p)) return { uomConversionFactor: 1, baseUom: clean(unit) || base };
+  const rate = rateOf(unit, productUnitChain(p));
+  return rate ? { uomConversionFactor: rate, baseUom: base } : { uomConversionFactor: 1, baseUom: clean(unit) || base };
+}
+
+/** จำนวนของบรรทัดเป็นหน่วยเล็กสุด (ใช้จอง/เบิก/ตัดสต็อก) */
+export function lineBaseQty(line: Record<string, any>): number {
+  const qty = Number(line?.qty ?? line?.quantity) || 0;
+  const f = Number(line?.uomConversionFactor);
+  return Number((qty * (Number.isFinite(f) && f > 0 ? f : 1)).toPrecision(12));
+}

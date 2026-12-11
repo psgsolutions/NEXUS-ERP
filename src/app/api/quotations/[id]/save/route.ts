@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { applyUnitFactors } from "@/lib/product-units.server";
 import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
@@ -37,7 +38,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (!can(apiUser.roles, "sales:edit")) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
 
     const header = cleanHeader(body.header);
-    const lines = normalizeLines(body.lines);
+    // หน่วยหลายขนาด: ตัวแปลงเป็นหน่วยเล็กสุดคิดจากข้อมูลสินค้า (ใช้จอง/เบิกสต็อกหลังแปลงเป็นใบสั่งขาย)
+    const lines = await applyUnitFactors(companyId, normalizeLines(body.lines), "uom");
     // ยอดเงินหัวเอกสารคำนวณจากรายการที่ server (ไม่เชื่อยอดจากหน้าจอ)
     const { vatRate } = await getCompanySettings(companyId);
     Object.assign(header, quotationTotals(header, lines, vatRate));

@@ -26,6 +26,10 @@
 - สต็อกนับเป็นหน่วยเล็กสุดเสมอ เอกสารเลือกหน่วยไหนก็แปลงด้วย `toBaseQty()` ก่อนเรียก `processStockMovements()`
 - ราคาเก็บที่ `companies/{c}/products/{id}.unitPricing` = `{ mainUnit, mainCost, mainPrice, retailMarkupPct, overrides: { [หน่วย]: { cost?, price? } } }` · บันทึกผ่าน `/api/master-data` และทำความสะอาดด้วย `normalizeUnitPricing()`
 - `unitPriceTable()` คืนต้นทุนและราคาทุกหน่วย พร้อมธงว่าแก้เองหรือคำนวณ (`costManual`, `priceManual`, `priceAuto`)
+- **เปิดใช้เฉพาะสินค้าที่มี `unitPricing.mainUnit`** (`unitsEnabled()`) · สินค้าเดิมที่มีแค่ `conversions` จากหน้าเพิ่มสินค้ารุ่นเก่ายังนับหน่วยเดียว เพราะสต็อกเดิมอาจนับเป็นหน่วยใหญ่ ก่อนเปิดใช้ต้องแน่ใจว่ายอดคงเหลือนับเป็นหน่วยเล็กสุด
+- บรรทัดเอกสารเก็บ `uomConversionFactor` (1 หน่วยในบรรทัด = กี่หน่วยเล็กสุด) และ `baseUom` · server คิดเองด้วย `applyUnitFactors()` (`src/lib/product-units.server.ts`) ไม่เชื่อหน้าจอ · จำนวนหน่วยเล็กสุด = `lineBaseQty()`
+- ต่อแล้ว (U2): ใบเสนอราคา สร้าง/บันทึก, ใบสั่งขาย (สร้างเอง และแปลงจากใบเสนอราคา), จองสต็อกตอนแปลง, ค้างเบิก (`soPickRemaining`), ใบส่งของจากการเบิกแสดงหน่วยเล็กสุด, `/api/master-data` ทำความสะอาด `conversions`/`unitPricing`
+- ยังไม่ต่อ (U3): ใบสั่งซื้อและรับของ (แปลงจำนวนและต้นทุนล็อต = ราคาซื้อ ÷ อัตรา), ใบลดหนี้รับคืน/ยกเลิก, เบิกวัสดุงานติดตั้ง (`/api/jobs`), POS, ใบเปลี่ยนแปลงงานโครงการ (`change-orders`)
 
 ## 4. ตรวจสินค้าซ้ำ
 

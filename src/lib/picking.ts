@@ -1,4 +1,5 @@
 import { normalizeRecipe, recipeRequirement } from "./service-recipe";
+import { lineBaseQty } from "./product-units";
 
 /**
  * จำนวนที่ยังค้างเบิกต่อสินค้าของใบสั่งขาย = จำนวนสั่ง - จำนวนที่เบิกแล้ว (so.picked)
@@ -13,7 +14,7 @@ export const soPickRemaining = (so: any): Map<string, number> => {
       continue;
     }
     if (!it.productId || it.itemType === "GROUP_HEADER" || it.itemType === "SERVICE" || it.itemType === "LABOR") continue;
-    ordered.set(it.productId, (ordered.get(it.productId) || 0) + (Number(it.qty ?? it.quantity) || 0));
+    ordered.set(it.productId, (ordered.get(it.productId) || 0) + lineBaseQty(it)); // หน่วยหลายขนาด: นับเป็นหน่วยเล็กสุด
   }
   const picked = so.picked || {};
   const remaining = new Map<string, number>();

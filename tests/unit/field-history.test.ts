@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { historyCollectionPath, KEY_RE, matchHistory, MAX_VALUES, pushValue } from "@/lib/field-history";
+import { historyCollectionPath, KEY_RE, matchHistory, MAX_VALUES, mergeHistory, pushValue } from "@/lib/field-history";
 
 describe("ข้อมูลเก่าที่เคยบันทึกต่อช่องกรอก", () => {
   it("ค่าใหม่อยู่หน้าสุด ค่าซ้ำย้ายขึ้นหน้าและนับครั้ง · สั้นกว่า 2 ตัวไม่จำ · เก็บไม่เกินที่กำหนด", () => {
@@ -29,5 +29,10 @@ describe("ข้อมูลเก่าที่เคยบันทึกต�
     expect(() => historyCollectionPath("comp_1", "")).toThrow();
     expect(() => historyCollectionPath("comp_1", "../other")).toThrow();
     expect(() => historyCollectionPath("../bad", "uid_abc")).toThrow();
+  });
+  it("ประวัติของผู้ใช้มาก่อน ต่อด้วยประวัติกลางของบริษัทที่ไม่ซ้ำ ไม่เกินจำนวนสูงสุด", () => {
+    expect(mergeHistory(["ก", "ข"], ["ข", "ค", "ค", "ง"])).toEqual(["ก", "ข", "ค", "ง"]);
+    expect(mergeHistory([], ["x1", "x2"])).toEqual(["x1", "x2"]);
+    expect(mergeHistory(["a1"], ["b1", "b2", "b3"], 2)).toEqual(["a1", "b1"]);
   });
 });

@@ -39,3 +39,15 @@ export function matchHistory(list: string[], typed: string, limit = 8): string[]
   const words = cur.toLowerCase().split(/\s+/).filter((w) => w.length > 0);
   return list.filter((v) => v !== cur && (!words.length || words.every((w) => v.toLowerCase().includes(w)))).slice(0, limit);
 }
+
+/** ประวัติของผู้ใช้น้อยกว่านี้ = เติมจากประวัติกลางของบริษัท (ชุดเดิมก่อนแยกต่อผู้ใช้) */
+export const SHARED_FALLBACK_BELOW = 10;
+
+/**
+ * ค่าที่ส่งให้หน้าจอ: ของผู้ใช้ก่อน แล้วต่อด้วยประวัติกลางของบริษัทที่ไม่ซ้ำ (ตัดสินใจ 2026-12-10)
+ * ผู้ใช้ไม่เสียรายการที่ทั้งบริษัทเคยพิมพ์ไว้ก่อนเปลี่ยนเป็นแยกต่อผู้ใช้
+ */
+export function mergeHistory(own: string[], shared: string[], max = MAX_VALUES): string[] {
+  const seen = new Set(own);
+  return [...own, ...shared.filter((v) => !seen.has(v) && (seen.add(v), true))].slice(0, max);
+}

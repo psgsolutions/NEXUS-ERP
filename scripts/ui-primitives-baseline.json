@@ -183,10 +183,10 @@
     "textarea": 0
   },
   "src/app/(authenticated)/sales/quotations/[id]/page.tsx": {
-    "button": 9,
+    "button": 8,
     "input": 0,
     "select": 0,
-    "textarea": 5
+    "textarea": 1
   },
   "src/app/(authenticated)/service/dispatch/page.tsx": {
     "button": 9,

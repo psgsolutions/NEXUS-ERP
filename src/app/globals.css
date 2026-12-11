@@ -22,10 +22,14 @@ input::placeholder, textarea::placeholder {
 .surface-light { --placeholder: rgb(15 23 42 / 0.4); }
 
 :root {
-  /* ความสูงปุ่ม/ช่องกรอกทั้งระบบ (PillButton/PillInput: h-8 → sm, h-9 → md, h-12 → lg) — แก้ที่นี่ที่เดียว */
-  --control-h-sm: 26px;  /* ตาราง แถบเครื่องมือ (เดิม 32 → 28 → 26px) */
-  --control-h-md: 30px;  /* ฟอร์ม ปุ่มหลักของหน้า (เดิม 36 → 32 → 30px) */
+  /* ความสูงช่องกรอกและปุ่มในช่องตาราง (PillInput/PillSelect: h-8 → sm, h-9 → md, h-12 → lg) — แก้ที่นี่ที่เดียว */
+  --control-h-sm: 26px;  /* ตาราง แถบเครื่องมือย่อย (เดิม 32 → 28 → 26px) */
+  --control-h-md: 30px;  /* ฟอร์ม แท็บย่อย (เดิม 36 → 32 → 30px) */
   --control-h-lg: 40px;  /* POS / มือถือ (เดิม 48 → 44 → 40px) */
+  /* ความสูงกลางของปุ่มอิสระ (ปุ่มที่ไม่อยู่ภายใต้ช่องตาราง/แถวรายการ/ช่องกรอก) — แก้ที่นี่ที่เดียว */
+  --button-h-sm: 36px;   /* ปุ่มมาตรฐาน h-8 (เดิม 26px → 36px) */
+  --button-h-md: 40px;   /* ปุ่มหลักของหน้า/แถบเครื่องมือ h-9 (เดิม 30px → 40px) */
+  --button-h-lg: 48px;   /* ปุ่มใหญ่ POS / มือถือ h-12 (เดิม 40px → 48px) */
   --placeholder: rgb(255 255 255 / 0.36);
   --background: #0D0D0D;
   --surface-0: #0D0D0D;   /* Base app canvas */
@@ -366,6 +370,163 @@ input, select, textarea, button, td, th {
 .nexus-items-table {
   contain: inline-size;
 }
+/* ตารางรายการสินค้า (DocumentItemsTable): โหมดอ่านไร้กรอบ + แสดงกรอบและลูกศรเฉพาะตอน hover/โฟกัส */
+.nexus-items-table [data-item-row] [role="combobox"] {
+  background-color: transparent;
+  border-color: transparent;
+  backdrop-filter: none;
+  justify-content: center;
+}
+.nexus-items-table [data-item-row] [role="combobox"] > span {
+  padding-right: 0;
+  text-align: center;
+}
+.nexus-items-table [data-item-row] [role="combobox"] > svg {
+  right: 0.25rem;
+  opacity: 0;
+  transition: opacity 150ms ease, transform 150ms ease, color 150ms ease;
+}
+.nexus-items-table [data-item-row][data-draft="true"] [role="combobox"],
+.nexus-items-table [data-item-row]:hover [role="combobox"],
+.nexus-items-table [data-item-row]:focus-within [role="combobox"] {
+  border-color: rgba(255, 255, 255, 0.15);
+  background-color: rgba(255, 255, 255, 0.02);
+}
+.nexus-items-table [data-item-row] [role="combobox"]:hover {
+  border-color: rgba(255, 255, 255, 0.3);
+}
+.nexus-items-table [data-item-row] [role="combobox"]:focus,
+.nexus-items-table [data-item-row] [role="combobox"][aria-expanded="true"] {
+  border-color: rgba(0, 255, 209, 0.6);
+  background-color: rgba(255, 255, 255, 0.06);
+}
+.nexus-items-table [data-item-row]:hover [role="combobox"] > svg,
+.nexus-items-table [data-item-row]:focus-within [role="combobox"] > svg,
+.nexus-items-table [data-item-row] [role="combobox"][aria-expanded="true"] > svg {
+  opacity: 1;
+}
+
+/* ฟอร์มการ์ดมาตรฐานเดียวกับตารางสินค้า (1ก + 2ก):
+   - ข้อมูลในการ์ด 15px font-semibold สูง 32px (เท่ากันทั้งโหมดอ่าน/แก้ ไม่กระตุก และไม่ตัดวรรณยุกต์ไทย)
+   - มีค่าแล้ว: ไร้กรอบ 3 ด้าน เหลือเส้นใต้บางมากนำสายตา · ช่องว่าง: กรอบแคปซูลจาง · ชี้/โฟกัส: กรอบแคปซูลเต็ม */
+.nexus-clean-form input[data-filled],
+.nexus-clean-form [role="combobox"],
+.nexus-clean-form [data-discount-input],
+.nexus-clean-form [data-readonly-value] {
+  height: 32px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.nexus-clean-form textarea[data-filled] {
+  font-size: 15px;
+  font-weight: 500;
+}
+.nexus-clean-form [data-discount-input] > input {
+  font-size: 15px;
+  font-weight: 600;
+}
+.nexus-clean-form [data-smart-select] input[data-filled] {
+  padding-left: 0.625rem;
+}
+.nexus-clean-form [data-readonly-value] {
+  border-radius: 0;
+  border: 1px solid transparent;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  background-color: transparent;
+}
+.nexus-clean-form input[data-filled="true"],
+.nexus-clean-form textarea[data-filled="true"],
+.nexus-clean-form [role="combobox"][data-filled="true"],
+.nexus-clean-form [data-discount-input][data-filled="true"] {
+  background-color: transparent;
+  border-color: transparent;
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+  border-radius: 0;
+  backdrop-filter: none;
+}
+/* แถวในตารางงวดชำระมีเส้นคั่นแถวอยู่แล้ว ไม่ซ้อนเส้นใต้ช่อง และใช้ขนาดกะทัดรัดเท่าตารางสินค้า */
+.nexus-clean-form [data-schedule-table] input[data-filled] {
+  height: max(var(--control-h-sm), 30px);
+  font-size: 14px;
+}
+.nexus-clean-form [data-schedule-table] input[data-filled="true"] {
+  border-bottom-color: transparent;
+  border-radius: 9999px;
+}
+.nexus-clean-form input[data-filled="false"],
+.nexus-clean-form textarea[data-filled="false"],
+.nexus-clean-form [role="combobox"][data-filled="false"],
+.nexus-clean-form [data-discount-input][data-filled="false"] {
+  background-color: rgba(255, 255, 255, 0.02);
+  border-color: rgba(255, 255, 255, 0.15);
+  backdrop-filter: none;
+}
+.nexus-clean-form input[data-filled]:hover,
+.nexus-clean-form [role="combobox"]:hover,
+.nexus-clean-form [data-smart-select]:hover input[data-filled],
+.nexus-clean-form [data-stepper-input]:hover input[data-filled],
+.nexus-clean-form [data-discount-input]:hover {
+  background-color: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.3);
+  border-radius: 9999px;
+}
+.nexus-clean-form textarea[data-filled]:hover {
+  background-color: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.3);
+  border-radius: 0.75rem;
+}
+.nexus-clean-form input[data-filled]:focus,
+.nexus-clean-form [role="combobox"]:focus,
+.nexus-clean-form [role="combobox"][aria-expanded="true"],
+.nexus-clean-form [data-smart-select][data-open="true"] input[data-filled],
+.nexus-clean-form [data-stepper-input]:focus-within input[data-filled],
+.nexus-clean-form [data-discount-input]:focus-within {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: var(--nexus-teal);
+  border-radius: 9999px;
+}
+.nexus-clean-form textarea[data-filled]:focus {
+  background-color: rgba(255, 255, 255, 0.05);
+  border-color: var(--nexus-teal);
+  border-radius: 0.75rem;
+}
+.nexus-clean-form input[data-invalid="true"],
+.nexus-clean-form input[data-invalid="true"]:hover {
+  border-color: var(--danger);
+  border-radius: 9999px;
+  background-color: rgba(255, 59, 48, 0.04);
+}
+/* ไอคอนลูกศรของช่องเลือกในฟอร์มการ์ด: กะทัดรัดและซ่อนเมื่อมีค่าแล้ว (โผล่เมื่อชี้หรือโฟกัส) */
+.nexus-clean-form [role="combobox"] {
+  padding-left: 0.625rem;
+  padding-right: 1.75rem;
+}
+.nexus-clean-form [role="combobox"] > svg {
+  right: 0.5rem;
+  transition: opacity 150ms ease, transform 150ms ease, color 150ms ease;
+}
+.nexus-clean-form [role="combobox"][data-filled="true"] > svg,
+.nexus-clean-form [data-smart-select][data-filled="true"] [data-select-chevron] {
+  opacity: 0;
+}
+.nexus-clean-form [role="combobox"]:hover > svg,
+.nexus-clean-form [role="combobox"]:focus > svg,
+.nexus-clean-form [role="combobox"][aria-expanded="true"] > svg,
+.nexus-clean-form [data-smart-select]:hover [data-select-chevron],
+.nexus-clean-form [data-smart-select]:focus-within [data-select-chevron],
+.nexus-clean-form [data-smart-select][data-open="true"] [data-select-chevron] {
+  opacity: 1;
+}
+/* ปุ่มสลับ % / ฿ ในช่องส่วนลดท้ายบิล: จางเมื่อไม่ได้แก้ และชัดเมื่อชี้หรือโฟกัส */
+.nexus-clean-form [data-discount-input][data-filled="false"] > button {
+  background-color: transparent;
+  color: rgba(255, 255, 255, 0.4);
+}
+.nexus-clean-form [data-discount-input]:hover > button,
+.nexus-clean-form [data-discount-input]:focus-within > button {
+  background-color: rgba(0, 255, 209, 0.18);
+  color: var(--nexus-teal);
+}
 .nexus-table {
   table-layout: auto !important;
   min-width: 0 !important;
@@ -429,6 +590,25 @@ body {
   max-width: 50%;
   padding-top: 3px;
 }
+/* ===== ค่ากลางความสูงปุ่มอิสระ (ไม่อยู่ภายใต้ช่องตาราง/แถวรายการ/ช่องกรอก) =====
+ * ปุ่มอิสระ (.nexus-btn, ปุ่ม/แท็บใน .module-toolbar) ใช้ --button-h-sm/md/lg (36/40/48px)
+ * ปุ่มที่อยู่ภายในช่องตาราง แถวรายการ ช่องกรอก หรือกลุ่มปุ่มย่อยในช่อง คงความสูงกะทัดรัด 26/30/40px */
+.nexus-btn,
+.module-toolbar > .module-tabs button,
+.module-toolbar-actions > button,
+.module-toolbar-actions > a,
+.module-toolbar-actions > div > button,
+.module-toolbar-actions > span > button {
+  --control-h-sm: var(--button-h-sm);
+  --control-h-md: var(--button-h-md);
+  --control-h-lg: var(--button-h-lg);
+}
+:is(td, th, [data-item-row], [data-schedule-table], [data-smart-select], [data-stepper-input], [data-discount-input], [data-compact-controls]) .nexus-btn {
+  --control-h-sm: 26px;
+  --control-h-md: 30px;
+  --control-h-lg: 40px;
+}
+
 .module-toolbar-actions > button,
 .module-toolbar-actions > a,
 .module-toolbar-actions > div > button,

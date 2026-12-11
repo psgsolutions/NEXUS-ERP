@@ -202,7 +202,7 @@ export function CustomerModal({ isOpen, onClose, onSave, initialData }: Customer
                       </Field>
                       <Field label="ธนาคารที่ใช้ / เลขที่บัญชี">
                         <div className="flex gap-2">
-                          <div className="w-1/3"><ChoiceInput value={form.bank_name || ""} onChange={(v) => setForm({ ...form, bank_name: v })} options={THAI_BANKS} placeholder="ธนาคาร..." className="w-full" /></div>
+                          <div className="w-1/3"><ChoiceInput historyKey="finance.bankName" value={form.bank_name || ""} onChange={(v) => setForm({ ...form, bank_name: v })} options={THAI_BANKS} placeholder="ธนาคาร..." className="w-full" /></div>
                           <PillInput value={form.bank_account || ""} onChange={(e) => setForm({...form, bank_account: e.target.value})} placeholder="เลขที่บัญชี..." className="flex-1 font-mono" />
                         </div>
                       </Field>

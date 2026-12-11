@@ -177,10 +177,10 @@
     "linkButton": 4
   },
   "src/app/(authenticated)/sales/quotations/new/page.tsx": {
-    "button": 19,
+    "button": 10,
     "input": 0,
     "select": 0,
-    "textarea": 3
+    "textarea": 0
   },
   "src/app/(authenticated)/sales/quotations/[id]/page.tsx": {
     "button": 9,
@@ -237,12 +237,6 @@
   },
   "src/components/commerce/CustomerModal.tsx": {
     "button": 2,
-    "input": 0,
-    "select": 0,
-    "textarea": 0
-  },
-  "src/components/commerce/DocumentAttachmentsCard.tsx": {
-    "button": 1,
     "input": 0,
     "select": 0,
     "textarea": 0

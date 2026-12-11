@@ -72,7 +72,7 @@ export function BankPaymentFields({ method, value, onChange, purpose, chequeInco
           </div>
           <div className="space-y-1">
             <Label>{chequeIncoming ? "ธนาคารผู้ออกเช็ค" : "ธนาคาร/สาขาของเช็ค"}</Label>
-            <ChoiceInput value={value.chequeBank} onChange={(v) => set({ chequeBank: v })} options={THAI_BANKS} placeholder={chequeIncoming ? "เช่น ไทยพาณิชย์ สาขาสีลม" : "ถ้ามี"} className="w-full" />
+            <ChoiceInput historyKey="finance.bankName" value={value.chequeBank} onChange={(v) => set({ chequeBank: v })} options={THAI_BANKS} placeholder={chequeIncoming ? "เช่น ไทยพาณิชย์ สาขาสีลม" : "ถ้ามี"} className="w-full" />
           </div>
         </div>
       )}

@@ -473,7 +473,7 @@ export default function ProductDetailPage() {
 
               <FormField label="หมวดหมู่สินค้า">
                 {ed("category") ? (
-                  <ChoiceInput value={form.category} onChange={(v) => setForm({ ...form, category: v })} options={choices.category} placeholder="เลือกหรือพิมพ์หมวดหมู่" className="w-full" />
+                  <ChoiceInput historyKey="product.category" value={form.category} onChange={(v) => setForm({ ...form, category: v })} options={choices.category} placeholder="เลือกหรือพิมพ์หมวดหมู่" className="w-full" />
                 ) : (
                   <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 text-sm font-bold text-white/70">
                     {form.category || "—"}
@@ -498,7 +498,7 @@ export default function ProductDetailPage() {
 
               <FormField label="หน่วยนับ">
                 {ed("unit") ? (
-                  <ChoiceInput value={form.unit} onChange={(v) => setForm({ ...form, unit: v })} options={choices.unit} placeholder="เลือกหรือพิมพ์หน่วย" className="w-full" />
+                  <ChoiceInput historyKey="product.unit" value={form.unit} onChange={(v) => setForm({ ...form, unit: v })} options={choices.unit} placeholder="เลือกหรือพิมพ์หน่วย" className="w-full" />
                 ) : (
                   <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 text-sm font-bold text-white/70">
                     {form.unit || "—"}
@@ -524,7 +524,7 @@ export default function ProductDetailPage() {
                 )}
               </FormField>
               <FormField label="หมวดย่อย">
-                {ed("subCategory") ? <ChoiceInput value={form.subCategory} onChange={(v) => setForm({ ...form, subCategory: v })} options={choices.subCategory} placeholder="เลือกหรือพิมพ์หมวดย่อย" className="w-full" /> : <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 text-sm font-bold text-white/70">{form.subCategory || "—"}</div>}
+                {ed("subCategory") ? <ChoiceInput historyKey="product.subCategory" value={form.subCategory} onChange={(v) => setForm({ ...form, subCategory: v })} options={choices.subCategory} placeholder="เลือกหรือพิมพ์หมวดย่อย" className="w-full" /> : <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 text-sm font-bold text-white/70">{form.subCategory || "—"}</div>}
               </FormField>
               <FormField label="รุ่น">
                 {ed("model") ? <PillInput value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} placeholder="รุ่นของผู้ผลิต" className="w-full" /> : <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 text-sm font-bold text-white/70">{form.model || "—"}</div>}

@@ -106,7 +106,7 @@ export function LaborRatesCard({ contractorId, contractorName }: { contractorId:
             <PillInput value={add.serviceType} onChange={(e) => setAdd({ ...add, serviceType: e.target.value })} placeholder="เช่น เดินสายแลน ตั้ง Outlet" className="h-9 w-full" />
           </label>
           <label className="space-y-1 block"><span className="text-[12px] text-white/60">หน่วย</span>
-            <ChoiceInput value={add.unit} onChange={(v) => setAdd({ ...add, unit: v })} options={UNITS} className="w-full" />
+            <ChoiceInput historyKey="service.unit" value={add.unit} onChange={(v) => setAdd({ ...add, unit: v })} options={UNITS} className="w-full" />
           </label>
           <label className="space-y-1 block"><span className="text-[12px] text-white/60">ค่าแรง (บาท)</span>
             <PillInput inputMode="decimal" value={add.rate} onChange={(e) => setAdd({ ...add, rate: e.target.value.replace(/[^\d.]/g, "") })} className="h-9 w-full text-right font-mono" aria-label="ค่าแรงใหม่" />

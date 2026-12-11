@@ -4,9 +4,9 @@ import { useSystemDialog } from "@/context/DialogContext";
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, Send, Building2, Calendar, Plus, Info, AlertTriangle, Search, Trash2, FileText, Mail, MessageSquare, Download, Edit3, ChevronDown, CheckCircle2, Lock, Share2 } from 'lucide-react';
-import { PillButton, PillCheckbox, cn, NexusDatePicker, GlassCard, Modal, PillInput } from "@/components/ui/Base";
+import { PillButton, PillCheckbox, PillSelect, PillTextarea, cn, NexusDatePicker, GlassCard, Modal, PillInput } from "@/components/ui/Base";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
-import { QuotationTermsCards } from "@/components/commerce/QuotationTermsCards";
+import { QuotationPaymentSchedulesCard, QuotationWarrantyTermsCard } from "@/components/commerce/QuotationTermsCards";
 import { DocumentAttachmentsCard } from "@/components/commerce/DocumentAttachmentsCard";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { PAYMENT_TERMS, DELIVERY_TERMS } from "@/lib/choices";
@@ -36,7 +36,7 @@ import { useAuth } from "@/context/AuthContext";
 import { repriceForTaxType, vatIncludedRate } from "@/lib/vat-markup";
 import { customerAddressParts, formatAddress } from "@/lib/address";
 import { resolveCompanySettings } from "@/lib/company-settings";
-import { SmartSelect, StepperInput, SciFiDropdownPortal } from "@/components/ui/SmartComponents";
+import { SmartSelect, StepperInput, DiscountInput, SciFiDropdownPortal } from "@/components/ui/SmartComponents";
 import { searchAddressByPostalCode } from "@/lib/thailand-address-helper";
 import { db } from "@/lib/firebase-client";
 import { apiFetch } from "@/lib/api-client";
@@ -87,7 +87,6 @@ export default function QuotationCreationPage() {
 
   // Header State
   const [quotationType, setQuotationType] = useState("SALE");
-  const [isQuotationTypeDropdownActive, setIsQuotationTypeDropdownActive] = useState(false);
   const [projectId, setProjectId] = useState("");
   const [docDate, setDocDate] = useState(new Date().toISOString().split('T')[0]);
   const [validDays, setValidDays] = useState<number>(30);
@@ -171,28 +170,6 @@ export default function QuotationCreationPage() {
 
   // Customer Smart Search State
   const [customerSearchTerm, setCustomerSearchTerm] = useState("");
-  const [debouncedCustomerSearch, setDebouncedCustomerSearch] = useState("");
-  const [isCustomerSearchActive, setIsCustomerSearchActive] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedCustomerSearch(customerSearchTerm), 300);
-    return () => clearTimeout(timer);
-  }, [customerSearchTerm]);
-
-  const filteredCustomers = useMemo(() => {
-    if (!debouncedCustomerSearch) return customers.slice(0, 50);
-    const lower = debouncedCustomerSearch.toLowerCase().trim();
-    return customers.filter(c =>
-      getCustomerName(c).toLowerCase().includes(lower) ||
-      (c.taxId && c.taxId.includes(lower)) ||
-      (c.customerTaxId && c.customerTaxId.includes(lower)) ||
-      (c.customerCode && c.customerCode.toLowerCase().includes(lower)) ||
-      (c.code && c.code.toLowerCase().includes(lower)) ||
-      (c.contactPerson && c.contactPerson.toLowerCase().includes(lower)) ||
-      (c.phone && c.phone.includes(lower)) ||
-      (c.address && c.address.toLowerCase().includes(lower))
-    ).slice(0, 50);
-  }, [customers, debouncedCustomerSearch]);
 
   const customerOptions = useMemo(() => {
     return customers.map(c => {
@@ -216,25 +193,13 @@ export default function QuotationCreationPage() {
     });
   }, [customers]);
 
-  // Salesperson Smart Search State
-  const [salespersonSearchTerm, setSalespersonSearchTerm] = useState("");
-  const [debouncedSalespersonSearch, setDebouncedSalespersonSearch] = useState("");
-  const [isSalespersonSearchActive, setIsSalespersonSearchActive] = useState(false);
-
-  useEffect(() => {
-    const timer = setTimeout(() => setDebouncedSalespersonSearch(salespersonSearchTerm), 300);
-    return () => clearTimeout(timer);
-  }, [salespersonSearchTerm]);
-
-  const filteredSalespersons = useMemo(() => {
-    if (!debouncedSalespersonSearch) return users.slice(0, 50);
-    const lower = debouncedSalespersonSearch.toLowerCase();
-    return users.filter((u: any) =>
-      (u.displayName && u.displayName.toLowerCase().includes(lower)) ||
-      (u.name && u.name.toLowerCase().includes(lower)) ||
-      (u.email && u.email.toLowerCase().includes(lower))
-    ).slice(0, 50);
-  }, [users, debouncedSalespersonSearch]);
+  const salespersonOptions = useMemo(() => {
+    return users.map((u: any) => ({
+      value: u.id,
+      label: u?.displayName || u?.name || u?.email || "ไม่ระบุชื่อ",
+      description: u?.email && u?.email !== (u?.displayName || u?.name) ? u.email : undefined,
+    }));
+  }, [users]);
 
   // Table State
   const [items, setItems] = useState<any[]>([]);
@@ -293,8 +258,6 @@ export default function QuotationCreationPage() {
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [internalNotes, setInternalNotes] = useState("");
   const [selectedSalespersonId, setSelectedSalespersonId] = useState("");
-  const getSalespersonName = (u: any) => u?.displayName || u?.name || u?.email || "ไม่ระบุชื่อ";
-  const selectedSalesperson = users.find(u => u.id === selectedSalespersonId);
 
   // Auto set expectedCloseDate from docDate + expectedDeliveryDays
   useEffect(() => {
@@ -760,66 +723,46 @@ export default function QuotationCreationPage() {
   );
 
   const leftContent = (
-    <div className="space-y-6 w-full">
-      {/* 1. Header Cards Grid */}
-      {/* จอไม่กว้างพอ: ลูกค้าเต็มแถว แล้วรายละเอียดการขาย + ข้อมูลเอกสารคู่กันด้านล่าง; จอกว้าง (≥1700px) เรียงสามใบในแถวเดียว */}
-      <div className="grid grid-cols-1 md:grid-cols-2 min-[1700px]:flex min-[1700px]:flex-row gap-4 items-stretch">
+    <div className="space-y-4 w-full">
+      {/* แถว 1: ข้อมูลลูกค้า / รายละเอียดการขาย */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
         {/* Customer Information Card */}
-        <div className="md:col-span-2 min-w-0 flex-[2] bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-4 border-l-4 border-l-nexus-teal hover:border-white/25 relative z-[30]">
+        <div className="nexus-clean-form min-w-0 bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-3 border-l-4 border-l-nexus-teal hover:border-white/25 transition-colors relative z-[30]">
           <div className="flex items-center justify-between border-b border-white/10 pb-2">
-            <h3 className="text-base font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2">
+            <h3 className="text-base font-semibold text-white/85 flex items-center gap-2">
               <Building2 size={16} className="text-nexus-teal drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]" /> ข้อมูลลูกค้า
             </h3>
             {selectedCustomer && (
-              <span className="text-[11px] font-mono font-bold text-nexus-teal bg-nexus-teal/10 border border-nexus-teal/30 px-2.5 py-0.5 rounded-full">
+              <span className="text-[11px] font-mono font-bold text-nexus-teal bg-nexus-teal/10 border border-nexus-teal/30 px-2.5 py-0.5 rounded-full whitespace-nowrap">
                 รหัส: {selectedCustomer.customerCode || selectedCustomer.code || selectedCustomer.id}
               </span>
             )}
           </div>
 
           <div className="space-y-3">
-            {/* Customer Smart Select */}
-            <div className="space-y-1">
-              <label className="text-[12px] font-bold text-white/70 flex items-center justify-between">
+            {/* Customer Smart Select (คงช่องค้นหาช่องเดียวตลอดเหมือนตารางสินค้า) */}
+            <div className="space-y-0.5">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight flex items-center justify-between">
                 <span>ค้นหาและเลือกลูกค้า <span className="text-danger">*</span></span>
                 {customersLoading && <span className="text-[11px] text-white/40">กำลังโหลด...</span>}
               </label>
 
-              {!selectedCustomerId ? (
-                <div className="relative">
-                  <SmartSelect
-                    value={customerSearchTerm}
-                    onChange={(val) => {
-                      const found = customers.find(c => c.id === val);
-                      setSelectedCustomerId(found ? found.id : "");
-                      setCustomerSearchTerm(found ? getCustomerName(found) : val);
-                      setIsCustomerSearchActive(false);
-                    }}
-                    options={customerOptions}
-                    placeholder="พิมพ์ชื่อลูกค้า เลขผู้เสียภาษี รหัส หรือเบอร์โทรเพื่อค้นหา..."
-                    allowCustom={true}
-                    className="w-full h-8"
-                  />
-                </div>
-              ) : (
-                <div className="flex items-center justify-between px-3 py-1.5 rounded-full bg-black/40 border border-nexus-teal/50 shadow-[0_0_15px_rgba(34,211,238,0.1)]">
-                  <div className="flex items-center gap-2 truncate">
-                    <span className="font-bold text-[12px] text-white truncate">{getCustomerName(selectedCustomer)}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedCustomerId("");
-                      setCustomerSearchTerm("");
-                    }}
-                    className="text-xs text-white/40 hover:text-danger font-bold ml-2 transition-colors shrink-0"
-                  >
-                    เปลี่ยนลูกค้า
-                  </button>
-                </div>
-              )}
+              <SmartSelect
+                value={selectedCustomerId || customerSearchTerm}
+                onChange={(val) => {
+                  const found = customers.find(c => c.id === val);
+                  setSelectedCustomerId(found ? found.id : "");
+                  setCustomerSearchTerm(found ? getCustomerName(found) : val);
+                }}
+                options={customerOptions}
+                placeholder="พิมพ์ชื่อลูกค้า เลขผู้เสียภาษี รหัส หรือเบอร์โทรเพื่อค้นหา..."
+                allowCustom={true}
+                className="w-full"
+                inputClassName="text-[15px] font-semibold"
+                dropdownClassName="min-w-[440px] max-w-[92vw]"
+              />
               {selectedCustomer && (
-                <p className="text-[12px] text-white/55 ml-1 leading-relaxed">
+                <p className="text-[12px] text-white/55 px-2.5 pt-0.5 leading-relaxed">
                   รูปแบบเอกสารลูกค้า: {docProfileSummary(selectedCustomer).join(" · ")}{" "}
                   <a href={`/customers/${encodeURIComponent(selectedCustomer.id)}`} target="_blank" rel="noreferrer" className="text-nexus-teal hover:underline">แก้ไข</a>
                   {profileNotice && <span className="block text-warning">{profileNotice}</span>}
@@ -833,128 +776,144 @@ export default function QuotationCreationPage() {
             </div>
 
             {/* Address Lines & Details (Collapsible single-line with Edit Toggle) */}
-            <div className="space-y-3 pt-1">
+            <div className="space-y-3 pt-0.5">
               {selectedCustomer && !isEditingAddress ? (
-                <div className="flex items-center justify-between p-2.5 px-4 rounded-2xl bg-black/30 border border-white/10">
-                  <div className="flex min-w-0 flex-1 items-start gap-2 text-[12px] text-white/90">
-                    <span className="text-nexus-teal shrink-0 font-bold">📍</span>
-                    <span className="min-w-0 break-words line-clamp-2" title={formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode })}>{formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode }) || "ยังไม่ได้ระบุที่อยู่"}</span>
-                  </div>
-                  <button
-                    type="button"
+                <div className="space-y-0.5">
+                  <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ที่อยู่เปิดบิล <span className="text-danger">*</span></label>
+                  <div
+                    data-compact-controls=""
                     onClick={() => setIsEditingAddress(true)}
-                    className="text-[12px] text-nexus-teal hover:text-white font-bold bg-nexus-teal/10 hover:bg-nexus-teal/20 px-3 py-1 rounded-full border border-nexus-teal/30 ml-2 shrink-0 transition-colors flex items-center gap-1"
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded-none hover:rounded-2xl bg-transparent border border-transparent border-b-white/[0.08] hover:border-white/25 hover:bg-white/[0.02] cursor-pointer transition-all group/addr"
+                    title="คลิกเพื่อแก้ไขที่อยู่เปิดบิล"
                   >
-                    <Edit3 size={12} /> แก้ไขที่อยู่
-                  </button>
+                    <div className="flex min-w-0 flex-1 items-start gap-2 text-[14px] font-medium text-white/90">
+                      <span className="text-nexus-teal shrink-0">📍</span>
+                      <span className="min-w-0 break-words line-clamp-2 leading-snug" title={formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode })}>
+                        {formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode }) || "ยังไม่ได้ระบุที่อยู่"}
+                      </span>
+                    </div>
+                    <PillButton
+                      type="button"
+                      variant="ghost"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setIsEditingAddress(true);
+                      }}
+                      className="h-8 px-2.5 text-[11px] text-nexus-teal normal-case tracking-normal ml-2 shrink-0 opacity-70 group-hover/addr:opacity-100"
+                    >
+                      <Edit3 size={12} /> แก้ไขที่อยู่
+                    </PillButton>
+                  </div>
                 </div>
               ) : (
-                <div className="space-y-2 p-3 rounded-2xl bg-black/20 border border-white/10">
+                <div data-compact-controls="" className="space-y-2 p-2.5 rounded-2xl bg-black/20 border border-white/10">
                   <div className="flex items-center justify-between">
-                    <label className="text-[12px] font-bold text-white/70">ที่อยู่เปิดบิล <span className="text-danger">*</span></label>
+                    <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight">ที่อยู่เปิดบิล <span className="text-danger">*</span></label>
                     {selectedCustomer && (
-                      <button
+                      <PillButton
                         type="button"
+                        variant="ghost"
                         onClick={() => setIsEditingAddress(false)}
-                        className="text-[12px] text-white/60 hover:text-white font-bold bg-white/5 hover:bg-white/10 px-2.5 py-0.5 rounded-full border border-white/10 transition-colors"
+                        className="h-8 px-2.5 text-[11px] text-white/70 normal-case tracking-normal"
                       >
                         ย่อที่อยู่
-                      </button>
+                      </PillButton>
                     )}
                   </div>
-                  <PillInput
-                    type="text"
-                    value={addrLine1}
-                    onChange={(e) => setAddrLine1(e.target.value)}
-                    placeholder="บ้านเลขที่ / อาคาร / ชั้น / หมู่บ้าน"
-                    className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-full px-4 py-0 text-[12px] font-bold text-white focus:text-nexus-teal focus:outline-none transition-all"
-                  />
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+                  <div className="grid grid-cols-12 gap-1.5">
+                    <PillInput
+                      type="text"
+                      value={addrLine1}
+                      onChange={(e) => setAddrLine1(e.target.value)}
+                      placeholder="บ้านเลขที่ / อาคาร / ชั้น / หมู่บ้าน"
+                      className="col-span-12 h-8 px-2.5 text-[15px] font-semibold text-white"
+                    />
                     <PillInput
                       type="text"
                       value={addrLine2}
                       onChange={(e) => setAddrLine2(e.target.value)}
                       placeholder="ซอย / ถนน"
-                      className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-full px-4 py-0 text-[12px] font-bold text-white focus:text-nexus-teal focus:outline-none transition-all"
+                      className="col-span-6 h-8 px-2.5 text-[15px] font-semibold text-white"
                     />
                     <PillInput
                       type="text"
                       value={subDistrict}
                       onChange={(e) => setSubDistrict(e.target.value)}
                       placeholder="แขวง / ตำบล"
-                      className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-full px-4 py-0 text-[12px] font-bold text-white focus:text-nexus-teal focus:outline-none transition-all"
+                      className="col-span-6 h-8 px-2.5 text-[15px] font-semibold text-white"
                     />
                     <PillInput
                       type="text"
                       value={district}
                       onChange={(e) => setDistrict(e.target.value)}
                       placeholder="เขต / อำเภอ"
-                      className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-full px-4 py-0 text-[12px] font-bold text-white focus:text-nexus-teal focus:outline-none transition-all"
+                      className="col-span-5 h-8 px-2.5 text-[15px] font-semibold text-white"
                     />
                     <PillInput
                       type="text"
                       value={province}
                       onChange={(e) => setProvince(e.target.value)}
                       placeholder="จังหวัด"
-                      className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-full px-4 py-0 text-[12px] font-bold text-white focus:text-nexus-teal focus:outline-none transition-all"
+                      className="col-span-4 h-8 px-2.5 text-[15px] font-semibold text-white"
                     />
                     <PillInput
                       type="text"
                       value={postalCode}
                       onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, '').slice(0, 5))}
                       placeholder="รหัสไปรษณีย์"
-                      className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-full px-4 py-0 text-[12px] font-bold font-mono text-white focus:text-nexus-teal focus:outline-none transition-all"
+                      className="col-span-3 h-8 px-2 text-[15px] font-semibold font-mono text-center text-white"
                     />
                   </div>
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-[12px] font-bold text-white/70">เลขผู้เสียภาษี (13 หลัก) <span className="text-danger">*</span></label>
+              <div className="grid grid-cols-12 gap-2">
+                <div className="col-span-7 space-y-0.5">
+                  <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">เลขผู้เสียภาษี (13 หลัก) <span className="text-danger">*</span></label>
                   <PillInput
                     type="text"
                     value={customerTaxId}
                     onChange={(e) => setCustomerTaxId(e.target.value.replace(/\D/g, '').slice(0, 13))}
                     placeholder="เลขประจำตัวผู้เสียภาษี 13 หลัก"
-                    className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-full px-4 py-0 text-[12px] font-bold font-mono text-white focus:text-nexus-teal focus:outline-none transition-all"
+                    data-invalid={customerTaxId.length > 0 && customerTaxId.length < 13 ? "true" : undefined}
+                    className="w-full h-8 px-2.5 text-[15px] font-semibold font-mono text-white"
                   />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-[12px] font-bold text-white/70">สาขา</label>
+                <div className="col-span-5 space-y-0.5">
+                  <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">สาขา</label>
                   <PillInput
                     type="text"
                     value={customerBranch}
                     onChange={(e) => setCustomerBranch(e.target.value)}
                     placeholder="สำนักงานใหญ่ หรือ เลขสาขา"
-                    className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-full px-4 py-0 text-[12px] font-bold text-white focus:text-nexus-teal focus:outline-none transition-all"
+                    className="w-full h-8 px-2.5 text-[15px] font-semibold text-white"
                   />
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-[12px] font-bold text-white/70">ข้อมูลผู้ติดต่อ <span className="text-danger">*</span></label>
-                <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-0.5">
+                <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ข้อมูลผู้ติดต่อ <span className="text-danger">*</span></label>
+                <div className="grid grid-cols-12 gap-2">
                   <PillInput
                     type="text"
                     value={contactPerson}
                     onChange={(e) => setContactPerson(e.target.value)}
-                    placeholder="ชื่อผู้ติดต่อ (บังคับกรอก)"
-                    className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-full px-4 py-0 text-[12px] font-bold text-white focus:text-nexus-teal focus:outline-none transition-all"
+                    placeholder="ชื่อผู้ติดต่อ"
+                    className="col-span-5 h-8 px-2.5 text-[15px] font-semibold text-white"
                   />
                   <PillInput
                     type="text"
                     value={contactPhone}
                     onChange={(e) => setContactPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     placeholder="เบอร์โทรศัพท์"
-                    className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-full px-4 py-0 text-[12px] font-bold font-mono text-white focus:text-nexus-teal focus:outline-none transition-all"
+                    className="col-span-3 h-8 px-2 text-[15px] font-semibold font-mono text-white"
                   />
                   <PillInput
                     type="text"
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
                     placeholder="อีเมล"
-                    className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-full px-4 py-0 text-[12px] font-bold text-white focus:text-nexus-teal focus:outline-none transition-all"
+                    className="col-span-4 h-8 px-2.5 text-[15px] font-semibold text-white"
                   />
                 </div>
               </div>
@@ -963,265 +922,201 @@ export default function QuotationCreationPage() {
         </div>
 
         {/* 2. Extended CRM & Logistics Data */}
-        <div className="flex-1 min-w-0 bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-4 border-l-4 border-l-nexus-blue hover:border-white/25 relative z-[20]">
-          <h3 className="text-base font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2 border-b border-white/10 pb-2">
+        <div className="nexus-clean-form min-w-0 bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-3 border-l-4 border-l-nexus-blue hover:border-white/25 transition-colors relative z-[25]">
+          <h3 className="text-base font-semibold text-white/85 flex items-center gap-2 border-b border-white/10 pb-2">
             รายละเอียดการขาย
           </h3>
-          <div className="grid grid-cols-6 gap-x-4 gap-y-3">
-            <div className="space-y-1 col-span-3">
-              <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">ประเภทงานเสนอราคา</label>
-              <SciFiDropdownPortal
-                isOpen={isQuotationTypeDropdownActive}
-                onClose={() => setIsQuotationTypeDropdownActive(false)}
-                trigger={
-                  <div
-                    onClick={() => setIsQuotationTypeDropdownActive(true)}
-                    className="w-full h-8 flex items-center justify-between px-4 rounded-full border border-white/10 bg-black/20 transition-colors cursor-pointer hover:bg-white/[0.02] hover:border-nexus-teal/50"
-                  >
-                    <p className="flex-1 font-bold text-[12px] text-white py-0 leading-relaxed truncate">
-                      {quotationType === "SALE" && "SALE (ขายทั่วไป)"}
-                      {quotationType === "INSTALLATION" && "INSTALLATION (ขายพร้อมติดตั้ง)"}
-                      {quotationType === "MAINTENANCE" && "MAINTENANCE (สัญญา MA)"}
-                      {quotationType === "PROJECT_GOV" && "PROJECT_GOV (งานประมูลราชการ)"}
-                    </p>
-                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-white/20"><path d="m6 9 6 6 6-6" /></svg>
-                  </div>
-                }
+          <div className="grid grid-cols-12 gap-x-2.5 gap-y-3">
+            <div className="space-y-0.5 col-span-6">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ประเภทงานเสนอราคา</label>
+              <PillSelect
+                value={quotationType}
+                onChange={(e) => setQuotationType(e.target.value)}
+                className="h-8 text-[15px] font-semibold text-white"
+                aria-label="ประเภทงานเสนอราคา"
               >
-                <div className="max-h-[260px] overflow-y-auto custom-scrollbar p-1 space-y-1">
-                  {[
-                    { value: "SALE", label: "SALE (ขายทั่วไป)" },
-                    { value: "INSTALLATION", label: "INSTALLATION (ขายพร้อมติดตั้ง)" },
-                    { value: "MAINTENANCE", label: "MAINTENANCE (สัญญา MA)" },
-                    { value: "PROJECT_GOV", label: "PROJECT_GOV (งานประมูลราชการ)" }
-                  ].map((option) => (
-                    <div
-                      key={option.value}
-                      onClick={() => {
-                        setQuotationType(option.value);
-                        setIsQuotationTypeDropdownActive(false);
-                      }}
-                      className={cn(
-                        "flex items-center gap-3 px-3 py-2 cursor-pointer transition-colors rounded-xl border",
-                        quotationType === option.value
-                          ? "bg-nexus-teal/10 border-nexus-teal/50"
-                          : "border-transparent hover:bg-nexus-teal/10 hover:border-nexus-teal/30"
-                      )}
-                    >
-                      <span className={cn("font-bold text-[12px]", quotationType === option.value ? "text-nexus-teal" : "text-white")}>
-                        {option.label}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </SciFiDropdownPortal>
+                <option value="SALE">ขายทั่วไป</option>
+                <option value="INSTALLATION">ขายพร้อมติดตั้ง</option>
+                <option value="MAINTENANCE">สัญญาบำรุงรักษา</option>
+                <option value="PROJECT_GOV">งานประมูลราชการ</option>
+              </PillSelect>
             </div>
-            <div className="space-y-1 col-span-3">
-              <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">พนักงานขาย</label>
-              <div className="relative">
-                {isSalespersonSearchActive ? (
-                  <SciFiDropdownPortal
-                    isOpen={isSalespersonSearchActive}
-                    onClose={() => setIsSalespersonSearchActive(false)}
-                    trigger={
-                      <div className="relative w-full">
-                        <PillInput
-                          type="text"
-                          value={salespersonSearchTerm}
-                          onChange={(e) => setSalespersonSearchTerm(e.target.value)}
-                          placeholder="ค้นหาพนักงานขาย..."
-                          className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-nexus-teal/50 rounded-full px-4 py-0 text-[12px] font-bold text-nexus-teal focus:outline-none focus:shadow-[0_0_15px_rgba(20,184,166,0.15)]"
-                        />
-                      </div>
-                    }
-                  >
-                    <div className="max-h-[260px] overflow-y-auto custom-scrollbar p-1.5 bg-surface-1 border border-white/10 rounded-2xl shadow-2xl">
-                      <div className="py-1">
-                        {filteredSalespersons.length === 0 ? (
-                          <div className="px-4 py-3 text-center text-[12px] text-white/40">
-                            ไม่พบข้อมูลพนักงานขาย
-                          </div>
-                        ) : (
-                          filteredSalespersons.map((u: any) => (
-                            <div
-                              key={u.id}
-                              onClick={() => {
-                                setSelectedSalespersonId(u.id);
-                                setSalespersonSearchTerm(getSalespersonName(u));
-                                setIsSalespersonSearchActive(false);
-                              }}
-                              className="flex items-center gap-3 px-3 py-2 hover:bg-nexus-teal/10 cursor-pointer transition-colors rounded-xl border border-transparent hover:border-nexus-teal/30"
-                            >
-                              <div className="flex-1 truncate">
-                                <span className="font-bold text-[12px] text-white flex items-center gap-2">
-                                  {getSalespersonName(u)}
-                                </span>
-                              </div>
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    </div>
-                  </SciFiDropdownPortal>
-                ) : (
-                  <div
-                    onClick={() => {
-                      if (selectedSalesperson) {
-                        setSalespersonSearchTerm(getSalespersonName(selectedSalesperson));
-                      }
-                      setIsSalespersonSearchActive(true);
-                    }}
-                    className="w-full h-8 flex items-center px-4 rounded-full border border-white/10 bg-black/20 transition-colors cursor-text hover:bg-white/[0.02] hover:border-nexus-teal/50 group"
-                  >
-                    <p className={cn("flex-1 font-bold text-[12px] truncate py-0 leading-relaxed", (!selectedSalesperson && !salespersonSearchTerm) ? "text-white/40" : "text-white")}>
-                      {selectedSalesperson ? getSalespersonName(selectedSalesperson) : (salespersonSearchTerm || (usersLoading ? "กำลังโหลดข้อมูล..." : "เลือกพนักงานขาย..."))}
-                    </p>
-                    <Search size={14} className="text-white/20 group-hover:text-nexus-teal/50 transition-colors" />
-                  </div>
-                )}
-              </div>
+            <div className="space-y-0.5 col-span-6">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">พนักงานขาย</label>
+              <SmartSelect
+                value={selectedSalespersonId}
+                onChange={(val) => setSelectedSalespersonId(val)}
+                options={salespersonOptions}
+                placeholder={usersLoading ? "กำลังโหลดข้อมูล..." : "เลือกพนักงานขาย..."}
+                allowCustom={false}
+                className="w-full"
+                inputClassName="text-[15px] font-semibold"
+              />
             </div>
-            <div className="space-y-1 col-span-3">
-              <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">โอกาสการขาย (%)</label>
+            <div className="space-y-0.5 col-span-3">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">โอกาสปิด</label>
               <StepperInput
                 value={probability}
                 onChange={(val) => setProbability(val)}
                 min={0}
                 max={100}
                 suffix="%"
-                className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 text-white focus:text-nexus-teal text-[12px]"
+                className="text-white font-semibold"
               />
             </div>
-            <div className="space-y-1 col-span-3">
-              <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">เวลาจัดส่ง</label>
+            <div className="space-y-0.5 col-span-4">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">เวลาจัดส่ง</label>
               <StepperInput
                 value={expectedDeliveryDays}
                 onChange={(val) => setExpectedDeliveryDays(val)}
                 min={0}
                 suffix="วัน"
-                className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 text-white focus:text-nexus-teal text-[12px]"
+                className="text-white font-semibold"
               />
             </div>
-            <div className="space-y-1 col-span-6">
-              <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">คาดว่าปิดจบ</label>
+            <div className="space-y-0.5 col-span-5">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">คาดว่าปิดจบ</label>
               <NexusDatePicker
                 value={expectedCloseDate}
                 onChange={(e) => setExpectedCloseDate(e.target.value)}
+                data-invalid={!dateValidation.isValid ? "true" : undefined}
                 className={cn(
-                  "w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border rounded-full px-4 py-0 leading-relaxed text-[12px] font-bold text-white font-mono focus:text-nexus-teal text-left",
-                  !dateValidation.isValid
-                    ? "border-danger text-danger focus:border-danger"
-                    : "border-white/10 focus:border-nexus-teal/50"
+                  "w-full h-8 px-2 text-[15px] font-semibold font-mono text-center",
+                  !dateValidation.isValid ? "text-danger" : "text-white"
                 )}
               />
               {!dateValidation.isValid && (
-                <p className="text-[11px] font-bold text-danger mt-1">{dateValidation.error}</p>
+                <p className="text-[11px] font-bold text-danger mt-0.5 pl-2.5">{dateValidation.error}</p>
               )}
             </div>
-            <div className="space-y-1 col-span-4">
-              <label className="text-[12px] font-bold text-white/70">ชื่อโครงการ</label>
-              <SmartSelect
-                value={projectId}
+            <div className="space-y-0.5 col-span-12">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ชื่อโครงการ</label>
+              <ChoiceInput
+                historyKey="quotation.projectName"
+                value={projectName}
                 onChange={(val) => {
-                  setProjectId(val);
-                  const matched = rawProjects.find((p: any) => p.id === val);
-                  if (matched) setProjectName(matched.name || matched.projectName || matched.id);
+                  setProjectName(val);
+                  // ชื่อตรงกับโครงการในระบบ = ผูกโครงการนั้น · พิมพ์ชื่อใหม่เอง = ไม่ผูก (ระบบจำชื่อไว้ให้ผู้ใช้นี้เลือกครั้งหน้าเมื่อบันทึกสำเร็จ)
+                  const matched = rawProjects.find((p: any) => (p.projectName || p.title || p.name || p.id) === val);
+                  setProjectId(matched ? matched.id : "");
                 }}
-                options={projectOptions}
-                placeholder="เลือกโครงการจากระบบ..."
-                allowCustom={false}
-                className="w-full h-8"
+                options={projectOptions.map((o: any) => o.label)}
+                placeholder="เลือกโครงการจากระบบ หรือพิมพ์ชื่อใหม่"
+                className="w-full"
+                inputClassName="text-[15px] font-semibold"
               />
             </div>
-            <div className="space-y-1 col-span-6 relative">
-              <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">เงื่อนไขการส่ง</label>
+            <div className="space-y-0.5 col-span-12 relative">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">เงื่อนไขการส่ง</label>
               <ChoiceInput historyKey="sales.deliveryTerms" value={incoTerms} onChange={setIncoTerms} options={["จัดส่งฟรี", "คิดค่าจัดส่งตามระยะทาง", "จัดส่งผ่านขนส่งเอกชน", "ลูกค้ารับสินค้าเอง", ...DELIVERY_TERMS]} placeholder="เช่น ส่งถึงหน้างานลูกค้า" className="w-full" />
             </div>
-            <div className="space-y-1 col-span-6">
-              <div className="flex items-center justify-between">
-                <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">สถานที่จัดส่ง</label>
-                <button
+            <div className="space-y-0.5 col-span-12">
+              <div data-compact-controls="" className="flex items-center justify-between gap-2">
+                <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight">สถานที่จัดส่ง</label>
+                <PillButton
                   type="button"
+                  variant="ghost"
                   onClick={() => {
                     const billingAdd = formatAddress({ line1: addrLine1, line2: addrLine2, subDistrict, district, province, postalCode });
                     setDeliveryAddress(billingAdd);
                   }}
-                  className="text-[11px] text-nexus-teal/80 hover:text-nexus-teal font-bold bg-nexus-teal/10 hover:bg-nexus-teal/20 px-2 py-0.5 rounded transition-colors flex items-center gap-1"
+                  className="h-8 px-2.5 text-[11px] text-nexus-teal normal-case tracking-normal"
                 >
-                  📍 ใช้ที่อยู่เดียวกับสำนักงานใหญ่
-                </button>
+                  📍 ใช้ที่อยู่เปิดบิล
+                </PillButton>
               </div>
               <PillInput
                 type="text"
                 value={deliveryAddress}
                 onChange={(e) => setDeliveryAddress(e.target.value)}
                 placeholder="ระบุสถานที่จัดส่ง หรือคลิกปุ่มด้านบน"
-                className="w-full h-8 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-full px-4 text-[12px] font-bold text-white focus:text-nexus-teal"
+                className="w-full h-8 px-2.5 text-[15px] font-semibold text-white"
               />
             </div>
           </div>
         </div>
 
+      </div>
+
+      {/* แถว 2: ข้อมูลเอกสาร / ข้อกำหนดและการรับประกัน / เงื่อนไขการชำระเงิน */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch relative z-[20]">
         {/* 3. Document Info */}
-        <div className="w-full min-w-0 min-[1700px]:w-[25%] shrink-0 bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-4 border-l-4 border-l-purple-500 hover:border-white/25 relative z-[10]">
-          <h3 className="text-base font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2 border-b border-white/10 pb-2">
+        <div className="nexus-clean-form min-w-0 bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-3 border-l-4 border-l-nexus-teal hover:border-white/25 transition-colors">
+          <h3 className="text-base font-semibold text-white/85 flex items-center gap-2 border-b border-white/10 pb-2">
             <Calendar size={16} className="text-nexus-teal drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]" /> ข้อมูลเอกสาร
           </h3>
 
           <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">วันที่ออก <span className="text-danger">*</span></label>
-                <NexusDatePicker value={docDate} onChange={(e) => setDocDate(e.target.value)} className="w-full h-8 rounded-full px-2 text-nexus-teal text-[12px] font-bold font-mono text-center" />
+            <div className="grid grid-cols-12 gap-2">
+              <div className="col-span-6 space-y-0.5">
+                <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">วันที่ออก <span className="text-danger">*</span></label>
+                <NexusDatePicker value={docDate} onChange={(e) => setDocDate(e.target.value)} className="w-full h-8 px-2 text-nexus-teal text-[15px] font-semibold font-mono text-center" />
               </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">ใช้งานได้ถึง</label>
-                <div className="w-full h-8 rounded-full px-3 flex items-center justify-center bg-black/20 border border-white/10 text-nexus-teal text-[12px] font-bold whitespace-nowrap overflow-hidden pointer-events-none select-none cursor-default" title={`อีก ${validDays} วัน`}>
+              <div className="col-span-6 space-y-0.5">
+                <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ใช้งานได้ถึง</label>
+                <div data-readonly-value="" className="w-full px-2.5 flex items-center justify-center text-nexus-teal font-semibold whitespace-nowrap overflow-hidden pointer-events-none select-none cursor-default" title={`อีก ${validDays} วัน`}>
                   {validUntil ? new Date(`${validUntil}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "-"}
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">ยืนราคา (วัน) <span className="text-danger">*</span></label>
+            <div className="grid grid-cols-12 gap-2">
+              <div className="col-span-5 space-y-0.5">
+                <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ยืนราคา <span className="text-danger">*</span></label>
                 <StepperInput
                   value={validDays}
                   onChange={(val) => setValidDays(val || 0)}
                   min={0}
                   suffix="วัน"
-                  className="w-full h-8 bg-black/20 border border-white/10 text-[12px] font-bold text-white font-mono text-center"
+                  className="font-semibold text-white"
                 />
               </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">เงื่อนไขชำระ</label>
+              <div className="col-span-7 space-y-0.5">
+                <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">เงื่อนไขชำระ</label>
                 <ChoiceInput historyKey="sales.paymentTerms" value={paymentTerms} onChange={setPaymentTerms} options={PAYMENT_TERMS} placeholder="เลือกหรือพิมพ์เงื่อนไขชำระ" className="w-full" />
               </div>
             </div>
 
-            <div className="flex flex-col gap-1.5">
-              <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">เลขอ้างอิง</label>
+            <div className="space-y-0.5">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">เลขอ้างอิง</label>
               <PillInput
                 type="text"
                 value={referenceNo}
                 onChange={(e) => setReferenceNo(e.target.value)}
-                placeholder="PR-2026-001"
-                className="w-full h-8 bg-black/20 border border-white/10 rounded-full px-2 text-[12px] font-bold text-nexus-teal font-mono text-center"
+                placeholder="เช่น PR-2026-001"
+                className="w-full h-8 px-2.5 text-[15px] font-semibold text-nexus-teal font-mono"
               />
             </div>
-            <div className="flex flex-col gap-1.5 col-span-full">
-              <label className="text-[12px] font-semibold uppercase tracking-widest text-white/40">ลายเซ็น · ตราประทับในเอกสาร</label>
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 min-h-8" title="ใส่ลายเซ็น/ตราประทับอิเล็กทรอนิกส์ตามที่ตั้งไว้ที่ ตั้งค่า › ลายเซ็น · ตราประทับ — ไม่ติ๊ก = เว้นช่องไว้เซ็น/ประทับด้วยมือ">
+            <div className="space-y-1">
+              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ลายเซ็น · ตราประทับในเอกสาร</label>
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1 min-h-8 pl-2.5" title="ใส่ลายเซ็น/ตราประทับอิเล็กทรอนิกส์ตามที่ตั้งไว้ที่ ตั้งค่า › ลายเซ็น · ตราประทับ — ไม่ติ๊ก = เว้นช่องไว้เซ็น/ประทับด้วยมือ">
                 <PillCheckbox label="ใส่ตราประทับ" checked={useStamp} onChange={(e) => setUseStamp(e.target.checked)} className="text-[12px] text-white/80" />
                 <PillCheckbox label="ใส่ลายเซ็น" checked={useSignature} onChange={(e) => setUseSignature(e.target.checked)} className="text-[12px] text-white/80" />
               </div>
             </div>
           </div>
         </div>
+        {/* ข้อกำหนดและการรับประกัน */}
+        <QuotationWarrantyTermsCard
+          warrantyTerms={warrantyTerms}
+          onWarranty={setWarrantyTerms}
+          scopeOfWork={scopeOfWork}
+          onScope={setScopeOfWork}
+          exclusions={exclusions}
+          onExclusions={setExclusions}
+          items={items}
+        />
+
+        {/* เงื่อนไขการชำระเงิน (งวดชำระ) */}
+        <QuotationPaymentSchedulesCard
+          grandTotal={summary.grandTotal}
+          schedules={paymentSchedules}
+          onSchedules={setPaymentSchedules}
+        />
       </div>
 
-      {/* Line Items Table */}
-      <div className="bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-4 border-l-4 border-l-emerald-500 hover:border-white/25 relative z-[10]">
+      {/* แถว 3: รายการสินค้า / บริการ */}
+      <div className="bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-4 border-l-4 border-l-emerald-500 hover:border-white/25 relative z-[15]">
         <div className="flex items-center justify-between border-b border-white/10 pb-4 h-[36px]">
           <h3 className="text-base font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2">
             รายการสินค้า / บริการ
@@ -1246,75 +1141,72 @@ export default function QuotationCreationPage() {
         />
       </div>
 
-      {/* Attachments Section */}
-      <DocumentAttachmentsCard
-        attachments={attachments}
-        onChange={setAttachments}
-      />
-
-      {/* งวดชำระ + ข้อกำหนดและการรับประกัน (ส่วนกลาง ใช้ร่วมกับหน้าแก้ไข) */}
-      <QuotationTermsCards grandTotal={summary.grandTotal} schedules={paymentSchedules} onSchedules={setPaymentSchedules}
-        warrantyTerms={warrantyTerms} onWarranty={setWarrantyTerms} scopeOfWork={scopeOfWork} onScope={setScopeOfWork} exclusions={exclusions} onExclusions={setExclusions} items={items} />
-
-      {/* T&C, Remarks, and Internal Notes */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-surface-1 border border-white/5 rounded-3xl p-4 shadow-2xl space-y-4">
-          <h3 className="text-base font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2 border-b border-white/5 pb-2">
+      {/* แถว 4: เงื่อนไขการค้า / หมายเหตุ / หมายเหตุภายใน */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
+        <div className="nexus-clean-form bg-neutral-900/90 border border-white/15 rounded-3xl p-4 shadow-2xl space-y-3 border-l-4 border-l-nexus-teal hover:border-white/25 transition-colors">
+          <h3 className="text-base font-semibold text-white/85 flex items-center gap-2 border-b border-white/10 pb-2">
             เงื่อนไขการค้า
           </h3>
           <FieldHistory k="quotation.terms" value={termsAndConditions} onPick={setTermsAndConditions}>
-            <textarea
+            <PillTextarea
               value={termsAndConditions}
               onChange={(e) => setTermsAndConditions(e.target.value)}
-              className="w-full h-32 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-xl p-3 text-[12px] text-white focus:text-nexus-teal focus:outline-none resize-none leading-relaxed transition-all"
+              placeholder="ระบุเงื่อนไขการค้า..."
+              className="h-32 px-2.5 py-1.5 text-[15px] text-white resize-none"
             />
           </FieldHistory>
         </div>
-        <div className="bg-surface-1 border border-white/5 rounded-3xl p-4 shadow-2xl space-y-4">
-          <div className="flex items-center justify-between border-b border-white/5 pb-2">
-            <h3 className="text-base font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2">
+        <div className="nexus-clean-form bg-neutral-900/90 border border-white/15 rounded-3xl p-4 shadow-2xl space-y-3 border-l-4 border-l-nexus-blue hover:border-white/25 transition-colors">
+          <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
+            <h3 className="text-base font-semibold text-white/85 flex items-center gap-2">
               หมายเหตุ
             </h3>
-            <div className="flex gap-2">
-              <button type="button" onClick={() => setRemark(prev => prev + (prev ? "\n" : "") + "- เงื่อนไขการรับประกันสินค้า 1 ปี")} className="text-[11px] bg-white/5 hover:bg-white/10 text-white/60 hover:text-white px-2 py-1 rounded transition-colors font-bold tracking-wider">รับประกัน</button>
-              <button type="button" onClick={() => setRemark(prev => prev + (prev ? "\n" : "") + "- บัญชีโอนเงิน: ธ.กสิกรไทย สาขาxxx เลขที่ 123-4-56789-0 บจก. เน็กซัส")} className="text-[11px] bg-white/5 hover:bg-white/10 text-white/60 hover:text-white px-2 py-1 rounded transition-colors font-bold tracking-wider">บัญชีโอนเงิน</button>
+            <div className="flex gap-1.5">
+              <PillButton type="button" variant="ghost" onClick={() => setRemark(prev => prev + (prev ? "\n" : "") + "- เงื่อนไขการรับประกันสินค้า 1 ปี")} className="h-8 px-2.5 text-[11px] text-white/70 normal-case tracking-normal">รับประกัน</PillButton>
+              <PillButton type="button" variant="ghost" onClick={() => setRemark(prev => prev + (prev ? "\n" : "") + "- บัญชีโอนเงิน: ธ.กสิกรไทย สาขาxxx เลขที่ 123-4-56789-0 บจก. เน็กซัส")} className="h-8 px-2.5 text-[11px] text-white/70 normal-case tracking-normal">บัญชีโอนเงิน</PillButton>
             </div>
           </div>
           <FieldHistory k="quotation.remark" value={remark} onPick={setRemark}>
-            <textarea
+            <PillTextarea
               value={remark}
               onChange={(e) => setRemark(e.target.value)}
               placeholder="หมายเหตุเพิ่มเติมที่ต้องการแสดงบนเอกสาร..."
-              className="w-full h-24 bg-black/20 focus:bg-surface-0/90 focus:backdrop-blur-md border border-white/10 focus:border-nexus-teal/50 rounded-xl p-3 text-[12px] text-white focus:text-nexus-teal focus:outline-none resize-none leading-relaxed transition-all"
+              className="h-24 px-2.5 py-1.5 text-[15px] text-white resize-none"
             />
           </FieldHistory>
-          <div className="flex flex-wrap gap-2 pt-1">
+          <div className="flex flex-wrap gap-1.5 pt-0.5">
             {['#รับประกัน 1 ปี', '#ชำระมัดจำ 50%', '#ส่งมอบภายใน 30 วัน', '#ราคานี้ยืนระยะเวลา 15 วัน'].map(tag => (
               <button
                 key={tag}
                 type="button"
                 onClick={() => setRemark(prev => prev ? `${prev}\n${tag}` : tag)}
-                className="px-3 py-1 rounded-full bg-nexus-teal/10 text-nexus-teal border border-nexus-teal/20 text-[11px] font-bold hover:bg-nexus-teal/20 transition-colors cursor-pointer"
+                className="px-2.5 py-0.5 rounded-full bg-nexus-teal/10 text-nexus-teal border border-nexus-teal/20 text-[11px] font-bold hover:bg-nexus-teal/20 transition-colors cursor-pointer"
               >
                 + {tag}
               </button>
             ))}
           </div>
         </div>
-        <div className="bg-surface-1 border border-warning/20 rounded-3xl p-4 shadow-[0_0_15px_rgba(234,179,8,0.05)] space-y-4">
-          <h3 className="text-base font-semibold uppercase tracking-widest text-warning flex items-center gap-2 border-b border-warning/20 pb-2">
+        <div className="nexus-clean-form bg-neutral-900/90 border border-warning/25 rounded-3xl p-4 shadow-2xl space-y-3 border-l-4 border-l-warning hover:border-warning/40 transition-colors">
+          <h3 className="text-base font-semibold text-warning flex items-center gap-2 border-b border-warning/20 pb-2">
             หมายเหตุภายใน (ไม่พิมพ์)
           </h3>
           <FieldHistory k="quotation.internal" value={internalNotes} onPick={setInternalNotes}>
-            <textarea
+            <PillTextarea
               value={internalNotes}
               onChange={(e) => setInternalNotes(e.target.value)}
               placeholder="ระบุเหตุผลการให้ส่วนลด หรือข้อความสำหรับผู้อนุมัติ (ลูกค้าจะไม่เห็นข้อความนี้)..."
-              className="w-full h-32 bg-black/40 border border-warning/10 rounded-xl p-3 text-[12px] text-warning/80 focus:outline-none focus:border-warning/50 resize-none leading-relaxed"
+              className="h-32 px-2.5 py-1.5 text-[15px] text-warning/90 resize-none"
             />
           </FieldHistory>
         </div>
       </div>
+
+      {/* แถว 5: เอกสารแนบ */}
+      <DocumentAttachmentsCard
+        attachments={attachments}
+        onChange={setAttachments}
+      />
     </div>
   );
 
@@ -1333,7 +1225,7 @@ export default function QuotationCreationPage() {
         </GlassCard>
       )}
 
-      <GlassCard className="p-4 border-white/15 rounded-3xl bg-neutral-900/90 shadow-2xl space-y-4 w-full border-t-4 border-t-nexus-teal">
+      <GlassCard className="nexus-clean-form p-4 border-white/15 rounded-3xl bg-neutral-900/90 shadow-2xl space-y-4 w-full border-t-4 border-t-nexus-teal">
         {/* Live Profit Margin Inspector with Target Line & Role Protection (Patch 11 & 13) */}
         {canSeeCost ? (
           <div className="flex flex-col gap-2 border-b border-white/5 pb-4">
@@ -1386,16 +1278,16 @@ export default function QuotationCreationPage() {
         )}
 
         {/* Tax Selector with Tooltips (Patch 13) */}
-        <div className="flex flex-col gap-3 border-b border-white/5 pb-4">
-          <span className="text-[12px] font-semibold text-white/40 uppercase tracking-widest">รูปแบบภาษี</span>
-          <div className="flex bg-black/40 p-1 rounded-full border border-white/5 w-full">
+        <div className="flex flex-col gap-2 border-b border-white/5 pb-3.5">
+          <span className="text-[12px] font-semibold text-white/60">รูปแบบภาษี</span>
+          <div className="flex bg-black/40 p-1 rounded-full border border-white/5 w-full gap-0.5">
             <button
               type="button"
               title="ไม่มี VAT: เอกสารไม่คิดภาษีมูลค่าเพิ่ม (0%)"
               onClick={() => handleTaxTypeChange("NON_VAT")}
               className={cn(
-                "flex-1 h-8 rounded-full flex flex-col items-center justify-center text-[12px] font-black uppercase tracking-widest transition-all",
-                taxType === "NON_VAT" ? "bg-white/10 text-white shadow-sm" : "text-white/40 hover:text-white/70 hover:bg-white/[0.02]"
+                "flex-1 min-h-[34px] px-1.5 py-1 rounded-full flex flex-col items-center justify-center text-[12px] font-bold transition-all leading-tight",
+                taxType === "NON_VAT" ? "bg-white/10 text-white shadow-sm" : "text-white/45 hover:text-white/80 hover:bg-white/[0.03]"
               )}
             >
               ไม่มี VAT
@@ -1405,8 +1297,8 @@ export default function QuotationCreationPage() {
               title="แยก VAT: ราคาสินค้ายังไม่รวมภาษี ระบบจะคำนวณ VAT ตามอัตราของบริษัท เพิ่มจากยอดรวม"
               onClick={() => handleTaxTypeChange("EXCLUSIVE")}
               className={cn(
-                "flex-1 h-8 rounded-full flex flex-col items-center justify-center text-[12px] font-black uppercase tracking-widest transition-all",
-                taxType === "EXCLUSIVE" ? "bg-nexus-teal/20 text-nexus-teal shadow-sm border border-nexus-teal/30" : "text-white/40 hover:text-white/70 hover:bg-white/[0.02]"
+                "flex-1 min-h-[34px] px-1.5 py-1 rounded-full flex flex-col items-center justify-center text-[12px] font-bold transition-all leading-tight",
+                taxType === "EXCLUSIVE" ? "bg-nexus-teal/20 text-nexus-teal shadow-sm border border-nexus-teal/30" : "text-white/45 hover:text-white/80 hover:bg-white/[0.03]"
               )}
             >
               แยก VAT
@@ -1416,51 +1308,52 @@ export default function QuotationCreationPage() {
               title="รวม VAT (ปกติ): ราคาสินค้ารวม VAT ตามอัตราของบริษัท แล้ว ระบบจะถอด VAT ออกมาคำนวณแยก"
               onClick={() => handleTaxTypeChange("INCLUSIVE")}
               className={cn(
-                "flex-1 h-8 rounded-full flex flex-col items-center justify-center gap-[1px] text-[12px] font-black uppercase tracking-widest transition-all leading-none",
-                taxType === "INCLUSIVE" ? "bg-nexus-teal/20 text-nexus-teal shadow-sm border border-nexus-teal/30" : "text-white/40 hover:text-white/70 hover:bg-white/[0.02]"
+                "flex-1 min-h-[34px] px-1.5 py-1 rounded-full flex flex-col items-center justify-center text-[12px] font-bold transition-all leading-tight",
+                taxType === "INCLUSIVE" ? "bg-nexus-teal/20 text-nexus-teal shadow-sm border border-nexus-teal/30" : "text-white/45 hover:text-white/80 hover:bg-white/[0.03]"
               )}
             >
               <span>รวม VAT</span>
-              <span className="text-[12px] font-normal tracking-normal text-white/70 leading-none mt-0.5">(ปกติ)</span>
+              <span className="text-[11px] font-normal text-white/65 leading-none">(ปกติ)</span>
             </button>
             <button
               type="button"
               title="รวม VAT (บวกเพิ่ม): ราคาสินค้ารวม VAT ตามอัตราของบริษัท โดยคำนวณบวก VAT เพิ่มจากฐานราคาทุน/ขาย"
               onClick={() => handleTaxTypeChange("INCLUSIVE_AUTO")}
               className={cn(
-                "flex-1 h-8 rounded-full flex flex-col items-center justify-center gap-[1px] text-[12px] font-black uppercase tracking-widest transition-all leading-none",
-                taxType === "INCLUSIVE_AUTO" ? "bg-nexus-teal/20 text-nexus-teal shadow-sm border border-nexus-teal/30" : "text-white/40 hover:text-white/70 hover:bg-white/[0.02]"
+                "flex-1 min-h-[34px] px-1.5 py-1 rounded-full flex flex-col items-center justify-center text-[12px] font-bold transition-all leading-tight",
+                taxType === "INCLUSIVE_AUTO" ? "bg-nexus-teal/20 text-nexus-teal shadow-sm border border-nexus-teal/30" : "text-white/45 hover:text-white/80 hover:bg-white/[0.03]"
               )}
             >
               <span>รวม VAT</span>
-              <span className="text-[12px] font-normal tracking-normal text-white/70 leading-none mt-0.5">(บวกเพิ่ม)</span>
+              <span className="text-[11px] font-normal text-white/65 leading-none">(บวกเพิ่ม)</span>
             </button>
           </div>
         </div>
 
         {/* WHT Selector */}
-        <div className="flex flex-col gap-3 border-b border-white/5 pb-4">
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold text-white/40 uppercase tracking-widest">หัก ณ ที่จ่าย</span>
-            <button
+        <div className="flex flex-col gap-2 border-b border-white/5 pb-3.5">
+          <div data-compact-controls="" className="flex items-center justify-between">
+            <span className="text-[12px] font-semibold text-white/60">หัก ณ ที่จ่าย</span>
+            <PillButton
               type="button"
+              variant="ghost"
               onClick={() => {
                 setItems(prev => prev.map(item => ({ ...item, whtRate })));
               }}
-              className="text-[12px] text-nexus-teal hover:text-white font-bold bg-nexus-teal/10 hover:bg-nexus-teal/20 px-2.5 py-1 rounded-full border border-nexus-teal/30 transition-all"
+              className="h-8 px-2.5 text-[11px] text-nexus-teal normal-case tracking-normal"
             >
               ใช้กับทุกบรรทัด
-            </button>
+            </PillButton>
           </div>
-          <div className="flex bg-black/40 p-1 rounded-full border border-white/5 w-full">
+          <div className="flex bg-black/40 p-1 rounded-full border border-white/5 w-full gap-0.5">
             {[0, 1, 3, 5].map((rate) => (
               <button
                 key={rate}
                 type="button"
                 onClick={() => setWhtRate(rate)}
                 className={cn(
-                  "flex-1 h-8 rounded-full flex flex-col items-center justify-center text-[12px] font-black uppercase tracking-widest transition-all",
-                  whtRate === rate ? (rate === 0 ? "bg-white/10 text-white shadow-sm" : "bg-warning/20 text-warning shadow-sm border border-warning/30") : "text-white/40 hover:text-white/70 hover:bg-white/[0.02]"
+                  "flex-1 h-[max(var(--control-h-sm),30px)] rounded-full flex items-center justify-center text-[12px] font-bold transition-all",
+                  whtRate === rate ? (rate === 0 ? "bg-white/10 text-white shadow-sm" : "bg-warning/20 text-warning shadow-sm border border-warning/30") : "text-white/45 hover:text-white/80 hover:bg-white/[0.03]"
                 )}
               >
                 {rate === 0 ? "ไม่มี" : `${rate}%`}
@@ -1469,51 +1362,32 @@ export default function QuotationCreationPage() {
           </div>
         </div>
 
-        {/* Document Discount Selector */}
-        <div className="flex flex-col gap-2 border-b border-white/5 pb-4">
-          <div className="flex items-center justify-between">
-            <span className="text-[12px] font-semibold text-white/40 uppercase tracking-widest">ส่วนลดท้ายบิล/เอกสาร</span>
-            <div className="flex bg-black/40 p-0.5 rounded-full border border-white/5">
-              <button
-                type="button"
-                onClick={() => setDocDiscountType('PERCENT')}
-                className={cn("px-2.5 py-0.5 rounded-full text-[12px] font-bold transition-all", docDiscountType === 'PERCENT' ? "bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/30" : "text-white/40")}
-              >
-                %
-              </button>
-              <button
-                type="button"
-                onClick={() => setDocDiscountType('AMOUNT')}
-                className={cn("px-2.5 py-0.5 rounded-full text-[12px] font-bold transition-all", docDiscountType === 'AMOUNT' ? "bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/30" : "text-white/40")}
-              >
-                บาท
-              </button>
-            </div>
-          </div>
-          <PillInput
-            type="number"
-            value={docDiscountValue === 0 ? '' : docDiscountValue}
-            onChange={(e) => setDocDiscountValue(Math.max(0, Number(e.target.value) || 0))}
-            placeholder="0.00"
-            className="w-full h-8 px-4 rounded-full bg-black/40 border border-white/10 text-right font-mono text-[12px] text-nexus-teal font-bold focus:outline-none focus:border-nexus-teal"
+        {/* Document Discount Selector (แคปซูลรวม % / ฿ เหมือนตารางสินค้า) */}
+        <div className="flex flex-col gap-1 border-b border-white/5 pb-3.5">
+          <span className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight">ส่วนลดท้ายบิล/เอกสาร</span>
+          <DiscountInput
+            type={docDiscountType}
+            value={docDiscountValue}
+            onTypeChange={setDocDiscountType}
+            onValueChange={setDocDiscountValue}
           />
         </div>
 
-        <div className="flex justify-between items-center pt-2">
-          <span className="text-sm font-semibold text-white/40 uppercase tracking-widest">มูลค่ารวมก่อนส่วนลด</span>
+        <div className="flex justify-between items-center pt-1">
+          <span className="text-sm font-semibold text-white/60">มูลค่ารวมก่อนส่วนลด</span>
           <span className="text-sm text-white font-mono font-bold not-italic text-right">{formatCurrency(summary.subTotal)} บาท</span>
         </div>
 
         {summary.docDiscountAmount > 0 && (
           <div className="flex justify-between items-center pb-2">
-            <span className="text-sm font-semibold text-warning uppercase tracking-widest">ส่วนลดเอกสาร</span>
+            <span className="text-sm font-semibold text-warning">ส่วนลดเอกสาร</span>
             <span className="text-sm text-warning font-mono font-bold not-italic text-right">-{formatCurrency(summary.docDiscountAmount)} บาท</span>
           </div>
         )}
 
         {taxType !== 'NON_VAT' && (
           <div className="flex justify-between items-center pb-2">
-            <span className="text-sm font-semibold text-white/40 uppercase tracking-widest">ภาษีมูลค่าเพิ่ม 7%</span>
+            <span className="text-sm font-semibold text-white/60">ภาษีมูลค่าเพิ่ม {vatRate}%</span>
             <span className="text-sm text-white font-mono font-bold not-italic text-right">{formatCurrency(summary.vatAmount)} บาท</span>
           </div>
         )}

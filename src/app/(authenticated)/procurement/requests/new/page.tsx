@@ -252,7 +252,7 @@ export default function NewPurchaseRequestPage() {
               <PillInput value={header.requester} disabled className="w-full bg-white/[0.01] text-white/40 h-9 rounded-full px-6 text-[12px] font-bold border-white/5 cursor-not-allowed" />
             </Field>
             <Field label="หน่วยงาน / แผนก">
-              <ChoiceInput value={header.department} onChange={(v) => setHeader({ ...header, department: v })} options={DEPARTMENTS} placeholder="เลือกหรือพิมพ์แผนก" className="w-full" />
+              <ChoiceInput historyKey="org.department" value={header.department} onChange={(v) => setHeader({ ...header, department: v })} options={DEPARTMENTS} placeholder="เลือกหรือพิมพ์แผนก" className="w-full" />
             </Field>
           </div>
 

@@ -1,3 +1,5 @@
+import { IdType, romanizeThai } from "./utils";
+
 /**
  * [MASTER-STRATEGY-ID]
  * Nexus Intelligence Sequence Engine V1.0
@@ -51,4 +53,68 @@ export function resolveSequenceFormat(prefix: string, formatStr: string | undefi
     suffixPart: parts.length > 1 ? parts[1] : "",
     padLength
   };
+}
+
+/**
+ * Counter document ID (คงรูปแบบเดิม `${companyId}_${counterBaseId}` เพื่อให้ต่อเลขจาก counter ที่มีอยู่แล้ว)
+ * SKU แยกตามหมวดและไม่รีเซ็ตรายปี, เอกสารอื่นแยกตามปี
+ * ฟังก์ชันล้วนใช้ร่วมกันได้ทั้ง client (idService) และ server (sequence-server) โดยไม่ดึง firebase-client
+ */
+export function counterId(type: IdType, companyId: string, context?: string): string {
+  const yy = new Date().getFullYear().toString().slice(-2);
+
+  if (type === "SKU") {
+    let cat = "GEN";
+    if (context) {
+      const isThai = /[\u0E00-\u0E7F]/.test(context);
+      const processedContext = isThai ? romanizeThai(context) : context;
+      const cleanCat = processedContext.replace(/[^A-Z0-9]/g, "");
+      cat = (cleanCat.substring(0, 3) || "GEN").toUpperCase();
+    }
+    return `${companyId}_SKU-${cat}`;
+  }
+
+  const prefix = (type === "CRM" || type === "CUS") ? "CUS" : type;
+  return `${companyId}_${prefix}-${yy}`;
+}
+
+/**
+ * จัดรูปแบบ ID ตามมาตรฐาน V9.0 (ฟังก์ชันล้วนใช้ร่วมกันทั้ง client และ server)
+ */
+export function formatId(type: IdType, sequence: number, context?: string): string {
+  const yy = new Date().getFullYear().toString().slice(-2);
+
+  const getMnemonic = (val: string) => {
+    const isThai = /[\u0E00-\u0E7F]/.test(val);
+    const processed = isThai ? romanizeThai(val) : val;
+    const clean = processed.replace(/[^A-Z0-9]/g, "");
+    return (clean.substring(0, 3) || "GEN").toUpperCase();
+  };
+
+  switch (type) {
+    case "PRJ": {
+      const prjMnemonic = context ? getMnemonic(context) : "GEN";
+      return `PRJ-${yy}-${prjMnemonic}-${sequence.toString().padStart(4, "0")}`;
+    }
+
+    case "SKU": {
+      const catMnemonic = context ? getMnemonic(context) : "GEN";
+      return `SKU-${catMnemonic}-${sequence.toString().padStart(5, "0")}`;
+    }
+
+    case "COMP":
+      return `COMP-${yy}-${sequence.toString().padStart(4, "0")}`;
+
+    case "CUS":
+    case "CRM":
+    case "SUP":
+    case "SUB":
+    case "WHS": {
+      const prefix = type === "CRM" ? "CUS" : type;
+      return `${prefix}-${yy}-${sequence.toString().padStart(4, "0")}`;
+    }
+
+    default:
+      return `${type}-${yy}-${sequence.toString().padStart(4, "0")}`;
+  }
 }

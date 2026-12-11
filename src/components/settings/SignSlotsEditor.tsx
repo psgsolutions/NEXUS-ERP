@@ -36,7 +36,7 @@ export function SignSlotsEditor({ slots, fallbackLabels, onChange, disabled }: {
         <div key={i} className="rounded-xl border border-white/10 bg-white/[0.02] p-2 space-y-1.5">
           <div className="flex items-center gap-1.5">
             <span className="text-[11px] font-bold text-white/50 w-5 shrink-0">{i + 1}.</span>
-            <div className="flex-1 min-w-0"><ChoiceInput value={s.label} onChange={(v) => set(i, { label: v })} options={[...fallbackLabels, ...COMMON_LABELS]} placeholder="หน้าที่ เช่น ผู้อนุมัติ" disabled={disabled} className="w-full" /></div>
+            <div className="flex-1 min-w-0"><ChoiceInput historyKey="settings.signLabel" value={s.label} onChange={(v) => set(i, { label: v })} options={[...fallbackLabels, ...COMMON_LABELS]} placeholder="หน้าที่ เช่น ผู้อนุมัติ" disabled={disabled} className="w-full" /></div>
             <PillButton variant="ghost" onClick={() => move(i, -1)} disabled={disabled || i === 0} className="h-8 w-8 px-0" aria-label="เลื่อนขึ้น" title="เลื่อนไปซ้าย"><ArrowUp size={12} /></PillButton>
             <PillButton variant="ghost" onClick={() => move(i, 1)} disabled={disabled || i === list.length - 1} className="h-8 w-8 px-0" aria-label="เลื่อนลง" title="เลื่อนไปขวา"><ArrowDown size={12} /></PillButton>
             <PillButton variant="ghost" onClick={() => onChange(list.length > 1 ? list.filter((_, k) => k !== i) : undefined)} disabled={disabled} className="h-8 w-8 px-0 text-danger/80" aria-label="ลบช่อง" title="ลบช่องนี้"><Trash2 size={12} /></PillButton>

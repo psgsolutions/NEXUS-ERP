@@ -1353,7 +1353,7 @@ export function FreeLayoutEditor({ docType, theme, layout, onChange, letterhead,
           <div className="space-y-2 rounded-xl border border-white/10 p-2.5">
             <PillCheckbox label="ใส่วงเล็บ ( ... )" checked={!!b.bracket} onChange={(e) => (e.target.checked ? update(it, { bracket: true }) : unset(it, "bracket"))} />
             <Field label="คำนำหน้า">
-              <ChoiceInput value={b.prefix || ""} onChange={(v) => (v ? update(it, { prefix: v.slice(0, 30) }) : unset(it, "prefix"))} options={["ตัวอักษร", "จำนวนเงิน (ตัวอักษร)", "บาท"]} placeholder="ไม่มี" className="w-full" />
+              <ChoiceInput historyKey="settings.docPrefix" value={b.prefix || ""} onChange={(v) => (v ? update(it, { prefix: v.slice(0, 30) }) : unset(it, "prefix"))} options={["ตัวอักษร", "จำนวนเงิน (ตัวอักษร)", "บาท"]} placeholder="ไม่มี" className="w-full" />
             </Field>
           </div>
         )}

@@ -1,8 +1,7 @@
 import * as admin from "firebase-admin";
 import { adminDb } from "./firebase-admin";
 import { IdType } from "./utils";
-import { idService } from "./idService";
-import { resolveSequenceFormat, SequencePrefix } from "./sequence-engine";
+import { counterId, formatId, resolveSequenceFormat, SequencePrefix } from "./sequence-engine";
 
 /**
  * [SERVER-ONLY] ออกเลขตามรูปแบบของบริษัท (companies/{id}/counters/{prefix})
@@ -61,7 +60,7 @@ export async function nextCounterSequence(type: IdType, companyId: string, conte
   }
 
   const yy = new Date().getFullYear().toString().slice(-2);
-  const counterRef = adminDb.collection("counters").doc(idService.counterId(type, companyId, context));
+  const counterRef = adminDb.collection("counters").doc(counterId(type, companyId, context));
 
   return adminDb.runTransaction(async (tx) => {
     const snap = await tx.get(counterRef);
@@ -106,14 +105,14 @@ export async function nextCounterSequence(type: IdType, companyId: string, conte
 export function prepareCounter(type: IdType, companyId: string, context?: string) {
   if (!companyId) throw new Error("Company ID is required for sequence generation.");
   const yy = new Date().getFullYear().toString().slice(-2);
-  const counterRef = adminDb.collection("counters").doc(idService.counterId(type, companyId, context));
+  const counterRef = adminDb.collection("counters").doc(counterId(type, companyId, context));
   return async (tx: FirebaseFirestore.Transaction) => {
     const snap = await tx.get(counterRef);
     const data = snap.data() || {};
     const currentSeq = snap.exists && !(type !== "SKU" && data.year && data.year !== yy) ? data.currentValue || data.seq || 0 : 0;
     const nextSeq = currentSeq + 1;
     return {
-      number: idService.formatId(type, nextSeq, context),
+      number: formatId(type, nextSeq, context),
       commit: () => {
         const now = admin.firestore.FieldValue.serverTimestamp();
         tx.set(counterRef, { currentValue: nextSeq, seq: nextSeq, updatedAt: now, lastUpdated: now, type, docType: type, year: yy, companyId, is_deleted: false, _v: 1 }, { merge: true });

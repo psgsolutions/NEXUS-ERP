@@ -51,7 +51,7 @@ export const controlSize = (className?: string) =>
   className ? CONTROL_SIZE.reduce((c, [re, to]) => c.replace(re, to), className) : className;
 /** ช่องกรอก: ตัวอักษร 14px บรรทัด 1.9 (วรรณยุกต์ไทยไม่ถูกตัด) ต้องสูงอย่างน้อย 30px */
 const INPUT_MIN_H = "h-[max(var(--control-h-sm),30px)]";
-const inputSize = (className?: string) => controlSize(className)?.replace("h-[var(--control-h-sm)]", INPUT_MIN_H);
+export const inputSize = (className?: string) => controlSize(className)?.replace("h-[var(--control-h-sm)]", INPUT_MIN_H);
 
 const BUTTON_VARIANTS = {
   primary: "bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/40 font-bold backdrop-blur-md glow-accent-hover hover:bg-nexus-teal/35 hover:text-white hover:border-nexus-teal/60 active:scale-95 transition-all duration-300",
@@ -66,7 +66,7 @@ const BUTTON_VARIANTS = {
 /** คลาสกลางของปุ่ม: PillButton และ PillLink ใช้ชุดเดียวกัน (ความสูง สี ทรง) */
 export const pillButtonClass = (variant: NonNullable<ButtonProps["variant"]> = "glass", className?: string) =>
   cn(
-    "h-[var(--control-h-sm)] px-5 rounded-full font-black text-[12px] transition-all flex items-center justify-center gap-2 uppercase tracking-wider whitespace-nowrap flex-shrink-0",
+    "nexus-btn h-[var(--control-h-sm)] px-5 rounded-full font-black text-[12px] transition-all flex items-center justify-center gap-2 uppercase tracking-wider whitespace-nowrap flex-shrink-0",
     BUTTON_VARIANTS[variant],
     controlSize(className)
   );
@@ -82,10 +82,12 @@ export function PillLink({ className, variant = "glass", ...props }: React.Compo
 
 export const PillInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   ({ className, title, onMouseEnter, ...props }, ref) => {
+    const filled = props.value !== undefined ? (String(props.value).trim() !== "" ? "true" : "false") : undefined;
     return (
       <input
         ref={ref}
         title={title}
+        data-filled={filled}
         onMouseEnter={(e) => {
           // ข้อมูลยาวเกินช่อง: ชี้แล้วเห็นข้อความเต็ม (ช่องที่กำหนด title เองหรือช่องรหัสผ่านไม่แตะ · ช่องค้นเลือกมีป้ายของตัวเอง)
           const el = e.currentTarget;
@@ -107,16 +109,20 @@ PillInput.displayName = "PillInput";
 
 /** ช่องกรอกหลายบรรทัดมาตรฐาน (ขอบเขตงาน เงื่อนไข หมายเหตุ) — line-height 1.9 กันวรรณยุกต์ไทยโดนตัด */
 export const PillTextarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(
-  ({ className, ...props }, ref) => (
-    <textarea
-      ref={ref}
-      className={cn(
-        "w-full rounded-xl px-3 py-2 leading-[1.9] bg-white/[0.03] border border-white/10 text-white text-[12px] font-medium focus:outline-none focus:border-nexus-teal/40 focus:bg-white/[0.06] transition-all resize-y disabled:opacity-60",
-        className
-      )}
-      {...props}
-    />
-  )
+  ({ className, ...props }, ref) => {
+    const filled = props.value !== undefined ? (String(props.value).trim() !== "" ? "true" : "false") : undefined;
+    return (
+      <textarea
+        ref={ref}
+        data-filled={filled}
+        className={cn(
+          "w-full rounded-xl px-3 py-2 leading-[1.9] bg-white/[0.03] border border-white/10 text-white text-[12px] font-medium focus:outline-none focus:border-nexus-teal/40 focus:bg-white/[0.06] transition-all resize-y disabled:opacity-60",
+          className
+        )}
+        {...props}
+      />
+    );
+  }
 );
 PillTextarea.displayName = "PillTextarea";
 
@@ -275,17 +281,18 @@ export function PillSelect({ className, children, value, onChange, placeholder =
         aria-expanded={isOpen}
         aria-label={(props as any)["aria-label"]}
         aria-disabled={props.disabled || undefined}
+        data-filled={value && selectedOption ? "true" : "false"}
         tabIndex={props.disabled ? -1 : 0}
         onKeyDown={handleKeyDown}
         onClick={() => { tip.hide(); setIsOpen(!isOpen); }}
         onMouseEnter={tip.onMouseEnter}
         onMouseLeave={tip.onMouseLeave}
         className={cn(
-          "h-8 w-full px-5 pr-9 py-1 leading-normal rounded-full bg-white/[0.03] border border-white/10 text-white text-[14px] font-bold focus:outline-none focus:border-nexus-teal/60 focus:ring-1 focus:ring-nexus-teal/40 transition-all cursor-pointer flex items-center justify-between group backdrop-blur-sm",
+          "h-[max(var(--control-h-sm),30px)] w-full px-5 pr-9 py-0 leading-[1.9] rounded-full bg-white/[0.03] border border-white/10 text-white text-[14px] font-bold focus:outline-none focus:border-nexus-teal/60 focus:ring-1 focus:ring-nexus-teal/40 transition-all cursor-pointer flex items-center justify-between group backdrop-blur-sm",
           (!value || !selectedOption) && "text-[color:var(--placeholder)] font-normal",
           value && selectedOption && "text-white font-bold",
           isOpen && "border-nexus-teal/40 bg-white/[0.06]",
-          className
+          inputSize(className)
         )}
       >
         <span ref={labelRef} className="truncate min-w-0 flex-1 pr-2">{selectedOption?.label || placeholder}</span>
@@ -1364,7 +1371,7 @@ export function PillBackButton({ onClick }: { onClick: () => void }) {
   return (
     <button 
       onClick={onClick}
-      className={controlSize("w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all active:scale-95 group")}
+      className={controlSize("nexus-btn w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all active:scale-95 group")}
     >
       <ChevronLeft size={18} className="group-hover:-translate-x-0.5 transition-transform" />
     </button>
@@ -1516,17 +1523,18 @@ export function NexusDatePicker({
   value?: string, 
   onChange?: (e: { target: { value: string } }) => void,
   disabled?: boolean
-}) {
+} & Record<string, any>) {
   return (
     <input 
       type="date"
       value={value || ""}
       disabled={disabled}
+      data-filled={value ? "true" : "false"}
       onChange={(e) => onChange?.({ target: { value: e.target.value } })}
       className={cn(
-        "h-9 px-4 rounded-full bg-white/[0.03] border border-white/10 text-white text-[12px] font-bold focus:border-nexus-teal/40 focus:bg-white/[0.06] focus:outline-none transition-all",
+        "h-[max(var(--control-h-sm),30px)] px-3 py-0 leading-[1.9] rounded-full bg-white/[0.03] border border-white/10 text-white text-[12px] font-bold focus:border-nexus-teal/40 focus:bg-white/[0.06] focus:outline-none transition-all",
         disabled && "opacity-50 cursor-not-allowed",
-        className
+        inputSize(className)
       )}
       {...props as any}
     />

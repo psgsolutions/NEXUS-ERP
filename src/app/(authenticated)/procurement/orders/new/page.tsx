@@ -22,6 +22,9 @@ import {
   AlertTriangle
 } from "lucide-react";
 import { 
+  DocumentPageHeader,
+  FormCard,
+  FormField,
   PillButton, 
   PillInput, 
   PillSelect,
@@ -205,56 +208,42 @@ function NewPurchaseOrderScreen() {
   };
 
   const headerContent = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={() => router.back()} className="w-9 h-9 p-0 flex items-center justify-center">
-          <ArrowLeft size={20} />
-        </PillButton>
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold text-white uppercase tracking-tight">
-              บันทึกใบสั่งซื้อสินค้า
-            </h1>
-            <span className="px-3 py-1 rounded-full bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal text-sm font-mono font-bold select-none cursor-default pointer-events-none">
-              {form.id || "PO-NEW"}
-            </span>
-          </div>
-          <p className="text-sm text-white/60 font-medium mt-1">
-            ออกใบสั่งซื้อสินค้าและบริการ กำหนดเงื่อนไขการส่งมอบและการชำระเงิน
-          </p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
-        <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-white/50" onClick={handleBack}>
-          ยกเลิก
-        </PillButton>
-        <PillButton variant="confirm" onClick={handleSave} disabled={saving} className="h-8 px-5 font-bold text-xs">
-          <CheckCircle2 size={14} className="mr-1.5" /> อนุมัติและออกใบสั่งซื้อ
-        </PillButton>
-      </div>
-    </div>
+    <DocumentPageHeader
+      title="บันทึกใบสั่งซื้อสินค้า"
+      docNumber={form.id || "PO-NEW"}
+      subtitle="ออกใบสั่งซื้อสินค้าและบริการ กำหนดเงื่อนไขการส่งมอบและการชำระเงิน"
+      onBack={() => router.back()}
+      actions={
+        <>
+          <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-white/50" onClick={handleBack}>
+            ยกเลิก
+          </PillButton>
+          <PillButton variant="confirm" onClick={handleSave} disabled={saving} className="h-8 px-5 font-bold text-xs">
+            <CheckCircle2 size={14} className="mr-1.5" /> อนุมัติและออกใบสั่งซื้อ
+          </PillButton>
+        </>
+      }
+    />
   );
 
   const leftContent = (
     <div className="space-y-4 pr-2 pb-10">
-      {/* Header & Order Type */}
-      <div className="bg-white/[0.02] border border-white/5 rounded-3xl p-4 shadow-2xl space-y-4">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-white/5 pb-4">
-          <div className="flex items-center gap-3">
-            <span className="px-4 py-1.5 rounded-md bg-cyan-500/10 border border-cyan-500/30 text-[12px] font-mono font-black text-cyan-400 uppercase tracking-widest shadow-[0_0_10px_rgba(6,182,212,0.2)]">
-              {form.id || "PO-AUTO-GEN"}
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-2 p-1 bg-white/[0.02] rounded-full border border-white/5">
+      {/* แถว 1: ผู้จัดจำหน่ายและประเภทการสั่งซื้อ */}
+      <FormCard
+        title="ข้อมูลผู้จัดจำหน่ายและประเภทการสั่งซื้อ"
+        icon={<ShoppingCart size={16} className="text-nexus-teal" />}
+        accent="teal"
+        headerRight={
+          <div data-compact-controls="" className="flex flex-wrap gap-1.5">
             {ORDER_TYPES.map(type => (
-              <button 
+              <button
                 key={type.id}
                 onClick={() => setForm({...form, order_type: type.id})}
                 className={cn(
-                  "h-9 px-6 rounded-full flex items-center gap-2 text-[11px] font-black uppercase transition-all border",
-                  form.order_type === type.id 
-                    ? "bg-cyan-500/20 text-cyan-400 border-cyan-500/50 shadow-[0_0_10px_rgba(6,182,212,0.2)]"
-                    : "bg-transparent text-white/40 border-transparent hover:bg-white/5"
+                  "h-8 px-3 rounded-full flex items-center gap-1.5 text-[11px] font-bold transition-all border",
+                  form.order_type === type.id
+                    ? "bg-nexus-teal/20 text-nexus-teal border-nexus-teal/50"
+                    : "bg-transparent text-white/45 border-white/10 hover:bg-white/5"
                 )}
               >
                 {type.icon}
@@ -262,70 +251,69 @@ function NewPurchaseOrderScreen() {
               </button>
             ))}
           </div>
-        </div>
+        }
+        className="relative z-[30]"
+      >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <FormField label="ผู้จัดจำหน่าย" required>
+            <SmartSelect allowCustom={false} value={form.supplier} onChange={(v) => setForm({...form, supplier: v})} placeholder={suppliers.length === 0 ? "ยังไม่มีข้อมูลผู้จัดจำหน่าย" : "พิมพ์ชื่อหรือรหัสคู่ค้า"} options={suppliers.map((s: any) => ({ value: s.id, label: s.name || s.supplierName || s.id, description: [s.code || s.supplierCode, s.taxId].filter(Boolean).join(" • ") }))} inputClassName="text-[15px] font-semibold" />
+          </FormField>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-          <Field label="ผู้จัดจำหน่าย *">
-            <SmartSelect allowCustom={false} inputClassName="h-9" value={form.supplier} onChange={(v) => setForm({...form, supplier: v})} placeholder={suppliers.length === 0 ? "ยังไม่มีข้อมูลผู้จัดจำหน่าย" : "พิมพ์ชื่อหรือรหัสคู่ค้า"} options={suppliers.map((s: any) => ({ value: s.id, label: s.name || s.supplierName || s.id, description: [s.code || s.supplierCode, s.taxId].filter(Boolean).join(" • ") }))} />
-          </Field>
-
-          <Field label="เลขอ้างอิง">
-            <PillInput 
-              value={form.reference} 
-              onChange={(e) => setForm({...form, reference: e.target.value})} 
-              placeholder="PR No. / Quote No." 
-              className="w-full h-9 px-6 rounded-full bg-white/[0.02] border-white/10 text-[12px] font-bold" 
+          <FormField label="เลขอ้างอิง">
+            <PillInput
+              value={form.reference}
+              onChange={(e) => setForm({...form, reference: e.target.value})}
+              placeholder="เลขใบขอซื้อ / ใบเสนอราคาผู้ขาย"
+              className="w-full h-8 font-mono"
             />
-          </Field>
-        </div>
+          </FormField>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           {form.order_type === 'PROJECT' && (
-            <Field label="โครงการที่อ้างอิง *">
-              <SmartSelect allowCustom={false} inputClassName="h-9" value={form.project_id} onChange={(v) => setForm({...form, project_id: v})} placeholder={projects.length === 0 ? "ยังไม่มีโครงการ" : "พิมพ์รหัสหรือชื่อโครงการ"} options={projects.map((p: any) => ({ value: p.id, label: `${p.projectId || p.id} - ${p.projectName || p.title || p.name || "-"}` }))} />
-            </Field>
+            <FormField label="โครงการที่อ้างอิง" required className="md:col-span-2">
+              <SmartSelect allowCustom={false} value={form.project_id} onChange={(v) => setForm({...form, project_id: v})} placeholder={projects.length === 0 ? "ยังไม่มีโครงการ" : "พิมพ์รหัสหรือชื่อโครงการ"} options={projects.map((p: any) => ({ value: p.id, label: `${p.projectId || p.id} - ${p.projectName || p.title || p.name || "-"}` }))} inputClassName="text-[15px] font-semibold" />
+            </FormField>
           )}
           {form.order_type === 'CONSUMABLE' && (
-            <Field label="แผนกที่ทำรายการเบิก *">
+            <FormField label="แผนกที่ทำรายการเบิก" required className="md:col-span-2">
               <ChoiceInput historyKey="org.department" value={form.department} onChange={(v) => setForm({ ...form, department: v })} options={DEPARTMENTS} placeholder="เลือกหรือพิมพ์แผนก" className="w-full" />
-            </Field>
+            </FormField>
           )}
           {form.order_type === 'STOCK' && (
-            <Field label="คลังพัสดุปลายทาง">
-              <PillSelect value={form.warehouse_code || warehouses[0]?.code || ""} onChange={(e) => setForm({ ...form, warehouse_code: e.target.value })} className="w-full h-9 px-6 rounded-full bg-white/[0.02] border-white/10 text-[12px] font-bold">
+            <FormField label="คลังพัสดุปลายทาง" className="md:col-span-2">
+              <PillSelect value={form.warehouse_code || warehouses[0]?.code || ""} onChange={(e) => setForm({ ...form, warehouse_code: e.target.value })} className="w-full h-8">
                 {warehouses.length ? warehouses.map((w: any) => <option key={w.code || w.id} value={w.code || w.id}>{w.code || w.id} : {w.name || ""}</option>) : <option value="">ยังไม่ได้ตั้งค่าคลังสินค้า</option>}
               </PillSelect>
-            </Field>
+            </FormField>
           )}
         </div>
-      </div>
+      </FormCard>
 
-      {/* Dates & Logistics */}
-      <div className="grid grid-cols-2 gap-6">
-        <div className="bg-white/[0.02] border border-white/5 rounded-3xl p-4 shadow-2xl space-y-4">
-          <div className="flex items-center justify-between border-b border-white/5 pb-4 h-[36px]">
-            <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2 ">
-            <Calendar size={16} /> วันที่เอกสาร
-          </h3>
+      {/* แถว 2: วันที่เอกสาร / การค้าสากลและการเงิน / เงื่อนไขและภาษี */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch relative z-[20]">
+        <FormCard
+          title="วันที่เอกสาร"
+          icon={<Calendar size={16} className="text-nexus-teal" />}
+          accent="teal"
+        >
+          <div className="space-y-3">
+            <FormField label="วันที่สั่งซื้อ" required>
+              <NexusDatePicker value={form.date} onChange={(e) => setForm({...form, date: e.target.value})} className="w-full h-8 px-2 font-mono text-center text-nexus-teal" />
+            </FormField>
+            <FormField label="กำหนดส่งมอบ" required>
+              <NexusDatePicker value={form.delivery_date} onChange={(e) => setForm({...form, delivery_date: e.target.value})} className="w-full h-8 px-2 font-mono text-center" />
+            </FormField>
           </div>
-          <div className="space-y-4">
-            <Field label="วันที่สั่งซื้อ *">
-              <NexusDatePicker value={form.date} onChange={(e) => setForm({...form, date: e.target.value})} className="w-full h-9 px-6 rounded-full bg-white/[0.02] border-white/10 text-[12px] font-bold" />
-            </Field>
-            <Field label="กำหนดส่งมอบ *">
-              <NexusDatePicker value={form.delivery_date} onChange={(e) => setForm({...form, delivery_date: e.target.value})} className="w-full h-9 px-6 rounded-full bg-white/[0.02] border-white/10 text-[12px] font-bold" />
-            </Field>
-          </div>
-        </div>
-        
-        <div className="bg-white/[0.02] border border-white/5 rounded-3xl p-4 shadow-2xl space-y-4">
-          <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2 border-b border-white/5 pb-4">
-            <Globe size={16} /> การค้าสากลและการเงิน
-          </h3>
-          <div className="space-y-4">
-            <Field label="สกุลเงินชำระเงิน *">
-              <PillSelect 
-                value={form.currency} 
+        </FormCard>
+
+        <FormCard
+          title="การค้าสากลและการเงิน"
+          icon={<Globe size={16} className="text-nexus-blue" />}
+          accent="blue"
+        >
+          <div className="space-y-3">
+            <FormField label="สกุลเงินชำระเงิน" required>
+              <PillSelect
+                value={form.currency}
                 onChange={(e) => {
                   const newCurrency = e.target.value;
                   let rate = 1.0;
@@ -333,87 +321,89 @@ function NewPurchaseOrderScreen() {
                   else if (newCurrency === "EUR") rate = 39.50;
                   else if (newCurrency === "JPY") rate = 0.235;
                   setForm({...form, currency: newCurrency, exchange_rate: rate});
-                }} 
-                className="w-full h-9 px-6 rounded-full bg-white/[0.02] border-white/10 text-[12px] font-bold"
+                }}
+                className="w-full h-8"
               >
-                <option value="THB">THB - Thai Baht (฿)</option>
-                <option value="USD">USD - US Dollar ($)</option>
-                <option value="EUR">EUR - Euro (€)</option>
-                <option value="JPY">JPY - Japanese Yen (ฅ)</option>
+                <option value="THB">THB - บาทไทย (฿)</option>
+                <option value="USD">USD - ดอลลาร์สหรัฐ ($)</option>
+                <option value="EUR">EUR - ยูโร (€)</option>
+                <option value="JPY">JPY - เยนญี่ปุ่น (¥)</option>
               </PillSelect>
-            </Field>
+            </FormField>
 
-            <Field label="อัตราแลกเปลี่ยนแปลงค่า ต่อ 1 หน่วย">
+            <FormField label="อัตราแลกเปลี่ยนต่อ 1 หน่วย">
               <div className="relative w-full">
-                <PillInput 
+                <PillInput
                   type="number"
                   step="0.0001"
                   disabled={form.currency === "THB"}
-                  value={form.exchange_rate} 
-                  onChange={(e) => setForm({...form, exchange_rate: parseFloat(e.target.value) || 0})} 
-                  className="w-full h-9 px-6 pr-14 rounded-full bg-white/[0.02] border-white/10 font-mono font-bold text-[12px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
+                  value={form.exchange_rate}
+                  onChange={(e) => setForm({...form, exchange_rate: parseFloat(e.target.value) || 0})}
+                  className="w-full h-8 pr-12 font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
-                <span className="absolute right-5 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-white/60 uppercase">
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-white/50 pointer-events-none">
                   THB
                 </span>
               </div>
-            </Field>
+            </FormField>
           </div>
-        </div>
+        </FormCard>
+
+        <FormCard
+          title="เงื่อนไขและภาษี"
+          icon={<FileText size={16} className="text-purple-400" />}
+          accent="purple"
+        >
+          <div className="space-y-3">
+            <FormField label="ประเภทภาษีมูลค่าเพิ่ม" required>
+              <PillSelect
+                value={form.vat_type}
+                onChange={(e) => setForm({...form, vat_type: e.target.value as VatType})}
+                className="w-full h-8"
+              >
+                <option value="Non-VAT">ไม่มีภาษี</option>
+                <option value="Exclusive">แยกภาษี</option>
+                <option value="Inclusive">รวมภาษี</option>
+              </PillSelect>
+            </FormField>
+            <FormField label="การชำระเงิน" required>
+              <ChoiceInput historyKey="sales.paymentTerms" value={form.payment_term} onChange={(v) => setForm({ ...form, payment_term: v })} options={PAYMENT_TERMS} placeholder="เช่น เครดิต 30 วัน" className="w-full" />
+            </FormField>
+          </div>
+        </FormCard>
       </div>
 
-      <div className="bg-white/[0.02] border border-white/5 rounded-3xl p-4 shadow-2xl space-y-4">
-        <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2 border-b border-white/5 pb-4">
-          <FileText size={16} /> เงื่อนไขและภาษี
-        </h3>
-        <div className="grid grid-cols-2 gap-6">
-          <Field label="ประเภทภาษีมูลค่าเพิ่ม *">
-            <PillSelect 
-              value={form.vat_type}
-              onChange={(e) => setForm({...form, vat_type: e.target.value as VatType})}
-              className="w-full h-9 px-6 rounded-full bg-white/[0.02] border-white/10 text-[12px] font-bold"
-            >
-              <option value="Exclusive">แยกภาษี (Exclusive - 7%)</option>
-              <option value="Inclusive">รวมภาษี (Inclusive - 7%)</option>
-              <option value="Non-VAT">ไม่มีภาษี</option>
-            </PillSelect>
-          </Field>
-          <Field label="การชำระเงิน *">
-            <ChoiceInput historyKey="sales.paymentTerms" value={form.payment_term} onChange={(v) => setForm({ ...form, payment_term: v })} options={PAYMENT_TERMS} placeholder="เช่น เครดิต 30 วัน" className="w-full" />
-          </Field>
-        </div>
-      </div>
-
-      {/* สถานที่ส่งของ ผู้ติดต่อ และหมายเหตุ (พิมพ์บนใบสั่งซื้อ) */}
-      <div className="bg-white/[0.02] border border-white/5 rounded-3xl p-4 shadow-2xl space-y-4">
-        <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 border-b border-white/5 pb-4">การส่งของและผู้ติดต่อ</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Field label="สถานที่ส่งของ">
-            <PillInput value={form.delivery_address} onChange={(e) => setForm({ ...form, delivery_address: e.target.value })} placeholder="ว่าง = ที่อยู่บริษัท / คลังสินค้า" className="w-full h-9 text-[12px]" />
-          </Field>
-          <Field label="ผู้ติดต่อรับของ">
-            <PillInput value={form.contact_person} onChange={(e) => setForm({ ...form, contact_person: e.target.value })} placeholder="ชื่อผู้รับของ" className="w-full h-9 text-[12px]" />
-          </Field>
-          <Field label="เบอร์โทรผู้ติดต่อ">
-            <PillInput value={form.contact_phone} onChange={(e) => setForm({ ...form, contact_phone: e.target.value })} placeholder="เบอร์โทร" className="w-full h-9 text-[12px] font-mono" />
-          </Field>
-        </div>
-        <Field label="หมายเหตุถึงผู้ขาย">
-          <PillInput value={form.remark} onChange={(e) => setForm({ ...form, remark: e.target.value })} placeholder="เช่น โทรแจ้งก่อนส่ง 1 วัน" className="w-full h-9 text-[12px]" />
-        </Field>
-      </div>
-
-      {/* Smart Document Table */}
-      <div className="bg-white/[0.02] border border-white/5 rounded-3xl p-4 shadow-2xl space-y-4">
-        <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2 border-b border-white/5 pb-4">
-          <ShoppingCart size={16} /> รายการสินค้า / บริการ
-        </h3>
-
-        <DocumentItemsTable 
+      {/* แถว 3: รายการสินค้า / บริการ */}
+      <FormCard
+        title="รายการสินค้า / บริการ"
+        icon={<ShoppingCart size={16} className="text-emerald-400" />}
+        accent="emerald"
+        cleanForm={false}
+        className="space-y-4 relative z-[15]"
+      >
+        <DocumentItemsTable
           items={items}
           onChange={handleItemsChange}
         />
-      </div>
+      </FormCard>
+
+      {/* แถว 4: การส่งของและผู้ติดต่อ */}
+      <FormCard title="การส่งของและผู้ติดต่อ" icon={<Truck size={16} className="text-nexus-blue" />} accent="blue">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <FormField label="สถานที่ส่งของ">
+            <PillInput value={form.delivery_address} onChange={(e) => setForm({ ...form, delivery_address: e.target.value })} placeholder="ว่าง = ที่อยู่บริษัท / คลังสินค้า" className="w-full h-8" />
+          </FormField>
+          <FormField label="ผู้ติดต่อรับของ">
+            <PillInput value={form.contact_person} onChange={(e) => setForm({ ...form, contact_person: e.target.value })} placeholder="ชื่อผู้รับของ" className="w-full h-8" />
+          </FormField>
+          <FormField label="เบอร์โทรผู้ติดต่อ">
+            <PillInput value={form.contact_phone} onChange={(e) => setForm({ ...form, contact_phone: e.target.value })} placeholder="เบอร์โทร" className="w-full h-8 font-mono" />
+          </FormField>
+        </div>
+        <FormField label="หมายเหตุถึงผู้ขาย">
+          <PillInput value={form.remark} onChange={(e) => setForm({ ...form, remark: e.target.value })} placeholder="เช่น โทรแจ้งก่อนส่ง 1 วัน" className="w-full h-8" />
+        </FormField>
+      </FormCard>
     </div>
   );
 
@@ -456,24 +446,6 @@ function NewPurchaseOrderScreen() {
   );
 }
 
-function Field({ label, children, required }: { label: string, children: React.ReactNode, required?: boolean }) {
-  let cleanLabel = label.replace('*', '').trim();
-  let hasAsterisk = required || label.includes('*');
-  return (
-    <div className="space-y-2 w-full flex flex-col items-start justify-center">
-      <label className="text-[12px] font-bold text-white/70 flex items-center">
-        {cleanLabel.split(' (')[0]}
-        {hasAsterisk && <span className="text-danger ml-1 font-bold">*</span>}
-        {cleanLabel.includes(' (') && (
-          <span className="text-white/40 ml-1 font-normal uppercase tracking-widest text-[11px]">
-            ({cleanLabel.split(' (')[1]}
-          </span>
-        )}
-      </label>
-      {children}
-    </div>
-  );
-}
 
 export default function NewPurchaseOrderPage() {
   return (

@@ -276,3 +276,18 @@ export function lineBaseQty(line: Record<string, any>): number {
   const f = Number(line?.uomConversionFactor);
   return Number((qty * (Number.isFinite(f) && f > 0 ? f : 1)).toPrecision(12));
 }
+
+/**
+ * จำนวนและต้นทุนของบรรทัด (หน่วยในเอกสาร) → การเคลื่อนไหวสต็อกเป็นหน่วยเล็กสุด
+ * ต้นทุนต่อหน่วยเล็กสุด = ต้นทุนต่อหน่วยเอกสาร ÷ อัตรา (ไม่ปัดขึ้น — นโยบาย: บัญชีใช้ต้นทุนจริง) เก็บ 6 ตำแหน่ง
+ * มูลค่ารวม (จำนวน × ต้นทุน) จึงเท่าเดิมภายในเศษสตางค์
+ */
+export function toBaseMovement(qty: number, unitCost: number, factor: unknown): { quantity: number; unitCost: number; factor: number } {
+  const f = Number(factor);
+  const rate = Number.isFinite(f) && f > 0 ? f : 1;
+  return {
+    quantity: Number((Number(qty || 0) * rate).toPrecision(12)),
+    unitCost: rate === 1 ? Number(unitCost || 0) : Math.round((Number(unitCost || 0) / rate) * 1e6) / 1e6,
+    factor: rate,
+  };
+}

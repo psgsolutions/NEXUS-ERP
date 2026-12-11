@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { applyUnitFactors } from "@/lib/product-units.server";
 import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
@@ -44,7 +45,8 @@ export async function POST(request: Request) {
     const approvalLimit = purchaseApprovalLimit(apiUser.roles);
 
     const createPo = async (h: any, rawItems: any, prId: string) => {
-      const items = sanitizeLines(rawItems, undefined, whtRates).map((it) => ({ ...it, qtyReceived: 0 }));
+      // หน่วยหลายขนาด: ตัวแปลงเป็นหน่วยเล็กสุดคิดจากข้อมูลสินค้า (ใช้ตอนรับของ) · qtyReceived นับเป็นหน่วยในบรรทัด
+      const items = (await applyUnitFactors(companyId, sanitizeLines(rawItems, undefined, whtRates), "unit")).map((it) => ({ ...it, qtyReceived: 0 }));
       if (!str(h.supplierId)) throw new ApiAuthError(400, "กรุณาระบุคู่ค้า");
       if (!items.length) throw new ApiAuthError(400, "กรุณาเพิ่มรายการสั่งซื้อ");
       const orderType = str(h.orderType, 20) || "STOCK";

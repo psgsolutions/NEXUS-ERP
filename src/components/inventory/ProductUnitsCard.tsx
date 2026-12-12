@@ -139,18 +139,55 @@ const nextTierId = () => `tier-${tierSeq++}`;
 
 const cleanText = (v: unknown) => String(v ?? "").trim();
 
+const DECIMAL_RE = /^\d+(\.\d+)?$/;
+
+/** ตรวจข้อความตัวเลขที่ไม่ติดลบ (ช่องว่างถือว่าผ่าน — ใช้เมื่อเว้นว่างเพื่อใช้ค่าคำนวณ/ค่าเดิม) */
+function isValidNonNegDecimal(raw: string | undefined): boolean {
+  const s = cleanText(raw).replace(/,/g, "");
+  if (!s) return true;
+  if (!DECIMAL_RE.test(s)) return false;
+  const n = Number(s);
+  return Number.isFinite(n) && n >= 0;
+}
+
 function parseNonNegNumber(raw: string | undefined): number | null {
   const s = cleanText(raw).replace(/,/g, "");
-  if (!s) return null;
+  if (!s || !DECIMAL_RE.test(s)) return null;
   const n = Number(s);
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
 function parsePosNumber(raw: string | undefined): number {
   const s = cleanText(raw).replace(/,/g, "");
-  if (!s) return 0;
+  if (!s || !DECIMAL_RE.test(s)) return 0;
   const n = Number(s);
   return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+/** ตรวจช่องตัวเลขทั้งหมดที่ผู้ใช้กรอกแล้วอ่านไม่ได้หรือติดลบ (ห้ามตกไปใช้ null/ค่าเดิมเงียบ ๆ) */
+export function findInvalidNumbers(draft: ProductUnitsDraft): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (!isValidNonNegDecimal(draft.mainCostText)) {
+    errors.mainCost = "กรุณากรอกตัวเลขที่ไม่ติดลบ";
+  }
+  if (!isValidNonNegDecimal(draft.mainPriceText)) {
+    errors.mainPrice = "กรุณากรอกตัวเลขที่ไม่ติดลบ";
+  }
+  const markupRaw = cleanText(draft.retailMarkupText).replace(/,/g, "");
+  if (markupRaw !== "") {
+    if (!isValidNonNegDecimal(markupRaw) || Number(markupRaw) > 1000) {
+      errors.retailMarkup = "กรุณากรอกตัวเลข 0–1000";
+    }
+  }
+  for (const [unit, o] of Object.entries(draft.overrides || {})) {
+    if (o?.costText !== undefined && !isValidNonNegDecimal(o.costText)) {
+      errors[`override:${unit}:cost`] = "กรุณากรอกตัวเลขที่ไม่ติดลบ";
+    }
+    if (o?.priceText !== undefined && !isValidNonNegDecimal(o.priceText)) {
+      errors[`override:${unit}:price`] = "กรุณากรอกตัวเลขที่ไม่ติดลบ";
+    }
+  }
+  return errors;
 }
 
 /** แปลง draft เป็นโครง conversions ที่สะอาดและสะสม rateToBase ถูกต้อง */
@@ -224,10 +261,24 @@ export function productToUnitsDraft(product: Record<string, any> | null | undefi
     }
   }
 
+  // ตรึงบรรจุภัณฑ์หลักไว้ชัดเจนตั้งแต่เริ่ม (ไม่ปล่อยว่างจนเปลี่ยนหน่วยเองเมื่อเพิ่มขั้นบรรจุภัณฑ์ใหม่)
+  const initChain = resolveUnitChain(
+    base,
+    normalizeConversions(
+      base,
+      tiers.map((t) => ({ toUnit: t.toUnit, relativeRate: parsePosNumber(t.relativeRate), relativeToUnit: t.relativeToUnit }))
+    )
+  );
+  const pinnedMain = cleanText(up?.mainUnit);
+  const initialMainUnit =
+    pinnedMain && initChain.some((l) => l.unit === pinnedMain)
+      ? pinnedMain
+      : initChain[initChain.length - 1]?.unit || base;
+
   return {
     baseUnit: base,
     tiers,
-    mainUnit: cleanText(up?.mainUnit),
+    mainUnit: initialMainUnit,
     mainCostText: up?.mainCost !== null && up?.mainCost !== undefined ? String(up.mainCost) : "",
     mainPriceText: up?.mainPrice !== null && up?.mainPrice !== undefined ? String(up.mainPrice) : "",
     retailMarkupText:
@@ -312,6 +363,7 @@ export function ProductUnitsEditor({
   const autoCostByUnit = useMemo(() => new Map(autoRows.map((r) => [r.unit, r.cost])), [autoRows]);
   const invalidTiers = useMemo(() => findInvalidTiers(draft, chain), [draft, chain]);
   const invalidMap = useMemo(() => new Map(invalidTiers.map((x) => [x.id, x.reason])), [invalidTiers]);
+  const invalidNumbers = useMemo(() => findInvalidNumbers(draft), [draft]);
 
   // แสดงจากหน่วยใหญ่ → หน่วยเล็ก (เช่น ลัง → กล่อง → แพ็ค → หัว)
   const displayRows = useMemo(() => [...rows].reverse(), [rows]);
@@ -322,17 +374,27 @@ export function ProductUnitsEditor({
   const fmtRate = (v: number) => Number(v).toLocaleString(settings.locale, { maximumFractionDigits: 4 });
 
   const updateField = <K extends keyof ProductUnitsDraft>(key: K, value: ProductUnitsDraft[K]) => {
-    onChange({ ...draft, [key]: value });
+    // ตรึงบรรจุภัณฑ์หลักเมื่อมีการกรอกต้นทุน/ราคาหลัก เพื่อไม่ให้เปลี่ยนหน่วยเองภายหลัง
+    const nextMain =
+      key === "mainUnit"
+        ? (value as string)
+        : !cleanText(draft.mainUnit) && (key === "mainCostText" || key === "mainPriceText")
+          ? effectiveMainUnit
+          : draft.mainUnit;
+    onChange({ ...draft, mainUnit: nextMain, [key]: value });
   };
 
   const handleBaseUnitChange = (nextBase: string) => {
     const oldBase = baseUnit;
     const trimmed = nextBase;
+    const nextBaseClean = cleanText(trimmed) || "ชิ้น";
     // อัปเดตขั้นที่อ้างหน่วยเล็กสุดเดิมให้ชี้มาหน่วยเล็กสุดใหม่โดยอัตโนมัติ (เฉพาะขั้นที่ไม่ล็อก)
     const nextTiers = draft.tiers.map((t) =>
-      !t.locked && cleanText(t.relativeToUnit) === oldBase ? { ...t, relativeToUnit: cleanText(trimmed) || "ชิ้น" } : t
+      !t.locked && cleanText(t.relativeToUnit) === oldBase ? { ...t, relativeToUnit: nextBaseClean } : t
     );
-    onChange({ ...draft, baseUnit: trimmed, tiers: nextTiers });
+    // ถ้าบรรจุภัณฑ์หลักเดิมคือหน่วยเล็กสุด ให้เปลี่ยนชื่อตามหน่วยเล็กสุดใหม่ (ถ้าเป็นขั้นอื่นให้ตรึงไว้เหมือนเดิม)
+    const nextMain = cleanText(draft.mainUnit) === oldBase ? nextBaseClean : draft.mainUnit;
+    onChange({ ...draft, baseUnit: trimmed, tiers: nextTiers, mainUnit: nextMain });
   };
 
   const handleAddTier = () => {
@@ -347,7 +409,9 @@ export function ProductUnitsEditor({
       barcode: "",
       locked: false,
     };
-    onChange({ ...draft, tiers: [...draft.tiers, newTier] });
+    // ตรึงบรรจุภัณฑ์หลักเดิมไว้เสมอเมื่อเพิ่มขั้นใหม่ ไม่ให้ราคาที่กรอกไว้กระโดดไปหน่วยใหม่เอง
+    const pinnedMain = cleanText(draft.mainUnit) || effectiveMainUnit;
+    onChange({ ...draft, mainUnit: pinnedMain, tiers: [...draft.tiers, newTier] });
   };
 
   const handleUpdateTier = (id: string, patch: Partial<UnitTierDraft>) => {
@@ -377,8 +441,14 @@ export function ProductUnitsEditor({
     const nextTiers = draft.tiers.filter((t) => t.id !== id);
     const nextOverrides = { ...draft.overrides };
     if (removedUnit) delete nextOverrides[removedUnit];
-    const nextMain = removedUnit && draft.mainUnit === removedUnit ? "" : draft.mainUnit;
-    onChange({ ...draft, tiers: nextTiers, overrides: nextOverrides, mainUnit: nextMain });
+    const nextDraft = { ...draft, tiers: nextTiers, overrides: nextOverrides };
+    const nextChain = resolveUnitChain(baseUnit, draftToConversions(nextDraft));
+    // ถ้าลบหน่วยที่เป็นบรรจุภัณฑ์หลักออก ให้เลือกหน่วยใหญ่สุดที่เหลือตรึงไว้แทนทันที
+    const nextMain =
+      removedUnit && cleanText(draft.mainUnit) === removedUnit
+        ? nextChain[nextChain.length - 1]?.unit || baseUnit
+        : cleanText(draft.mainUnit) || nextChain[nextChain.length - 1]?.unit || baseUnit;
+    onChange({ ...nextDraft, mainUnit: nextMain });
   };
 
   const handleOverrideChange = (unit: string, field: "costText" | "priceText", raw: string) => {
@@ -633,10 +703,17 @@ export function ProductUnitsEditor({
             disabled={readOnly}
             onChange={(e) => updateField("mainCostText", e.target.value)}
             placeholder={blankMainHint?.cost ? "เว้นว่างเพื่อใช้ค่าเดิม" : "เช่น 6450.75"}
-            className="h-9 px-4 text-right mono-numbers font-bold"
+            className={cn(
+              "h-9 px-4 text-right mono-numbers font-bold",
+              invalidNumbers.mainCost && "border-danger/60 bg-danger/5 text-danger"
+            )}
             data-main-cost-input
           />
-          {blankMainHint?.cost ? (
+          {invalidNumbers.mainCost ? (
+            <p className="text-[11px] text-danger font-medium truncate" title={invalidNumbers.mainCost}>
+              {invalidNumbers.mainCost}
+            </p>
+          ) : blankMainHint?.cost ? (
             <p className="text-[11px] text-white/40 truncate" title={blankMainHint.cost}>
               {blankMainHint.cost}
             </p>
@@ -656,10 +733,17 @@ export function ProductUnitsEditor({
             disabled={readOnly}
             onChange={(e) => updateField("mainPriceText", e.target.value)}
             placeholder={blankMainHint?.price ? "เว้นว่างเพื่อใช้ค่าเดิม" : "เช่น 7500"}
-            className="h-9 px-4 text-right mono-numbers font-bold text-nexus-teal"
+            className={cn(
+              "h-9 px-4 text-right mono-numbers font-bold",
+              invalidNumbers.mainPrice ? "border-danger/60 bg-danger/5 text-danger" : "text-nexus-teal"
+            )}
             data-main-price-input
           />
-          {blankMainHint?.price ? (
+          {invalidNumbers.mainPrice ? (
+            <p className="text-[11px] text-danger font-medium truncate" title={invalidNumbers.mainPrice}>
+              {invalidNumbers.mainPrice}
+            </p>
+          ) : blankMainHint?.price ? (
             <p className="text-[11px] text-white/40 truncate" title={blankMainHint.price}>
               {blankMainHint.price}
             </p>
@@ -677,10 +761,19 @@ export function ProductUnitsEditor({
             disabled={readOnly}
             onChange={(e) => updateField("retailMarkupText", e.target.value)}
             placeholder={String(DEFAULT_RETAIL_MARKUP_PCT)}
-            className="h-9 px-4 text-right mono-numbers font-bold"
+            className={cn(
+              "h-9 px-4 text-right mono-numbers font-bold",
+              invalidNumbers.retailMarkup && "border-danger/60 bg-danger/5 text-danger"
+            )}
             data-retail-markup-input
           />
-          <p className="text-[11px] text-white/40 truncate">บวกเพิ่มให้หน่วยเล็กสุด (ค่าเริ่มต้น 10%)</p>
+          {invalidNumbers.retailMarkup ? (
+            <p className="text-[11px] text-danger font-medium truncate" title={invalidNumbers.retailMarkup}>
+              {invalidNumbers.retailMarkup}
+            </p>
+          ) : (
+            <p className="text-[11px] text-white/40 truncate">บวกเพิ่มให้หน่วยเล็กสุด (ค่าเริ่มต้น 10%)</p>
+          )}
         </div>
       </div>
 
@@ -714,10 +807,24 @@ export function ProductUnitsEditor({
               const autoCost = autoCostByUnit.get(row.unit) ?? null;
               const costCellKey = `${row.unit}::cost`;
               const priceCellKey = `${row.unit}::price`;
+              const costErr = invalidNumbers[`override:${row.unit}:cost`];
+              const priceErr = invalidNumbers[`override:${row.unit}:price`];
               const costEditing = editingCell?.key === costCellKey;
               const priceEditing = editingCell?.key === priceCellKey;
-              const costDisplay = costEditing ? editingCell.value : row.cost !== null ? fmtMoney(row.cost) : "";
-              const priceDisplay = priceEditing ? editingCell.value : row.price !== null ? fmtMoney(row.price) : "";
+              const costDisplay = costEditing
+                ? editingCell.value
+                : costErr
+                  ? (draft.overrides[row.unit]?.costText ?? "")
+                  : row.cost !== null
+                    ? fmtMoney(row.cost)
+                    : "";
+              const priceDisplay = priceEditing
+                ? editingCell.value
+                : priceErr
+                  ? (draft.overrides[row.unit]?.priceText ?? "")
+                  : row.price !== null
+                    ? fmtMoney(row.price)
+                    : "";
 
               return (
                 <tr key={row.unit} className="hover:bg-white/[0.02] align-top" data-unit-row={row.unit}>
@@ -789,12 +896,20 @@ export function ProductUnitsEditor({
                           onBlur={() => setEditingCell((cur) => (cur?.key === costCellKey ? null : cur))}
                           className={cn(
                             "h-8 px-3 text-right mono-numbers text-[12px] font-bold",
-                            row.costManual ? "border-warning/40 bg-warning/5 text-warning" : "text-white"
+                            costErr
+                              ? "border-danger/60 bg-danger/5 text-danger"
+                              : row.costManual
+                                ? "border-warning/40 bg-warning/5 text-warning"
+                                : "text-white"
                           )}
                         />
                       )}
 
-                      {row.costManual ? (
+                      {costErr ? (
+                        <p className="text-[11px] text-danger font-medium truncate" title={costErr}>
+                          {costErr}
+                        </p>
+                      ) : row.costManual ? (
                         <div className="flex items-center justify-end gap-1.5 flex-wrap">
                           <span className="px-1.5 py-0.5 rounded bg-warning/15 text-warning text-[11px] font-bold shrink-0">
                             แก้เอง
@@ -861,12 +976,20 @@ export function ProductUnitsEditor({
                           onBlur={() => setEditingCell((cur) => (cur?.key === priceCellKey ? null : cur))}
                           className={cn(
                             "h-8 px-3 text-right mono-numbers text-[12px] font-bold",
-                            row.priceManual ? "border-warning/40 bg-warning/5 text-warning" : "text-nexus-teal"
+                            priceErr
+                              ? "border-danger/60 bg-danger/5 text-danger"
+                              : row.priceManual
+                                ? "border-warning/40 bg-warning/5 text-warning"
+                                : "text-nexus-teal"
                           )}
                         />
                       )}
 
-                      {row.priceManual && (
+                      {priceErr ? (
+                        <p className="text-[11px] text-danger font-medium truncate" title={priceErr}>
+                          {priceErr}
+                        </p>
+                      ) : row.priceManual && (
                         <div className="flex items-center justify-end gap-1.5 flex-wrap">
                           <span className="px-1.5 py-0.5 rounded bg-warning/15 text-warning text-[11px] font-bold shrink-0">
                             แก้เอง
@@ -963,6 +1086,9 @@ export function ProductUnitsCard({
   const chain = useMemo(() => resolveUnitChain(baseUnit, cleanConversions), [baseUnit, cleanConversions]);
   const cleanPricing = useMemo(() => draftToUnitPricing(draft, chain), [draft, chain]);
   const invalidTiers = useMemo(() => findInvalidTiers(draft, chain), [draft, chain]);
+  const invalidNumbers = useMemo(() => findInvalidNumbers(draft), [draft]);
+  const hasInvalidNumbers = Object.keys(invalidNumbers).length > 0;
+  const formLocked = !canEdit || busy !== null;
 
   // ตรวจว่าข้อมูลมีการแก้ไขจากค่าที่บันทึกไว้หรือไม่ (สำหรับโหมดเปิดใช้แล้ว)
   const savedComparable = useMemo(() => {
@@ -994,8 +1120,9 @@ export function ProductUnitsCard({
       : formatAmount(v, settings.locale);
   };
 
-  // แก้ช่องใดหลังดูตัวอย่าง = ล้างผลตัวอย่างทันที ต้องดูตัวอย่างใหม่ก่อนยืนยัน
+  // แก้ช่องใดหลังดูตัวอย่าง = ล้างผลตัวอย่างทันที ต้องดูตัวอย่างใหม่ก่อนยืนยัน (ล็อกระหว่างส่งคำขอ)
   const handleDraftChange = (next: ProductUnitsDraft) => {
+    if (busy !== null) return;
     setDraft(next);
     if (preview) {
       setPreview(null);
@@ -1005,6 +1132,7 @@ export function ProductUnitsCard({
   };
 
   const handleStockUnitChange = (next: string) => {
+    if (busy !== null) return;
     setStockUnit(next);
     if (preview) {
       setPreview(null);
@@ -1040,6 +1168,10 @@ export function ProductUnitsCard({
     }
     if (invalidTiers.length > 0) {
       setErrorMsg("กรุณาแก้ไขขั้นบรรจุภัณฑ์ที่ไม่ถูกต้องก่อนดูตัวอย่าง");
+      return;
+    }
+    if (hasInvalidNumbers) {
+      setErrorMsg("กรุณาแก้ไขช่องตัวเลขที่ไม่ถูกต้องก่อนดูตัวอย่าง");
       return;
     }
 
@@ -1124,6 +1256,10 @@ export function ProductUnitsCard({
     if (!companyId || !product?.id) return;
     if (invalidTiers.length > 0) {
       setErrorMsg("กรุณาแก้ไขขั้นบรรจุภัณฑ์ที่ไม่ถูกต้องก่อนบันทึก");
+      return;
+    }
+    if (hasInvalidNumbers) {
+      setErrorMsg("กรุณาแก้ไขช่องตัวเลขที่ไม่ถูกต้องก่อนบันทึก");
       return;
     }
 
@@ -1221,7 +1357,7 @@ export function ProductUnitsCard({
               type="button"
               variant="save"
               className="h-9 px-4 text-[12px]"
-              disabled={!isDirty || busy !== null || invalidTiers.length > 0}
+              disabled={!isDirty || busy !== null || invalidTiers.length > 0 || hasInvalidNumbers}
               onClick={handleSaveEnabled}
               data-save-product-units
             >
@@ -1230,12 +1366,12 @@ export function ProductUnitsCard({
           )}
         </div>
 
-        {/* ตัวแก้ไขตารางหน่วย (ใช้ทั้งสองสถานะ) */}
+        {/* ตัวแก้ไขตารางหน่วย (ใช้ทั้งสองสถานะ · ล็อกช่องทั้งหมดระหว่างดูตัวอย่าง/บันทึก) */}
         <ProductUnitsEditor
           draft={draft}
           onChange={handleDraftChange}
           baseUnitLocked={enabled}
-          readOnly={!canEdit}
+          readOnly={formLocked}
           blankMainHint={blankMainHint}
           baseUnitSlot={
             !enabled ? (
@@ -1243,7 +1379,7 @@ export function ProductUnitsCard({
                 <label className="text-[11px] font-bold text-white/60 block truncate">
                   หน่วยที่ยอดคงเหลือตอนนี้นับอยู่
                 </label>
-                {canEdit ? (
+                {!formLocked ? (
                   <ChoiceInput
                     value={stockUnit}
                     onChange={handleStockUnitChange}
@@ -1291,7 +1427,7 @@ export function ProductUnitsCard({
                   type="button"
                   variant="primary"
                   className="h-9 px-4 text-[12px]"
-                  disabled={busy !== null || invalidTiers.length > 0 || !cleanText(draft.baseUnit)}
+                  disabled={busy !== null || invalidTiers.length > 0 || hasInvalidNumbers || !cleanText(draft.baseUnit)}
                   onClick={handlePreviewConvert}
                   data-preview-unit-convert
                 >

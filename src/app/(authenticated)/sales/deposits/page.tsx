@@ -38,6 +38,7 @@ import { SmartSelect } from "@/components/ui/SmartComponents";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
+import { useToday } from "@/hooks/useToday";
 import { apiFetch } from "@/lib/api-client";
 import {
   displayYear,
@@ -45,7 +46,6 @@ import {
   resolveCompanySettings,
   type CalendarSystem as CalendarMode,
 } from "@/lib/company-settings";
-import { todayIn } from "@/lib/datetime";
 import {
   depositAmounts,
   depositRoom,
@@ -93,7 +93,7 @@ function SalesDepositsPage() {
 
   const { data: companyDoc } = useRealtimeDocument<any>(companyId ? `companies/${companyId}` : null);
   const settings = useMemo(() => resolveCompanySettings(companyDoc), [companyDoc]);
-  const today = useMemo(() => todayIn(settings.timezone), [settings.timezone]);
+  const today = useToday();
   const money = useCallback((n: number) => formatAmount(n, settings.locale), [settings.locale]);
   const fmtDate = useCallback((d: string) => formatDateKey(d, settings.calendar), [settings.calendar]);
 
@@ -185,7 +185,7 @@ function SalesDepositsPage() {
   // ฟอร์มรับเงินมัดจำ (ด้านขวา)
   const [salesOrderId, setSalesOrderId] = useState("");
   const [amountInput, setAmountInput] = useState("");
-  const [paymentDate, setPaymentDate] = useState(() => todayIn());
+  const [paymentDate, setPaymentDate] = useState(today);
   const [method, setMethod] = useState<PayMethod>("TRANSFER");
   const [bank, setBank] = useState(emptyBank);
   const [whtRate, setWhtRate] = useState<number>(0);

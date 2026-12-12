@@ -9,6 +9,7 @@ import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { money, thaiDate } from "@/lib/documents/format";
+import { addMonths, thisMonthIn } from "@/lib/datetime";
 
 /**
  * ส่งเอกสารให้สำนักบัญชี — เลือกเดือน ชนิดเอกสาร ติ๊กฉบับที่ต้องการ แล้วดาวน์โหลด ZIP หรือส่งอีเมลถึงสำนักบัญชีที่ตั้งไว้
@@ -21,8 +22,8 @@ const TYPES: { type: string; label: string; on: boolean }[] = [
 ];
 const PER_BATCH = 60;
 type Row = { type: string; id: string; number: string; party: string; date: string; amount: number | null; cancelled: boolean };
-const monthNow = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
-const lastMonth = () => { const d = new Date(Date.now() + 7 * 3600e3); d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() - 1); return d.toISOString().slice(0, 7); };
+const monthNow = () => thisMonthIn();
+const lastMonth = () => addMonths(thisMonthIn(), -1);
 const monthEnd = (m: string) => { const [y, mo] = m.split("-").map(Number); return `${m}-${String(new Date(Date.UTC(y, mo, 0)).getUTCDate()).padStart(2, "0")}`; };
 const thaiMonth = (m: string) => new Date(`${m}-01T00:00:00Z`).toLocaleDateString("th-TH", { month: "long", year: "numeric", timeZone: "UTC" });
 

@@ -10,6 +10,8 @@ import { getRecordTx } from "@/lib/master-store.server";
 import { sellerSnapshot } from "@/lib/documents/seller.server";
 import { partySnapshot } from "@/lib/documents/party";
 import { roundBaht, whtOf } from "@/lib/money";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] ออกหนังสือรับรองการหักภาษี ณ ที่จ่าย (50 ทวิ) ล่วงหน้าสำหรับรายการค่าใช้จ่าย
@@ -29,11 +31,12 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "finance:edit")) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
     const whtRate = Number(body.whtRate);
     if (!RATES.includes(whtRate)) throw new ApiAuthError(400, "อัตราภาษีหัก ณ ที่จ่ายไม่ถูกต้อง");
     const expRef = adminDb.doc(`companies/${companyId}/expenses/${str(body.expenseId, 120)}`);
-    const filingDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.filingDate || "")) ? body.filingDate : new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+    const filingDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.filingDate || "")) ? body.filingDate : todayIn(tz);
     const [take, groupId, payer] = await Promise.all([prepareSequence("WHT", companyId), groupIdOfCompany(companyId), sellerSnapshot(companyId)]);
     const now = admin.firestore.FieldValue.serverTimestamp();
 

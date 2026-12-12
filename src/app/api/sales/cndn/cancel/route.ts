@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { toBaseMovement } from "@/lib/product-units";
 import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
@@ -6,9 +7,13 @@ import { can } from "@/lib/permissions";
 import { assertPeriodOpen } from "@/lib/period-close-service";
 import { voidOrReverseJournal } from "@/lib/journal-reversal.server";
 import { processStockMovements } from "@/lib/stock-service";
+import { getRecords } from "@/lib/master-store.server";
+import { oldUnitFactor } from "@/lib/stock-unit-convert";
 import { isStockItem } from "@/lib/product-kind";
 import { auditServer } from "@/services/audit.server";
 import { CNDN_TYPE_TH, applyArDelta, arPaymentStatus } from "@/lib/cndn";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] ยกเลิกใบลดหนี้ / ใบเพิ่มหนี้
@@ -24,7 +29,6 @@ import { CNDN_TYPE_TH, applyArDelta, arPaymentStatus } from "@/lib/cndn";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
 export async function POST(request: Request) {
   try {
@@ -32,14 +36,15 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "sales:billing") && !can(apiUser.roles, "finance:edit")) throw new ApiAuthError(403, "ออกเอกสารเรียกเก็บเงินได้เฉพาะฝ่ายบัญชี/การเงินหรือฝ่ายขายที่มีสิทธิ์วางบิล");
 
     const cndnId = str(body.cndnId, 120);
     const reason = str(body.reason, 300);
-    const cancelDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.cancelDate || "")) ? body.cancelDate : todayBkk();
+    const cancelDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.cancelDate || "")) ? body.cancelDate : todayIn(tz);
     if (!cndnId) throw new ApiAuthError(400, "ไม่พบเอกสารที่ต้องการยกเลิก");
     if (reason.length < 3) throw new ApiAuthError(400, "กรุณาระบุเหตุผลการยกเลิก");
-    if (cancelDate > todayBkk()) throw new ApiAuthError(400, "ยกเลิกล่วงหน้าไม่ได้");
+    if (cancelDate > todayIn(tz)) throw new ApiAuthError(400, "ยกเลิกล่วงหน้าไม่ได้");
     await assertPeriodOpen(companyId, cancelDate);
 
     const docRef = adminDb.doc(`companies/${companyId}/cndn/${cndnId}`);
@@ -50,6 +55,10 @@ export async function POST(request: Request) {
     const backOut = pre.stockReturned === true && String(pre.status || "").toLowerCase() !== "cancelled"
       ? (Array.isArray(pre.items) ? pre.items : []).filter((l: any) => l.productId && isStockItem({ itemType: l.itemType }) && Number(l.qty) > 0)
       : [];
+
+    // ใบลดหนี้ที่ออกก่อนแปลงหน่วยสต็อก: จำนวนที่รับคืนตอนนั้นนับเป็นหน่วยเดิม
+    const products = backOut.length ? await getRecords("products", companyId, backOut.map((l: any) => String(l.productId))) : new Map<string, any>();
+    const factorOf = (l: any) => l.uomConversionFactor || oldUnitFactor(products.get(String(l.productId)), pre.createdAt);
 
     let result: any;
     let pending: ((tx: admin.firestore.Transaction) => void) | null = null;
@@ -120,7 +129,9 @@ export async function POST(request: Request) {
     const writes = (tx: admin.firestore.Transaction) => pending!(tx);
     if (backOut.length) {
       await processStockMovements(backOut.map((l: any) => ({
-        companyId, productId: l.productId, type: "OUT" as const, quantity: Number(l.qty), unitCost: Number(l.unitCost) || 0,
+        companyId, productId: l.productId, type: "OUT" as const,
+        // ตัดออกเท่าที่รับคืน (หน่วยเล็กสุดตามตัวแปลงที่เก็บไว้ในใบลดหนี้ · ใบเก่าไม่มี = 1)
+        quantity: toBaseMovement(Number(l.qty), Number(l.unitCost) || 0, factorOf(l)).quantity, unitCost: toBaseMovement(Number(l.qty), Number(l.unitCost) || 0, factorOf(l)).unitCost,
         referenceId: `CN-CANCEL:${cndnId}`, userId: apiUser.email || apiUser.uid, skipGl: true,
       })), writes, reads);
     } else {

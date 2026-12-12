@@ -1,56 +1,8 @@
-# 🆔 Strategic ID Generation Protocol (V8.5) - MASTER DOCUMENT
+# การออกรหัสและเลขเอกสาร
 
-เอกสารฉบับนี้ระบุกฎเหล็กในการสร้างรหัส (ID) ทุกประเภทในระบบ NEXUS ERP (StockPilot Adaptation) เพื่อความเป็นระเบียบ ความแม่นยำ และการตรวจสอบย้อนกลับได้ง่าย (Traceability)
+ฉบับเดิม (V8.5, 2026-04) เลิกใช้แล้ว รูปแบบในนั้น (`QUO-YY-XXXX`, `PUR-YY-XXXX`, `SKU-CAT-XXXXX`, `PRJ-YY-MNEMONIC-XXXX`) ไม่ตรงกับระบบปัจจุบัน ดูฉบับเดิมได้จากประวัติ git
 
----
-
-## 1. โครงสร้างรหัสพื้นฐาน (Standard Structure)
-รหัสเกือบทั้งหมดจะใช้รูปแบบ: `PREFIX-YY-XXXX` หรือ `PREFIX-YY-MNEMONIC-XXXX`
-
-| ส่วนประกอบ | คำอธิบาย | ตัวอย่าง |
-| :--- | :--- | :--- |
-| **PREFIX** | ตัวย่อประเภทเอกสาร 3 หลัก | PRJ, SKU, SO, PUR |
-| **YY** | ปี ค.ศ. 2 หลักสุดท้าย | 26 (สำหรับปี 2026) |
-| **MNEMONIC** | อักษรช่วยจำ 3 หลัก (Optional) | THT (จาก ThaiTech) |
-| **XXXX** | ลำดับตัวเลข 4-5 หลัก | 0001, 00001 |
-
----
-
-## 2. กฎการสร้างรหัสแยกตามโมดูล (Module Rules)
-
-### A. งานโครงการ (Projects)
-- **รูปแบบ**: `PRJ-YY-MNEMONIC-XXXX`
-- **ตรรกะ**: สกัดอักษร 3 หลักแรกจากชื่อโครงการ (ถ้าเป็นภาษาไทยจะแปลงเป็น English Karaoke ก่อน)
-- **ตัวอย่าง**: `PRJ-26-ALP-0005` (โครงการ Alpha)
-
-### B. สินค้าและพัสดุ (SKU/Products)
-- **รูปแบบ**: `SKU-CAT-XXXXX` (ใช้ 5 หลัก)
-- **ตรรกะ**: CAT คือรหัสหมวดหมู่ (เช่น HW, SW, NW)
-- **ตัวอย่าง**: `SKU-HW-00125`
-
-### C. งานขายและลูกค้า (Commerce Hub)
-- **Quotation (QUO)**: `QUO-YY-XXXX`
-- **Sales Order (SO)**: `SO-YY-XXXX`
-- **Customer (CUS)**: `CUS-YY-XXXX`
-
-### D. งานจัดซื้อและการเงิน (Finance Hub)
-- **Purchase Order (PUR)**: `PUR-YY-XXXX`
-- **Invoice/Receipt (REC)**: `REC-YY-XXXX`
-- **Journal Entry (GL)**: `GL-YY-XXXX`
-- **Supplier (SUP)**: `SUP-YY-XXXX`
-
-### E. งานปฏิบัติการและคลัง (Inventory Hub)
-- **Internal Issue (ISS)**: `ISS-YY-XXXX`
-- **Transfer (TRF)**: `TRF-YY-XXXX`
-- **Stock Audit (STK)**: `STK-YY-XXXX`
-- **Warehouse (WHS)**: `WHS-YY-XXXX`
-
----
-
-## 3. ตรรกะทางเทคนิค (Atomic Sequence ID)
-- **Multi-tenancy Isolation**: ระบบตัวนับเลข (Counter) จะถูกแยกขาดตาม `companyId`
-- **Atomic Transaction**: ใช้ระบบ Firestore Transaction ในการดึงเลขถัดไป เพื่อป้องกันเลขซ้ำเมื่อมีผู้ใช้งานบันทึกพร้อมกัน
-- **Immutable Sequence**: เมื่อรหัสถูกสร้างและบันทึกแล้ว ห้ามเปลี่ยนรหัสโดยเด็ดขาด
-
----
-*Status: PROTOCOL LOCKED | Version 8.5 Active*
+- **ออกเลขที่ server เท่านั้น** ใน API ผ่าน `src/lib/sequence-server.ts` (`nexusSequenceServer`, `prepareSequence`) · ตัวนับแยกตามบริษัทและเพิ่มในทรานแซกชัน
+- **รูปแบบตั้งได้ต่อบริษัท** ที่หน้าตั้งค่า ค่าเริ่มต้น `{PREFIX}-[YYMM]-[0000]` (เช่น `PO-2612-0001`) รองรับ `[YYYY]` `[YY]` `[BBBB]` `[BB]` (พ.ศ.) `[MM]` `[DD]` · ตัวแปลงรูปแบบ `resolveSequenceFormat()` ใน `src/lib/sequence-engine.ts` · prefix ที่มีดู `SequencePrefix` ในไฟล์เดียวกัน
+- **รหัสข้อมูลหลัก** (CUS, SUP, SUB, PRD) ออกโดย `/api/master-data` ตอนสร้าง (`docs/MODULE_NOTES_TH.md` ข้อ 1)
+- ออกรหัสแล้วห้ามเปลี่ยน · ข้อมูลทดสอบ: ห้ามคืนตัวนับก่อนลบเอกสาร TEST (`docs/MODULE_NOTES_TH.md` ข้อ 10)

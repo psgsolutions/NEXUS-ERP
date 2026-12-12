@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { MapPin, Camera, CheckCircle, Navigation, X, Upload, ChevronLeft, ClipboardList, Loader2, Printer } from 'lucide-react';
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
-import { cn, PillSelect } from '@/components/ui/Base';
+import { cn, FormCard, FormField, PillButton, PillInput, PillSelect } from '@/components/ui/Base';
 import { apiFetch } from "@/lib/api-client";
 import { useAuth } from '@/context/AuthContext';
 import { useRealtimeCollection } from '@/hooks/useRealtimeCollection';
@@ -433,23 +433,25 @@ export default function FieldTechnicianApp() {
                 {/* Check-in Button */}
                 {!isCheckedIn ? (
                   <div className="space-y-2">
-                    <button
+                    <PillButton
+                      type="button"
+                      variant="confirm"
                       onClick={() => handleCheckIn(false)}
                       disabled={gpsLoading}
                       className={cn(
-                        "w-full h-12 rounded-xl font-black text-sm tracking-widest flex items-center justify-center gap-2 transition-all",
-                        gpsLoading ? "bg-nexus-blue/50 text-white/80" : "bg-nexus-blue text-white active:scale-95"
+                        "w-full h-12 rounded-xl font-black text-sm tracking-widest",
+                        gpsLoading && "opacity-60"
                       )}
                     >
                       <Navigation size={18} className={gpsLoading ? "animate-spin" : ""} />
                       {gpsLoading ? 'กำลังจับพิกัด GPS...' : 'เช็คอินเริ่มงาน'}
-                    </button>
+                    </PillButton>
                     {gpsError && (
                       <div className="text-center space-y-1">
                         <p className="text-[11px] text-danger">{gpsError}</p>
-                        <button onClick={() => handleCheckIn(true)} className="text-[11px] font-bold text-white/60 underline">
+                        <PillButton type="button" variant="ghost" onClick={() => handleCheckIn(true)} className="h-8 px-3 text-[11px] font-bold text-white/60 mx-auto">
                           เช็คอินโดยไม่บันทึกพิกัด
-                        </button>
+                        </PillButton>
                       </div>
                     )}
                   </div>
@@ -507,51 +509,48 @@ export default function FieldTechnicianApp() {
                         ใบงานนี้ไม่ได้ผูกกับโครงการ จึงบันทึกค่าใช้จ่ายเข้างานระหว่างทำไม่ได้ (ใช้เมนูเบิกค่าใช้จ่ายแทน)
                       </p>
                     ) : (
-                      <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4 space-y-4">
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-bold text-white/70">จำนวนเงินตามใบเสร็จ (บาท)</label>
-                          <input
+                      <FormCard>
+                        <FormField label="จำนวนเงินตามใบเสร็จ (บาท)">
+                          <PillInput
                             type="number"
                             placeholder="0.00"
                             value={expenseAmount}
                             onChange={(e) => setExpenseAmount(e.target.value)}
-                            className="w-full h-10 px-4 rounded-xl bg-black/40 border border-white/15 text-nexus-teal font-mono font-bold text-sm focus:outline-none focus:border-nexus-teal/50"
+                            className="w-full h-9 text-nexus-teal font-mono font-bold text-sm"
                           />
-                        </div>
+                        </FormField>
 
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-bold text-white/70">วิธีชำระเงิน</label>
+                        <FormField label="วิธีชำระเงิน">
                           <PillSelect
                             value={paymentMethod}
                             onChange={(e) => setPaymentMethod(e.target.value)}
-                            className="h-12 text-xs"
+                            className="h-9 text-xs"
                             aria-label="วิธีจ่าย"
                           >
                             <option value="cash">เงินสด (1111-00)</option>
                             <option value="ap">สำรองจ่าย / เจ้าหนี้ (2111-00)</option>
                             <option value="bank">เงินฝากธนาคาร (1112-00)</option>
                           </PillSelect>
-                        </div>
+                        </FormField>
 
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-bold text-white/70">รายละเอียดค่าใช้จ่าย</label>
-                          <input
+                        <FormField label="รายละเอียดค่าใช้จ่าย">
+                          <PillInput
                             type="text"
                             placeholder="เช่น ค่าพัสดุฉุกเฉินหน้างาน / ค่าเดินทาง"
                             value={expenseNote}
                             onChange={(e) => setExpenseNote(e.target.value)}
-                            className="w-full h-10 px-4 rounded-xl bg-black/40 border border-white/15 text-white text-xs focus:outline-none focus:border-nexus-teal/50"
+                            className="w-full h-9 text-white text-xs"
                           />
-                        </div>
+                        </FormField>
 
-                        <button
+                        <PillButton
+                          type="button"
+                          variant="primary"
                           onClick={handlePostWipExpense}
                           disabled={isPostingExpense || !expenseAmount || !!postedJournalId}
                           className={cn(
-                            "w-full h-10 rounded-xl font-bold text-xs tracking-wider flex items-center justify-center gap-2 transition-all",
-                            postedJournalId
-                              ? "bg-nexus-teal/10 text-nexus-teal border border-nexus-teal/30"
-                              : "bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/40 hover:bg-nexus-teal/30"
+                            "w-full h-9 rounded-xl font-bold text-xs tracking-wider",
+                            postedJournalId && "bg-nexus-teal/10 border-nexus-teal/30"
                           )}
                         >
                           {isPostingExpense
@@ -559,8 +558,8 @@ export default function FieldTechnicianApp() {
                             : postedJournalId
                               ? `✓ ส่งบันทึกบัญชีแล้ว (รออนุมัติ)`
                               : "บันทึกค่าใช้จ่ายเข้าโครงการ"}
-                        </button>
-                      </div>
+                        </PillButton>
+                      </FormCard>
                     )}
                   </div>
                 </>
@@ -572,19 +571,19 @@ export default function FieldTechnicianApp() {
         {/* Bottom Action Bar */}
         {wo && isCheckedIn && (
           <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-surface-0 via-surface-0 to-transparent shrink-0">
-            <button
+            <PillButton
+              type="button"
+              variant={canComplete ? "primary" : "glass"}
               onClick={handleComplete}
               disabled={!canComplete || completing}
               className={cn(
-                "w-full h-12 rounded-xl font-black text-sm tracking-widest flex items-center justify-center gap-2 transition-all",
-                canComplete
-                  ? "bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/40 backdrop-blur-md shadow-neon-teal active:scale-95"
-                  : "bg-white/15 text-white/20"
+                "w-full h-12 rounded-xl font-black text-sm tracking-widest",
+                canComplete ? "shadow-neon-teal" : "opacity-40"
               )}
             >
               {completing ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}
               {canComplete ? 'ปิดงานและส่งข้อมูล' : 'ต้องมีรูปหลังทำและลายเซ็นก่อนปิดงาน'}
-            </button>
+            </PillButton>
           </div>
         )}
       </div>

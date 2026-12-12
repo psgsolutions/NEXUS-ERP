@@ -12,9 +12,13 @@ import { can } from "@/lib/permissions";
 import { lineDiscount } from "@/lib/doc-totals";
 import { afterGoodsReceipt, costsBefore } from "@/lib/price-alerts.server";
 import { spreadOtherCosts } from "@/lib/stock-lots";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
+import { applyUnitFactors } from "@/lib/product-units.server";
+import { toBaseMovement } from "@/lib/product-units";
 
 /** ราคาทุนต่อหน่วยตามใบสั่งซื้อ (หลังส่วนลดบรรทัด ก่อน VAT เป็นบาท) — ไม่เชื่อราคาที่หน้าจอส่งมา */
-function poUnitCost(po: any, idx: number): number | null {
+function poUnitCost(po: any, idx: number, vatRate: number): number | null {
   const pi = (po?.items || [])[idx];
   if (!pi) return null;
   const qty = Number(pi.qty ?? pi.qtyOrdered) || 0;
@@ -22,7 +26,7 @@ function poUnitCost(po: any, idx: number): number | null {
   const net = (qty * (Number(pi.price ?? pi.unitPrice) || 0) - lineDiscount(pi)) / qty;
   const inclusive = String(po.vatType || "").toLowerCase().startsWith("incl");
   const rate = Number(po.exchangeRate) || 1;
-  return Math.round((inclusive ? net / 1.07 : net) * rate * 10000) / 10000;
+  return Math.round((inclusive ? (net * 100) / (100 + vatRate) : net) * rate * 10000) / 10000;
 }
 const isStockLine = (pi: any) => !!pi?.productId && !["SERVICE", "LABOR"].includes(String(pi?.itemType || "PRODUCT").toUpperCase());
 
@@ -48,6 +52,7 @@ export async function POST(request: Request) {
       items = []
     } = body;
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz, vatRate } = await getCompanySettings(companyId);
     const userId = apiUser.email || apiUser.uid;
     // รับสินค้าเข้าคลัง: เฉพาะฝ่ายคลัง/จัดซื้อ
     if (!can(apiUser.roles, "inventory:edit") && !can(apiUser.roles, "procurement:edit")) {
@@ -69,7 +74,7 @@ export async function POST(request: Request) {
       );
     }
 
-    const postingDate = /^\d{4}-\d{2}-\d{2}/.test(String(receiptDate || "")) ? String(receiptDate).slice(0, 10) : new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+    const postingDate = /^\d{4}-\d{2}-\d{2}/.test(String(receiptDate || "")) ? String(receiptDate).slice(0, 10) : todayIn(tz);
     // ใบสั่งซื้อที่อ้างอิง (อ่านก่อนเพื่อใช้ราคาทุนตามใบสั่งซื้อ · ตรวจสถานะ/จำนวนซ้ำในทรานแซกชัน)
     const poPath = String(poDocPath || "");
     const poPre = /^companies\/[^/]+\/purchase_orders\/[^/]+$/.test(poPath) && poPath.split("/")[1] === companyId ? (await adminDb.doc(poPath).get()).data() || null : null;
@@ -91,10 +96,18 @@ export async function POST(request: Request) {
     const movements: StockMovement[] = [];
     // ราคาซื้อต่อหน่วย: ราคาในใบสั่งซื้อก่อน แล้วจึงราคาที่กรอก
     for (const item of items) {
-      const fromPo = poPre && item.poLineIndex !== null && item.poLineIndex !== undefined ? poUnitCost(poPre, Number(item.poLineIndex)) : null;
+      const fromPo = poPre && item.poLineIndex !== null && item.poLineIndex !== undefined ? poUnitCost(poPre, Number(item.poLineIndex), vatRate) : null;
       item.buyPrice = fromPo ?? Math.max(0, Number(item.unitPrice || item.price || item.cost || 0));
       item.priceSource = fromPo !== null ? "PO" : "MANUAL";
     }
+    // หน่วยหลายขนาด: รับตามใบสั่งซื้อใช้ตัวแปลงที่บันทึกในใบสั่งซื้อ (ราคาตั้งตามหน่วยนั้น) · รับเองคิดจากข้อมูลสินค้า
+    const manualUnits = await applyUnitFactors(companyId, items.map((it: any) => ({ productId: String(it.productId || ""), unit: String(it.unit || "") })), "unit");
+    items.forEach((it: any, i: number) => {
+      const pl = poPre && it.poLineIndex !== null && it.poLineIndex !== undefined ? (poPre.items || [])[Number(it.poLineIndex)] : null;
+      it.uomConversionFactor = pl ? (Number(pl.uomConversionFactor) > 0 ? Number(pl.uomConversionFactor) : 1) : manualUnits[i].uomConversionFactor;
+      it.baseUom = pl ? String(pl.baseUom || pl.unit || it.unit || "") : manualUnits[i].baseUom;
+      if (pl?.unit) it.unit = pl.unit;
+    });
     // ต้นทุนอื่นๆ ของบิล (ค่าส่ง ค่าขนย้าย ก่อน VAT): กระจายเข้าต้นทุนต่อหน่วยตามสัดส่วนมูลค่าของรายการที่เข้าคลัง
     const otherCosts = Math.round(Math.max(0, Number(body.otherCosts) || 0) * 100) / 100;
     const stockIdx = items.map((it: any, i: number) => i).filter((i: number) => items[i].productId && Number(items[i].qtyReceived || items[i].qty || 0) > 0);
@@ -108,12 +121,15 @@ export async function POST(request: Request) {
       item.unitCost = unitPrice;
       if (qty > 0 && item.productId) {
         totalReceiptAmount += qty * unitPrice;
+        // สต็อกนับเป็นหน่วยเล็กสุด: 2 ขด × 305 = 610 เมตร ต้นทุนเมตรละ ราคาขด ÷ 305 (มูลค่ารวมเท่าเดิม)
+        const base = toBaseMovement(qty, unitPrice, item.uomConversionFactor);
+        item.baseQty = base.quantity;
         movements.push({
           companyId,
           productId: item.productId,
           type: "IN",
-          quantity: qty,
-          unitCost: unitPrice,
+          quantity: base.quantity,
+          unitCost: base.unitCost,
           // ไม่ระบุตำแหน่ง (ยังไม่มีผังชั้นวาง) = สต็อกเข้าระดับคลัง ไม่สร้างยอดตามตำแหน่ง
           ...(warehouse ? { toLocation: warehouse } : {}),
           referenceId: poRef || deliveryNote,
@@ -191,6 +207,8 @@ export async function POST(request: Request) {
       items: items.map((it: any) => ({
         productId: String(it.productId || ""), sku: String(it.sku || "").slice(0, 120), name: String(it.name || "").slice(0, 300), unit: String(it.unit || "").slice(0, 40),
         qtyReceived: Number(it.qtyReceived || it.qty || 0), unitCost: Number(it.unitCost) || 0,
+        // หน่วยหลายขนาด: จำนวนที่เข้าคลังเป็นหน่วยเล็กสุด
+        uomConversionFactor: Number(it.uomConversionFactor) || 1, baseUom: String(it.baseUom || it.unit || "").slice(0, 40), baseQty: Number(it.baseQty) || 0,
         // ราคาซื้อก่อนกระจายต้นทุนอื่น และที่มาของราคา (PO = ตามใบสั่งซื้อ)
         buyPrice: Number(it.buyPrice) || 0, priceSource: String(it.priceSource || "MANUAL"),
         poLineIndex: it.poLineIndex === null || it.poLineIndex === undefined ? null : Number(it.poLineIndex),
@@ -242,7 +260,7 @@ export async function POST(request: Request) {
     const gr: any = grData;
     await afterGoodsReceipt(
       { companyId, grNo, supplierId: String(gr?.supplierId || ""), supplierName: String(gr?.supplier || ""), userUid: apiUser.uid },
-      (gr?.items || []).filter((it: any) => it.productId && it.qtyReceived > 0).map((it: any) => ({ productId: it.productId, name: it.name, unitCost: Number(it.unitCost) || 0 })),
+      (gr?.items || []).filter((it: any) => it.productId && it.qtyReceived > 0).map((it: any) => ({ productId: it.productId, name: it.name, unitCost: toBaseMovement(1, Number(it.unitCost) || 0, it.uomConversionFactor).unitCost })), // เทียบต้นทุนต่อหน่วยเล็กสุด (หน่วยเดียวกับต้นทุนเฉลี่ย)
       costBefore,
     ).catch((err) => console.error("[PRICE_ALERT]", err));
 

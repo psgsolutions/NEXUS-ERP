@@ -10,6 +10,8 @@ import { getProduct } from "@/lib/product-store.server";
 import { prepareSequence } from "@/lib/sequence-server";
 import { sellerSnapshot } from "@/lib/documents/seller.server";
 import { soItemOf, writeDeliveryNote } from "@/lib/delivery-note.server";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] Picking: เบิกสินค้าออกจากตำแหน่งจัดเก็บตามใบสั่งขาย
@@ -28,6 +30,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { companyId, soId, lines = [] } = body;
     const apiUser = await requireApiUser(request, companyId);
+    const today = todayIn((await getCompanySettings(companyId)).timezone);
     const userId = apiUser.email || apiUser.uid;
 
     if (!companyId || !soId) {
@@ -110,13 +113,14 @@ export async function POST(request: Request) {
       // วัสดุตามสูตรงานบริการไม่มีบรรทัดของตัวเองในใบสั่งขาย — ใช้ชื่อ/หน่วยจากสูตร
       const own = soItemOf(so, productId);
       const mat = own.productId ? null : (so.items || []).flatMap((i: any) => i.recipe?.materials || []).find((m: any) => m.productId === productId);
-      const it = own.productId ? own : mat ? { sku: mat.sku, name: mat.name, unit: mat.unit } : own;
-      return { productId, sku: String(it.sku || ""), name: String(it.name || it.productName || productId), unit: String(it.unit || it.uom || ""), qty, ...(location === UNASSIGNED ? {} : { location }) };
+      // จำนวนที่เบิกเป็นหน่วยเล็กสุดเสมอ: บรรทัดที่ขายเป็นหน่วยใหญ่ (ขด, ลัง) แสดงหน่วยเล็กสุดในใบส่งของ
+      const it = own.productId ? own : mat ? { sku: mat.sku, name: mat.name, unit: mat.unit, uomConversionFactor: mat.uomConversionFactor, baseUom: mat.baseUom } : own;
+      return { productId, sku: String(it.sku || ""), name: String(it.name || it.productName || productId), unit: String((Number(it.uomConversionFactor) > 0 && Number(it.uomConversionFactor) !== 1 && it.baseUom) || it.unit || it.uom || ""), qty, ...(location === UNASSIGNED ? {} : { location }) };
     });
 
     const transactionIds = await processStockMovements(movements, (tx) => {
       dn!.commit();
-      const dnUpdate = writeDeliveryNote(tx, { companyId, dnNo: dn!.number, soId, so, lines: dnLines, seller, uid: apiUser.uid, source: "pick" });
+      const dnUpdate = writeDeliveryNote(tx, { companyId, dnNo: dn!.number, soId, so, lines: dnLines, seller, uid: apiUser.uid, source: "pick", today });
       tx.update(soRef, {
         ...dnUpdate,
         picked,

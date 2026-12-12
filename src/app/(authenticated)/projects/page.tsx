@@ -17,6 +17,7 @@ import { OPEN_STATUSES, PROJECT_STATUS_BADGE, PROJECT_STATUS_TH, normalizeProjec
 import { milestoneStatus } from "@/lib/project-milestones";
 import { compactBaht } from "@/lib/dashboard-metrics";
 import { useUrlTab } from "@/hooks/useUrlTab";
+import { todayIn } from "@/lib/datetime";
 
 type Tab = "list" | "planning" | "report" | "costing" | "contractors";
 
@@ -59,7 +60,7 @@ export default function ProjectsPage() {
     });
     const allocated = running.reduce((s: number, p: any) => s + (Number(p.allocatedCost) || 0), 0);
     const actual = running.reduce((s: number, p: any) => s + (Number(p.actualCost) || 0), 0);
-    const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+    const today = todayIn();
     return {
       openCount: openProjects.length,
       totalValue: openProjects.reduce((s: number, p: any) => s + (Number(p.budget) || 0), 0),

@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ScanLine, MapPin, Package, Trash2, CheckCircle2, AlertTriangle, Printer, Minus, Plus } from "lucide-react";
-import { PillButton, PillInput, PillSelect, GlassCard, cn } from "@/components/ui/Base";
+import { PillButton, PillInput, PillSelect, FormCard, FormField, DocumentPageHeader, cn } from "@/components/ui/Base";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
@@ -145,20 +145,16 @@ export default function PutawayPage() {
   ];
 
   const header = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={() => router.push("/inventory")} className="w-9 h-9 p-0 flex items-center justify-center">
-          <ArrowLeft size={20} />
+    <DocumentPageHeader
+      title="จัดเก็บเข้าชั้นวาง"
+      subtitle="ยิงบาร์โค้ดชั้นวาง แล้วยิงสินค้าที่นำไปวาง (ยิงซ้ำ = +1) — โอนย้ายภายใน ไม่กระทบบัญชีและต้นทุน"
+      onBack={() => router.push("/inventory")}
+      actions={
+        <PillButton variant="glass" className="h-9 px-4 text-xs font-bold" onClick={() => router.push("/inventory/locations/labels")}>
+          <Printer size={14} className="mr-1.5" /> พิมพ์ฉลากชั้นวาง
         </PillButton>
-        <div>
-          <h1 className="text-2xl font-semibold text-white uppercase tracking-tight">จัดเก็บเข้าชั้นวาง</h1>
-          <p className="text-sm text-white/60 font-medium mt-1">ยิงบาร์โค้ดชั้นวาง แล้วยิงสินค้าที่นำไปวาง (ยิงซ้ำ = +1) — โอนย้ายภายใน ไม่กระทบบัญชีและต้นทุน</p>
-        </div>
-      </div>
-      <PillButton variant="glass" className="h-8 px-4 text-xs font-bold" onClick={() => router.push("/inventory/locations/labels")}>
-        <Printer size={14} className="mr-1.5" /> พิมพ์ฉลากชั้นวาง
-      </PillButton>
-    </div>
+      }
+    />
   );
 
   if (!whLoading && warehouses.length === 0) {
@@ -167,50 +163,49 @@ export default function PutawayPage() {
 
   const left = (
     <div className="space-y-4 pb-10">
-      <GlassCard className="p-5 space-y-4 border-white/10 rounded-3xl">
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-2">
-            <label className="text-[12px] font-bold text-white/70">ต้นทาง</label>
-            <PillSelect value={source} onChange={(e) => { setSource(e.target.value); setLines([]); setTarget(null); focusScan(); }} className="w-full h-9 rounded-full px-5 text-[12px] font-bold">
+      <FormCard title="เลือกต้นทาง ปลายทาง และสแกนบาร์โค้ด" icon={<ScanLine size={15} />}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <FormField label="ต้นทาง">
+            <PillSelect value={source} onChange={(e) => { setSource(e.target.value); setLines([]); setTarget(null); focusScan(); }} className="w-full h-9 text-[12px] font-bold">
               {sourceOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </PillSelect>
-          </div>
-          <div className="space-y-2">
-            <label className="text-[12px] font-bold text-white/70">ปลายทาง (ยิงบาร์โค้ดชั้นวาง หรือเลือก)</label>
-            <PillSelect value={target?.code || ""} onChange={(e) => { setTarget(rackLocations.find((l) => l.code === e.target.value) || null); focusScan(); }} className={cn("w-full h-9 rounded-full px-5 text-[12px] font-bold", target ? "text-nexus-teal" : "")}>
+          </FormField>
+          <FormField label="ปลายทาง (ยิงบาร์โค้ดชั้นวาง หรือเลือก)">
+            <PillSelect value={target?.code || ""} onChange={(e) => { setTarget(rackLocations.find((l) => l.code === e.target.value) || null); focusScan(); }} className={cn("w-full h-9 text-[12px] font-bold", target ? "text-nexus-teal" : "")}>
               <option value="">{rackLocations.length === 0 ? "ยังไม่มีชั้นวางในผังคลัง" : "-- ยิงหรือเลือกชั้นวาง --"}</option>
               {rackLocations.filter((l) => l.code !== source).map((l) => <option key={l.code} value={l.code}>{l.code} • {l.label}</option>)}
             </PillSelect>
-          </div>
+          </FormField>
         </div>
 
-        <div className="space-y-2">
-          <label className="text-[12px] font-bold text-white/70 flex items-center gap-2"><ScanLine size={14} className="text-nexus-teal" /> ช่องยิงบาร์โค้ด / คีย์รหัส แล้วกด Enter</label>
+        <FormField label="ช่องยิงบาร์โค้ด / คีย์รหัส แล้วกด Enter">
           <PillInput
             ref={scanRef as any}
             value={scan}
             onChange={(e) => setScan(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleScan(scan); setScan(""); } }}
             placeholder={target ? "ยิงสินค้า (บาร์โค้ด / SKU)" : "ยิงบาร์โค้ดชั้นวาง เช่น WH-01-A1-L2"}
-            className="w-full h-9 rounded-full px-5 text-[14px] font-mono"
+            className="w-full h-9 text-[14px] font-mono"
             autoComplete="off"
           />
-          {feedback && (
-            <div className={cn("p-3 rounded-xl text-[12px] font-bold flex items-center gap-2",
-              feedback.type === "ok" && "bg-emerald-500/10 border border-emerald-500/30 text-emerald-400",
-              feedback.type === "error" && "bg-red-500/10 border border-red-500/30 text-red-400",
-              feedback.type === "info" && "bg-cyan-500/10 border border-cyan-500/30 text-cyan-300")}>
-              {feedback.type === "error" ? <AlertTriangle size={16} /> : feedback.type === "ok" ? <CheckCircle2 size={16} /> : <MapPin size={16} />}
-              {feedback.text}
-            </div>
-          )}
-        </div>
-      </GlassCard>
+        </FormField>
+        {feedback && (
+          <div className={cn("p-3 rounded-xl text-[12px] font-bold flex items-center gap-2",
+            feedback.type === "ok" && "bg-emerald-500/10 border border-emerald-500/30 text-emerald-400",
+            feedback.type === "error" && "bg-red-500/10 border border-red-500/30 text-red-400",
+            feedback.type === "info" && "bg-cyan-500/10 border border-cyan-500/30 text-cyan-300")}>
+            {feedback.type === "error" ? <AlertTriangle size={16} /> : feedback.type === "ok" ? <CheckCircle2 size={16} /> : <MapPin size={16} />}
+            {feedback.text}
+          </div>
+        )}
+      </FormCard>
 
-      <GlassCard className="p-5 space-y-3 border-white/10 rounded-3xl">
-        <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2">
-          <Package size={16} className="text-nexus-teal" /> รายการที่จะวางเข้า {target ? <span className="text-nexus-teal font-mono">{target.code}</span> : "-"}
-        </h3>
+      <FormCard
+        title={<>รายการที่จะวางเข้า {target ? <span className="text-nexus-teal font-mono">{target.code}</span> : "-"}</>}
+        icon={<Package size={15} />}
+        accent="blue"
+        cleanForm={false}
+      >
         {lines.length === 0 ? (
           <p className="text-[12px] text-white/40">ยังไม่มีรายการ ยิงสินค้าหรือกด + จากรายการที่ต้นทางด้านขวา</p>
         ) : lines.map((l) => (
@@ -219,10 +214,10 @@ export default function PutawayPage() {
               <p className="text-[12px] font-bold text-white truncate">{l.name}</p>
               <p className="text-[11px] text-white/40 font-mono">{l.sku} • ที่ต้นทาง {availableAtSource.get(l.productId) || 0}</p>
             </div>
-            <button onClick={() => setLineQty(l.productId, l.qty - 1)} className="w-8 h-8 rounded-full bg-white/5 text-white flex items-center justify-center"><Minus size={14} /></button>
+            <PillButton type="button" variant="glass" onClick={() => setLineQty(l.productId, l.qty - 1)} className="w-8 h-8 p-0" aria-label="ลดจำนวน"><Minus size={14} /></PillButton>
             <PillInput type="number" min={0} value={l.qty} onChange={(e) => setLineQty(l.productId, Number(e.target.value))} className="w-20 h-9 rounded-full text-center font-mono" />
-            <button onClick={() => setLineQty(l.productId, l.qty + 1)} className="w-8 h-8 rounded-full bg-white/5 text-white flex items-center justify-center"><Plus size={14} /></button>
-            <button onClick={() => setLineQty(l.productId, 0)} className="w-8 h-8 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center"><Trash2 size={14} /></button>
+            <PillButton type="button" variant="glass" onClick={() => setLineQty(l.productId, l.qty + 1)} className="w-8 h-8 p-0" aria-label="เพิ่มจำนวน"><Plus size={14} /></PillButton>
+            <PillButton type="button" variant="danger" onClick={() => setLineQty(l.productId, 0)} className="w-8 h-8 p-0" aria-label="ลบรายการ"><Trash2 size={14} /></PillButton>
           </div>
         ))}
         <div className="flex items-center justify-between pt-3 border-t border-white/5">
@@ -231,13 +226,12 @@ export default function PutawayPage() {
             <CheckCircle2 size={14} className="mr-1.5" /> {saving ? "กำลังบันทึก..." : "ยืนยันจัดเก็บ"}
           </PillButton>
         </div>
-      </GlassCard>
+      </FormCard>
     </div>
   );
 
   const right = (
-    <GlassCard className="p-5 border-white/10 rounded-3xl space-y-3 h-fit">
-      <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/60">สินค้าที่ต้นทาง ({sourceItems.length})</h3>
+    <FormCard title={`สินค้าที่ต้นทาง (${sourceItems.length})`} cleanForm={false} className="h-fit">
       {sourceItems.length === 0 && <p className="text-[12px] text-white/40">ไม่มีสินค้ารอจัดเก็บที่ต้นทางนี้</p>}
       <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-1">
         {sourceItems.map(({ productId, qty, product }) => (
@@ -246,18 +240,21 @@ export default function PutawayPage() {
               <p className="text-[12px] text-white truncate">{product.name}</p>
               <p className="text-[11px] text-white/40 font-mono">{product.sku || productId} • {qty.toLocaleString()} {product.unit || ""}</p>
             </div>
-            <button
+            <PillButton
+              type="button"
+              variant="primary"
               disabled={!target}
               onClick={() => { addProduct(product); focusScan(); }}
-              className="w-7 h-7 rounded-full bg-nexus-teal/15 text-nexus-teal disabled:opacity-30 flex items-center justify-center"
+              className="w-8 h-8 p-0 disabled:opacity-30"
               title={target ? "เพิ่ม 1" : "เลือกปลายทางก่อน"}
+              aria-label={target ? "เพิ่ม 1" : "เลือกปลายทางก่อน"}
             >
               <Plus size={13} />
-            </button>
+            </PillButton>
           </div>
         ))}
       </div>
-    </GlassCard>
+    </FormCard>
   );
 
   return <NexusPageLayout header={header} leftContent={left} rightSidebar={right} />;

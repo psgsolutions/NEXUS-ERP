@@ -52,7 +52,6 @@ import {
 import { DocumentFlowStepper } from "@/components/ui/DocumentFlowStepper";
 import { OpportunityScorer } from "@/components/sales/OpportunityScorer";
 import { CustomerModal } from "@/components/commerce/CustomerModal";
-import { SalesOrderModal } from "@/components/commerce/SalesOrderModal";
 import { BillingNoteModal } from "@/components/commerce/BillingNoteModal";
 import { CNDNModal } from "@/components/commerce/CNDNModal";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
@@ -64,7 +63,7 @@ import { useCustomers } from "@/hooks/useCustomers";
 import { db } from "@/lib/firebase-client";
 import { collection, query, where, onSnapshot, doc, setDoc, orderBy, limit } from "firebase/firestore";
 
-export async function handleConvertSOApi(quoteId: string, companyId: string) {
+async function handleConvertSOApi(quoteId: string, companyId: string) {
   const res = await apiFetch("/api/sales/convert-so", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -83,6 +82,7 @@ import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { quotationCanDelete, QUOTATION_STAGE, quotationStage, quotationValidUntil, type QuotationStage } from "@/lib/quotation-status";
 import { useUrlTab } from "@/hooks/useUrlTab";
+import { thisMonthIn } from "@/lib/datetime";
 
 
 // ---------- แปลงเอกสารจาก Firestore เป็นแถวในตาราง (ข้อมูลจริงเท่านั้น ไม่มี mock) ----------
@@ -396,7 +396,7 @@ export default function SalesPage() {
     }
   });
   // ตัวเลขหัวหน้า: ยอดขายเดือนนี้ (ใบแจ้งหนี้), อัตราปิดการขาย (ใบเสนอราคาที่ส่งแล้ว), ใบแจ้งหนี้ค้างชำระ
-  const thisMonth = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
+  const thisMonth = thisMonthIn();
   const monthSales = invoicesList
     .filter((inv: any) => !inv.isSample && toDateStr(firstOf(inv, ["issueDate", "issuedAt", "createdAt"])).startsWith(thisMonth))
     .reduce((sum: number, inv: any) => sum + Number(firstOf(inv, ["grandTotal", "totalRevenue", "totalAmount"]) || 0), 0);

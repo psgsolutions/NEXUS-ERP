@@ -4,7 +4,7 @@ import React, { useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { where } from "firebase/firestore";
 import { ArrowLeft } from "lucide-react";
-import { GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, StatusBadge, cn } from "@/components/ui/Base";
+import { DocumentPageHeader, FormCard, FormField, ReadonlyFieldValue, NexusTable, NexusTableCell, NexusTableRow, PillButton, StatusBadge, cn } from "@/components/ui/Base";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
@@ -45,48 +45,43 @@ export default function SerialDetailPage() {
   const w = warrantyState(s);
 
   const header = (
-    <div className="flex items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-5 rounded-3xl backdrop-blur-xl">
-      <PillButton variant="glass" onClick={() => router.back()} className="w-9 h-9 p-0 flex items-center justify-center"><ArrowLeft size={20} /></PillButton>
-      <div className="min-w-0">
-        <div className="flex items-center gap-3 flex-wrap">
-          <h1 className="text-2xl font-semibold text-white tracking-tight truncate">{product?.name || product?.productName || s?.productId || "-"}</h1>
-          <span className="px-3 py-1 rounded-full bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal text-sm font-mono font-bold">{sn}</span>
-          {s && <StatusBadge status={st.badge} label={st.label} />}
-        </div>
-        <p className="text-sm text-white/60 mt-1 font-mono">{product?.sku || ""}</p>
-      </div>
-    </div>
+    <DocumentPageHeader
+      title={product?.name || product?.productName || s?.productId || "-"}
+      docNumber={sn}
+      badges={s ? <StatusBadge status={st.badge} label={st.label} /> : undefined}
+      subtitle={product?.sku || undefined}
+    />
   );
 
-  const row = (k: string, v: React.ReactNode) => (
-    <div className="flex items-center justify-between gap-3 py-2 border-b border-white/5 last:border-0">
-      <span className="text-[12px] text-white/60 shrink-0">{k}</span>
-      <span className="text-[12px] text-white text-right truncate">{v || "-"}</span>
-    </div>
+  const row = (k: string, v: React.ReactNode, mono = false) => (
+    <FormField label={k}>
+      <ReadonlyFieldValue mono={mono}>{v || "-"}</ReadonlyFieldValue>
+    </FormField>
   );
 
   const left = (
     <div className="space-y-4 pb-10">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <GlassCard className="p-5">
-          <h3 className="text-sm font-bold text-white mb-2">ตำแหน่งปัจจุบัน</h3>
-          {row("สถานะ", st.label)}
-          {row("ตำแหน่งล่าสุด", s?.lastLocation || s?.location)}
-          {row("เอกสารอ้างอิงล่าสุด", <span className="font-mono">{s?.lastReference || "-"}</span>)}
-          {row("โครงการ", s?.currentProjectId)}
-          {row("อัปเดตล่าสุด", thDate(s?.updatedAt, true))}
-        </GlassCard>
-        <GlassCard className="p-5">
-          <h3 className="text-sm font-bold text-white mb-2">การรับประกันและบำรุงรักษา</h3>
-          {row("สถานะประกัน", <span className={cn("font-bold", w.tone)}>{w.label}</span>)}
-          {row("เริ่มประกัน", thDate(s?.warrantyStartDate))}
-          {row("สิ้นสุดประกัน", thDate(s?.warrantyEndDate))}
-          {row("รอบบำรุงรักษา", s?.pmFrequency ? `ทุก ${s.pmFrequency} วัน` : "-")}
-          {row("บำรุงรักษาล่าสุด", thDate(s?.lastMaintenanceDate))}
-        </GlassCard>
+        <FormCard title="ตำแหน่งปัจจุบัน" accent="teal">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {row("สถานะ", st.label)}
+            {row("ตำแหน่งล่าสุด", s?.lastLocation || s?.location)}
+            {row("เอกสารอ้างอิงล่าสุด", s?.lastReference || "-", true)}
+            {row("โครงการ", s?.currentProjectId)}
+            {row("อัปเดตล่าสุด", thDate(s?.updatedAt, true))}
+          </div>
+        </FormCard>
+        <FormCard title="การรับประกันและบำรุงรักษา" accent="blue">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            {row("สถานะประกัน", <span className={cn("font-bold", w.tone)}>{w.label}</span>)}
+            {row("เริ่มประกัน", thDate(s?.warrantyStartDate))}
+            {row("สิ้นสุดประกัน", thDate(s?.warrantyEndDate))}
+            {row("รอบบำรุงรักษา", s?.pmFrequency ? `ทุก ${s.pmFrequency} วัน` : "-")}
+            {row("บำรุงรักษาล่าสุด", thDate(s?.lastMaintenanceDate))}
+          </div>
+        </FormCard>
       </div>
-      <GlassCard className="p-2">
-        <h3 className="text-sm font-bold text-white px-3 pt-2 pb-1">ประวัติการเคลื่อนไหว</h3>
+      <FormCard title="ประวัติการเคลื่อนไหว" cleanForm={false}>
         <NexusTable headers={["วันเวลา", "ประเภท", "จาก", "ไป", "เอกสารอ้างอิง"]}>
           {!history.length && <NexusTableRow><NexusTableCell colSpan={5} className="text-center py-8 text-white/40">ยังไม่มีประวัติ</NexusTableCell></NexusTableRow>}
           {history.map((m: any) => {
@@ -102,7 +97,7 @@ export default function SerialDetailPage() {
             );
           })}
         </NexusTable>
-      </GlassCard>
+      </FormCard>
     </div>
   );
 

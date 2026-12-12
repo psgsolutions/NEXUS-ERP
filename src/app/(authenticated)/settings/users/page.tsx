@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Users, ShieldCheck, UserCheck, Link2, Loader2, RefreshCw, UserPlus, Copy, KeyRound } from "lucide-react";
-import { GlassCard, PillButton, PillInput, StatusBadge, cn, NexusSearchInput, NexusTable, NexusTableRow, NexusTableCell } from "@/components/ui/Base";
+import { DocumentPageHeader, FormCard, FormField, GlassCard, PillButton, PillInput, StatusBadge, cn, NexusSearchInput, NexusTable, NexusTableRow, NexusTableCell } from "@/components/ui/Base";
 import { SecurityGuard } from "@/components/shared/SecurityGuard";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
@@ -201,42 +201,32 @@ export default function UsersPage() {
     !q || [u.name, u.email, ...u.roles.map(roleLabel), u.companyId, u.requestedCompanyName].some((v) => String(v || "").toLowerCase().includes(q));
 
   const headerContent = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <div className="w-10 h-10 rounded-full bg-nexus-teal/15 flex items-center justify-center text-nexus-teal border border-nexus-teal/30">
-          <Users size={20} />
-        </div>
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold text-white uppercase tracking-tight">จัดการผู้ใช้งานและสิทธิ์</h1>
-            <span className="px-3 py-1 rounded-full bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal text-sm font-mono font-bold select-none cursor-default pointer-events-none">
-              USERS-ROLES
-            </span>
-          </div>
-          <p className="text-sm text-white/60 font-medium mt-1">
-            {isSuper ? "ผู้ใช้ทุกบริษัทและคำขอเปิดบริษัทใหม่" : "สร้างบัญชีพนักงาน กำหนดตำแหน่งงาน (สิทธิ์ตามตำแหน่ง) และระงับบัญชี — ผู้ดูแลระบบและฝ่ายบุคคลของบริษัท"}
-          </p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
-        <PillButton variant="glass" onClick={load} disabled={loading} className="h-8 px-4 text-xs">
-          <RefreshCw size={14} className={cn("mr-1.5", loading && "animate-spin")} />
-          รีเฟรช
-        </PillButton>
-        {!isSuper && (
-          <PillButton variant="glass" onClick={copyRegisterLink} className="h-8 px-4 text-xs" title="ให้พนักงานสมัครเอง แล้วอนุมัติพร้อมกำหนดตำแหน่งที่แท็บรออนุมัติ">
-            <Link2 size={14} className="mr-1.5" />
-            คัดลอกลิงก์สมัครผู้ใช้
+    <DocumentPageHeader
+      title="จัดการผู้ใช้งานและสิทธิ์"
+      docNumber="USERS-ROLES"
+      subtitle={isSuper ? "ผู้ใช้ทุกบริษัทและคำขอเปิดบริษัทใหม่" : "สร้างบัญชีพนักงาน กำหนดตำแหน่งงาน (สิทธิ์ตามตำแหน่ง) และระงับบัญชี — ผู้ดูแลระบบและฝ่ายบุคคลของบริษัท"}
+      showBack={false}
+      actions={
+        <>
+          <PillButton variant="glass" onClick={load} disabled={loading} className="h-9 px-4 text-xs">
+            <RefreshCw size={14} className={cn("mr-1.5", loading && "animate-spin")} />
+            รีเฟรช
           </PillButton>
-        )}
-        {(isSuper || canManage) && (
-          <PillButton variant="confirm" onClick={() => { setIssued(null); setCreating({ name: "", email: "" }); }} className="h-8 px-5 font-bold text-xs" data-add-user>
-            <UserPlus size={14} className="mr-1.5" />
-            เพิ่มผู้ใช้
-          </PillButton>
-        )}
-      </div>
-    </div>
+          {!isSuper && (
+            <PillButton variant="glass" onClick={copyRegisterLink} className="h-9 px-4 text-xs" title="ให้พนักงานสมัครเอง แล้วอนุมัติพร้อมกำหนดตำแหน่งที่แท็บรออนุมัติ">
+              <Link2 size={14} className="mr-1.5" />
+              คัดลอกลิงก์สมัครผู้ใช้
+            </PillButton>
+          )}
+          {(isSuper || canManage) && (
+            <PillButton variant="confirm" onClick={() => { setIssued(null); setCreating({ name: "", email: "" }); }} className="h-9 px-5 font-bold text-xs" data-add-user>
+              <UserPlus size={14} className="mr-1.5" />
+              เพิ่มผู้ใช้
+            </PillButton>
+          )}
+        </>
+      }
+    />
   );
 
   const tabButton = (id: typeof tab, icon: React.ReactNode, label: string, count?: number) => (
@@ -468,12 +458,12 @@ export default function UsersPage() {
       />
       {emailEdit && (
         <div className="fixed inset-0 z-[100001] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="เปลี่ยนอีเมลเข้าระบบ" onMouseDown={(e) => { if (e.target === e.currentTarget) setEmailEdit(null); }}>
-          <div className="w-full max-w-[520px] rounded-3xl border border-white/10 bg-surface-1 p-6 space-y-3 shadow-2xl" data-email-dialog>
+          <div className="w-full max-w-[520px] rounded-3xl border border-white/10 bg-surface-1 p-6 space-y-3 shadow-2xl nexus-clean-form" data-email-dialog>
             <h3 className="text-[16px] font-bold text-white">เปลี่ยนอีเมลเข้าระบบ</h3>
             <p className="text-[14px] text-white/80">{emailEdit.user.name || "-"} · อีเมลเดิม <span className="font-mono">{emailEdit.user.email}</span></p>
-            <label className="space-y-1 block"><span className="text-[12px] text-white/60">อีเมลใหม่ (ใช้เข้าระบบ)</span>
+            <FormField label="อีเมลใหม่ (ใช้เข้าระบบ)">
               <PillInput type="email" value={emailEdit.email} onChange={(e) => setEmailEdit({ ...emailEdit, email: e.target.value })} placeholder="name@company.com" className="h-9 w-full font-mono" data-new-email />
-            </label>
+            </FormField>
             <ul className="text-[12px] text-white/55 list-disc pl-5 space-y-0.5">
               <li>บัญชีเดิม — ประวัติเอกสาร ตำแหน่ง และลายเซ็นตามมาครบ</li>
               <li>รหัสผ่านเดิม · ผู้ใช้ถูกออกจากระบบทุกเครื่อง แล้วเข้าใหม่ด้วยอีเมลใหม่</li>
@@ -506,34 +496,28 @@ export default function UsersPage() {
   );
 
   const rightSidebar = (
-    <GlassCard accentColor="blue" className="p-6 space-y-6 sticky top-0 relative overflow-hidden">
-      <div className="space-y-1 relative z-10 border-b border-white/5 pb-4">
-        <p className="text-[12px] font-semibold text-white/20 uppercase tracking-[0.2em]">ภาพรวมบัญชี</p>
-        <h5 className="text-sm font-semibold text-white tracking-tight">{isSuper ? "ทุกบริษัท" : companyId}</h5>
-      </div>
-
-      <div className="space-y-4 relative z-10">
-        <div className="flex justify-between items-center pb-4 border-b border-white/5">
+    <FormCard title="ภาพรวมบัญชี" headerRight={<span className="text-[12px] font-mono text-white/60">{isSuper ? "ทุกบริษัท" : companyId}</span>} accent="blue" cleanForm={false} className="sticky top-0 space-y-4">
+      <div className="space-y-3">
+        <div className="flex justify-between items-center pb-3 border-b border-white/5">
           <span className="text-[12px] text-white/60 font-bold">ใช้งานอยู่</span>
           <span className="text-[14px] font-mono font-bold text-nexus-teal">{users.filter((u) => u.status === "ACTIVE").length}</span>
         </div>
-        <div className="flex justify-between items-center pb-4 border-b border-white/5">
+        <div className="flex justify-between items-center pb-3 border-b border-white/5">
           <span className="text-[12px] text-white/60 font-bold">รออนุมัติ</span>
           <span className="text-[14px] font-mono font-bold text-warning">{pending.length}</span>
         </div>
-        <div className="flex justify-between items-center pb-4 border-b border-white/5">
+        <div className="flex justify-between items-center pb-3 border-b border-white/5">
           <span className="text-[12px] text-white/60 font-bold">ถูกระงับ</span>
           <span className="text-[14px] font-mono font-bold text-danger">{users.filter((u) => u.status === "SUSPENDED").length}</span>
         </div>
         {isSuper && (
-          <div className="flex justify-between items-center pb-4 border-b border-white/5">
+          <div className="flex justify-between items-center pb-3 border-b border-white/5">
             <span className="text-[12px] text-white/60 font-bold">คำขอเปิดบริษัท</span>
             <span className="text-[14px] font-mono font-bold text-warning">{registrations.length}</span>
           </div>
         )}
       </div>
-      <div className="absolute bottom-0 right-0 w-48 h-48 bg-nexus-teal/10 blur-[60px] translate-x-1/4 translate-y-1/4 rounded-full pointer-events-none" />
-    </GlassCard>
+    </FormCard>
   );
 
   return <NexusPageLayout header={headerContent} leftContent={leftContent} rightSidebar={rightSidebar} />;

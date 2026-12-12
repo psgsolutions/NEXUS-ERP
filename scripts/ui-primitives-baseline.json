@@ -276,7 +276,7 @@
     "button": 1,
     "input": 0,
     "select": 0,
-    "textarea": 1
+    "textarea": 0
   },
   "src/components/documents/PdfPages.tsx": {
     "button": 4,

@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { PillInput, PillSelect } from "@/components/ui/Base";
+import { FormField, PillInput, PillSelect } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
@@ -29,8 +29,6 @@ export function bankPayload(method: string, v: BankValue) {
   };
 }
 
-const Label = ({ children }: { children: React.ReactNode }) => <label className="text-[12px] font-bold text-white/70 ml-1">{children}</label>;
-
 export function BankPaymentFields({ method, value, onChange, purpose, chequeIncoming }: {
   method: string; value: BankValue; onChange: (v: BankValue) => void;
   /** เช่น "รับเงิน" / "จ่ายเงิน" / "คืนเงิน" */
@@ -46,34 +44,35 @@ export function BankPaymentFields({ method, value, onChange, purpose, chequeInco
 
   return (
     <>
-      <div className="space-y-1">
-        <Label>บัญชีธนาคารที่{purpose} <span className="text-danger">*</span></Label>
+      <FormField
+        label={`บัญชีธนาคารที่${purpose}`}
+        required
+        hint={
+          active.length === 0 ? (
+            <>ยังไม่มีทะเบียนบัญชีธนาคาร · <Link href="/finance/subledgers?tab=bank" className="text-nexus-teal hover:underline">เพิ่มบัญชีธนาคาร</Link> เพื่อให้สมุดเงินฝากแยกตามบัญชีได้</>
+          ) : undefined
+        }
+      >
         {active.length > 0 ? (
           <PillSelect value={value.bankAccountId} onChange={(e) => set({ bankAccountId: e.target.value, bankAccount: "" })} className="w-full h-9 text-sm">
             <option value="">เลือกบัญชีธนาคาร...</option>
             {active.map((a: any) => <option key={a.id} value={a.id}>{a.name} {a.accountNo}</option>)}
           </PillSelect>
         ) : (
-          <>
-            <PillInput value={value.bankAccount} onChange={(e) => set({ bankAccount: e.target.value, bankAccountId: "" })} placeholder="เช่น กสิกรไทย 123-4-56789-0" className="w-full h-9 text-sm" />
-            <p className="text-[11px] text-white/40 ml-1">ยังไม่มีทะเบียนบัญชีธนาคาร · <Link href="/finance/subledgers?tab=bank" className="text-nexus-teal hover:underline">เพิ่มบัญชีธนาคาร</Link> เพื่อให้สมุดเงินฝากแยกตามบัญชีได้</p>
-          </>
+          <PillInput value={value.bankAccount} onChange={(e) => set({ bankAccount: e.target.value, bankAccountId: "" })} placeholder="เช่น กสิกรไทย 123-4-56789-0" className="w-full h-9 text-sm" />
         )}
-      </div>
+      </FormField>
       {method === "CHEQUE" && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 xl:col-span-2">
-          <div className="space-y-1">
-            <Label>เลขที่เช็ค <span className="text-danger">*</span></Label>
+          <FormField label="เลขที่เช็ค" required>
             <PillInput value={value.chequeNo} onChange={(e) => set({ chequeNo: e.target.value })} className="w-full h-9 text-sm font-mono" />
-          </div>
-          <div className="space-y-1">
-            <Label>วันที่หน้าเช็ค <span className="text-danger">*</span></Label>
+          </FormField>
+          <FormField label="วันที่หน้าเช็ค" required>
             <PillInput type="date" value={value.chequeDate} onChange={(e) => set({ chequeDate: e.target.value })} className="w-full h-9 text-sm" />
-          </div>
-          <div className="space-y-1">
-            <Label>{chequeIncoming ? "ธนาคารผู้ออกเช็ค" : "ธนาคาร/สาขาของเช็ค"}</Label>
+          </FormField>
+          <FormField label={chequeIncoming ? "ธนาคารผู้ออกเช็ค" : "ธนาคาร/สาขาของเช็ค"}>
             <ChoiceInput historyKey="finance.bankName" value={value.chequeBank} onChange={(v) => set({ chequeBank: v })} options={THAI_BANKS} placeholder={chequeIncoming ? "เช่น ไทยพาณิชย์ สาขาสีลม" : "ถ้ามี"} className="w-full" />
-          </div>
+          </FormField>
         </div>
       )}
     </>

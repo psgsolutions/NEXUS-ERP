@@ -14,7 +14,7 @@ import {
   CheckCircle2,
   X
 } from "lucide-react";
-import { PillButton, PillInput, PillSelect, Modal, PillTabs, NexusDataField, cn, NexusDatePicker } from "@/components/ui/Base";
+import { FormCard, FormField, PillButton, PillInput, PillSelect, Modal, PillTabs, NexusDataField, cn, NexusDatePicker } from "@/components/ui/Base";
 
 interface ReceiptModalProps {
   isOpen: boolean;
@@ -104,13 +104,13 @@ export function ReceiptModal({ isOpen, onClose, onSave }: ReceiptModalProps) {
           <div className="max-w-4xl mx-auto space-y-12">
             <div className="flex justify-between items-end border-b border-white/5 pb-8">
               <div className="space-y-1">
-                <p className="text-[12px] font-semibold text-nexus-teal uppercase tracking-[0.2em]">โหมดลูกหนี้ (AR_COLLECT_V3.0)</p>
-                <h4 className="text-xl font-semibold text-white uppercase tracking-tight">บันทึกรับเงิน</h4>
+                <p className="text-[12px] font-semibold text-nexus-teal">โหมดลูกหนี้</p>
+                <h4 className="text-xl font-semibold text-white tracking-tight">บันทึกรับเงิน</h4>
               </div>
-              <PillTabs 
+              <PillTabs
                  tabs={[
-                   { id: "header", label: "Header Data" },
-                   { id: "invoices", label: "Invoice Allocation" }
+                   { id: "header", label: "ข้อมูลเอกสาร" },
+                   { id: "invoices", label: "จัดสรรใบแจ้งหนี้" }
                  ]}
                  activeTab={activeTab}
                  onTabChange={setActiveTab}
@@ -119,66 +119,62 @@ export function ReceiptModal({ isOpen, onClose, onSave }: ReceiptModalProps) {
 
             <div className="space-y-10 animate-in fade-in slide-in-from-left-4 duration-500">
               {activeTab === "header" && (
-                <div className="space-y-10">
-                  <div className="grid grid-cols-2 gap-8">
-                    <Field label="ลูกค้า *">
-                       <div className="flex gap-2">
-                          <PillSelect 
+                <FormCard title="รายละเอียดการรับชำระ">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <FormField label="ลูกค้า" required>
+                       <div className="flex gap-2 items-center" data-compact-controls="">
+                          <PillSelect
                             value={header.customer}
                             onChange={(e) => setHeader({...header, customer: e.target.value})}
-                            className="flex-1 px-6"
+                            className="flex-1"
                           >
                              <option value="">ค้นหาลูกค้า...</option>
                              <option>Hospital A</option>
                              <option>Site X</option>
                              <option>Project Y</option>
                           </PillSelect>
-                          <PillButton onClick={loadCustomerInvoices} className="px-6 shadow-neon-teal">ดึงยอดค้าง</PillButton>
+                          <PillButton onClick={loadCustomerInvoices} className="px-4 shrink-0 shadow-neon-teal">ดึงยอดค้าง</PillButton>
                        </div>
-                    </Field>
-                    <Field label="วันที่รับชำระ">
+                    </FormField>
+                    <FormField label="วันที่รับชำระ">
                       <NexusDatePicker value={header.date}
                         onChange={(e) => setHeader({...header, date: e.target.value})}
-                        className="w-full" 
+                        className="w-full"
                       />
-                    </Field>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-8">
-                    <Field label="เข้าบัญชี">
-                      <PillSelect 
+                    </FormField>
+                    <FormField label="เข้าบัญชี">
+                      <PillSelect
                         value={header.bankAccount}
                         onChange={(e) => setHeader({...header, bankAccount: e.target.value})}
-                        className="w-full px-6"
+                        className="w-full"
                       >
-                         <option>SCB - 123-4-XXXXX-X (Main)</option>
-                         <option>KBank - 789-0-XXXXX-X (Service)</option>
+                         <option>SCB - 123-4-XXXXX-X (หลัก)</option>
+                         <option>KBank - 789-0-XXXXX-X (บริการ)</option>
                          <option>เงินสด</option>
                       </PillSelect>
-                    </Field>
-                    <Field label="ช่องทางชำระเงิน">
-                      <PillSelect 
+                    </FormField>
+                    <FormField label="ช่องทางชำระเงิน">
+                      <PillSelect
                         value={header.paymentMethod}
                         onChange={(e) => setHeader({...header, paymentMethod: e.target.value})}
-                        className="w-full px-6"
+                        className="w-full"
                       >
                          <option value="transfer">โอนเงิน</option>
                          <option value="cash">เงินสด</option>
                          <option value="cheque">เช็ค</option>
                          <option value="credit_card">บัตรเครดิต</option>
                       </PillSelect>
-                    </Field>
+                    </FormField>
+                    <FormField label="อ้างอิง / บันทึกเพิ่มเติม" className="md:col-span-2">
+                      <PillInput
+                        value={header.reference}
+                        onChange={(e) => setHeader({...header, reference: e.target.value})}
+                        placeholder="เช่น เลขที่เช็ค, สลิปโอนเงิน..."
+                        className="w-full"
+                      />
+                    </FormField>
                   </div>
-
-                  <Field label="อ้างอิง / บันทึกเพิ่มเติม">
-                    <PillInput 
-                      value={header.reference}
-                      onChange={(e) => setHeader({...header, reference: e.target.value})}
-                      placeholder="เช่น เลขที่เช็ค, สลิปโอนเงิน..." 
-                      className="w-full" 
-                    />
-                  </Field>
-                </div>
+                </FormCard>
               )}
 
               {activeTab === "invoices" && (
@@ -246,8 +242,8 @@ export function ReceiptModal({ isOpen, onClose, onSave }: ReceiptModalProps) {
         <div className="w-[420px] flex flex-col bg-surface-1 p-12 flex-shrink-0">
           <div className="flex-1 space-y-10">
             <div className="space-y-1">
-              <p className="text-[12px] font-semibold text-white/20 uppercase tracking-[0.2em]">สรุปยอดรับชำระ</p>
-              <h5 className="text-sm font-semibold text-white uppercase tracking-tight">Receipt Allocation</h5>
+              <p className="text-[12px] font-semibold text-white/40">สรุปยอดรับชำระ</p>
+              <h5 className="text-sm font-semibold text-white">การจัดสรรยอดรับ</h5>
             </div>
 
             <div className="p-8 rounded-2xl bg-white/[0.03] border border-white/10 space-y-6">
@@ -287,14 +283,5 @@ export function ReceiptModal({ isOpen, onClose, onSave }: ReceiptModalProps) {
         </div>
       </div>
     </Modal>
-  );
-}
-
-function Field({ label, children }: { label: string, children: React.ReactNode }) {
-  return (
-    <div className="space-y-3">
-      <label className="text-[12px] font-semibold text-white/30 uppercase tracking-widest ml-1">{label}</label>
-      {children}
-    </div>
   );
 }

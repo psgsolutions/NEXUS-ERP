@@ -3,8 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSystemDialog } from "@/context/DialogContext";
-import { FileText, ShieldCheck, CheckCircle2, Download, ArrowRight, Percent, ArrowLeft, AlertTriangle } from "lucide-react";
-import { PillButton, PillSelect, PillInput, GlassCard, NexusTable, NexusTableRow, NexusTableCell, cn } from "@/components/ui/Base";
+import { FileText, ShieldCheck, CheckCircle2, Download, ArrowRight, Percent, AlertTriangle } from "lucide-react";
+import { DocumentPageHeader, FormCard, FormField, PillButton, PillSelect, PillInput, NexusTable, NexusTableRow, NexusTableCell, cn } from "@/components/ui/Base";
 import { formatCurrency } from "@/lib/erp-logic";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
@@ -102,56 +102,49 @@ export default function NewTaxFilingPage() {
   };
 
   const headerContent = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={() => (step > 1 ? setStep(1) : router.back())} className="w-9 h-9 p-0 flex items-center justify-center">
-          <ArrowLeft size={20} />
-        </PillButton>
-        <div>
-          <h1 className="text-2xl font-semibold text-white uppercase tracking-tight">การยื่นแบบและชำระภาษี</h1>
-          <p className="text-sm text-white/60 font-medium mt-1">คำนวณจากรายการบัญชีและเอกสารภาษีจริงของบริษัท แล้วบันทึกการยื่นเพื่อกันการยื่นซ้ำ</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
-        <PillButton variant="glass" className="h-8 px-4 font-bold text-xs" onClick={downloadCsv} disabled={loading || (taxType === "VAT30" ? !vat : wht.length === 0)}>
-          <Download size={14} className="mr-1.5" /> ดาวน์โหลด CSV
-        </PillButton>
-        {step === 1 ? (
-          <PillButton variant="primary" className="h-8 px-5 font-bold text-xs" onClick={() => setStep(2)} disabled={loading || !!lock}>
-            ตรวจสอบและยืนยัน <ArrowRight size={14} className="ml-1.5" />
+    <DocumentPageHeader
+      title="การยื่นแบบและชำระภาษี"
+      subtitle="คำนวณจากรายการบัญชีและเอกสารภาษีจริงของบริษัท แล้วบันทึกการยื่นเพื่อกันการยื่นซ้ำ"
+      onBack={() => (step > 1 ? setStep(1) : router.back())}
+      actions={
+        <>
+          <PillButton variant="glass" className="h-8 px-4 font-bold text-xs" onClick={downloadCsv} disabled={loading || (taxType === "VAT30" ? !vat : wht.length === 0)}>
+            <Download size={14} className="mr-1.5" /> ดาวน์โหลด CSV
           </PillButton>
-        ) : (
-          <PillButton variant="confirm" className={cn("h-8 px-5 font-bold text-xs", isSaving && "opacity-50")} onClick={handleConfirm} disabled={isSaving}>
-            <ShieldCheck size={14} className="mr-1.5" /> {isSaving ? "กำลังบันทึก..." : "ยืนยันบันทึกการยื่น"}
-          </PillButton>
-        )}
-      </div>
-    </div>
+          {step === 1 ? (
+            <PillButton variant="primary" className="h-8 px-5 font-bold text-xs" onClick={() => setStep(2)} disabled={loading || !!lock}>
+              ตรวจสอบและยืนยัน <ArrowRight size={14} className="ml-1.5" />
+            </PillButton>
+          ) : (
+            <PillButton variant="confirm" className={cn("h-8 px-5 font-bold text-xs", isSaving && "opacity-50")} onClick={handleConfirm} disabled={isSaving}>
+              <ShieldCheck size={14} className="mr-1.5" /> {isSaving ? "กำลังบันทึก..." : "ยืนยันบันทึกการยื่น"}
+            </PillButton>
+          )}
+        </>
+      }
+    />
   );
 
   const leftContent = (
     <div className="space-y-4 pb-10">
-      <GlassCard className="p-6 space-y-6 border-white/5 bg-black/20">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-cyan-500/10 flex items-center justify-center text-cyan-400 border border-cyan-500/20"><Percent size={24} /></div>
-          <div>
-            <h4 className="text-xl font-semibold text-white tracking-tight">ยื่นแบบภาษีประจำงวด</h4>
-            <p className="text-[12px] text-white/40">{TAX_LABEL[taxType]} • งวด {periodLabel(period)}</p>
-          </div>
-        </div>
-
+      <FormCard
+        title="ยื่นแบบภาษีประจำงวด"
+        icon={<Percent size={15} />}
+        headerRight={<span className="text-[12px] text-white/50">{TAX_LABEL[taxType]} • งวด {periodLabel(period)}</span>}
+        className="space-y-5"
+      >
         {step === 1 && (
-          <div className="grid grid-cols-2 gap-6">
-            <Field label="ประเภทแบบภาษี">
-              <PillSelect value={taxType} onChange={(e) => setTaxType(e.target.value as TaxType)} className="w-full h-9 px-6 rounded-full font-bold">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FormField label="ประเภทแบบภาษี">
+              <PillSelect value={taxType} onChange={(e) => setTaxType(e.target.value as TaxType)} className="w-full h-9">
                 <option value="VAT30">{TAX_LABEL.VAT30}</option>
                 <option value="PND3">{TAX_LABEL.PND3}</option>
                 <option value="PND53">{TAX_LABEL.PND53}</option>
               </PillSelect>
-            </Field>
-            <Field label="งวดภาษี (เดือน)">
-              <PillInput type="month" value={period} onChange={(e) => setPeriod(e.target.value)} className="w-full h-9 px-6 rounded-full font-bold" />
-            </Field>
+            </FormField>
+            <FormField label="งวดภาษี (เดือน)">
+              <PillInput type="month" value={period} onChange={(e) => setPeriod(e.target.value)} className="w-full h-9 font-mono" />
+            </FormField>
           </div>
         )}
 
@@ -223,13 +216,12 @@ export default function NewTaxFilingPage() {
             </p>
           </div>
         )}
-      </GlassCard>
+      </FormCard>
     </div>
   );
 
   const rightSidebar = (
-    <div className="bg-white/[0.02] border border-white/5 rounded-3xl p-5 shadow-2xl space-y-4 sticky top-0">
-      <p className="text-[12px] font-semibold text-white/40 tracking-widest">ขั้นตอนการดำเนินการ</p>
+    <FormCard title="ขั้นตอนการดำเนินการ" cleanForm={false} className="sticky top-0 space-y-3">
       <div className={cn("p-4 rounded-2xl border", step === 1 ? "bg-cyan-500/10 border-cyan-500/20" : "bg-white/[0.02] border-white/5 opacity-50")}>
         <p className="text-[11px] font-semibold text-cyan-400 tracking-widest mb-1">ขั้นที่ 1</p>
         <p className="text-[12px] font-bold text-white">ตรวจสอบยอดภาษี</p>
@@ -238,7 +230,7 @@ export default function NewTaxFilingPage() {
         <p className="text-[11px] font-semibold text-white/40 tracking-widest mb-1">ขั้นที่ 2</p>
         <p className="text-[12px] font-bold text-white flex items-center gap-2">บันทึกการยื่น {lock && <CheckCircle2 size={14} className="text-emerald-400" />}</p>
       </div>
-    </div>
+    </FormCard>
   );
 
   return <NexusPageLayout header={headerContent} leftContent={leftContent} rightSidebar={rightSidebar} />;
@@ -249,15 +241,6 @@ function Stat({ label, value, accent, plain }: { label: string; value: number; a
     <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 space-y-1">
       <p className="text-[12px] font-semibold text-white/40">{label}</p>
       <p className={cn("text-2xl font-black font-mono", accent ? "text-cyan-400" : "text-white")}>{plain ? value.toLocaleString() : formatCurrency(value)}</p>
-    </div>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-2 w-full flex flex-col items-start justify-center">
-      <label className="text-[12px] font-bold text-white/70 ml-1">{label}</label>
-      {children}
     </div>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 
+import { useToday } from "@/hooks/useToday";
 import React, { useState, useEffect } from "react";
 import { FileText, CheckCircle2, RefreshCw, CalendarDays, Receipt } from "lucide-react";
-import { Modal, PillButton, PillInput, PillSelect, CreatableCombobox, NexusDatePicker } from "@/components/ui/Base";
+import { FormCard, FormField, ReadonlyFieldValue, Modal, PillButton, PillInput, CreatableCombobox, NexusDatePicker } from "@/components/ui/Base";
 import { useSystemDialog } from "@/context/DialogContext";
 import { cn } from "@/lib/utils";
 
@@ -16,11 +17,12 @@ interface CNDNModalProps {
 export function CNDNModal({ isOpen, onClose, onSave, initialData }: CNDNModalProps) {
   const { showAlert } = useSystemDialog();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const today = useToday();
   const [form, setForm] = useState<any>({
     id: "",
     customerId: "",
     type: "CN",
-    issueDate: new Date().toISOString().split('T')[0],
+    issueDate: today,
     refInvoiceId: "",
     totalAmount: 0,
     status: "pending",
@@ -57,62 +59,50 @@ export function CNDNModal({ isOpen, onClose, onSave, initialData }: CNDNModalPro
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-[11px] font-medium text-white/50 uppercase tracking-widest">ประเภท</label>
-              <CreatableCombobox 
-                value={form.type} 
-                onChange={(val) => setForm({...form, type: val as "CN" | "DN"})}
-                options={[
-                  { value: "CN", label: "ใบลดหนี้" },
-                  { value: "DN", label: "ใบเพิ่มหนี้" }
-                ]}
-                allowCustom={false}
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-[11px] font-medium text-white/50 uppercase tracking-widest">เลขที่เอกสาร</label>
-              <PillInput value={form.id || "-"} disabled className="w-full font-mono text-nexus-blue border-nexus-blue/30" />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-[11px] font-medium text-white/50 uppercase tracking-widest">รหัสลูกค้า</label>
-              <PillInput value={form.customerId || "-"} disabled className="w-full font-mono text-white/70" />
-            </div>
-            <div className="space-y-2">
-              <label className="text-[11px] font-medium text-white/50 uppercase tracking-widest">อ้างอิงใบแจ้งหนี้</label>
-              <PillInput 
-                value={form.refInvoiceId} 
-                onChange={(e) => setForm({...form, refInvoiceId: e.target.value})}
-                className="w-full font-mono text-white/70" 
-                disabled={!!initialData?.id}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-[11px] font-medium text-white/50 uppercase tracking-widest">วันที่ออกเอกสาร</label>
-              <div className="relative">
-                <CalendarDays className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" size={16} />
-                <NexusDatePicker value={form.issueDate} 
-                  onChange={(e) => setForm({...form, issueDate: e.target.value})}
-                  className="w-full pl-10" 
+          <FormCard title="ข้อมูลใบลดหนี้ / เพิ่มหนี้" icon={<Receipt size={16} className="text-nexus-blue" />} accent="blue">
+            <div className="grid grid-cols-2 gap-3">
+              <FormField label="ประเภท">
+                <CreatableCombobox
+                  value={form.type}
+                  onChange={(val) => setForm({...form, type: val as "CN" | "DN"})}
+                  options={[
+                    { value: "CN", label: "ใบลดหนี้" },
+                    { value: "DN", label: "ใบเพิ่มหนี้" }
+                  ]}
+                  allowCustom={false}
                 />
-              </div>
+              </FormField>
+              <FormField label="เลขที่เอกสาร">
+                <ReadonlyFieldValue mono tone="teal">{form.id || "-"}</ReadonlyFieldValue>
+              </FormField>
+              <FormField label="รหัสลูกค้า">
+                <ReadonlyFieldValue mono>{form.customerId || "-"}</ReadonlyFieldValue>
+              </FormField>
+              <FormField label="อ้างอิงใบแจ้งหนี้">
+                <PillInput
+                  value={form.refInvoiceId}
+                  onChange={(e) => setForm({...form, refInvoiceId: e.target.value})}
+                  className="w-full h-8 font-mono"
+                  disabled={!!initialData?.id}
+                />
+              </FormField>
+              <FormField label="วันที่ออกเอกสาร">
+                <NexusDatePicker
+                  value={form.issueDate}
+                  onChange={(e) => setForm({...form, issueDate: e.target.value})}
+                  className="w-full h-8 font-mono text-center"
+                />
+              </FormField>
+              <FormField label="เหตุผล">
+                <PillInput
+                  value={form.reason}
+                  onChange={(e) => setForm({...form, reason: e.target.value})}
+                  className="w-full h-8"
+                  placeholder="ระบุเหตุผลการลดหนี้ / เพิ่มหนี้"
+                />
+              </FormField>
             </div>
-            <div className="space-y-2">
-              <label className="text-[11px] font-medium text-white/50 uppercase tracking-widest">เหตุผล</label>
-              <PillInput 
-                value={form.reason} 
-                onChange={(e) => setForm({...form, reason: e.target.value})}
-                className="w-full" 
-                placeholder="ระบุเหตุผลการลดหนี้ / เพิ่มหนี้"
-              />
-            </div>
-          </div>
+          </FormCard>
           
           <div className="p-6 rounded-2xl bg-nexus-blue/5 border border-nexus-blue/20 flex flex-col items-center shadow-inner">
              <span className="text-[11px] text-nexus-blue/70 uppercase tracking-widest mb-2 font-bold">มูลค่าสุทธิ</span>

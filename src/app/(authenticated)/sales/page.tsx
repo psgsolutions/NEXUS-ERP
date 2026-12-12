@@ -52,7 +52,6 @@ import {
 import { DocumentFlowStepper } from "@/components/ui/DocumentFlowStepper";
 import { OpportunityScorer } from "@/components/sales/OpportunityScorer";
 import { CustomerModal } from "@/components/commerce/CustomerModal";
-import { SalesOrderModal } from "@/components/commerce/SalesOrderModal";
 import { BillingNoteModal } from "@/components/commerce/BillingNoteModal";
 import { CNDNModal } from "@/components/commerce/CNDNModal";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
@@ -64,7 +63,7 @@ import { useCustomers } from "@/hooks/useCustomers";
 import { db } from "@/lib/firebase-client";
 import { collection, query, where, onSnapshot, doc, setDoc, orderBy, limit } from "firebase/firestore";
 
-export async function handleConvertSOApi(quoteId: string, companyId: string) {
+async function handleConvertSOApi(quoteId: string, companyId: string) {
   const res = await apiFetch("/api/sales/convert-so", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -83,6 +82,7 @@ import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { quotationCanDelete, QUOTATION_STAGE, quotationStage, quotationValidUntil, type QuotationStage } from "@/lib/quotation-status";
 import { useUrlTab } from "@/hooks/useUrlTab";
+import { thisMonthIn } from "@/lib/datetime";
 
 
 // ---------- แปลงเอกสารจาก Firestore เป็นแถวในตาราง (ข้อมูลจริงเท่านั้น ไม่มี mock) ----------
@@ -292,7 +292,10 @@ export default function SalesPage() {
     // Receipts
     const unsubRec = listen("receipts", (d) => ({
       id: firstOf(d, ["receiptNo", "documentNo", "docNumber"]) || "-",
-      invoiceId: firstOf(d, ["invoiceNo", "invoiceRefNo", "invoiceId"]) || "-",
+      invoiceId: d.docKind === "deposit"
+        ? `มัดจำ · ${firstOf(d, ["salesOrderNo", "salesOrderId"]) || "-"}`
+        : firstOf(d, ["invoiceNo", "invoiceRefNo", "invoiceId"]) || "-",
+      docKind: d.docKind || "",
       date: toDateStr(firstOf(d, ["paymentDate", "createdAt"])),
       total: toMoney(firstOf(d, ["amount", "grandTotal", "totalAmount", "totalRevenue"])),
       status: String(d.status || "").toLowerCase() === "cancelled" ? "cancelled" : "paid",
@@ -393,7 +396,7 @@ export default function SalesPage() {
     }
   });
   // ตัวเลขหัวหน้า: ยอดขายเดือนนี้ (ใบแจ้งหนี้), อัตราปิดการขาย (ใบเสนอราคาที่ส่งแล้ว), ใบแจ้งหนี้ค้างชำระ
-  const thisMonth = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
+  const thisMonth = thisMonthIn();
   const monthSales = invoicesList
     .filter((inv: any) => !inv.isSample && toDateStr(firstOf(inv, ["issueDate", "issuedAt", "createdAt"])).startsWith(thisMonth))
     .reduce((sum: number, inv: any) => sum + Number(firstOf(inv, ["grandTotal", "totalRevenue", "totalAmount"]) || 0), 0);
@@ -549,10 +552,16 @@ export default function SalesPage() {
             </PillButton>
           )}
           {activeTab === "receipts" && (
-            <PillButton variant="save" onClick={() => router.push("/finance/receipts/new")} className="h-8 px-5 shadow-neon-teal">
-              <Landmark size={14} className="mr-1.5" />
-              รับชำระจาก INV
-            </PillButton>
+            <>
+              <PillButton variant="primary" onClick={() => router.push("/sales/deposits")} className="h-8 px-4 shadow-neon-teal">
+                <Receipt size={14} className="mr-1.5" />
+                รับเงินมัดจำ
+              </PillButton>
+              <PillButton variant="save" onClick={() => router.push("/finance/receipts/new")} className="h-8 px-5 shadow-neon-teal">
+                <Landmark size={14} className="mr-1.5" />
+                รับชำระจาก INV
+              </PillButton>
+            </>
           )}
         </div>
       </section>
@@ -839,7 +848,7 @@ export default function SalesPage() {
                     >
                       {filteredReceipts.map(rec => (
                         <ReceiptRow
-                          onPrint={() => setPrintDoc({ type: "receipt", id: rec.docId, title: `ใบเสร็จรับเงิน ${rec.id}` })}
+                          onPrint={() => setPrintDoc({ type: "receipt", id: rec.docId, title: `${rec.docKind === "deposit" ? "ใบรับเงินมัดจำ" : "ใบเสร็จรับเงิน"} ${rec.id}` })}
                           key={rec.docId}
                           docId={rec.docId}
                           id={rec.id}

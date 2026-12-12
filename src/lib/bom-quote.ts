@@ -8,6 +8,9 @@
  */
 import { bomToRecipe, defaultInputs, expandBom, jobBom, markupOf, salePrice, type BomInputs, type BomLineItem, type BomSettings, type BomSpec, type CodeResolver, type JobBomRow } from "./bom";
 import { normalizeRecipe, type ServiceRecipe } from "./service-recipe";
+import { exVat } from "@/lib/vat-markup";
+import { productUnitChain, rateOf, unitCostFactor, unitsEnabled } from "@/lib/product-units";
+import { unitLevel } from "@/lib/ref-prices";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -61,13 +64,13 @@ export interface BomWarning { kind: BomWarnKind; itemId: any; name: string; text
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 
 /** ราคาต่อหน่วยหลังส่วนลดของบรรทัด (ใช้เทียบ markup) */
-export function netUnitPrice(item: any): number {
+export function netUnitPrice(item: any, includedVatRate = 0): number {
   const qty = num(item?.qty) || 1, price = num(item?.price), disc = num(item?.discountValue);
   const lineDisc = item?.discountType === "PERCENT" ? price * qty * (disc / 100) : disc;
-  return Math.max(0, price - lineDisc / qty);
+  return exVat(Math.max(0, price - lineDisc / qty), includedVatRate);
 }
 
-export function lineWarnings(item: any, s: BomSettings, resolve: CodeResolver): BomWarning[] {
+export function lineWarnings(item: any, s: BomSettings, resolve: CodeResolver, includedVatRate = 0): BomWarning[] {
   const b = lineBom(item, s, resolve);
   if (!b) return [];
   const out: BomWarning[] = [];
@@ -75,7 +78,7 @@ export function lineWarnings(item: any, s: BomSettings, resolve: CodeResolver): 
   if (b.missing.length) out.push({ kind: "missing", itemId: item.id, name, codes: b.missing, text: `ไม่พบราคากลาง ${b.missing.join(", ")} (ต้นทุนต่ำกว่าจริง)` });
   const est = b.items.filter((i) => i.status === "Y").map((i) => i.code);
   if (est.length) out.push({ kind: "estimated", itemId: item.id, name, codes: est, text: `มีราคาประมาณการ (ต้องยืนยัน) ${est.join(", ")}` });
-  const m = markupOf(netUnitPrice(item), b.costPerUnit);
+  const m = markupOf(netUnitPrice(item, includedVatRate), b.costPerUnit);
   // เกณฑ์เตือน = "เตือนเมื่อ markup ต่ำกว่า" ในตั้งค่า BOM · เผื่อปัดเศษสตางค์: ราคาที่ตั้งตามเกณฑ์พอดี ไม่ถือว่าต่ำ
   const floor = Number.isFinite(s.minMarkup) ? s.minMarkup : s.markup;
   if (m !== null && m < floor - 0.0005) out.push({ kind: "lowMarkup", itemId: item.id, name, markup: m, text: `กำไร (markup) ${pct(m)} ต่ำกว่าเกณฑ์ ${pct(floor)}` });
@@ -93,13 +96,13 @@ export interface QuoteBom {
   lineCost: number;
   /** ส่วนต่างจากการปัดเศษ (ควรเพิ่มเป็นบรรทัดเหมาต่องาน) */
   roundingDiff: number;
-  /** ราคาขายรวมของบรรทัด BOM (หลังส่วนลด) */
+  /** ราคาขายรวมของบรรทัด BOM ตามที่กรอก (หลังส่วนลด · รวม VAT ถ้าใบเป็นราคารวม VAT) */
   sale: number;
   lines: { itemId: any; name: string; qty: number; costPerUnit: number; items: BomLineItem[] }[];
   warnings: BomWarning[];
 }
 
-export function quoteBom(items: any[], s: BomSettings, resolve: CodeResolver): QuoteBom {
+export function quoteBom(items: any[], s: BomSettings, resolve: CodeResolver, includedVatRate = 0): QuoteBom {
   const lines: QuoteBom["lines"] = [];
   const warnings: BomWarning[] = [];
   let sale = 0;
@@ -110,7 +113,7 @@ export function quoteBom(items: any[], s: BomSettings, resolve: CodeResolver): Q
     if (!(qty > 0)) continue;
     lines.push({ itemId: it.id, name: String(it.name || ""), qty, costPerUnit: b.costPerUnit, items: b.items });
     sale += netUnitPrice(it) * qty;
-    warnings.push(...lineWarnings(it, s, resolve));
+    warnings.push(...lineWarnings(it, s, resolve, includedVatRate));
   }
   const job = jobBom(lines.map((l) => ({ units: l.qty, items: l.items })));
   return { rows: job.rows, cost: job.cost, lineCost: job.unroundedCost, roundingDiff: r2(job.cost - job.unroundedCost), sale: r2(sale), lines, warnings };
@@ -127,17 +130,37 @@ export function roundingLine(diff: number, s: BomSettings) {
 // สินค้ากลาง → รุ่นที่ซื้อจริง
 // ---------------------------------------------------------------------------
 /** per = จำนวนหน่วยของสินค้ากลางใน 1 หน่วยของรุ่นจริง (เช่น สายกลางหน่วย ม. · รุ่นจริงขายเป็นกล่อง 305 ม. → 305) */
-export interface RealModel { productId: string; primary?: boolean; per?: number }
+/** unit = หน่วยของรุ่นจริงที่ per อ้าง (server จำไว้ตอนบันทึก) — รุ่นจริงเปลี่ยนไปนับเป็นเมตรทีหลัง per ยังแปลถูก */
+export interface RealModel { productId: string; primary?: boolean; per?: number; unit?: string }
 
 export function normalizeRealModels(raw: unknown, selfId?: string): RealModel[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
-  const list = raw.slice(0, 20).map((m: any) => ({ productId: String(m?.productId ?? "").trim().slice(0, 120), primary: !!m?.primary, per: num(m?.per) > 0 ? Math.round(num(m.per) * 10000) / 10000 : 1 }))
+  const list = raw.slice(0, 20).map((m: any) => ({ productId: String(m?.productId ?? "").trim().slice(0, 120), primary: !!m?.primary, per: num(m?.per) > 0 ? Math.round(num(m.per) * 10000) / 10000 : 1, unit: String(m?.unit ?? "").trim().slice(0, 40) }))
     .filter((m) => m.productId && m.productId !== selfId && !m.productId.includes("/") && !seen.has(m.productId) && (seen.add(m.productId), true));
   // รุ่นหลักมีได้รุ่นเดียว (ไม่ได้เลือก = รุ่นแรก)
   const pi = Math.max(0, list.findIndex((m) => m.primary));
-  return list.map((m, i) => ({ productId: m.productId, ...(i === pi ? { primary: true } : {}), ...(m.per !== 1 ? { per: m.per } : {}) }));
+  return list.map((m, i) => ({ productId: m.productId, ...(i === pi ? { primary: true } : {}), ...(m.per !== 1 ? { per: m.per } : {}), ...(m.unit ? { unit: m.unit } : {}) }));
 }
+
+/**
+ * จำนวนหน่วยสินค้ากลางใน 1 หน่วยสต็อกของรุ่นจริง
+ *  หน่วยเดียว = per ที่ตั้งไว้ (กล่อง = 305 ม.)
+ *  หลายหน่วย: หน่วยสินค้ากลางอยู่ในสายหน่วยของรุ่นจริง = ใช้สายหน่วย · ไม่อยู่ = per ÷ อัตราของหน่วยที่ per อ้าง
+ */
+export function modelPerStock(real: any, genericUnit: unknown, m: RealModel): number {
+  const per = m.per || 1;
+  if (!unitsEnabled(real)) return per;
+  const l = unitLevel(real, genericUnit);
+  return l ? 1 / l.rateToBase : per / (unitCostFactor(real, m.unit || real.unit) || 1);
+}
+
+/** หน่วยที่ใช้สั่งซื้อ: สินค้าหลายหน่วยซื้อเป็นบรรจุภัณฑ์หลัก (k = กี่หน่วยเล็กสุด) */
+const buyUnit = (p: any): { unit: string; k: number } | null => {
+  if (!unitsEnabled(p)) return null;
+  const unit = String(p.unitPricing.mainUnit), k = rateOf(unit, productUnitChain(p));
+  return k ? { unit, k } : null;
+};
 
 export const primaryModel = (p: any): RealModel | null => {
   const list = normalizeRealModels(p?.realModels, p?.id);
@@ -159,17 +182,20 @@ export function purchaseRows(rows: JobBomRow[], byId: Map<string, any>): Purchas
     const real = pm ? byId.get(pm.productId) : null;
     const key = real ? real.id : r.productId || r.code;
     // ราคากลางผูกกับสินค้าจริงคนละหน่วยโดยตรง (เช่น สาย ม. → กล่อง 305 ม.) = ซื้อสินค้านั้นเป็นหน่วยของมัน
-    const direct = !real && (r.per || 1) > 1;
-    const per = direct ? r.per! : pm?.per || 1;
+    const direct = !real && !!g && ((r.per || 1) !== 1 || unitsEnabled(g));
+    const perStock = direct ? r.per || 1 : real ? modelPerStock(real, r.unit, pm!) : 1;
+    const pack = real || direct ? buyUnit(real || g) : null;
+    // per = หน่วยสินค้ากลางใน 1 หน่วยซื้อ (สินค้าหลายหน่วยซื้อเป็นบรรจุภัณฑ์หลัก เช่น ขดละ 305 ม.)
+    const per = perStock * (pack?.k || 1);
     const qtyIn = real || direct ? r.qty / per : r.qty;
     // ต้นทุนประมาณการต่อหน่วยซื้อ: ต้นทุนจริงของรุ่นที่ซื้อ ถ้ายังไม่มี = ราคากลาง × จำนวนต่อหน่วยซื้อ
     const realCost = real ? num(real.pricing?.costWAC ?? real.costPrice ?? real.cost) : 0;
-    const unitCost = r2(real ? (realCost > 0 ? realCost : num(r.unitCost) * per) : direct ? num(r.unitCost) * per : num(r.unitCost));
+    const unitCost = r2(real ? (realCost > 0 ? realCost * (pack?.k || 1) : num(r.unitCost) * per) : direct ? num(r.unitCost) * per : num(r.unitCost));
     const cur = out.get(key);
     if (cur) { cur.qty += qtyIn; cur.genericQty += r.qty; continue; }
     out.set(key, {
       code: r.code, genericId: r.productId, genericName: r.name, genericQty: r.qty, genericUnit: r.unit,
-      productId: real?.id || r.productId, sku: String(real?.sku || g?.sku || ""), name: real?.name || r.name, unit: real?.unit || (direct ? r.baseUnit || g?.unit || r.unit : r.unit), qty: qtyIn, unitCost, mapped: !!real || direct, ...(r.missing ? { missing: true } : {}),
+      productId: real?.id || r.productId, sku: String(real?.sku || g?.sku || ""), name: real?.name || r.name, unit: pack?.unit || real?.unit || (direct ? r.baseUnit || g?.unit || r.unit : r.unit), qty: qtyIn, unitCost, mapped: !!real || direct, ...(r.missing ? { missing: true } : {}),
     });
   }
   return [...out.values()].map((p) => ({ ...p, qty: p.mapped ? Math.ceil(p.qty - 1e-9) : r2(p.qty) }));

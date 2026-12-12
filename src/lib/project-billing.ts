@@ -1,18 +1,23 @@
+import { DEFAULT_VAT_RATE, fromSatang, percentOfSatang, prorateSatang, roundBaht, splitVatInclusive, toSatang, vatOf } from "./money";
+
 /**
  * การเรียกเก็บเงินตามงวดงานของโครงการ (ฟังก์ชันล้วน ใช้ทั้ง server และหน้าจอ)
  *
  * ยอดงวดในโครงการ (milestone.amount) เป็นยอดรวม VAT ตามสัญญา
- *  W = มูลค่างานก่อน VAT          = amount / 1.07
+ *  W = มูลค่างานก่อน VAT          = amount / (1 + VAT%)
  *  R = เงินประกันผลงานที่ลูกค้าหัก   = W × retention%
  *  D = หักคืนเงินล่วงหน้า (มัดจำ)      = W × advance% (งวดสุดท้ายหักส่วนที่เหลือทั้งหมด)
  *  B = ยอดเรียกเก็บก่อน VAT        = W − R − D
- *  V = ภาษีมูลค่าเพิ่ม (ยังไม่ถึงกำหนด) = B × 7%   (VAT ของเงินประกันเกิดตอนเบิกคืน, ของเงินล่วงหน้าเกิดตอนรับเงินล่วงหน้า)
+ *  V = ภาษีมูลค่าเพิ่ม (ยังไม่ถึงกำหนด) = B × VAT%   (VAT ของเงินประกันเกิดตอนเบิกคืน, ของเงินล่วงหน้าเกิดตอนรับเงินล่วงหน้า)
  *  G = ยอดเรียกเก็บรวม VAT         = B + V
  * งานบริการ/จ้างทำของ (ม.78/1): ออกใบแจ้งหนี้ก่อน ใบกำกับภาษีออกตอนรับเงิน
+ *
+ * คำนวณเป็นสตางค์ผ่าน money.ts · อัตรา VAT (%) รับจากตั้งค่าบริษัท (settings.vatRate) ไม่ส่ง = 7%
  */
 
-export const VAT_RATE = 0.07;
-const r2 = (n: number) => Math.round(n * 100) / 100;
+const r2 = roundBaht;
+/** ยอด (บาท) × pct% ปัดเป็นสตางค์ครั้งเดียว */
+const pctOf = (baht: number, pct: number) => fromSatang(percentOfSatang(toSatang(baht), pct));
 
 export interface ProgressBillAmounts {
   workValue: number;  // W
@@ -24,14 +29,14 @@ export interface ProgressBillAmounts {
 }
 
 /** advanceDeduct: ยอดหักคืนเงินล่วงหน้าที่คำนวณไว้แล้ว (ดู advanceRecovery) */
-export function progressBillAmounts(amountInclVat: number, retentionPercent: number, vatRegistered = true, advanceDeduct = 0): ProgressBillAmounts {
+export function progressBillAmounts(amountInclVat: number, retentionPercent: number, vatRegistered = true, advanceDeduct = 0, vatRate: number = DEFAULT_VAT_RATE): ProgressBillAmounts {
   const a = Math.max(0, Number(amountInclVat) || 0);
   const pct = Math.min(20, Math.max(0, Number(retentionPercent) || 0));
-  const workValue = r2(vatRegistered ? a / (1 + VAT_RATE) : a);
-  const retention = r2(workValue * pct / 100);
+  const workValue = vatRegistered ? splitVatInclusive(a, vatRate).subTotal : r2(a);
+  const retention = pctOf(workValue, pct);
   const deduct = r2(Math.min(Math.max(0, Number(advanceDeduct) || 0), workValue - retention));
   const base = r2(workValue - retention - deduct);
-  const vat = vatRegistered ? r2(base * VAT_RATE) : 0;
+  const vat = vatRegistered ? vatOf(base, vatRate) : 0;
   return { workValue, retention, advanceDeduct: deduct, base, vat, total: r2(base + vat) };
 }
 
@@ -40,22 +45,22 @@ export function advanceRecovery(workValue: number, advancePercent: number, outst
   const left = Math.max(0, Number(outstanding) || 0);
   if (!(left > 0.009)) return 0;
   if (isLastMilestone) return r2(left);
-  return r2(Math.min(left, (Number(workValue) || 0) * (Number(advancePercent) || 0) / 100));
+  return r2(Math.min(left, pctOf(Number(workValue) || 0, Number(advancePercent) || 0)));
 }
 
 /** ใบแจ้งหนี้เงินล่วงหน้า: มูลค่าสัญญาก่อน VAT × advance% (VAT เกิดตอนรับเงินล่วงหน้า) */
-export function advanceBillAmounts(contractInclVat: number, advancePercent: number, vatRegistered = true): ProgressBillAmounts {
+export function advanceBillAmounts(contractInclVat: number, advancePercent: number, vatRegistered = true, vatRate: number = DEFAULT_VAT_RATE): ProgressBillAmounts {
   const c = Math.max(0, Number(contractInclVat) || 0);
   const pct = Math.min(50, Math.max(0, Number(advancePercent) || 0));
-  const base = r2((vatRegistered ? c / (1 + VAT_RATE) : c) * pct / 100);
-  const vat = vatRegistered ? r2(base * VAT_RATE) : 0;
+  const base = pctOf(vatRegistered ? splitVatInclusive(c, vatRate).subTotal : c, pct);
+  const vat = vatRegistered ? vatOf(base, vatRate) : 0;
   return { workValue: 0, retention: 0, advanceDeduct: 0, base, vat, total: r2(base + vat) };
 }
 
 /** ใบเบิกคืนเงินประกันผลงาน: ฐาน = ยอดเงินประกันคงค้าง VAT เกิดตอนนี้ (ยังไม่ถึงกำหนดจนรับเงิน) */
-export function retentionReleaseAmounts(retentionOutstanding: number, vatRegistered = true): ProgressBillAmounts {
+export function retentionReleaseAmounts(retentionOutstanding: number, vatRegistered = true, vatRate: number = DEFAULT_VAT_RATE): ProgressBillAmounts {
   const base = r2(Math.max(0, Number(retentionOutstanding) || 0));
-  const vat = vatRegistered ? r2(base * VAT_RATE) : 0;
+  const vat = vatRegistered ? vatOf(base, vatRate) : 0;
   return { workValue: 0, retention: -base, advanceDeduct: 0, base, vat, total: r2(base + vat) };
 }
 
@@ -67,7 +72,7 @@ export function vatPortionOfPayment(inv: { grandTotal: number; vatAmount: number
   const g = Number(inv.grandTotal) || 0, v = Number(inv.vatAmount) || 0;
   if (!(g > 0) || !(v > 0)) return { base: r2(amount), vat: 0 };
   const done = Number(inv.vatRealized) || 0;
-  const vat = balanceAfter <= 0.009 ? r2(v - done) : r2(Math.min(v - done, amount * v / g));
+  const vat = balanceAfter <= 0.009 ? r2(v - done) : Math.min(r2(v - done), fromSatang(prorateSatang(toSatang(amount), toSatang(v), toSatang(g))));
   return { base: r2(amount - vat), vat: Math.max(0, vat) };
 }
 

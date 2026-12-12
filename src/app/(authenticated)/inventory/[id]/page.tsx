@@ -38,10 +38,14 @@ import {
   NexusTableCell,
   StatusBadge,
   MasterMetricCard,
-  PillBackButton,
-  NexusDataField,
   PillInput,
   PillSelect,
+  PillTextarea,
+  PillCheckbox,
+  FormCard,
+  FormField,
+  ReadonlyFieldValue,
+  DocumentPageHeader,
   Toast
 } from "@/components/ui/Base";
 import { AttachmentPicker } from "@/components/shared/AttachmentPicker";
@@ -73,6 +77,7 @@ import { ProductLotsCard } from "@/components/inventory/ProductLotsCard";
 import { can } from "@/lib/permissions";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { FieldHistory } from "@/components/ui/FieldHistory";
+import { refCostUnitLabel } from "@/lib/ref-prices";
 
 /** ช่องที่ฝ่ายขาย/วิศวกร (ไม่มีสิทธิ์คลัง) แก้ได้ — ตรงกับ PRODUCT_SALES_FIELDS ที่ server */
 const SALES_FIELDS = ["description", "datasheetUrl", "warrantyMonths"];
@@ -251,10 +256,12 @@ export default function ProductDetailPage() {
     setIsEditMode(false);
   };
 
+  // งานบริการ/งานติดตั้ง: ไม่มีสต็อกของตัวเอง (ใส่จำนวนในใบเสนอราคาได้เลย) — ซ่อนส่วนควบคุมสต็อก แสดงสูตรคำนวณราคาแทน
+  const isService = String((product as any)?.itemType || "").toUpperCase() === "SERVICE";
   const tabs = [
     { id: "overview", label: "ข้อมูลสินค้า", icon: <Info size={14} /> },
     { id: "pricing", label: "ราคาและต้นทุน", icon: <DollarSign size={14} /> },
-    { id: "stock", label: "ควบคุมสต็อก", icon: <Box size={14} /> },
+    ...(isService ? [] : [{ id: "stock", label: "ควบคุมสต็อก", icon: <Box size={14} /> }]),
     { id: "history", label: "ความเคลื่อนไหว", icon: <Activity size={14} /> }
   ];
 
@@ -290,42 +297,27 @@ export default function ProductDetailPage() {
   }
 
   const headerContent = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={() => router.back()} className="w-9 h-9 p-0 flex items-center justify-center">
-          <ArrowLeft size={20} />
-        </PillButton>
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold text-white uppercase tracking-tight">
-              {product.name}
-            </h1>
-            <span className="px-3 py-1 rounded-full bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal text-sm font-mono font-bold select-none cursor-default pointer-events-none">
-              {product.sku || productId}
-            </span>
-          </div>
-          <p className="text-sm text-white/60 font-medium mt-1">
-            รายละเอียดข้อมูลสินค้า สต็อกคงเหลือ ต้นทุน และประวัติการเคลื่อนไหวสินค้าในระบบ
-          </p>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
-        {isEditMode ? (
+    <DocumentPageHeader
+      title={product.name}
+      docNumber={product.sku || productId}
+      subtitle="รายละเอียดข้อมูลสินค้า สต็อกคงเหลือ ต้นทุน และประวัติการเคลื่อนไหวสินค้าในระบบ"
+      actions={
+        isEditMode ? (
           <>
             {masterCtx && masterCtx.companyCount > 1 && (
               masterCtx.canEditMaster ? (
-                <label className="flex items-center gap-2 text-[12px] text-white/60 cursor-pointer" title="ชื่อ รายละเอียด หมวด จะเปลี่ยนให้ทุกบริษัทในเครือที่ไม่ได้ตั้งชื่อของตัวเอง">
-                  <input type="checkbox" checked={saveToGroup} onChange={(e) => setSaveToGroup(e.target.checked)} className="accent-nexus-teal" />
-                  บันทึกเป็นค่ากลางของเครือ
-                </label>
+                <PillCheckbox
+                  label="บันทึกเป็นค่ากลางของเครือ"
+                  checked={saveToGroup}
+                  onChange={(e) => setSaveToGroup(e.target.checked)}
+                />
               ) : (
                 <span className="text-[12px] text-white/40" title="SKU บาร์โค้ด ยี่ห้อ หน่วย แก้ได้เฉพาะผู้ดูแลเครือ">ชื่อ/รายละเอียดที่แก้จะใช้เฉพาะบริษัทนี้</span>
               )
             )}
             <PillButton
               variant="glass"
-              className="h-8 px-4 text-xs font-bold text-white/50"
+              className="h-9 px-4 text-xs font-bold text-white/60"
               onClick={handleCancel}
               disabled={isSaving}
             >
@@ -333,7 +325,7 @@ export default function ProductDetailPage() {
             </PillButton>
             <PillButton
               variant="save"
-              className="h-8 px-5 font-bold text-xs"
+              className="h-9 px-5 font-bold text-xs"
               onClick={handleSave}
               disabled={isSaving}
             >
@@ -343,21 +335,21 @@ export default function ProductDetailPage() {
           </>
         ) : (
           <>
-          {canFull && <RecordDeleteButton kind="products" id={productId} name={product.name} record={product} onDeleted={() => router.push("/inventory")} className="h-8 px-4 text-xs" />}
-          {(canFull || canSalesInfo) && (
-            <PillButton
-              variant="confirm"
-              className="h-8 px-4 text-xs font-bold flex items-center gap-1.5"
-              onClick={() => setIsEditMode(true)}
-              data-product-edit
-            >
-              <Edit3 size={14} /> {canFull ? "แก้ไขข้อมูล" : "แก้ไขรายละเอียด/สเปก"}
-            </PillButton>
-          )}
+            {canFull && <RecordDeleteButton kind="products" id={productId} name={product.name} record={product} onDeleted={() => router.push("/inventory")} className="h-9 px-4 text-xs" />}
+            {(canFull || canSalesInfo) && (
+              <PillButton
+                variant="confirm"
+                className="h-9 px-4 text-xs font-bold flex items-center gap-1.5"
+                onClick={() => setIsEditMode(true)}
+                data-product-edit
+              >
+                <Edit3 size={14} /> {canFull ? "แก้ไขข้อมูล" : "แก้ไขรายละเอียด/สเปก"}
+              </PillButton>
+            )}
           </>
-        )}
-      </div>
-    </div>
+        )
+      }
+    />
   );
 
   const leftContent = (
@@ -368,13 +360,23 @@ export default function ProductDetailPage() {
 
         {/* Summary Metrics */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <MasterMetricCard
-            icon={<Package size={20} />}
-            label="คงเหลือในคลัง"
-            value={`${form.onHand.toLocaleString()} ${form.unit}`}
-            color="text-nexus-teal"
-            neon="shadow-neon-teal"
-          />
+          {isService ? (
+            <MasterMetricCard
+              icon={<Package size={20} />}
+              label="ประเภท"
+              value="งานบริการ ไม่ใช้สต็อก"
+              color="text-nexus-teal"
+              neon="shadow-neon-teal"
+            />
+          ) : (
+            <MasterMetricCard
+              icon={<Package size={20} />}
+              label="คงเหลือในคลัง"
+              value={`${form.onHand.toLocaleString()} ${form.unit}`}
+              color="text-nexus-teal"
+              neon="shadow-neon-teal"
+            />
+          )}
           <MasterMetricCard
             icon={<TrendingUp size={20} />}
             label="ต้นทุนเฉลี่ย"
@@ -383,8 +385,8 @@ export default function ProductDetailPage() {
           />
           <MasterMetricCard
             icon={<BarChart3 size={20} />}
-            label="มูลค่ารวมในคลัง"
-            value={`\u0E3F${totalValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}`}
+            label={isService ? `ราคาขาย/${form.unit || "หน่วย"}` : "มูลค่ารวมในคลัง"}
+            value={`\u0E3F${(isService ? form.priceProject : totalValue).toLocaleString(undefined, isService ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 })}`}
             color="text-warning"
           />
         </div>
@@ -401,15 +403,8 @@ export default function ProductDetailPage() {
 
         {/* Tab: Overview - Product Info */}
         {activeTab === "overview" && (
-          <GlassCard className="p-4 border-white/5 bg-black/15 space-y-3">
-            <div className="flex items-center gap-3 border-b border-white/5 pb-4">
-              <Zap size={16} className="text-nexus-blue" />
-              <h3 className="text-[12px] font-medium text-nexus-blue uppercase tracking-widest">
-                อัตลักษณ์พัสดุ
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <FormCard title="อัตลักษณ์พัสดุ" icon={<Zap size={15} />} accent="blue">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField label={canSku ? "รหัสสินค้า (ระบบกำหนด · ผู้ดูแลแก้ได้)" : "รหัสสินค้า (ระบบกำหนด)"}>
                 {isEditMode && canSku ? (
                   <PillInput
@@ -419,31 +414,24 @@ export default function ProductDetailPage() {
                     className="w-full font-mono text-nexus-blue font-bold"
                   />
                 ) : (
-                  <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 font-mono text-sm font-bold text-nexus-blue">
-                    {form.sku || "—"}
-                  </div>
+                  <ReadonlyFieldValue mono className="text-nexus-blue">{form.sku || "—"}</ReadonlyFieldValue>
                 )}
               </FormField>
 
-              <FormField label="บาร์โค้ด (ยิงจากสินค้า หรือว่างไว้ใช้ SKU)">
+              <FormField label="บาร์โค้ด (ยิงจากสินค้า หรือว่างไว้ใช้ SKU)" error={barcodeConflict ? `ซ้ำกับ ${barcodeConflict}` : undefined}>
                 {ed("barcode") ? (
-                  <>
-                    <PillInput
-                      value={form.barcode}
-                      onChange={(e) => setForm({ ...form, barcode: e.target.value })}
-                      placeholder="ยิงบาร์โค้ดที่ตัวสินค้า..."
-                      className="w-full font-mono"
-                    />
-                    {barcodeConflict && <p className="text-[11px] text-danger mt-1 ml-2">ซ้ำกับ {barcodeConflict}</p>}
-                  </>
+                  <PillInput
+                    value={form.barcode}
+                    onChange={(e) => setForm({ ...form, barcode: e.target.value })}
+                    placeholder="ยิงบาร์โค้ดที่ตัวสินค้า..."
+                    className="w-full font-mono"
+                  />
                 ) : (
-                  <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 font-mono text-sm font-bold text-white/80">
-                    {form.barcode || "— (ใช้ SKU)"}
-                  </div>
+                  <ReadonlyFieldValue mono>{form.barcode || "— (ใช้ SKU)"}</ReadonlyFieldValue>
                 )}
               </FormField>
 
-              <FormField label="ชื่อพัสดุ / สินค้า *">
+              <FormField label="ชื่อพัสดุ / สินค้า" required>
                 {ed("name") ? (
                   <PillInput
                     value={form.name}
@@ -452,19 +440,15 @@ export default function ProductDetailPage() {
                     className="w-full"
                   />
                 ) : (
-                  <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 text-sm font-bold text-white">
-                    {form.name || "—"}
-                  </div>
+                  <ReadonlyFieldValue>{form.name || "—"}</ReadonlyFieldValue>
                 )}
               </FormField>
 
               <FormField label="หมวดหมู่สินค้า">
                 {ed("category") ? (
-                  <ChoiceInput value={form.category} onChange={(v) => setForm({ ...form, category: v })} options={choices.category} placeholder="เลือกหรือพิมพ์หมวดหมู่" className="w-full" />
+                  <ChoiceInput historyKey="product.category" value={form.category} onChange={(v) => setForm({ ...form, category: v })} options={choices.category} placeholder="เลือกหรือพิมพ์หมวดหมู่" className="w-full" />
                 ) : (
-                  <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 text-sm font-bold text-white/70">
-                    {form.category || "—"}
-                  </div>
+                  <ReadonlyFieldValue>{form.category || "—"}</ReadonlyFieldValue>
                 )}
               </FormField>
 
@@ -477,67 +461,62 @@ export default function ProductDetailPage() {
                     className="w-full"
                   />
                 ) : (
-                  <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 text-sm font-bold text-white/70">
-                    {form.brand || "—"}
-                  </div>
+                  <ReadonlyFieldValue>{form.brand || "—"}</ReadonlyFieldValue>
                 )}
               </FormField>
 
               <FormField label="หน่วยนับ">
                 {ed("unit") ? (
-                  <ChoiceInput value={form.unit} onChange={(v) => setForm({ ...form, unit: v })} options={choices.unit} placeholder="เลือกหรือพิมพ์หน่วย" className="w-full" />
+                  <ChoiceInput historyKey="product.unit" value={form.unit} onChange={(v) => setForm({ ...form, unit: v })} options={choices.unit} placeholder="เลือกหรือพิมพ์หน่วย" className="w-full" />
                 ) : (
-                  <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 text-sm font-bold text-white/70">
-                    {form.unit || "—"}
-                  </div>
+                  <ReadonlyFieldValue>{form.unit || "—"}</ReadonlyFieldValue>
                 )}
               </FormField>
 
-              <FormField label="คำอธิบายสินค้า">
+              <FormField label="คำอธิบายสินค้า" className="md:col-span-2">
                 {ed("description") ? (
                   <FieldHistory k="product.description" value={form.description} onPick={(v) => setForm({ ...form, description: v })}>
-                    <textarea
+                    <PillTextarea
                       value={form.description}
                       onChange={(e) => setForm({ ...form, description: e.target.value })}
                       placeholder="รายละเอียดสินค้าสำหรับเอกสาร..."
-                      rows={5}
-                      className="w-full px-4 py-3 rounded-2xl bg-white/15 border border-white/10 text-sm font-bold text-white focus:outline-none focus:border-nexus-teal/30 resize-none"
+                      rows={4}
                     />
                   </FieldHistory>
                 ) : (
-                  <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 text-sm text-white/60 min-h-[80px]">
-                    {form.description || <span className="text-white/20">ยังไม่มีคำอธิบาย</span>}
+                  <div className={cn("px-2.5 py-1.5 text-[14px] border-b border-white/15 min-h-[60px] whitespace-pre-wrap", form.description ? "text-white/85" : "text-white/35")}>
+                    {form.description || "ยังไม่มีคำอธิบาย"}
                   </div>
                 )}
               </FormField>
               <FormField label="หมวดย่อย">
-                {ed("subCategory") ? <ChoiceInput value={form.subCategory} onChange={(v) => setForm({ ...form, subCategory: v })} options={choices.subCategory} placeholder="เลือกหรือพิมพ์หมวดย่อย" className="w-full" /> : <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 text-sm font-bold text-white/70">{form.subCategory || "—"}</div>}
+                {ed("subCategory") ? <ChoiceInput historyKey="product.subCategory" value={form.subCategory} onChange={(v) => setForm({ ...form, subCategory: v })} options={choices.subCategory} placeholder="เลือกหรือพิมพ์หมวดย่อย" className="w-full" /> : <ReadonlyFieldValue>{form.subCategory || "—"}</ReadonlyFieldValue>}
               </FormField>
               <FormField label="รุ่น">
-                {ed("model") ? <PillInput value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} placeholder="รุ่นของผู้ผลิต" className="w-full" /> : <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 text-sm font-bold text-white/70">{form.model || "—"}</div>}
+                {ed("model") ? <PillInput value={form.model} onChange={(e) => setForm({ ...form, model: e.target.value })} placeholder="รุ่นของผู้ผลิต" className="w-full" /> : <ReadonlyFieldValue>{form.model || "—"}</ReadonlyFieldValue>}
               </FormField>
-              <FormField label="Part number / รหัสผู้ผลิต">
-                {ed("partNumber") ? <PillInput value={form.partNumber} onChange={(e) => setForm({ ...form, partNumber: e.target.value })} placeholder="รหัสสินค้าของผู้ผลิต/แบรนด์" className="w-full font-mono" /> : <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 text-sm font-bold text-white/70 font-mono">{form.partNumber || "—"}</div>}
+              <FormField label="รหัสผู้ผลิต">
+                {ed("partNumber") ? <PillInput value={form.partNumber} onChange={(e) => setForm({ ...form, partNumber: e.target.value })} placeholder="รหัสสินค้าของผู้ผลิต/แบรนด์" className="w-full font-mono" /> : <ReadonlyFieldValue mono>{form.partNumber || "—"}</ReadonlyFieldValue>}
               </FormField>
               <FormField label="รับประกัน (เดือน)">
-                {ed("warrantyMonths") ? <PillInput inputMode="numeric" value={String(form.warrantyMonths || "")} onChange={(e) => setForm({ ...form, warrantyMonths: Number(e.target.value.replace(/[^\d]/g, "")) || 0 })} placeholder="เช่น 12" className="w-full font-mono" /> : <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 text-sm font-bold text-white/70">{form.warrantyMonths ? `${form.warrantyMonths} เดือน` : "—"}</div>}
+                {ed("warrantyMonths") ? <PillInput inputMode="numeric" value={String(form.warrantyMonths || "")} onChange={(e) => setForm({ ...form, warrantyMonths: Number(e.target.value.replace(/[^\d]/g, "")) || 0 })} placeholder="เช่น 12" className="w-full font-mono" /> : <ReadonlyFieldValue>{form.warrantyMonths ? `${form.warrantyMonths} เดือน` : "—"}</ReadonlyFieldValue>}
               </FormField>
               <FormField label="สถานะสินค้า">
                 {ed("lifecycleStatus") ? (
                   <PillSelect value={form.lifecycleStatus} onChange={(e) => setForm({ ...form, lifecycleStatus: e.target.value })} className="w-full">
                     {LIFECYCLE.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
                   </PillSelect>
-                ) : <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 text-sm font-bold text-white/70">{LIFECYCLE.find((x) => x.value === form.lifecycleStatus)?.label || form.lifecycleStatus}</div>}
+                ) : <ReadonlyFieldValue>{LIFECYCLE.find((x) => x.value === form.lifecycleStatus)?.label || form.lifecycleStatus}</ReadonlyFieldValue>}
               </FormField>
               <FormField label="ลิงก์ datasheet">
                 {ed("datasheetUrl") ? <PillInput value={form.datasheetUrl} onChange={(e) => setForm({ ...form, datasheetUrl: e.target.value })} placeholder="https://..." className="w-full" /> : (
-                  <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 text-sm truncate">
-                    {form.datasheetUrl ? <a href={form.datasheetUrl} target="_blank" rel="noreferrer" className="text-nexus-teal hover:underline">เปิด datasheet</a> : <span className="text-white/30">—</span>}
+                  <div className="px-2.5 py-1.5 text-[14px] border-b border-white/15 truncate">
+                    {form.datasheetUrl ? <a href={form.datasheetUrl} target="_blank" rel="noreferrer" className="text-nexus-teal hover:underline">เปิด datasheet</a> : <span className="text-white/35">—</span>}
                   </div>
                 )}
               </FormField>
             </div>
-          </GlassCard>
+          </FormCard>
         )}
 
         {/* คุณลักษณะเฉพาะเป็นข้อ ๆ (AI อ่าน datasheet ได้) — ใช้ในร่าง TOR · คอลัมน์หลักให้เห็นประโยคเต็ม */}
@@ -547,140 +526,106 @@ export default function ProductDetailPage() {
 
         {/* Tab: Pricing */}
         {activeTab === "pricing" && (
-          <GlassCard className="p-4 border-white/5 bg-black/15 space-y-3">
-            <div className="flex items-center gap-3 border-b border-white/5 pb-4">
-              <DollarSign size={16} className="text-warning" />
-              <h3 className="text-[12px] font-medium text-warning uppercase tracking-widest">
-                โครงสร้างราคาและต้นทุน
-              </h3>
+          <FormCard title="โครงสร้างราคาและต้นทุน" icon={<DollarSign size={15} />} accent="warning">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+              <FormField label="ราคาเสนอโครงการ">
+                {ed("priceProject") ? (
+                  <PillInput
+                    type="number"
+                    value={form.priceProject}
+                    onChange={(e) => setForm({ ...form, priceProject: Number(e.target.value) })}
+                    className="w-full font-mono mono-numbers"
+                  />
+                ) : (
+                  <ReadonlyFieldValue mono>฿{form.priceProject.toLocaleString(undefined, { minimumFractionDigits: 2 })}</ReadonlyFieldValue>
+                )}
+              </FormField>
+
+              <FormField label="ราคาขายปลีก">
+                {ed("pricePOS") ? (
+                  <PillInput
+                    type="number"
+                    value={form.pricePOS}
+                    onChange={(e) => setForm({ ...form, pricePOS: Number(e.target.value) })}
+                    className="w-full font-mono mono-numbers"
+                  />
+                ) : (
+                  <ReadonlyFieldValue mono>฿{form.pricePOS.toLocaleString(undefined, { minimumFractionDigits: 2 })}</ReadonlyFieldValue>
+                )}
+              </FormField>
+
+              <FormField label="ราคาส่ง">
+                {ed("priceWholesale") ? (
+                  <PillInput inputMode="decimal" value={String(form.priceWholesale || "")} onChange={(e) => setForm({ ...form, priceWholesale: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 })} className="w-full font-mono mono-numbers" />
+                ) : (
+                  <ReadonlyFieldValue mono>฿{form.priceWholesale.toLocaleString(undefined, { minimumFractionDigits: 2 })}</ReadonlyFieldValue>
+                )}
+              </FormField>
+
+              {/* ต้นทุนเฉลี่ยคำนวณจากการรับสินค้าเท่านั้น (แก้ตรงจะทำให้มูลค่าสต็อกไม่ตรงบัญชี) */}
+              <FormField label="ต้นทุนเฉลี่ย (คำนวณอัตโนมัติ)">
+                <ReadonlyFieldValue mono className="text-nexus-teal">฿{form.costWAC.toLocaleString(undefined, { minimumFractionDigits: 2 })}</ReadonlyFieldValue>
+              </FormField>
+              {/* ราคากลาง (BOM) — ใช้คิดต้นทุนงานบริการแบบ BOM ก่อนต้นทุนเฉลี่ย · แก้ที่ คลัง › ราคากลาง */}
+              {Number((product as any)?.refCost) > 0 && (() => { const rp = product as any; return (
+                <FormField label={`ราคากลาง BOM (${rp.bomCode || "-"})`} className="md:col-span-2">
+                  <Link href="/inventory/ref-prices" className={cn("block py-1 font-mono font-semibold text-[15px] border-b border-white/15 hover:border-nexus-teal/40",
+                    rp.refCostStatus === "Y" ? "text-danger" : rp.refCostStatus === "WEB" ? "text-nexus-blue" : "text-white")}
+                    title={String(rp.refCostSource || "")} data-product-refcost>
+                    ฿{Number(rp.refCost).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    <span className="ml-2 text-[11px] font-normal text-white/50">{rp.refCostStatus === "Y" ? "ประมาณการ ต้องยืนยัน" : rp.refCostStatus === "WEB" ? "ราคาเว็บ" : "ไฟล์บริษัท"}{Number(rp.refCostPer) > 1 ? ` · 1 ${refCostUnitLabel(rp)} = ${rp.refCostPer} ${rp.refCostUnit}` : ""}</span>
+                  </Link>
+                </FormField>
+              ); })()}
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="col-span-full p-4 rounded-2xl bg-white/[0.02] border border-white/5 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-                <FormField label="ราคาเสนอโครงการ">
-                  {ed("priceProject") ? (
-                    <div className="relative">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30 text-sm font-bold">฿</span>
-                      <PillInput
-                        type="number"
-                        value={form.priceProject}
-                        onChange={(e) => setForm({ ...form, priceProject: Number(e.target.value) })}
-                        className="w-full pl-8 font-mono mono-numbers"
-                      />
-                    </div>
-                  ) : (
-                    <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 font-mono font-bold text-white">
-                      ฿{form.priceProject.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                    </div>
-                  )}
-                </FormField>
-
-                <FormField label="ราคาขายปลีก">
-                  {ed("pricePOS") ? (
-                    <div className="relative">
-                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30 text-sm font-bold">฿</span>
-                      <PillInput
-                        type="number"
-                        value={form.pricePOS}
-                        onChange={(e) => setForm({ ...form, pricePOS: Number(e.target.value) })}
-                        className="w-full pl-8 font-mono mono-numbers"
-                      />
-                    </div>
-                  ) : (
-                    <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 font-mono font-bold text-white">
-                      ฿{form.pricePOS.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                    </div>
-                  )}
-                </FormField>
-
-                <FormField label="ราคาส่ง">
-                  {ed("priceWholesale") ? (
-                    <PillInput inputMode="decimal" value={String(form.priceWholesale || "")} onChange={(e) => setForm({ ...form, priceWholesale: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 })} className="w-full font-mono mono-numbers" />
-                  ) : (
-                    <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 font-mono font-bold text-white">฿{form.priceWholesale.toLocaleString(undefined, { minimumFractionDigits: 2 })}</div>
-                  )}
-                </FormField>
-
-                {/* ต้นทุนเฉลี่ยคำนวณจากการรับสินค้าเท่านั้น (แก้ตรงจะทำให้มูลค่าสต็อกไม่ตรงบัญชี) */}
-                <FormField label="ต้นทุนเฉลี่ย (คำนวณอัตโนมัติ)">
-                  <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 font-mono font-bold text-nexus-teal">
-                    ฿{form.costWAC.toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </div>
-                </FormField>
-                {/* ราคากลาง (BOM) — ใช้คิดต้นทุนงานบริการแบบ BOM ก่อนต้นทุนเฉลี่ย · แก้ที่ คลัง › ราคากลาง */}
-                {Number((product as any)?.refCost) > 0 && (() => { const rp = product as any; return (
-                  <FormField label={`ราคากลาง BOM (${rp.bomCode || "-"})`}>
-                    <Link href="/inventory/ref-prices" className={cn("block px-4 py-3 rounded-2xl bg-white/15 border border-white/5 font-mono font-bold hover:border-nexus-teal/40",
-                      rp.refCostStatus === "Y" ? "text-danger" : rp.refCostStatus === "WEB" ? "text-nexus-blue" : "text-white")}
-                      title={String(rp.refCostSource || "")} data-product-refcost>
-                      ฿{Number(rp.refCost).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                      <span className="ml-2 text-[11px] font-normal text-white/50">{rp.refCostStatus === "Y" ? "ประมาณการ ต้องยืนยัน" : rp.refCostStatus === "WEB" ? "ราคาเว็บ" : "ไฟล์บริษัท"}{Number(rp.refCostPer) > 1 ? ` · 1 ${rp.unit} = ${rp.refCostPer} ${rp.refCostUnit}` : ""}</span>
-                    </Link>
-                  </FormField>
-                ); })()}
+            {/* Margin Indicator */}
+            <div className="flex flex-col md:flex-row gap-4 pt-2">
+              <div className="flex-1 p-5 rounded-2xl bg-nexus-teal/5 border border-nexus-teal/15 flex flex-col items-center justify-center gap-2">
+                <span className="text-[11px] font-semibold text-nexus-teal">อัตรากำไรโครงการ</span>
+                <div className={cn("text-3xl font-bold font-mono", margin >= 20 ? "text-nexus-teal" : margin >= 0 ? "text-warning" : "text-danger")}>
+                  {margin}%
+                </div>
+                <span className="text-xs text-white/40 font-bold">
+                  กำไรต่อหน่วย: ฿{(form.priceProject - form.costWAC).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                </span>
               </div>
 
-              {/* Margin Indicator */}
-              <div className="col-span-full flex flex-col md:flex-row gap-4">
-                <div className="flex-1 p-5 rounded-2xl bg-nexus-teal/5 border border-nexus-teal/15 flex flex-col items-center justify-center gap-2">
-                  <span className="text-[11px] font-normal text-nexus-teal uppercase tracking-widest">Project Margin</span>
-                  <div className={cn("text-3xl font-bold font-mono", margin >= 20 ? "text-nexus-teal" : margin >= 0 ? "text-warning" : "text-danger")}>
-                    {margin}%
-                  </div>
-                  <span className="text-xs text-white/30 font-bold">
-                    กำไรต่อหน่วย: ฿{(form.priceProject - form.costWAC).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                  </span>
+              {!isService && <div className="flex-1 p-5 rounded-2xl bg-white/[0.02] border border-white/5 flex flex-col items-center justify-center gap-2">
+                <span className="text-[11px] font-semibold text-white/45">มูลค่าคงคลังรวม</span>
+                <div className="text-2xl font-bold font-mono text-nexus-blue">
+                  ฿{totalValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
                 </div>
-
-                <div className="flex-1 p-5 rounded-2xl bg-white/[0.02] border border-white/5 flex flex-col items-center justify-center gap-2">
-                  <span className="text-[11px] font-normal text-white/30 uppercase tracking-widest">มูลค่าคงคลังรวม</span>
-                  <div className="text-2xl font-bold font-mono text-nexus-blue">
-                    ฿{totalValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
-                  </div>
-                  <span className="text-xs text-white/30 font-bold">
-                    {form.onHand} {form.unit} x ฿{form.costWAC.toLocaleString()}
-                  </span>
-                </div>
-              </div>
+                <span className="text-xs text-white/40 font-bold">
+                  {form.onHand} {form.unit} × ฿{form.costWAC.toLocaleString()}
+                </span>
+              </div>}
             </div>
-          </GlassCard>
+          </FormCard>
         )}
 
         {/* Tab: Stock Control */}
-        {activeTab === "stock" && (
-          <GlassCard className="p-4 border-white/5 bg-black/15 space-y-3">
-            <div className="flex items-center gap-3 border-b border-white/5 pb-4">
-              <Box size={16} className="text-nexus-teal" />
-              <h3 className="text-[12px] font-medium text-nexus-teal uppercase tracking-widest">
-                การควบคุมระดับพัสดุ
-              </h3>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {activeTab === "stock" && !isService && (
+          <FormCard title="การควบคุมระดับพัสดุ" icon={<Box size={15} />} accent="teal">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* ยอดคงเหลือ/ยอดจองเปลี่ยนผ่านการรับสินค้า เบิก หรือจองตามใบสั่งขายเท่านั้น (ไม่ให้แก้ตรง) */}
               <FormField label="ระดับสต็อกปัจจุบัน">
-                <div className="px-4 py-3 rounded-2xl bg-nexus-teal/5 border border-nexus-teal/15 font-mono font-bold text-nexus-teal text-lg">
-                  {form.onHand.toLocaleString()} {form.unit}
-                </div>
+                <ReadonlyFieldValue mono className="text-nexus-teal">{form.onHand.toLocaleString()} {form.unit}</ReadonlyFieldValue>
               </FormField>
 
               <FormField label="ถูกจองใช้งาน">
-                <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 font-mono font-bold text-warning text-lg">
-                  {form.reserved.toLocaleString()} {form.unit}
-                </div>
+                <ReadonlyFieldValue mono className="text-warning">{form.reserved.toLocaleString()} {form.unit}</ReadonlyFieldValue>
               </FormField>
 
               <FormField label="พร้อมใช้งาน">
-                <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 font-mono font-bold text-nexus-blue text-lg">
-                  {Math.max(0, form.onHand - form.reserved).toLocaleString()} {form.unit}
-                </div>
+                <ReadonlyFieldValue mono className="text-nexus-blue">{Math.max(0, form.onHand - form.reserved).toLocaleString()} {form.unit}</ReadonlyFieldValue>
               </FormField>
 
               <FormField label="จุดสั่งซื้อ (ใช้กับหน้าสั่งซื้อตามจุดสั่งซื้อ)">
                 {ed("reorderPoint") ? (
                   <PillInput inputMode="numeric" value={String(form.reorderPoint || "")} onChange={(e) => setForm({ ...form, reorderPoint: Number(e.target.value.replace(/[^\d]/g, "")) || 0 })} className="w-full font-mono mono-numbers" />
                 ) : (
-                  <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 font-mono font-bold text-white/60">{form.reorderPoint ? `${form.reorderPoint} ${form.unit}` : "ยังไม่ตั้ง"}</div>
+                  <ReadonlyFieldValue mono tone={form.reorderPoint ? "default" : "muted"}>{form.reorderPoint ? `${form.reorderPoint} ${form.unit}` : "ยังไม่ตั้ง"}</ReadonlyFieldValue>
                 )}
               </FormField>
 
@@ -688,7 +633,7 @@ export default function ProductDetailPage() {
                 {ed("maxStock") ? (
                   <PillInput inputMode="numeric" value={String(form.maxStock || "")} onChange={(e) => setForm({ ...form, maxStock: Number(e.target.value.replace(/[^\d]/g, "")) || 0 })} className="w-full font-mono mono-numbers" />
                 ) : (
-                  <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 font-mono font-bold text-white/60">{form.maxStock ? `${form.maxStock} ${form.unit}` : "ยังไม่ตั้ง"}</div>
+                  <ReadonlyFieldValue mono tone={form.maxStock ? "default" : "muted"}>{form.maxStock ? `${form.maxStock} ${form.unit}` : "ยังไม่ตั้ง"}</ReadonlyFieldValue>
                 )}
               </FormField>
 
@@ -701,9 +646,7 @@ export default function ProductDetailPage() {
                     className="w-full font-mono mono-numbers"
                   />
                 ) : (
-                  <div className="px-4 py-3 rounded-2xl bg-white/15 border border-white/5 font-mono font-bold text-white/60">
-                    {form.minStock} {form.unit}
-                  </div>
+                  <ReadonlyFieldValue mono>{form.minStock} {form.unit}</ReadonlyFieldValue>
                 )}
               </FormField>
             </div>
@@ -719,17 +662,17 @@ export default function ProductDetailPage() {
                isLow ? <AlertTriangle size={20} className="text-warning shrink-0" /> :
                <CheckCircle2 size={20} className="text-nexus-teal shrink-0" />}
               <div>
-                <p className={cn("text-[12px] font-medium uppercase tracking-widest", isOut ? "text-danger" : isLow ? "text-warning" : "text-nexus-teal")}>
+                <p className={cn("text-[12px] font-semibold", isOut ? "text-danger" : isLow ? "text-warning" : "text-nexus-teal")}>
                   {stockLabel}
                 </p>
-                <p className="text-[11px] text-white/40 font-bold mt-0.5">
+                <p className="text-[11px] text-white/45 font-medium mt-0.5">
                   {isOut ? "สินค้าหมดคลัง กรุณาดำเนินการสั่งซื้อทันที" :
                    isLow ? `ต่ำกว่าระดับขั้นต่ำ (${form.minStock} ${form.unit}) แนะนำเติมสต็อก` :
                    `อยู่ในระดับปลอดภัย (เกินขั้นต่ำ ${form.onHand - form.minStock} ${form.unit})`}
                 </p>
               </div>
             </div>
-          </GlassCard>
+          </FormCard>
         )}
 
         {/* Tab: Movement History */}
@@ -779,44 +722,41 @@ export default function ProductDetailPage() {
   const rightSidebar = (
     <div className="space-y-3">
       {/* Quick Stats Card */}
-      <GlassCard className="p-4 border-white/5 space-y-5">
-        <div className="flex items-center gap-2 border-b border-white/5 pb-3">
-          <ShieldCheck size={14} className="text-nexus-teal" />
-          <h4 className="text-sm font-medium text-nexus-teal uppercase tracking-widest">สรุปข้อมูลสินค้า</h4>
-          {!isEditMode && (
-            <span className="ml-auto flex items-center gap-1 text-sm text-white/20 font-normal uppercase">
-              <Lock size={10} /> READ
-            </span>
-          )}
+      <FormCard
+        title="สรุปข้อมูลสินค้า"
+        icon={<ShieldCheck size={15} />}
+        headerRight={!isEditMode ? (
+          <span className="flex items-center gap-1 text-[11px] text-white/40 font-medium">
+            <Lock size={11} /> โหมดดูข้อมูล
+          </span>
+        ) : undefined}
+        cleanForm={false}
+      >
+        <div className="space-y-2.5">
+          <FormField label="รหัส SKU"><ReadonlyFieldValue mono>{form.sku || "—"}</ReadonlyFieldValue></FormField>
+          <FormField label="หมวดหมู่"><ReadonlyFieldValue>{form.category || "—"}</ReadonlyFieldValue></FormField>
+          <FormField label="แบรนด์"><ReadonlyFieldValue>{form.brand || "—"}</ReadonlyFieldValue></FormField>
+          <FormField label="หน่วยนับ"><ReadonlyFieldValue>{form.unit || "—"}</ReadonlyFieldValue></FormField>
         </div>
 
-        <div className="space-y-3">
-          <NexusDataField label="รหัส SKU" value={form.sku || "—"} />
-          <NexusDataField label="หมวดหมู่" value={form.category || "—"} />
-          <NexusDataField label="แบรนด์" value={form.brand || "—"} />
-          <NexusDataField label="หน่วยนับ" value={form.unit || "—"} />
-        </div>
-
-        <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/5">
+        {isService ? (
+          <p className="pt-2 border-t border-white/5 text-[12px] text-white/55" data-service-no-stock>งานบริการไม่ต้องมีสต็อก ใส่จำนวนในใบเสนอราคาได้เลย ระบบคิดต้นทุนและตัดวัสดุตามสูตรด้านล่างให้</p>
+        ) : <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/5">
           <div className="p-3 rounded-xl bg-nexus-teal/5 border border-nexus-teal/10 text-center">
-            <span className="text-sm font-medium text-white/30 uppercase tracking-widest block">ON HAND</span>
-            <span className="text-lg font-medium text-nexus-teal mt-1 block mono-numbers">{form.onHand}</span>
+            <span className="text-[11px] font-semibold text-white/45 block">คงเหลือในคลัง</span>
+            <span className="text-lg font-bold text-nexus-teal mt-1 block mono-numbers">{form.onHand}</span>
           </div>
-          <div className="p-3 rounded-xl bg-white/15 border border-white/10 text-center">
-            <span className="text-sm font-medium text-white/30 uppercase tracking-widest block">RESERVED</span>
-            <span className="text-lg font-medium text-warning mt-1 block mono-numbers">{form.reserved}</span>
+          <div className="p-3 rounded-xl bg-white/10 border border-white/10 text-center">
+            <span className="text-[11px] font-semibold text-white/45 block">ถูกจองไว้</span>
+            <span className="text-lg font-bold text-warning mt-1 block mono-numbers">{form.reserved}</span>
           </div>
-        </div>
-      </GlassCard>
+        </div>}
+      </FormCard>
 
       {/* เอกสารประกอบสินค้า (datasheet คู่มือ ใบรับรอง) — ทุกคนที่ดูสินค้าได้เปิดดูได้ แนบ/ลบโดยผู้มีสิทธิ์คลังสินค้า */}
-      <GlassCard className="p-4 border-white/5 space-y-3">
-        <div className="flex items-center gap-2">
-          <FileText size={14} className="text-nexus-teal" />
-          <h4 className="text-[12px] font-bold text-white/80 uppercase tracking-widest">เอกสารประกอบสินค้า</h4>
-        </div>
+      <FormCard title="เอกสารประกอบสินค้า" icon={<FileText size={15} />} cleanForm={false}>
         <AttachmentPicker ownerType="product" ownerId={productId} hint="Datasheet คู่มือ ใบรับรอง (PDF หรือรูป) · คลิกไฟล์เพื่อเปิดดู" />
-      </GlassCard>
+      </FormCard>
 
       {/* ผู้ขายสินค้านี้ (ผูกจากหน้าผู้ขาย › สินค้าที่ขาย) */}
       <ProductSuppliersBox config={(product as any).supplierConfig} />
@@ -827,8 +767,7 @@ export default function ProductDetailPage() {
         : companyId && <><ProductLotsCard companyId={companyId} productId={productId} unit={(product as any).unit} /><ProductCostHistory companyId={companyId} productId={productId} /></>}
 
       {/* Actions Card */}
-      <GlassCard className="p-4 border-white/5 space-y-3">
-        <h4 className="text-sm font-medium text-white/30 uppercase tracking-widest">การดำเนินการด่วน</h4>
+      <FormCard title="การดำเนินการด่วน" cleanForm={false}>
         {(canFull || canSalesInfo) && (
           <PillButton
             className="w-full text-xs shadow-neon-teal"
@@ -840,31 +779,31 @@ export default function ProductDetailPage() {
         )}
         <PillButton
           variant="glass"
-          className="w-full text-xs border-nexus-blue/20 text-nexus-blue hover:"
+          className="w-full text-xs border-nexus-blue/20 text-nexus-blue"
           onClick={() => setActiveTab("history")}
         >
           <History size={14} /> ดูประวัติการเคลื่อนไหว
         </PillButton>
         <PillButton
           variant="glass"
-          className="w-full text-xs border-white/5 hover:"
+          className="w-full text-xs border-white/5"
           onClick={() => router.back()}
         >
           <ChevronLeft size={14} /> กลับหน้าคลังพัสดุ
         </PillButton>
-      </GlassCard>
+      </FormCard>
 
       {/* Margin Indicator (when on pricing tab) */}
       {activeTab === "pricing" && (
-        <GlassCard className="p-4 border-nexus-teal/10 bg-nexus-teal/5 space-y-2 text-center">
-          <span className="text-sm font-normal text-nexus-teal uppercase tracking-widest block">Project Gross Margin</span>
-          <div className={cn("text-4xl font-medium font-mono", margin >= 20 ? "text-nexus-teal" : margin >= 0 ? "text-warning" : "text-danger")}>
+        <FormCard cleanForm={false} className="text-center space-y-2">
+          <span className="text-[11px] font-semibold text-nexus-teal block">อัตรากำไรขั้นต้นโครงการ</span>
+          <div className={cn("text-4xl font-bold font-mono", margin >= 20 ? "text-nexus-teal" : margin >= 0 ? "text-warning" : "text-danger")}>
             {margin}%
           </div>
-          <span className="text-sm text-white/40 font-medium block">
+          <span className="text-xs text-white/45 font-medium block">
             กำไรต่อหน่วย: ฿{(form.priceProject - form.costWAC).toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </span>
-        </GlassCard>
+        </FormCard>
       )}
     </div>
   );
@@ -883,16 +822,5 @@ export default function ProductDetailPage() {
         onClose={() => setToast((prev) => ({ ...prev, isVisible: false }))}
       />
     </>
-  );
-}
-
-function FormField({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="space-y-2">
-      <label className="text-sm font-medium text-white/30 uppercase tracking-widest ml-1 block">
-        {label}
-      </label>
-      {children}
-    </div>
   );
 }

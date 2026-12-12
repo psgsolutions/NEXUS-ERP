@@ -1,0 +1,294 @@
+"use client";
+
+import React from "react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
+import { PillButton, cn } from "./Base";
+
+export type FormCardAccent = "teal" | "blue" | "purple" | "emerald" | "amber" | "warning" | "rose";
+
+const ACCENT_BORDER: Record<FormCardAccent, string> = {
+  teal: "border-l-nexus-teal",
+  blue: "border-l-nexus-blue",
+  purple: "border-l-purple-500",
+  emerald: "border-l-emerald-500",
+  amber: "border-l-amber-500",
+  warning: "border-l-warning",
+  rose: "border-l-rose-500",
+};
+
+export interface FormCardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, "title"> {
+  /** ชื่อหัวการ์ด — ถ้าส่งจะแสดงแถบหัวการ์ดมาตรฐานพร้อมเส้นคั่น */
+  title?: React.ReactNode;
+  /** ไอคอนหน้าชื่อการ์ด */
+  icon?: React.ReactNode;
+  /** ป้ายสถานะ รหัส หรือปุ่มย่อยฝั่งขวาของหัวการ์ด */
+  headerRight?: React.ReactNode;
+  /** สีแถบขอบซ้าย 4px ตามหมวดข้อมูล (ค่าเริ่มต้น teal) */
+  accent?: FormCardAccent;
+  /** เปิดโหมดฟอร์มไร้กรอบ + ลาเบล 11px / ข้อมูล 15px (ปิดเมื่อใช้ห่อตารางรายการ) */
+  cleanForm?: boolean;
+  headerClassName?: string;
+}
+
+/**
+ * การ์ดฟอร์มมาตรฐานของ NEXUS ERP (ต้นแบบจากหน้าสร้างใบเสนอราคา)
+ * - โหมด cleanForm เปิดเป็นค่าเริ่มต้น: ช่องที่มีค่าแล้วไร้กรอบ 3 ด้าน + เส้นใต้บาง, ช่องว่างกรอบแคปซูลจาง, ชี้/โฟกัสกรอบเต็ม
+ * - ข้อมูลในการ์ด 15px font-semibold สูง 32px คงที่ทั้งโหมดอ่านและแก้
+ */
+export function FormCard({
+  title,
+  icon,
+  headerRight,
+  accent = "teal",
+  cleanForm = true,
+  className,
+  headerClassName,
+  children,
+  ...rest
+}: FormCardProps) {
+  const isWarning = accent === "warning";
+  return (
+    <div
+      {...rest}
+      className={cn(
+        cleanForm && "nexus-clean-form",
+        "min-w-0 bg-neutral-900/90 border rounded-3xl overflow-visible shadow-2xl p-4 space-y-3 border-l-4 transition-colors",
+        isWarning
+          ? "border-warning/25 hover:border-warning/40"
+          : "border-white/15 hover:border-white/25",
+        ACCENT_BORDER[accent],
+        className
+      )}
+    >
+      {(title !== undefined || headerRight !== undefined) && (
+        <div
+          className={cn(
+            "flex items-center justify-between gap-2 border-b pb-2",
+            isWarning ? "border-warning/20" : "border-white/10",
+            headerClassName
+          )}
+        >
+          {title !== undefined ? (
+            <h3
+              className={cn(
+                "text-base font-semibold flex items-center gap-2 min-w-0 truncate",
+                isWarning ? "text-warning" : "text-white/85"
+              )}
+            >
+              {icon && <span className="shrink-0 flex items-center">{icon}</span>}
+              <span className="truncate">{title}</span>
+            </h3>
+          ) : (
+            <span />
+          )}
+          {headerRight !== undefined && (
+            <div data-compact-controls="" className="flex items-center gap-1.5 shrink-0">
+              {headerRight}
+            </div>
+          )}
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
+
+export interface FormFieldProps {
+  /** ป้ายชื่อช่อง (11px สีจาง เยื้องให้ตรงแนวข้อมูล 15px) — รองรับเครื่องหมาย * ท้ายข้อความหรือ prop required */
+  label: React.ReactNode;
+  required?: boolean;
+  /** ไอคอนคำอธิบายเพิ่มเติมข้างลาเบล เช่น <InfoTip text="..." /> */
+  tip?: React.ReactNode;
+  /** ปุ่มย่อยหรือสถานะขวาบนของลาเบล เช่น "กำลังโหลด..." หรือ "ใช้ที่อยู่เปิดบิล" */
+  action?: React.ReactNode;
+  /** ข้อความอธิบายเสริมใต้ช่อง */
+  hint?: React.ReactNode;
+  /** ข้อความผิดพลาดใต้ช่อง */
+  error?: React.ReactNode;
+  htmlFor?: string;
+  className?: string;
+  style?: React.CSSProperties;
+  children: React.ReactNode;
+}
+
+/**
+ * ช่องกรอกมาตรฐานภายใน FormCard (กฎแยกสายตา 1ก + 2ก)
+ * - ลาเบล: 11px font-medium text-white/45 pl-2.5
+ * - ข้อมูล: 15px font-semibold (จัดการอัตโนมัติผ่าน .nexus-clean-form ใน FormCard)
+ */
+export function FormField({
+  label,
+  required,
+  tip,
+  action,
+  hint,
+  error,
+  htmlFor,
+  className,
+  style,
+  children,
+}: FormFieldProps) {
+  let renderedLabel: React.ReactNode = label;
+  let showRequired = Boolean(required);
+
+  if (typeof label === "string") {
+    const trimmed = label.trim();
+    if (trimmed.endsWith("*")) {
+      showRequired = true;
+      renderedLabel = trimmed.slice(0, -1).trimEnd();
+    }
+  }
+
+  const labelEl = (
+    <label
+      htmlFor={htmlFor}
+      className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight flex items-center gap-1 min-w-0"
+    >
+      <span className="truncate">
+        {renderedLabel}
+        {showRequired && <span className="text-danger ml-0.5">*</span>}
+      </span>
+      {tip && <span className="shrink-0 inline-flex items-center">{tip}</span>}
+    </label>
+  );
+
+  return (
+    <div className={cn("space-y-0.5 min-w-0", className)} style={style}>
+      {action !== undefined ? (
+        <div data-compact-controls="" className="flex items-center justify-between gap-2">
+          {labelEl}
+          <div className="shrink-0 flex items-center gap-1.5">{action}</div>
+        </div>
+      ) : (
+        labelEl
+      )}
+      {children}
+      {error && (
+        <p className="text-[11px] font-bold text-danger mt-0.5 pl-2.5 leading-snug">{error}</p>
+      )}
+      {hint && (
+        <div className="text-[12px] text-white/55 px-2.5 pt-0.5 leading-relaxed">{hint}</div>
+      )}
+    </div>
+  );
+}
+
+export interface ReadonlyFieldValueProps {
+  children: React.ReactNode;
+  align?: "left" | "center" | "right";
+  mono?: boolean;
+  tone?: "default" | "teal" | "muted";
+  title?: string;
+  className?: string;
+}
+
+/**
+ * ช่องแสดงค่าอ่านอย่างเดียวภายใน FormCard (สูง 32px เส้นใต้บาง ไม่มีกรอบ/ไอคอนที่ดูกดได้)
+ */
+export function ReadonlyFieldValue({
+  children,
+  align = "left",
+  mono = false,
+  tone = "default",
+  title,
+  className,
+}: ReadonlyFieldValueProps) {
+  return (
+    <div
+      data-readonly-value=""
+      title={title}
+      className={cn(
+        "w-full px-2.5 flex items-center font-semibold whitespace-nowrap overflow-hidden truncate pointer-events-none select-none cursor-default",
+        align === "center" && "justify-center text-center",
+        align === "right" && "justify-end text-right",
+        align === "left" && "justify-start text-left",
+        mono && "font-mono",
+        tone === "teal" && "text-nexus-teal",
+        tone === "muted" && "text-white/55",
+        tone === "default" && "text-white/90",
+        className
+      )}
+    >
+      <span className="truncate">{children}</span>
+    </div>
+  );
+}
+
+export interface DocumentPageHeaderProps {
+  title: React.ReactNode;
+  /** เลขที่เอกสาร (แสดงเป็นป้ายแคปซูลอ่านอย่างเดียว) */
+  docNumber?: React.ReactNode;
+  /** ป้ายเสริมข้างเลขที่เอกสาร เช่น Rev. 2, สถานะพิเศษ */
+  badges?: React.ReactNode;
+  /** คำอธิบายย่อยใต้หัวข้อ */
+  subtitle?: React.ReactNode;
+  /** ฟังก์ชันปุ่มย้อนกลับ (ไม่ส่ง = router.back()) */
+  onBack?: () => void;
+  showBack?: boolean;
+  /** แถบขั้นตอนเอกสาร (DocumentStepper) */
+  stepper?: React.ReactNode;
+  /** ปุ่มคำสั่งฝั่งขวา */
+  actions?: React.ReactNode;
+  className?: string;
+}
+
+/**
+ * แถบหัวหน้าเอกสาร/ฟอร์มมาตรฐานที่ใช้คู่กับ NexusPageLayout
+ */
+export function DocumentPageHeader({
+  title,
+  docNumber,
+  badges,
+  subtitle,
+  onBack,
+  showBack = true,
+  stepper,
+  actions,
+  className,
+}: DocumentPageHeaderProps) {
+  const router = useRouter();
+  return (
+    <div
+      className={cn(
+        "flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl",
+        className
+      )}
+    >
+      <div className="flex items-center gap-4 min-w-0">
+        {showBack && (
+          <PillButton
+            type="button"
+            variant="glass"
+            onClick={onBack ?? (() => router.back())}
+            className="w-9 h-9 p-0 flex items-center justify-center rounded-full shrink-0"
+            aria-label="ย้อนกลับ"
+          >
+            <ArrowLeft size={20} />
+          </PillButton>
+        )}
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h1 className="text-2xl font-semibold text-white tracking-tight truncate">{title}</h1>
+            {docNumber !== undefined && docNumber !== null && docNumber !== "" && (
+              <span className="font-mono text-sm font-bold text-nexus-teal bg-nexus-teal/10 px-3 py-1 rounded-full border border-nexus-teal/30 whitespace-nowrap select-none cursor-default pointer-events-none">
+                {docNumber}
+              </span>
+            )}
+            {badges}
+          </div>
+          {subtitle && (
+            <p className="text-sm text-white/60 font-medium mt-1 leading-snug">{subtitle}</p>
+          )}
+        </div>
+      </div>
+
+      {(stepper || actions) && (
+        <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
+          {stepper}
+          {actions}
+        </div>
+      )}
+    </div>
+  );
+}

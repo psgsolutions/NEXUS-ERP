@@ -7,6 +7,8 @@ import { auditServer } from "@/services/audit.server";
 import { normalizeProjectStatus } from "@/lib/project-status";
 import { OWNERS, isMyTask, stateOf, taskBlockers, type SnapTask, type TaskState, type TaskStatus } from "@/lib/project-plan";
 import { planStatusUpdate } from "@/lib/project-plan.server";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] ติดตามแผนงานโครงการ — POST /api/projects/plan { companyId, action, ... }
@@ -18,7 +20,6 @@ import { planStatusUpdate } from "@/lib/project-plan.server";
  * สิทธิ์แก้: projects:edit · ผู้จัดการ/ทีมโครงการ · ผู้ที่ได้รับมอบหมาย · ตำแหน่งตรงกับผู้รับผิดชอบงาน
  */
 const str = (v: any, max = 200) => String(v ?? "").trim().slice(0, max);
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 // ยกเลิก/ไม่อนุมัติ = ไม่ติดตาม · ปิดงานแล้วยังมีงานช่วงประกัน (PM คืนหลักประกัน) ให้ติดตามต่อ
 const CLOSED = ["Cancelled", "Rejected"];
 
@@ -28,12 +29,13 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const user = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     const action = str(body.action, 20);
     const col = adminDb.collection(`companies/${companyId}/projects`);
 
     if (action === "mine") {
       const snaps = await col.get();
-      const today = todayBkk();
+      const today = todayIn(tz);
       const rows: any[] = [];
       for (const d of snaps.docs) {
         const p = d.data();
@@ -88,7 +90,7 @@ export async function POST(request: Request) {
           next = { ...cur, ...(assignee ? { assigneeUid: assignee.uid, assigneeName: assignee.name } : { assigneeUid: "", assigneeName: "" }) };
           update = { planStatus: { ...(p.planStatus || {}), [t.id]: next }, updatedAt: admin.firestore.FieldValue.serverTimestamp(), updatedBy: user.uid };
         } else {
-          const r = planStatusUpdate(p, t, status, { uid: user.uid, name: str(user.email || user.uid, 120) }, str(body.note, 500));
+          const r = planStatusUpdate(p, t, status, { uid: user.uid, name: str(user.email || user.uid, 120) }, str(body.note, 500), todayIn(tz));
           if ("error" in r) throw new ApiAuthError(409, r.error);
           next = r.next; update = r.update;
         }

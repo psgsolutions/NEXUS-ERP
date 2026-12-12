@@ -4,6 +4,7 @@ import { milestoneStatus, weightedProgress } from "./project-milestones";
 import { normalizeProjectStatus } from "./project-status";
 import { startedDependents, stateOf, taskBlockers, type SnapTask, type TaskState, type TaskStatus } from "./project-plan";
 import { todayIn } from "./datetime";
+import { getCompanySettings } from "./company-settings.server";
 
 /**
  * เปลี่ยนสถานะงานในแผนของโครงการ (ใช้ร่วม: แท็บแผนงาน/งานตามแผน และปิดใบสั่งงานช่าง)
@@ -11,10 +12,9 @@ import { todayIn } from "./datetime";
  * - ส่งมอบงวด n เสร็จ → งวดงานที่ n 100% · ตรวจรับงวดสุดท้ายเสร็จ → วันเริ่มประกันจริง
  * คืนข้อความผิดพลาด (ภาษาไทย) แทนการโยน เพื่อให้ผู้เรียกเลือกได้ว่าจะแจ้งหรือข้าม
  */
-const todayBkk = () => todayIn();
 export const PLAN_CLOSED = ["Cancelled", "Rejected"];
 
-export function planStatusUpdate(p: any, t: SnapTask, status: TaskStatus, actor: { uid: string; name: string }, note = ""): { error: string } | { update: Record<string, any>; next: TaskState } {
+export function planStatusUpdate(p: any, t: SnapTask, status: TaskStatus, actor: { uid: string; name: string }, note = "", today: string = todayIn()): { error: string } | { update: Record<string, any>; next: TaskState } {
   const tasks = (p.plan?.tasks || []) as SnapTask[];
   const cur = stateOf(p.planStatus, t.id);
   if (status !== "todo") {
@@ -35,13 +35,13 @@ export function planStatusUpdate(p: any, t: SnapTask, status: TaskStatus, actor:
       if (i !== idx) return x;
       const progress = status === "done" ? 100 : Number(x.progress) >= 100 ? 0 : Number(x.progress) || 0;
       const y = { ...x, progress };
-      return { ...y, status: milestoneStatus(y) };
+      return { ...y, status: milestoneStatus(y, today) };
     });
     update.milestones = ms;
     const prog = weightedProgress(ms);
     if (prog !== null) update.progress = prog;
   }
-  if (t.id === "P6.5") update["plan.warrantyStartActual"] = status === "done" ? todayBkk() : admin.firestore.FieldValue.delete();
+  if (t.id === "P6.5") update["plan.warrantyStartActual"] = status === "done" ? today : admin.firestore.FieldValue.delete();
   return { update, next };
 }
 
@@ -70,7 +70,7 @@ export async function syncPlanFromJob(companyId: string, job: any, event: "start
     const cur = stateOf(p.planStatus, t.id).status;
     const want: TaskStatus | null = event === "start" ? (cur === "todo" ? "doing" : null) : pending > 0 ? (cur === "todo" ? "doing" : null) : cur === "done" ? null : "done";
     if (!want) return pending > 0 ? `แผนงาน ${t.id}: รอใบสั่งงานอื่นของงานนี้อีก ${pending} ใบ` : "";
-    const r = planStatusUpdate(p, t, want, actor, `${event === "complete" ? "ปิด" : "เริ่ม"}ใบสั่งงาน ${job.jobNo}`);
+    const r = planStatusUpdate(p, t, want, actor, `${event === "complete" ? "ปิด" : "เริ่ม"}ใบสั่งงาน ${job.jobNo}`, todayIn((await getCompanySettings(companyId)).timezone));
     if ("error" in r) return `แผนงาน ${t.id} ยังไม่ปิดอัตโนมัติ: ${r.error}`;
     tx.update(ref, r.update);
     return want === "done" ? `แผนงาน ${t.id} "${t.name}" เสร็จแล้ว (อัตโนมัติ)` : `แผนงาน ${t.id} "${t.name}" กำลังทำ`;

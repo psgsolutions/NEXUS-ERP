@@ -33,3 +33,32 @@ describe("quotation header totals are recomputed on the server", () => {
     expect(t.netPayable).toBe(1070 - 150);
   });
 });
+
+describe("ส่วนลดท้ายบิลเกินจริง", () => {
+  const lines = [{ productName: "ตู้", qty: 1, unitPrice: 1000, costPrice: 600 }];
+  const calc = (type: "PERCENT" | "AMOUNT", value: number) =>
+    calculateERPDocument([{ id: "1", qty: 1, costPrice: 600, projectPrice: 1000, retailPrice: 1000 } as any], "EXCLUSIVE", true, 0, 7, type, value);
+
+  it("% เกิน 100 คิดเป็น 100% (เช่น 5,000 บาทที่ถูกสลับเป็น 5000%)", () => {
+    const r = calc("PERCENT", 5000);
+    expect(r.error).toBeUndefined();
+    expect(r.docDiscountAmount).toBe(1000);
+    expect(r.grandTotal).toBe(0);
+  });
+
+  it("ส่วนลดติดลบไม่เพิ่มยอด", () => {
+    expect(calc("PERCENT", -10).docDiscountAmount).toBe(0);
+    expect(calc("AMOUNT", -500).docDiscountAmount).toBe(0);
+    expect(calc("AMOUNT", -500).grandTotal).toBe(1070);
+  });
+
+  it("server ไม่รับใบเสนอราคาที่ส่วนลดบาทเกินมูลค่ารายการ", () => {
+    const header = { taxType: "EXCLUSIVE", docDiscountType: "AMOUNT", docDiscountValue: 5000 };
+    expect(() => quotationTotals(header, normalizeLines(lines))).toThrow("ส่วนลดรวมมากกว่ามูลค่าสินค้า/บริการ");
+  });
+
+  it("ส่วนลด 100% พอดียังบันทึกได้ (ยอด 0)", () => {
+    const header = { taxType: "EXCLUSIVE", docDiscountType: "PERCENT", docDiscountValue: 100 };
+    expect(quotationTotals(header, normalizeLines(lines)).grandTotal).toBe(0);
+  });
+});

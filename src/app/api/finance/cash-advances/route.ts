@@ -8,6 +8,8 @@ import { assertPeriodOpen } from "@/lib/period-close-service";
 import { auditServer } from "@/services/audit.server";
 import { ADVANCE_ACCOUNT, CASH_ACCOUNTS, clearingJournal, normalizeClearItems } from "@/lib/cash-advance";
 import { EXPENSE_ACCOUNTS } from "@/lib/payables";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] เงินทดรองจ่าย (companies/{c}/cash_advances/{ADV...})
@@ -24,7 +26,6 @@ const REQUESTERS = ["finance:edit", "projects:edit", "inventory:edit", "sales:ed
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 const isDate = (v: any) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ""));
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
 export async function POST(request: Request) {
   try {
@@ -32,6 +33,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     const action = str(body.action, 20);
     const base = `companies/${companyId}`;
     const now = admin.firestore.FieldValue.serverTimestamp();
@@ -52,7 +54,7 @@ export async function POST(request: Request) {
         seq.commit();
         tx.create(adminDb.doc(`${base}/cash_advances/${seq.number}`), {
           companyId, advanceNo: seq.number, amount, purpose, status: "REQUESTED",
-          neededDate: isDate(body.neededDate) ? body.neededDate : todayBkk(),
+          neededDate: isDate(body.neededDate) ? body.neededDate : todayIn(tz),
           projectId: project ? projectId : "", projectName: project ? str(project.data()?.projectName || project.data()?.name, 200) : "",
           requesterUid: apiUser.uid, requesterName: str(body.requesterName || apiUser.email || apiUser.uid, 120),
           createdBy: apiUser.uid, createdAt: now, updatedAt: now, isDeleted: false,
@@ -70,7 +72,7 @@ export async function POST(request: Request) {
     if (action === "pay" || action === "reject") {
       if (!finance) throw new ApiAuthError(403, "จ่ายเงินทดรองได้เฉพาะฝ่ายการเงิน");
       const method = body.method === "TRANSFER" ? "TRANSFER" : "CASH";
-      const date = isDate(body.paymentDate) ? body.paymentDate : todayBkk();
+      const date = isDate(body.paymentDate) ? body.paymentDate : todayIn(tz);
       if (action === "pay") await assertPeriodOpen(companyId, date);
       const journalRef = adminDb.collection(`${base}/journal_entries`).doc();
       const result = await adminDb.runTransaction(async (tx) => {
@@ -103,7 +105,7 @@ export async function POST(request: Request) {
       const items = normalizeClearItems(body.items);
       if (!items.length) throw new ApiAuthError(400, "เพิ่มรายการใบเสร็จอย่างน้อย 1 รายการ");
       const method = body.method === "TRANSFER" ? "TRANSFER" : "CASH";
-      const date = isDate(body.clearDate) ? body.clearDate : todayBkk();
+      const date = isDate(body.clearDate) ? body.clearDate : todayIn(tz);
       await assertPeriodOpen(companyId, date);
       const journalRef = adminDb.collection(`${base}/journal_entries`).doc();
       const result = await adminDb.runTransaction(async (tx) => {

@@ -2,20 +2,22 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Banknote } from "lucide-react";
-import { GlassCard, NexusPageLayout, PillButton, PillInput, PillSelect, Toast, cn } from "@/components/ui/Base";
+import { Banknote } from "lucide-react";
+import { DocumentPageHeader, FormCard, FormField, GlassCard, NexusPageLayout, PillButton, PillInput, Toast, cn } from "@/components/ui/Base";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 import { Field, FIELD_W, NumCell } from "@/components/projects/ProjectPlanEditors";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
+import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
+import { formatAmount, resolveCompanySettings } from "@/lib/company-settings";
+import { todayIn } from "@/lib/datetime";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { BankPaymentFields, bankError, bankPayload, emptyBank } from "@/components/finance/BankPaymentFields";
 
-const baht = (n: number) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 const METHODS = [
   { code: "TRANSFER", label: "โอนเงิน", account: "1112-00 เงินฝากธนาคาร" },
+  { code: "EWALLET", label: "e-Wallet", account: "1114-00 เงินใน e-Wallet" },
   { code: "CASH", label: "เงินสด", account: "1111-00 เงินสด" },
   { code: "CHEQUE", label: "เช็ค", account: "1112-00 เงินฝากธนาคาร" },
 ];
@@ -25,13 +27,17 @@ export default function NewCustomerRefundPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { companyId, role, roles } = useAuth();
+  const { data: companyDoc } = useRealtimeDocument<any>(companyId ? `companies/${companyId}` : null);
+  const settings = useMemo(() => resolveCompanySettings(companyDoc), [companyDoc]);
+  const baht = (n: number) => formatAmount(n, settings.locale);
+  const today = todayIn(settings.timezone);
   const { data: invoices } = useRealtimeCollection<any>(companyId ? `companies/${companyId}/invoices` : "");
   const due = useMemo(() => invoices.filter((i: any) => Number(i.refundDue) > 0.009 && !i.isSample), [invoices]);
 
   const [invoiceDocId, setInvoiceDocId] = useState(searchParams?.get("invoice") || "");
   const inv = due.find((i: any) => i.id === invoiceDocId);
   const [amount, setAmount] = useState(0);
-  const [refundDate, setRefundDate] = useState(today);
+  const [refundDate, setRefundDate] = useState(() => todayIn(settings.timezone));
   const [method, setMethod] = useState("TRANSFER");
   const [bank, setBank] = useState(emptyBank);
   const [reference, setReference] = useState("");
@@ -46,7 +52,7 @@ export default function NewCustomerRefundPage() {
     !inv && "เลือกใบกำกับภาษีที่มียอดค้างคืน",
     !(amount > 0) && "ระบุจำนวนเงินที่คืน",
     inv && amount > Number(inv.refundDue) + 0.009 && "คืนเกินยอดค้างคืน",
-    refundDate > today() && "ลงวันที่ล่วงหน้าไม่ได้",
+    refundDate > today && "ลงวันที่ล่วงหน้าไม่ได้",
     bankError(method, bank, "จ่ายคืน"),
   ].filter(Boolean) as string[];
 
@@ -70,23 +76,20 @@ export default function NewCustomerRefundPage() {
   };
 
   const header = (
-    <div className="flex flex-wrap items-center justify-between gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-5 rounded-3xl">
-      <div className="flex items-center gap-4 min-w-0">
-        <PillButton variant="glass" onClick={() => router.back()} className="w-9 h-9 p-0 flex items-center justify-center shrink-0"><ArrowLeft size={20} /></PillButton>
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold text-white">คืนเงินลูกค้า</h1>
-          <p className="text-sm text-white/60">คืนยอดที่ลูกค้าชำระเกิน จากใบลดหนี้หลังชำระ หรือการยกเลิกใบเพิ่มหนี้ · เลขที่ RF ออกเมื่อบันทึก</p>
-        </div>
-      </div>
-      <PillButton variant="confirm" onClick={save} disabled={saving || !!problems.length || !canSave} className="h-9 px-5 text-xs font-bold" title={problems[0] || undefined}>
-        <Banknote size={14} className="mr-1.5" /> {saving ? "กำลังบันทึก..." : "บันทึกการคืนเงิน"}
-      </PillButton>
-    </div>
+    <DocumentPageHeader
+      title="คืนเงินลูกค้า"
+      subtitle="คืนยอดที่ลูกค้าชำระเกิน จากใบลดหนี้หลังชำระ หรือการยกเลิกใบเพิ่มหนี้ · เลขที่ RF ออกเมื่อบันทึก"
+      actions={
+        <PillButton variant="confirm" onClick={save} disabled={saving || !!problems.length || !canSave} className="h-9 px-5 text-xs font-bold" title={problems[0] || undefined}>
+          <Banknote size={14} className="mr-1.5" /> {saving ? "กำลังบันทึก..." : "บันทึกการคืนเงิน"}
+        </PillButton>
+      }
+    />
   );
 
   const left = (
     <div className="space-y-4">
-      <GlassCard className="p-5 space-y-4">
+      <FormCard title="ข้อมูลการคืนเงิน" icon={<Banknote size={15} />}>
         <div className="flex flex-wrap gap-3">
           <Field label="ใบกำกับภาษีที่มียอดค้างคืน" required w={320} grow>
             <SmartSelect
@@ -105,9 +108,8 @@ export default function NewCustomerRefundPage() {
           </Field>
         </div>
         <div className="flex flex-wrap gap-3 items-end">
-          <div className="space-y-1">
-            <label className="text-[12px] font-bold text-white/70 ml-1">วิธีคืนเงิน</label>
-            <div className="flex gap-2">
+          <FormField label="วิธีคืนเงิน">
+            <div className="flex gap-2 flex-wrap">
               {METHODS.map((m) => (
                 <button key={m.code} type="button" onClick={() => setMethod(m.code)}
                   className={cn("h-9 px-4 rounded-full border text-[12px] font-bold", method === m.code ? "bg-nexus-teal/15 border-nexus-teal/40 text-nexus-teal" : "border-white/10 text-white/50 hover:text-white")}>
@@ -115,7 +117,7 @@ export default function NewCustomerRefundPage() {
                 </button>
               ))}
             </div>
-          </div>
+          </FormField>
           {method !== "CASH" && (
             <div className="w-full grid grid-cols-1 xl:grid-cols-2 gap-3">
               <BankPaymentFields method={method} value={bank} onChange={setBank} purpose="จ่ายคืน" />
@@ -129,7 +131,7 @@ export default function NewCustomerRefundPage() {
           <PillInput value={note} onChange={(e) => setNote(e.target.value)} placeholder="เช่น คืนเงินตามใบลดหนี้ CN-26-0001" className="w-full h-9 text-sm" />
         </Field>
         {problems.length > 0 && <p className="text-[12px] text-white/45">ยังขาด: {problems.join(" · ")}</p>}
-      </GlassCard>
+      </FormCard>
     </div>
   );
 

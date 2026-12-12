@@ -14,9 +14,10 @@ import { useSystemDialog } from "@/context/DialogContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
 import { OWNERS, PHASE_LABELS, TASK_STATUS_TH, planProgress, stateOf, taskAction, taskBlockers, type SnapTask, type TaskStatus } from "@/lib/project-plan";
+import { todayIn } from "@/lib/datetime";
 
 const thDate = (d?: string) => (d ? new Date(`${d.slice(0, 10)}T00:00:00Z`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit", timeZone: "UTC" }) : "-");
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const todayBkk = () => todayIn();
 
 export function ProjectPlanTracker({ companyId, docId, project, canManage }: { companyId: string; docId: string; project: any; canManage: boolean }) {
   const { showAlert } = useSystemDialog();

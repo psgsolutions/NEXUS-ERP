@@ -2,9 +2,9 @@
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Banknote, FileText, Landmark, Loader2, ReceiptText, Wallet } from "lucide-react";
+import { Banknote, FileText, Landmark, Loader2, ReceiptText, Smartphone, Wallet } from "lucide-react";
 import {
-  GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, cn,
+  DocumentPageHeader, FormCard, FormField, GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, cn,
 } from "@/components/ui/Base";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
@@ -17,14 +17,16 @@ import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { toMillis } from "@/lib/dashboard-metrics";
 import { BankPaymentFields, bankError, bankPayload, emptyBank } from "@/components/finance/BankPaymentFields";
+import { todayIn } from "@/lib/datetime";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
 
-type Method = "CASH" | "TRANSFER" | "CHEQUE";
+type Method = "CASH" | "TRANSFER" | "CHEQUE" | "EWALLET";
 const METHODS: { id: Method; label: string; icon: React.ReactNode; account: string }[] = [
   { id: "TRANSFER", label: "โอนเงิน", icon: <Landmark size={14} />, account: "1112-00 เงินฝากธนาคาร" },
+  { id: "EWALLET", label: "e-Wallet", icon: <Smartphone size={14} />, account: "1114-00 เงินใน e-Wallet" },
   { id: "CHEQUE", label: "เช็ค", icon: <FileText size={14} />, account: "1112-00 เงินฝากธนาคาร" },
   { id: "CASH", label: "เงินสด", icon: <Banknote size={14} />, account: "1111-00 เงินสด" },
 ];
-const WHT_RATES = [0, 1, 2, 3, 5];
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const baht = (n: number) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -54,6 +56,7 @@ function ReceiptForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { companyId, role, roles } = useAuth();
+  const { whtRates } = useCompanySettings();
   const canSave = can(roles, "finance:edit") || can(roles, "sales:billing");
 
   const { data: invoices, loading } = useRealtimeCollection<any>(companyId ? `companies/${companyId}/invoices` : "");
@@ -103,7 +106,7 @@ function ReceiptForm() {
   }, [outstanding]);
 
   const [customerId, setCustomerId] = useState("");
-  const [paymentDate, setPaymentDate] = useState(() => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10));
+  const [paymentDate, setPaymentDate] = useState(() => todayIn());
   const [method, setMethod] = useState<Method>("TRANSFER");
   const [bank, setBank] = useState(emptyBank);
   const [reference, setReference] = useState("");
@@ -188,21 +191,22 @@ function ReceiptForm() {
   };
 
   const header = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-5 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={() => router.back()} className="w-9 h-9 p-0 flex items-center justify-center"><ArrowLeft size={20} /></PillButton>
-        <div>
-          <h1 className="text-2xl font-semibold text-white tracking-tight flex items-center gap-2"><ReceiptText size={22} className="text-nexus-teal" /> รับชำระเงินจากลูกค้า</h1>
-          <p className="text-sm text-white/60 mt-1">เลือกใบแจ้งหนี้ที่ค้างชำระ ระบบออกใบเสร็จ ตัดยอดลูกหนี้ และบันทึกบัญชีให้</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <PillButton variant="glass" onClick={() => router.back()} className="h-9 px-4 text-xs font-bold text-white/60">ยกเลิก</PillButton>
-        <PillButton variant="confirm" onClick={save} disabled={saving || !canSave || chosen.length === 0} className="h-9 px-5 text-xs font-bold">
-          {saving ? <><Loader2 size={14} className="animate-spin mr-1.5" /> กำลังบันทึก...</> : "บันทึกรับชำระ"}
-        </PillButton>
-      </div>
-    </div>
+    <DocumentPageHeader
+      title={
+        <span className="inline-flex items-center gap-2">
+          <ReceiptText size={22} className="text-nexus-teal" /> รับชำระเงินจากลูกค้า
+        </span>
+      }
+      subtitle="เลือกใบแจ้งหนี้ที่ค้างชำระ ระบบออกใบเสร็จ ตัดยอดลูกหนี้ และบันทึกบัญชีให้"
+      actions={
+        <>
+          <PillButton variant="glass" onClick={() => router.back()} className="h-9 px-4 text-xs font-bold text-white/60">ยกเลิก</PillButton>
+          <PillButton variant="confirm" onClick={save} disabled={saving || !canSave || chosen.length === 0} className="h-9 px-5 text-xs font-bold">
+            {saving ? <><Loader2 size={14} className="animate-spin mr-1.5" /> กำลังบันทึก...</> : "บันทึกรับชำระ"}
+          </PillButton>
+        </>
+      }
+    />
   );
 
   const left = (
@@ -211,29 +215,26 @@ function ReceiptForm() {
         <div className={cn("p-3 rounded-xl text-xs font-bold border", message.error ? "bg-danger/10 border-danger/20 text-danger" : "bg-nexus-teal/10 border-nexus-teal/20 text-nexus-teal")}>{message.text}</div>
       )}
 
-      <GlassCard className="p-5 space-y-4">
+      <FormCard title="ข้อมูลการรับชำระ" icon={<ReceiptText size={15} />}>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
-          <div className="space-y-1 md:col-span-2">
-            <label className="text-[12px] font-bold text-white/70 ml-1">ลูกค้า <span className="text-danger">*</span></label>
+          <FormField label="ลูกค้า" required className="md:col-span-2">
             <SmartSelect
+              allowCustom={false}
               options={customerOptions}
               value={customerId}
               onChange={(v) => { setCustomerId(v); setLines({}); }}
               placeholder={loading ? "กำลังโหลด..." : customerOptions.length ? "เลือกลูกค้าที่มียอดค้างชำระ..." : "ไม่มีใบแจ้งหนี้ค้างชำระ"}
             />
-          </div>
-          <div className="space-y-1">
-            <label className="text-[12px] font-bold text-white/70 ml-1">วันที่รับชำระ <span className="text-danger">*</span></label>
+          </FormField>
+          <FormField label="วันที่รับชำระ" required>
             <PillInput type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} className="w-full h-9 text-sm font-mono" />
-          </div>
-          <div className="space-y-1">
-            <label className="text-[12px] font-bold text-white/70 ml-1">เลขอ้างอิง (เช่น เลขที่โอนเงิน)</label>
+          </FormField>
+          <FormField label="เลขอ้างอิง (เช่น เลขที่โอนเงิน)">
             <PillInput value={reference} onChange={(e) => setReference(e.target.value)} placeholder="ถ้ามี" className="w-full h-9 text-sm" />
-          </div>
+          </FormField>
         </div>
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
-          <div className="space-y-1">
-            <label className="text-[12px] font-bold text-white/70 ml-1">วิธีรับชำระ<InfoTip text="เงินสด = เข้าบัญชีเงินสด · โอน/เช็ค = เข้าบัญชีธนาคารที่เลือก และใช้กระทบยอดกับรายการเดินบัญชีธนาคารภายหลัง" /></label>
+          <FormField label="วิธีรับชำระ" tip={<InfoTip text="เงินสด = เข้าบัญชีเงินสด · โอน/เช็ค = เข้าบัญชีธนาคารที่เลือก · e-Wallet = เข้าบัญชี 1114-00 เงินใน e-Wallet" />}>
             <div className="flex gap-2 flex-wrap">
               {METHODS.map((m) => (
                 <button key={m.id} type="button" onClick={() => setMethod(m.id)}
@@ -242,14 +243,13 @@ function ReceiptForm() {
                 </button>
               ))}
             </div>
-          </div>
+          </FormField>
           <BankPaymentFields method={method} value={bank} onChange={setBank} purpose="รับเงิน" chequeIncoming />
         </div>
-        <div className="space-y-1">
-          <label className="text-[12px] font-bold text-white/70 ml-1">หมายเหตุ</label>
+        <FormField label="หมายเหตุ">
           <PillInput value={note} onChange={(e) => setNote(e.target.value)} placeholder="ถ้ามี" className="w-full h-9 text-sm" />
-        </div>
-      </GlassCard>
+        </FormField>
+      </FormCard>
 
       <GlassCard className="p-0 overflow-hidden">
         <NexusTable headers={["", "เลขที่ใบแจ้งหนี้", "วันครบกำหนด", "ยอดค้างชำระ", "ยอดรับชำระ", "อัตราหัก ณ ที่จ่าย", "ยอดรับสุทธิ"]}>
@@ -281,7 +281,7 @@ function ReceiptForm() {
                 </NexusTableCell>
                 <NexusTableCell title={l.selected && whtAmount > 0 ? `ภาษีถูกหัก ${baht(whtAmount)} บาท` : undefined}>
                   <PillSelect value={String(l.whtRate)} onChange={(e) => setLine(o, { whtRate: Number(e.target.value) })} className="h-9 w-[92px] pl-4 pr-8 text-sm" disabled={!l.selected}>
-                    {WHT_RATES.map((r) => <option key={r} value={String(r)}>{r}%</option>)}
+                    {whtRates.map((r) => <option key={r} value={String(r)}>{r}%</option>)}
                   </PillSelect>
                 </NexusTableCell>
                 <NexusTableCell variant="numeric" className="text-nexus-teal font-bold">{l.selected ? baht(net) : "-"}</NexusTableCell>
@@ -309,7 +309,7 @@ function ReceiptForm() {
           : "ออกใบเสร็จรับเงิน เลขที่ออกอัตโนมัติ พิมพ์หรือส่งลิงก์ให้ลูกค้าได้ทันที",
         `ตัดยอดค้างของใบแจ้งหนี้${chosen.length ? ` ${chosen.length} ใบ` : "ที่เลือก"} — รับไม่ครบ ยอดที่เหลือยังค้างอยู่ในใบแจ้งหนี้`,
         totalWht > 0 && `บันทึกภาษีที่ลูกค้าหักไว้ ฿${baht(totalWht)} — ขอหนังสือรับรอง (50 ทวิ) จากลูกค้า`,
-        method !== "CASH" && `บันทึกเข้าสมุดบัญชีธนาคาร${method === "CHEQUE" ? " และทะเบียนเช็ครับ" : ""}`,
+        method !== "CASH" && `บันทึกเข้าสมุดบัญชี${method === "EWALLET" ? " e-Wallet" : "ธนาคาร"}${method === "CHEQUE" ? " และทะเบียนเช็ครับ" : ""}`,
         "ส่งรายการบัญชีให้ฝ่ายบัญชีอนุมัติ (ยอดเข้างบหลังอนุมัติ)",
       ]} />
       <GlassCard className="p-4">

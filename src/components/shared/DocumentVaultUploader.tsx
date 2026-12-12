@@ -1,8 +1,9 @@
 "use client";
 
+import { useToday } from "@/hooks/useToday";
 import React, { useRef } from "react";
 import { Plus, Trash2, FileText, Download, ShieldCheck, FileCheck } from "lucide-react";
-import { PillButton, PillInput } from "@/components/ui/Base";
+import { FormField, PillButton, PillInput } from "@/components/ui/Base";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 
 export interface DigitalDocumentItem {
@@ -34,6 +35,7 @@ export function DocumentVaultUploader({
   onChange
 }: DocumentVaultUploaderProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const today = useToday();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -44,7 +46,7 @@ export function DocumentVaultUploader({
         type: "DATA_SHEET",
         fileUrl: URL.createObjectURL(file),
         fileName: file.name,
-        uploadedAt: new Date().toISOString().split("T")[0],
+        uploadedAt: today,
         file,
       }));
       onChange([...documents, ...added]);
@@ -61,11 +63,11 @@ export function DocumentVaultUploader({
   };
 
   return (
-    <div className="space-y-4 bg-black/40 p-5 rounded-2xl border border-white/5">
+    <div className="space-y-4 bg-black/40 p-5 rounded-2xl border border-white/5 nexus-clean-form">
       <div className="flex items-center justify-between border-b border-white/5 pb-3">
         <div className="flex items-center gap-2 text-nexus-teal">
           <FileCheck size={16} />
-          <h6 className="text-xs font-semibold uppercase tracking-widest text-white">ระบบคลังจัดเก็บเอกสารและไฟล์สเปกดิจิทัล</h6>
+          <h6 className="text-[12px] font-semibold text-white">ระบบคลังจัดเก็บเอกสารและไฟล์สเปกดิจิทัล</h6>
         </div>
         <PillButton
           variant="glass"
@@ -102,25 +104,23 @@ export function DocumentVaultUploader({
               className="bg-white/[0.02] border border-white/10 p-3.5 rounded-xl space-y-3 relative group hover:border-white/20 transition-all"
             >
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
-                <div>
-                  <label className="text-[11px] font-bold text-white/60 mb-1 block">ชื่อเรียกเอกสาร</label>
+                <FormField label="ชื่อเรียกเอกสาร">
                   <PillInput
                     value={docItem.title}
                     onChange={(e) => handleUpdateDoc(docItem.id, "title", e.target.value)}
                     placeholder="ระบุชื่อเอกสาร..."
-                    className="w-full h-9 px-4 rounded-full font-bold text-white"
+                    className="w-full h-9 font-bold text-white"
                   />
-                </div>
+                </FormField>
 
-                <div>
-                  <label className="text-[11px] font-bold text-white/60 mb-1 block">ประเภทเอกสาร</label>
+                <FormField label="ประเภทเอกสาร">
                   <SmartSelect
                     options={docTypeOptions}
                     value={docItem.type}
                     onChange={(val) => handleUpdateDoc(docItem.id, "type", val)}
                     placeholder="เลือกประเภท..."
                   />
-                </div>
+                </FormField>
 
                 <div className="flex items-center justify-between gap-2">
                   <a

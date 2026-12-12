@@ -4,6 +4,7 @@ import { runBillingReminders } from "@/lib/reminders.server";
 import { runReorderAlerts } from "@/lib/reorder.server";
 import { publicOrigin } from "@/lib/documents/share.server";
 import { GET as quotationExpiryCheck } from "../quotation-expiry-check/route";
+import { todayIn } from "@/lib/datetime";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -18,7 +19,7 @@ export const maxDuration = 300;
 export async function GET(request: Request) {
   if (!isCronRequest(request)) return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
   const url = new URL(request.url);
-  const today = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get("today") || "") ? url.searchParams.get("today")! : new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+  const today = /^\d{4}-\d{2}-\d{2}$/.test(url.searchParams.get("today") || "") ? url.searchParams.get("today")! : todayIn(); // ทุกบริษัทในรอบเดียวกันใช้เวลาไทย (cron 08:00 น.) — แยกตามเขตเวลาบริษัทเมื่อมีบริษัทต่างประเทศ
   const company = url.searchParams.get("company");
   const result: Record<string, any> = { success: true, today };
   try {

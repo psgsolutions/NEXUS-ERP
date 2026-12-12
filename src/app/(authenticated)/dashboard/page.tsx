@@ -165,7 +165,7 @@ export default function DashboardPage() {
 
         <div className="flex items-center gap-4">
           <div className={cn("relative", isCreateMenuOpen && "z-[99999]")}>
-            <PillButton className="px-8 shadow-neon-teal" onClick={() => setIsCreateMenuOpen(!isCreateMenuOpen)}>
+            <PillButton className="h-12 px-8 shadow-neon-teal" onClick={() => setIsCreateMenuOpen(!isCreateMenuOpen)}>
               <Plus size={18} className={cn("transition-transform", isCreateMenuOpen && "rotate-45")} />
               สร้างรายการใหม่
             </PillButton>

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Building2, Save } from "lucide-react";
-import { GlassCard, PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
+import { FormCard, FormField, PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
 import { InfoTip } from "@/components/guide/Guidance";
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api-client";
@@ -30,12 +30,6 @@ type Form = Record<(typeof FIELDS)[number], string>;
 
 const CATEGORY: Record<string, string> = { COMPANY: "บริษัท", STORE: "ห้าง/ร้าน", TEAM: "ทีมช่าง" };
 
-const Field = ({ label, tip, children, className }: { label: string; tip?: string; children: React.ReactNode; className?: string }) => (
-  <div className={cn("space-y-1", className)}>
-    <label className="text-[12px] font-bold text-white/70 ml-1 flex items-center">{label}{tip && <InfoTip text={tip} />}</label>
-    {children}
-  </div>
-);
 
 export default function SupplierDetailPage() {
   const params = useParams<{ id: string }>();
@@ -107,7 +101,7 @@ export default function SupplierDetailPage() {
 
   if (!record || !form) return <div className="p-10 text-white/60">{msg?.error ? msg.text : "กำลังโหลด..."}</div>;
   const set = (patch: Partial<Form>) => setForm({ ...form, ...patch });
-  const input = (k: keyof Form, extra = "") => <PillInput value={form[k]} disabled={!canEdit} onChange={(e) => set({ [k]: e.target.value } as Partial<Form>)} className={cn("w-full h-9 text-sm", extra)} />;
+  const input = (k: keyof Form, extra = "") => <PillInput value={form[k]} disabled={!canEdit} onChange={(e) => set({ [k]: e.target.value } as Partial<Form>)} className={cn("w-full h-8", extra)} />;
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden bg-transparent">
@@ -129,45 +123,44 @@ export default function SupplierDetailPage() {
         <div className="p-5 max-w-[1400px] mx-auto space-y-4">
           {msg && <div className={cn("p-3 rounded-xl text-xs font-bold border", msg.error ? "bg-danger/10 border-danger/20 text-danger" : "bg-nexus-teal/10 border-nexus-teal/20 text-nexus-teal")}>{msg.text}</div>}
 
-          <GlassCard className="p-5 space-y-4">
-            <h2 className="flex items-center gap-2 text-[15px] font-bold text-white"><Building2 size={17} className="text-nexus-teal" /> ข้อมูลผู้ขาย</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
-              <Field label="ชื่อผู้ขาย / นิติบุคคล" className="md:col-span-2">
+          <FormCard title="ข้อมูลผู้ขาย" icon={<Building2 size={16} className="text-nexus-teal" />} accent="teal">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+              <FormField label="ชื่อผู้ขาย / นิติบุคคล" className="md:col-span-2">
                 {input("name")}
                 <SpellHint value={form.name} onFix={(v) => set({ name: v })} />
-              </Field>
-              <Field label="เลขประจำตัวผู้เสียภาษี">{input("taxId", "font-mono")}</Field>
-              <Field label="รหัสสาขา" tip="สำนักงานใหญ่ = 00000 · ใช้บนหนังสือรับรองหัก ณ ที่จ่าย">{input("branchCode", "font-mono")}</Field>
+              </FormField>
+              <FormField label="เลขประจำตัวผู้เสียภาษี">{input("taxId", "font-mono")}</FormField>
+              <FormField label="รหัสสาขา" tip={<InfoTip text="สำนักงานใหญ่ = 00000 · ใช้บนหนังสือรับรองหัก ณ ที่จ่าย" />}>{input("branchCode", "font-mono")}</FormField>
               <div className="md:col-span-2 xl:col-span-4">
                 <TaxUnitPanel records={allSuppliers || []} taxId={form.taxId} branchCode={form.branchCode} unitName={form.unitName} taxInvoiceName={form.taxInvoiceName} baseName={form.name} exceptId={id} hrefOf={(sid) => `/procurement/suppliers/${sid}`} disabled={!canEdit} onChange={(v) => set(v)} />
               </div>
-              <Field label="ประเภท">
-                <PillSelect value={form.category} disabled={!canEdit} onChange={(e) => set({ category: e.target.value })} className="w-full h-9 text-sm">
+              <FormField label="ประเภท">
+                <PillSelect value={form.category} disabled={!canEdit} onChange={(e) => set({ category: e.target.value })} className="w-full h-8">
                   {Object.entries(CATEGORY).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </PillSelect>
-              </Field>
-              <Field label="สถานะ">
-                <PillSelect value={form.status} disabled={!canEdit} onChange={(e) => set({ status: e.target.value })} className="w-full h-9 text-sm">
+              </FormField>
+              <FormField label="สถานะ">
+                <PillSelect value={form.status} disabled={!canEdit} onChange={(e) => set({ status: e.target.value })} className="w-full h-8">
                   <option value="active">ใช้งาน</option>
                   <option value="inactive">ระงับ</option>
                 </PillSelect>
-              </Field>
-              <Field label="เครดิต (วัน)">{input("creditTermDays", "text-right font-mono")}</Field>
-              <Field label="ผู้ติดต่อ">{input("contactPerson")}</Field>
-              <Field label="ที่อยู่ (เลขที่ อาคาร ถนน)" className="md:col-span-2">{input("addressNo")}</Field>
-              <Field label="ตำบล/แขวง">{canEdit
-                ? <ThaiAddressAutocomplete value={form.subDistrict} onChange={(e) => set({ subDistrict: e.target.value })} onSelect={(a) => set(a)} placeholder="พิมพ์ชื่อตำบล/แขวง" className="w-full h-9 text-sm" />
-                : input("subDistrict")}</Field>
-              <Field label="อำเภอ/เขต">{input("district")}</Field>
-              <Field label="จังหวัด">{input("province")}</Field>
-              <Field label="รหัสไปรษณีย์">{input("zipCode", "font-mono")}</Field>
-              <Field label="โทรศัพท์">{input("phone")}</Field>
-              <Field label="อีเมล">{input("email")}</Field>
-              <Field label="ธนาคาร"><ChoiceInput value={form.bankName} onChange={(v) => set({ bankName: v })} options={THAI_BANKS} disabled={!canEdit} placeholder="เลือกหรือพิมพ์ชื่อธนาคาร" className="w-full" /></Field>
-              <Field label="เลขที่บัญชี">{input("bankAccount", "font-mono")}</Field>
-              <Field label="ชื่อบัญชี" className="md:col-span-2">{input("bankAccountName")}</Field>
+              </FormField>
+              <FormField label="เครดิต (วัน)">{input("creditTermDays", "text-right font-mono")}</FormField>
+              <FormField label="ผู้ติดต่อ">{input("contactPerson")}</FormField>
+              <FormField label="ที่อยู่ (เลขที่ อาคาร ถนน)" className="md:col-span-2">{input("addressNo")}</FormField>
+              <FormField label="ตำบล/แขวง">{canEdit
+                ? <ThaiAddressAutocomplete value={form.subDistrict} onChange={(e) => set({ subDistrict: e.target.value })} onSelect={(a) => set(a)} placeholder="พิมพ์ชื่อตำบล/แขวง" className="w-full h-8" />
+                : input("subDistrict")}</FormField>
+              <FormField label="อำเภอ/เขต">{input("district")}</FormField>
+              <FormField label="จังหวัด">{input("province")}</FormField>
+              <FormField label="รหัสไปรษณีย์">{input("zipCode", "font-mono")}</FormField>
+              <FormField label="โทรศัพท์">{input("phone", "font-mono")}</FormField>
+              <FormField label="อีเมล">{input("email")}</FormField>
+              <FormField label="ธนาคาร"><ChoiceInput historyKey="finance.bankName" value={form.bankName} onChange={(v) => set({ bankName: v })} options={THAI_BANKS} disabled={!canEdit} placeholder="เลือกหรือพิมพ์ชื่อธนาคาร" className="w-full" /></FormField>
+              <FormField label="เลขที่บัญชี">{input("bankAccount", "font-mono")}</FormField>
+              <FormField label="ชื่อบัญชี" className="md:col-span-2">{input("bankAccountName")}</FormField>
             </div>
-          </GlassCard>
+          </FormCard>
 
           {/* อัตราค่าแรง: ผู้ขายและผู้รับเหมาใช้รหัสเดียวกัน — เพิ่ม/แก้อัตราให้ช่างที่มีอยู่แล้วได้ */}
           <LaborRatesCard contractorId={id} contractorName={form.name} />

@@ -14,12 +14,14 @@ import {
   History,
   ArrowLeft
 } from "lucide-react";
-import { 
-  PillButton, 
-  PillSelect, 
+import {
+  DocumentPageHeader,
+  FormCard,
+  FormField,
+  PillButton,
   PillInput,
-  GlassCard,
-  cn 
+  ReadonlyFieldValue,
+  cn
 } from "@/components/ui/Base";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { where } from "firebase/firestore";
@@ -91,90 +93,67 @@ export default function NewAssetDepreciationPage() {
   };
 
   const headerContent = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={handleBack} className="w-9 h-9 p-0 flex items-center justify-center">
-          <ArrowLeft size={20} />
-        </PillButton>
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold text-white uppercase tracking-tight">
-              ระบบคำนวณค่าเสื่อมราคาสินทรัพย์
-            </h1>
-            <span className="px-3 py-1 rounded-full bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal text-sm font-mono font-bold select-none cursor-default pointer-events-none">
-              ASSET-DEP
-            </span>
-          </div>
-          <p className="text-sm text-white/60 font-medium mt-1">
-            คำนวณและบันทึกบัญชีค่าเสื่อมราคาสินทรัพย์รายงวดอัตโนมัติตามมาตรฐานบัญชี
-          </p>
-        </div>
-      </div>
-      
-      <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
-        {step === 1 ? (
+    <DocumentPageHeader
+      title="ระบบคำนวณค่าเสื่อมราคาสินทรัพย์"
+      docNumber="ค่าเสื่อมราคารายงวด"
+      subtitle="คำนวณและบันทึกบัญชีค่าเสื่อมราคาสินทรัพย์รายงวดอัตโนมัติตามมาตรฐานบัญชี"
+      onBack={handleBack}
+      actions={
+        step === 1 ? (
           <PillButton variant="primary" className="h-8 px-5 font-bold text-xs" onClick={() => setStep(2)}>
             ดำเนินการต่อ <ArrowRight size={14} className="ml-1.5" />
           </PillButton>
         ) : (
-          <PillButton 
+          <PillButton
             variant="confirm"
-            className="h-8 px-5 font-bold text-xs" 
+            className="h-8 px-5 font-bold text-xs"
             onClick={handleConfirm}
             disabled={isSaving}
           >
             <ShieldCheck size={14} className={cn("mr-1.5", isSaving && "animate-pulse")} />
             {isSaving ? "กำลังประมวลผล..." : "ยืนยันการประมวลผล"}
           </PillButton>
-        )}
-      </div>
-    </div>
+        )
+      }
+    />
   );
 
   const leftContent = (
     <div className="space-y-4">
-      <GlassCard className="p-12 space-y-12 min-h-[60vh] flex flex-col justify-center border-white/5 bg-black/20">
-        
-        <div className="flex items-center gap-4">
-           <div className="w-16 h-16 rounded-2xl bg-warning/10 flex items-center justify-center text-warning border border-warning/20 shadow-[0_0_24px_rgba(234,179,8,0.15)]">
-              <TrendingDown size={32} />
-           </div>
-           <div>
-              <h4 className="text-2xl font-semibold text-white uppercase tracking-tight">ประมวลผลค่าเสื่อมราคาประจำเดือน</h4>
-              <p className="text-[12px] font-bold text-white/30 uppercase tracking-[0.2em] mt-1">Automated Depreciation Posting</p>
-           </div>
-        </div>
-
+      <FormCard
+        title="ประมวลผลค่าเสื่อมราคาประจำเดือน"
+        icon={<TrendingDown size={15} />}
+        accent="warning"
+        className="p-6 space-y-6"
+      >
         {step === 1 && (
-          <div className="space-y-12 animate-in fade-in slide-in-from-bottom-4 duration-500 w-full max-w-4xl mx-auto">
-            <div className="grid grid-cols-2 gap-8 p-10 rounded-[2.5rem] bg-white/[0.02] border border-white/5">
-               <Field label="งวดบัญชี *">
-                  <PillInput type="month" value={period} onChange={(e) => setPeriod(e.target.value)} className="w-full px-6 h-9 rounded-full font-bold" />
-               </Field>
-               <Field label="จำนวนสินทรัพย์ที่รอประมวลผล">
-                  <div className="h-9 px-6 rounded-full bg-white/5 border border-white/10 flex items-center text-sm font-bold text-white w-full">
-                     {assetSummary.totalAssets} รายการ
-                  </div>
-               </Field>
+          <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500 w-full">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+               <FormField label="งวดบัญชี" required>
+                  <PillInput type="month" value={period} onChange={(e) => setPeriod(e.target.value)} className="w-full h-9 font-mono" />
+               </FormField>
+               <FormField label="จำนวนสินทรัพย์ที่รอประมวลผล">
+                  <ReadonlyFieldValue>{assetSummary.totalAssets} รายการ</ReadonlyFieldValue>
+               </FormField>
             </div>
 
-            <div className="space-y-8">
-               <h5 className="text-[14px] font-semibold text-white/40 uppercase tracking-widest ml-1">ประมาณการค่าเสื่อมราคา</h5>
-               <div className="p-10 rounded-[3.5rem] bg-white/[0.02] border border-white/5 space-y-10">
-                  <div className="flex justify-between items-end">
-                     <div className="space-y-2">
-                        <p className="text-[12px] font-semibold text-white/40 uppercase tracking-[0.2em]">ยอดค่าเสื่อมรวบรวมงวดนี้</p>
-                        <p className="text-5xl font-black text-warning drop-shadow-[0_0_15px_rgba(234,179,8,0.2)] font-mono tracking-tight">{formatCurrency(assetSummary.depreciationAmount)}</p>
+            <div className="space-y-4 pt-2 border-t border-white/10">
+               <h5 className="text-[14px] font-semibold text-white/60">ประมาณการค่าเสื่อมราคา</h5>
+               <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/10 space-y-6">
+                  <div className="flex flex-wrap justify-between items-end gap-4">
+                     <div className="space-y-1">
+                        <p className="text-[12px] font-semibold text-white/45">ยอดค่าเสื่อมราคารวมงวดนี้</p>
+                        <p className="text-4xl font-black text-warning font-mono tracking-tight">{formatCurrency(assetSummary.depreciationAmount)}</p>
                      </div>
-                     <div className="text-right space-y-2">
-                        <p className="text-[12px] font-semibold text-white/40 uppercase tracking-[0.2em]">มูลค่าทางบัญชีรวมหลังหัก</p>
+                     <div className="text-right space-y-1">
+                        <p className="text-[12px] font-semibold text-white/45">มูลค่าทางบัญชีรวมหลังหัก</p>
                         <p className="text-2xl font-black text-white/80 font-mono tracking-tight">{formatCurrency(assetSummary.totalBookValue - assetSummary.depreciationAmount)}</p>
                      </div>
                   </div>
-                  
-                  <div className="pt-10 border-t border-white/5 grid grid-cols-2 gap-6 text-[12px] font-bold text-white/50 uppercase tracking-widest">
-                     <div className="flex items-center gap-3"><CheckCircle2 className="text-cyan-400" size={18} /> คำนวณแบบเส้นตรง</div>
-                     <div className="flex items-center gap-3"><CheckCircle2 className="text-cyan-400" size={18} /> บันทึกสมุดรายวัน JV อัตโนมัติ</div>
+
+                  <div className="pt-4 border-t border-white/5 grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12px] font-bold text-white/60">
+                     <div className="flex items-center gap-2.5"><CheckCircle2 className="text-cyan-400" size={16} /> คำนวณแบบเส้นตรง</div>
+                     <div className="flex items-center gap-2.5"><CheckCircle2 className="text-cyan-400" size={16} /> บันทึกสมุดรายวันอัตโนมัติ</div>
                   </div>
                </div>
             </div>
@@ -182,59 +161,54 @@ export default function NewAssetDepreciationPage() {
         )}
 
         {step === 2 && (
-          <div className="space-y-12 animate-in fade-in slide-in-from-right-4 duration-500 text-center py-10 w-full max-w-2xl mx-auto">
-             <div className="w-32 h-32 rounded-[2.5rem] bg-warning/10 border border-warning/20 flex items-center justify-center text-warning mx-auto shadow-[0_0_24px_rgba(234,179,8,0.15)]">
-                <History size={64} />
+          <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-500 text-center py-8 w-full max-w-2xl mx-auto">
+             <div className="w-24 h-24 rounded-3xl bg-warning/10 border border-warning/20 flex items-center justify-center text-warning mx-auto">
+                <History size={48} />
              </div>
-             <div className="space-y-6">
-                <h4 className="text-3xl font-semibold text-white uppercase tracking-tight">ยืนยันการบันทึกค่าเสื่อมราคา?</h4>
-                <p className="text-[14px] text-white/40 font-bold leading-relaxed max-w-lg mx-auto">
-                   ระบบจะทำการสร้างรายการบัญชี เพื่อบันทึกค่าใช้จ่ายค่าเสื่อมราคา และลดยอดสินทรัพย์สะสมในฐานข้อมูลหลักอย่างถาวร
+             <div className="space-y-3">
+                <h4 className="text-2xl font-semibold text-white tracking-tight">ยืนยันการบันทึกค่าเสื่อมราคา?</h4>
+                <p className="text-[14px] text-white/50 font-medium leading-relaxed max-w-lg mx-auto">
+                   ระบบจะทำการสร้างรายการบัญชี เพื่อบันทึกค่าใช้จ่ายค่าเสื่อมราคา และลดยอดสินทรัพย์สะสมในฐานข้อมูลหลัก
                 </p>
              </div>
           </div>
         )}
-
-      </GlassCard>
+      </FormCard>
     </div>
   );
 
   const rightSidebar = (
-    <div className="bg-white/[0.02] border border-white/5 rounded-3xl p-5 shadow-2xl space-y-6 sticky top-0">
-       <div className="space-y-1 border-b border-white/5 pb-4 relative z-10">
-         <h5 className="text-[12px] font-semibold text-white/80 uppercase tracking-widest flex items-center gap-2">
-           Account Matrix
-         </h5>
-       </div>
-       <div className="space-y-4 relative z-10">
-          <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5">
-             <p className="text-[11px] font-black text-cyan-400 uppercase tracking-widest mb-2">Debit (+Expense)</p>
-             <p className="text-[12px] font-bold text-white">5121-00 ค่าเสื่อมราคา</p>
+    <FormCard title="คู่บัญชีที่บันทึก" accent="warning" cleanForm={false} className="sticky top-0 space-y-4">
+       <div className="space-y-3">
+          <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/10">
+             <p className="text-[11px] font-bold text-cyan-400 mb-1">เดบิต (ค่าใช้จ่ายเพิ่มขึ้น)</p>
+             <p className="text-[14px] font-bold text-white font-mono">5121-00 ค่าเสื่อมราคา</p>
           </div>
-          <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5">
-             <p className="text-[11px] font-black text-danger uppercase tracking-widest mb-2">Credit (-Asset)</p>
-             <p className="text-[12px] font-bold text-white">1591-00 ค่าเสื่อมสะสม</p>
+          <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/10">
+             <p className="text-[11px] font-bold text-danger mb-1">เครดิต (ค่าเสื่อมสะสมเพิ่มขึ้น)</p>
+             <p className="text-[14px] font-bold text-white font-mono">1591-00 ค่าเสื่อมสะสม</p>
           </div>
        </div>
 
-       <div className="space-y-4 pt-4 relative z-10">
+       <div className="space-y-3 pt-2">
           {step === 1 ? (
-             <PillButton className="w-full h-9 px-6 rounded-full shadow-[0_0_12px_rgba(6,182,212,0.15)] bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 font-black uppercase tracking-[0.2em] text-[12px] hover:bg-cyan-500/20" onClick={() => setStep(2)}>
-                ดำเนินการต่อ <ArrowRight size={16} className="ml-2" />
+             <PillButton variant="primary" className="w-full h-9 text-xs font-bold" onClick={() => setStep(2)}>
+                ดำเนินการต่อ <ArrowRight size={15} className="ml-1.5" />
              </PillButton>
           ) : (
-             <div className="space-y-4">
-                <PillButton 
-                  className={cn("w-full h-9 px-6 rounded-full shadow-[0_0_12px_rgba(234,179,8,0.15)] bg-warning/20 hover:bg-warning/30 border border-warning/40 text-warning uppercase tracking-widest font-black text-[12px]", isSaving && "opacity-50 pointer-events-none grayscale")} 
+             <div className="space-y-2.5">
+                <PillButton
+                  variant="confirm"
+                  className={cn("w-full h-9 text-xs font-bold", isSaving && "opacity-50 pointer-events-none")}
                   onClick={handleConfirm}
                   disabled={isSaving}
                 >
-                   <ShieldCheck size={16} className={cn("mr-2", isSaving && "animate-pulse")} />
+                   <ShieldCheck size={15} className={cn("mr-1.5", isSaving && "animate-pulse")} />
                    {isSaving ? "กำลังประมวลผล..." : "ยืนยันการประมวลผล"}
                 </PillButton>
-                <PillButton 
-                  variant="glass" 
-                  className={cn("w-full h-9 px-6 rounded-full text-white/40 hover:text-white uppercase tracking-widest text-[11px]", isSaving && "opacity-50 pointer-events-none")} 
+                <PillButton
+                  variant="glass"
+                  className={cn("w-full h-9 text-xs text-white/60", isSaving && "opacity-50 pointer-events-none")}
                   onClick={() => setStep(1)}
                   disabled={isSaving}
                 >
@@ -243,8 +217,7 @@ export default function NewAssetDepreciationPage() {
              </div>
           )}
        </div>
-       <div className="absolute bottom-0 right-0 w-48 h-48 bg-warning/10 blur-[60px] translate-x-1/4 translate-y-1/4 rounded-full pointer-events-none" />
-    </div>
+    </FormCard>
   );
 
   return (
@@ -253,26 +226,5 @@ export default function NewAssetDepreciationPage() {
       leftContent={leftContent}
       rightSidebar={rightSidebar}
     />
-  );
-}
-
-function Field({ label, children, required }: { label: string, children: React.ReactNode, required?: boolean }) {
-  const cleanLabel = label.replace('*', '').trim();
-  const hasAsterisk = required || label.includes('*');
-  const parts = cleanLabel.split(' (');
-  const thaiText = parts[0];
-  const engText = parts.length > 1 ? '(' + parts[1] : '';
-
-  return (
-    <div className="space-y-2 w-full flex flex-col items-start justify-center">
-      <label className="text-[12px] font-bold text-white/70 flex flex-wrap items-center gap-1 ml-1">
-        <span className="flex items-center">
-          {thaiText}
-          {hasAsterisk && <span className="text-danger ml-1 font-bold">*</span>}
-        </span>
-        {engText && <span className="text-white/40 font-normal uppercase tracking-widest text-[11px]">{engText}</span>}
-      </label>
-      {children}
-    </div>
   );
 }

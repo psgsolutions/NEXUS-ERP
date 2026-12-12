@@ -34,6 +34,8 @@ export function soAllLines(so: any): DeliveryLine[] {
 
 export function writeDeliveryNote(tx: admin.firestore.Transaction, args: {
   companyId: string; dnNo: string; soId: string; so: any; lines: DeliveryLine[]; seller: any; uid: string; source: "pick" | "deliver";
+  /** วันที่ส่งของ "YYYY-MM-DD" ตามเขตเวลาของบริษัท (ไม่ส่ง = วันนี้เวลาไทย) */
+  today?: string;
 }) {
   const { companyId, dnNo, soId, so } = args;
   const now = admin.firestore.FieldValue.serverTimestamp();
@@ -44,7 +46,7 @@ export function writeDeliveryNote(tx: admin.firestore.Transaction, args: {
     customerSnapshot: so.customerSnapshot || null,
     deliveryAddress: str(so.deliveryAddress || so.customerSnapshot?.address),
     customerPoNo: str(so.customerPoNo), projectName: str(so.projectName),
-    deliveryDate: todayIn(),
+    deliveryDate: args.today || todayIn(),
     lines: args.lines.map((l) => JSON.parse(JSON.stringify(l))),
     source: args.source,
     sellerSnapshot: args.seller,

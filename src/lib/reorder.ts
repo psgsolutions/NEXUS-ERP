@@ -3,6 +3,8 @@
  * สินค้าที่ "พร้อมใช้ + กำลังสั่ง" ไม่เกินจุดสั่งซื้อ (ไม่ตั้ง = สต็อกขั้นต่ำ) → เสนอสั่งให้ถึงสต็อกสูงสุด (ไม่ตั้ง = 2 เท่าของจุดสั่งซื้อ)
  * กำลังสั่ง = ใบขอซื้อที่ยังไม่ปิด + ใบสั่งซื้อที่ยังไม่รับของ/ยกเลิก (ไม่นับซ้ำใบขอซื้อที่แปลงเป็นใบสั่งซื้อแล้ว)
  */
+import { productBaseUnit, unitCostFactor, unitsEnabled } from "@/lib/product-units";
+
 export interface ReorderLine {
   productId: string; sku: string; name: string; unit: string;
   available: number; onOrder: number; reorderPoint: number; maxStock: number;
@@ -52,23 +54,28 @@ const num = (v: any) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const OPEN_PR = ["PENDING_APPROVAL", "APPROVED"];
 const CLOSED_PO = ["CANCELLED", "RECEIVED", "COMPLETED", "CLOSED"];
 
-/** จำนวนที่กำลังสั่งต่อสินค้า (ใบขอซื้อที่ยังไม่แปลง + ใบสั่งซื้อที่ยังไม่รับครบ) */
-export function onOrderByProduct(prs: any[], pos: any[]): Map<string, number> {
+/**
+ * จำนวนที่กำลังสั่งต่อสินค้า (ใบขอซื้อที่ยังไม่แปลง + ใบสั่งซื้อที่ยังไม่รับครบ) เป็นหน่วยเล็กสุด เหมือนสต็อก
+ * ตัวแปลงที่บันทึกในบรรทัดก่อน · ไม่มี (ใบขอซื้อ/ใบเก่า) คิดจากสายหน่วยของสินค้า
+ */
+export function onOrderByProduct(prs: any[], pos: any[], products: any[] = []): Map<string, number> {
   const out = new Map<string, number>();
+  const byId = new Map(products.map((p) => [String(p.id), p]));
+  const factor = (it: any) => num(it.uomConversionFactor) || unitCostFactor(byId.get(String(it.productId)), it.unit) || 1;
   const add = (id: any, q: number) => { if (id && q > 0) out.set(String(id), (out.get(String(id)) || 0) + q); };
   for (const pr of prs) {
     if (pr.isDeleted === true || !OPEN_PR.includes(String(pr.status || "").toUpperCase())) continue;
-    for (const it of pr.items || []) add(it.productId, num(it.qty));
+    for (const it of pr.items || []) add(it.productId, num(it.qty) * factor(it));
   }
   for (const po of pos) {
     if (po.isDeleted === true || CLOSED_PO.includes(String(po.status || "").toUpperCase())) continue;
-    for (const it of po.items || []) add(it.productId, num(it.qty ?? it.quantity) - num(it.receivedQty));
+    for (const it of po.items || []) add(it.productId, (num(it.qty ?? it.quantity) - num(it.receivedQty)) * factor(it));
   }
   return out;
 }
 
 export function reorderSuggestions(products: any[], prs: any[], pos: any[], opts: ReorderOptions = {}): ReorderLine[] {
-  const onOrder = onOrderByProduct(prs, pos);
+  const onOrder = onOrderByProduct(prs, pos, products);
   const out: ReorderLine[] = [];
   for (const p of products) {
     if (p.isDeleted === true || p.isActive === false) continue;
@@ -92,7 +99,9 @@ export function reorderSuggestions(products: any[], prs: any[], pos: any[], opts
     const supplierSource: ReorderLine["supplierSource"] = sup?.supplierId || p.supplierId ? "primary" : lot ? "lot" : "";
     const qty = Math.max(1, num(sup?.moq), Math.ceil(maxStock - available - ordered));
     out.push({
-      productId: String(p.id), sku: String(p.sku || ""), name: String(p.name || "-"), unit: String(p.unit || p.uom || "ชิ้น"),
+      productId: String(p.id), sku: String(p.sku || ""), name: String(p.name || "-"),
+      // สินค้าหลายหน่วย: จำนวนและราคาทุนของรายการแนะนำเป็นหน่วยเล็กสุด
+      unit: unitsEnabled(p) ? productBaseUnit(p) : String(p.unit || p.uom || "ชิ้น"),
       available, onOrder: ordered, reorderPoint, maxStock, qty,
       unitCost: num(sup?.latestCost) || num(lot?.unitCost) || num(p.pricing?.costWAC ?? p.costPrice),
       supplierId, supplierName: String(sup?.supplierName || p.supplierName || lot?.supplierName || ""), supplierSource,

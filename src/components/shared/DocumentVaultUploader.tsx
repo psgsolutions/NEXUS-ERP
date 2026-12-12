@@ -1,5 +1,6 @@
 "use client";
 
+import { useToday } from "@/hooks/useToday";
 import React, { useRef } from "react";
 import { Plus, Trash2, FileText, Download, ShieldCheck, FileCheck } from "lucide-react";
 import { FormField, PillButton, PillInput } from "@/components/ui/Base";
@@ -34,6 +35,7 @@ export function DocumentVaultUploader({
   onChange
 }: DocumentVaultUploaderProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const today = useToday();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
@@ -44,7 +46,7 @@ export function DocumentVaultUploader({
         type: "DATA_SHEET",
         fileUrl: URL.createObjectURL(file),
         fileName: file.name,
-        uploadedAt: new Date().toISOString().split("T")[0],
+        uploadedAt: today,
         file,
       }));
       onChange([...documents, ...added]);

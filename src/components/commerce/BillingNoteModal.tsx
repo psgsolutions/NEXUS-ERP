@@ -1,5 +1,6 @@
 "use client";
 
+import { useToday } from "@/hooks/useToday";
 import React, { useState, useEffect } from "react";
 import { FileText, CheckCircle2, ShieldCheck, RefreshCw, CalendarDays, Wallet } from "lucide-react";
 import { FormCard, FormField, ReadonlyFieldValue, Modal, PillButton, NexusDatePicker } from "@/components/ui/Base";
@@ -16,11 +17,12 @@ interface BillingNoteModalProps {
 export function BillingNoteModal({ isOpen, onClose, onSave, initialData }: BillingNoteModalProps) {
   const { showAlert } = useSystemDialog();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const today = useToday();
   const [form, setForm] = useState<any>({
     id: "",
     customerId: "",
-    issueDate: new Date().toISOString().split('T')[0],
-    dueDate: new Date().toISOString().split('T')[0],
+    issueDate: today,
+    dueDate: today,
     totalAmount: 0,
     status: "pending"
   });

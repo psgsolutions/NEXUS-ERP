@@ -1,5 +1,6 @@
 "use client";
 
+import { useToday } from "@/hooks/useToday";
 import React, { useState, useEffect } from "react";
 import { FileText, CheckCircle2, ShieldCheck, RefreshCw } from "lucide-react";
 import { FormCard, FormField, ReadonlyFieldValue, Modal, PillButton } from "@/components/ui/Base";
@@ -15,6 +16,7 @@ interface WHTModalProps {
 export function WHTModal({ isOpen, onClose, onSave, initialData }: WHTModalProps) {
   const { showAlert } = useSystemDialog();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const today = useToday();
   const [form, setForm] = useState<any>({
     id: "",
     expenseId: "",
@@ -22,7 +24,7 @@ export function WHTModal({ isOpen, onClose, onSave, initialData }: WHTModalProps
     whtRate: 3,
     taxAmount: 0,
     status: "pending",
-    filingDate: new Date().toISOString().split('T')[0]
+    filingDate: today
   });
 
   useEffect(() => {

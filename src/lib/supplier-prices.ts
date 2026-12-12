@@ -7,6 +7,8 @@
  * ราคาเดิมที่ใหม่กว่า (วันที่ราคาหลังกว่า) ไม่ถูกทับ
  */
 
+import { productUnitChain, unitsEnabled } from "@/lib/product-units";
+
 export type SupplierPriceKind = "LIST" | "QUOTE";
 export interface SupplierPriceRow {
   rowNo: number; supplierName: string; sku: string; supplierSku: string; name: string; unit: string;
@@ -116,10 +118,17 @@ const nu = (v: unknown) => { const x = String(v ?? "").trim().toLowerCase().repl
 /**
  * หน่วยราคาในไฟล์เทียบกับสินค้า → ราคาต่อหน่วยหลักของสินค้า
  *  ไม่ระบุหน่วย / ตรงหน่วยหลัก = ใช้ราคาเดิม · ตรงหน่วยซื้อ/แพ็ค (มีจำนวนต่อแพ็ค) = หารเป็นราคาต่อหน่วยหลัก
+ *  สินค้าหลายหน่วย (unitPricing) = ราคาต่อหน่วยเล็กสุดตามสายหน่วย · ไม่ระบุหน่วย = null (ไม่รู้ว่าราคาต่อขดหรือต่อเมตร)
  *  ไม่ตรง (เช่น ไฟล์คิดต่อเมตร แต่สินค้าขายเป็นกล่อง) = null — ไม่นำเข้า กันราคาต่อหน่วยย่อยทับราคากล่อง
  */
 export function priceInProductUnit(price: number, rowUnit: string, product: Record<string, any>): number | null {
   const u = nu(rowUnit);
+  if (unitsEnabled(product)) {
+    const chain = productUnitChain(product);
+    if (!u) return chain.length === 1 ? price : null;
+    const rate = chain.find((l) => nu(l.unit) === u)?.rateToBase;
+    return rate ? r6(price / rate) : null;
+  }
   if (!u) return price;
   if ([product.unit, product.baseUnit].some((x) => x && nu(x) === u)) return price;
   const rate = Number(product.conversionRate) || 0;
@@ -128,6 +137,7 @@ export function priceInProductUnit(price: number, rowUnit: string, product: Reco
 }
 
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
+const r6 = (n: number) => Math.round(n * 1e6) / 1e6;
 /** รวมราคาเข้า supplierConfig ของสินค้า (คืนรายการใหม่ ไม่แก้ของเดิม) */
 export function mergeSupplierPrice(list: any[], it: SupplierPriceItem): any[] {
   const cur = (Array.isArray(list) ? list : []).filter((c) => c && c.supplierId);
@@ -137,11 +147,11 @@ export function mergeSupplierPrice(list: any[], it: SupplierPriceItem): any[] {
   const newer = (prev?: string) => !prev || !date || date >= prev;
   if (it.supplierSku) base.supplierSku = it.supplierSku;
   if (it.kind === "LIST") {
-    if (newer(base.listPriceAt)) Object.assign(base, { listPrice: r4(it.price), listPriceAt: date, listPriceRef: String(it.ref || "").slice(0, 300) });
+    if (newer(base.listPriceAt)) Object.assign(base, { listPrice: r6(it.price), listPriceAt: date, listPriceRef: String(it.ref || "").slice(0, 300) });
   } else if (newer(base.quotedAt)) {
-    Object.assign(base, { quotedCost: r4(it.price), quotedAt: date, quoteRef: String(it.ref || "").slice(0, 300), ...(it.project ? { quoteProject: String(it.project).slice(0, 200) } : {}) });
+    Object.assign(base, { quotedCost: r6(it.price), quotedAt: date, quoteRef: String(it.ref || "").slice(0, 300), ...(it.project ? { quoteProject: String(it.project).slice(0, 200) } : {}) });
     // ยังไม่เคยรับสินค้าจากผู้ขายนี้ = ใช้ราคาเสนอเป็นต้นทุนล่าสุด (รับจริงแล้ว ราคารับจริงสำคัญกว่า)
-    if (!base.lastReceivedAt) base.latestCost = r4(it.price);
+    if (!base.lastReceivedAt) base.latestCost = r6(it.price);
   }
   return i >= 0 ? cur.map((c, k) => (k === i ? base : c)) : [...cur, base];
 }

@@ -11,6 +11,7 @@ import { normalizeProjectStatus } from "@/lib/project-status";
 import { notifyInTx } from "@/lib/notifications.server";
 import { CHANGEABLE_STATUSES, CHANGE_ORDER_TYPES, changeOrderPatch, normalizeChangeOrder } from "@/lib/change-orders";
 import { getCompanySettings } from "@/lib/company-settings.server";
+import { applyUnitFactors } from "@/lib/product-units.server";
 
 /**
  * [API-SERVER] การเปลี่ยนแปลงระหว่างดำเนินโครงการ
@@ -71,7 +72,8 @@ export async function POST(request: Request) {
           throw new ApiAuthError(409, `${docNo} แปลงเป็นใบสั่งขายแล้ว ให้ปรับที่ใบสั่งขายหรือออกใบลดหนี้/เพิ่มหนี้`);
         }
         const linesSnap = await tx.get(qRef.collection("lines"));
-        const lines = normalizeLines(projectItemsToQuotationLines(p.items));
+        // ตัวแปลงหน่วยจากข้อมูลสินค้า เหมือนบันทึกใบเสนอราคาปกติ (สต็อกนับเป็นหน่วยเล็กสุด)
+        const lines = await applyUnitFactors(companyId, normalizeLines(projectItemsToQuotationLines(p.items)), "uom");
         if (!lines.some((l) => l.itemType !== "GROUP_HEADER")) throw new ApiAuthError(400, "โครงการไม่มีรายการ");
         const totals = quotationTotals(lines, q.taxType, q.docDiscountAmount, vatRate);
         const changeSummary = `${co.coNo}: ${co.summary || ""} — ${co.reason || ""}`.slice(0, 500);

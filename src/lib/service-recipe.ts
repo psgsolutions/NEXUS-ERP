@@ -14,7 +14,7 @@ import { normalizeBomSpec, type BomInputs, type BomSpec } from "./bom";
  * หน่วยที่ใช้ในงาน (ถ้าต่างจากหน่วยหลัก): useUnit + perBase (1 หน่วยหลัก = perBase useUnit) + useQty (จำนวนตามหน่วยที่ใช้)
  *   เช่น สายแลนเก็บสต็อกเป็น "กล่อง" ใช้งานเป็น "เมตร": perBase 305, useQty 30 → qty = 30/305 กล่อง
  */
-export interface RecipeMaterial { productId: string; sku?: string; name: string; unit?: string; qty: number; cost?: number; useUnit?: string; perBase?: number; useQty?: number }
+export interface RecipeMaterial { productId: string; sku?: string; name: string; unit?: string; qty: number; cost?: number; /** 1 unit = กี่หน่วยเล็กสุด (server ใส่ตอนบันทึกเอกสาร · สินค้าหลายหน่วย) */ uomConversionFactor?: number; baseUom?: string; useUnit?: string; perBase?: number; useQty?: number }
 /** ค่าแรงแต่ละรายการ: ผูกช่าง/อัตราค่าแรงที่สร้างไว้ (productId = รายการ "[ค่าแรง] ..." ของช่าง) หรือพิมพ์ใหม่โดยยังไม่ผูกช่าง */
 export interface RecipeLabor { productId?: string; contractorId?: string; contractorName?: string; name: string; unit?: string; qty: number; rate: number }
 /** laborCost = ค่าแรงรวมต่อ 1 หน่วยงาน (ถ้ามี labors คิดจาก Σ จำนวน × อัตรา) */
@@ -57,6 +57,7 @@ export function normalizeRecipe(raw: any): ServiceRecipe | null {
         // ทศนิยม 6 ตำแหน่ง: สัดส่วนเช่น Patch Panel 1/24 ต่อจุด ต้องคิดต้นทุนตรงกับ Excel
         qty: sub ? r6(useQty / perBase) : Math.max(0, r6(n(m?.qty))),
         ...(sub ? { useUnit, perBase, useQty } : {}),
+        ...(n(m?.uomConversionFactor) > 0 && n(m.uomConversionFactor) !== 1 ? { uomConversionFactor: n(m.uomConversionFactor), baseUom: s(m?.baseUom, 40) } : {}),
         ...(m?.cost !== undefined && m?.cost !== null ? { cost: Math.max(0, r2(n(m.cost))) } : {}),
       };
     })
@@ -77,10 +78,10 @@ export function normalizeRecipe(raw: any): ServiceRecipe | null {
   return { unit: s(raw.unit, 30) || undefined, laborCost, ...(labors.length ? { labors } : {}), materials, ...(bom ? { bom } : {}), ...(bomInputs ? { bomInputs } : {}) };
 }
 
-/** ต้นทุนวัสดุต่อหน่วยงาน + ค่าแรง (costOf = ต้นทุนเฉลี่ยของวัสดุ) */
-export function recipeCost(recipe: ServiceRecipe | null | undefined, costOf: (productId: string) => number): { material: number; labor: number; total: number } {
+/** ต้นทุนวัสดุต่อหน่วยงาน + ค่าแรง (costOf = ต้นทุนของวัสดุต่อ 1 หน่วยในสูตร) */
+export function recipeCost(recipe: ServiceRecipe | null | undefined, costOf: (productId: string, unit?: string) => number): { material: number; labor: number; total: number } {
   if (!recipe) return { material: 0, labor: 0, total: 0 };
-  const material = r2(recipe.materials.reduce((t, m) => t + m.qty * Math.max(0, n(costOf(m.productId))), 0));
+  const material = r2(recipe.materials.reduce((t, m) => t + m.qty * Math.max(0, n(costOf(m.productId, m.unit))), 0));
   const labor = r2(recipe.laborCost);
   return { material, labor, total: r2(material + labor) };
 }
@@ -92,10 +93,10 @@ export function recipeDetails(recipe: ServiceRecipe | null | undefined): string 
   return `ประกอบด้วย ${recipe.materials.map((m) => `${m.name} ${q(matQty(m))}${matUnit(m) ? ` ${matUnit(m)}` : ""}`).join(", ")}${recipe.unit ? ` (ต่อ 1 ${recipe.unit})` : ""}`;
 }
 
-/** วัสดุที่ต้องใช้ทั้งหมดของบรรทัด = สูตร × จำนวนหน่วยงาน (ใช้ตัดสต็อก) */
+/** วัสดุที่ต้องใช้ทั้งหมดของบรรทัด = สูตร × จำนวนหน่วยงาน (ใช้ตัดสต็อก เป็นหน่วยเล็กสุด) */
 export function recipeRequirement(recipe: ServiceRecipe | null | undefined, units: number): { productId: string; name: string; qty: number }[] {
   if (!recipe || !(units > 0)) return [];
-  return recipe.materials.map((m) => ({ productId: m.productId, name: m.name, qty: r4(m.qty * units) }));
+  return recipe.materials.map((m) => ({ productId: m.productId, name: m.name, qty: r4(m.qty * (n(m.uomConversionFactor) > 0 ? n(m.uomConversionFactor) : 1) * units) }));
 }
 
 /** % กำไรขั้นต้นต่อหน่วย (ราคาขายคงที่ เทียบต้นทุนตามสูตร) */

@@ -270,6 +270,15 @@ export function lineUnitFields(p: Record<string, any> | null | undefined, unit: 
   return rate ? { uomConversionFactor: rate, baseUom: base } : { uomConversionFactor: 1, baseUom: clean(unit) || base };
 }
 
+/**
+ * ตัวคูณต้นทุนต่อหน่วยเล็กสุด → ต้นทุนต่อหน่วยของบรรทัด (ใช้เทียบ/แก้ต้นทุนในเอกสารจากราคารับจริง)
+ * ยังไม่เปิดหลายหน่วย หรือไม่ระบุหน่วย = 1 · หน่วยที่ไม่อยู่ในสาย = null (เทียบไม่ได้ ห้ามเดา)
+ */
+export function unitCostFactor(p: Record<string, any> | null | undefined, unit: unknown): number | null {
+  if (!unitsEnabled(p) || !clean(unit)) return 1;
+  return rateOf(clean(unit), productUnitChain(p)) || null;
+}
+
 /** จำนวนของบรรทัดเป็นหน่วยเล็กสุด (ใช้จอง/เบิก/ตัดสต็อก) */
 export function lineBaseQty(line: Record<string, any>): number {
   const qty = Number(line?.qty ?? line?.quantity) || 0;

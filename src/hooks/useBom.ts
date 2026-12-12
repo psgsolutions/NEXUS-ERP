@@ -29,7 +29,7 @@ export function useBom() {
     if (!p) return null;
     // ต่อหน่วยราคากลาง (สูตรนับหน่วยนี้) · สินค้าคนละหน่วย (กล่อง 305 ม.) ส่ง per/baseUnit ให้สูตรงานบริการ/ใบขอซื้อแปลงกลับ
     const c = bomRefUnitCost(p);
-    return { productId: p.id, sku: p.sku, name: p.name, unit: c.unit, cost: c.cost, status: p.refCostStatus || "", ...(c.per > 1 ? { per: c.per, baseUnit: p.unit } : {}) };
+    return { productId: p.id, sku: p.sku, name: p.name, unit: c.unit, cost: c.cost, status: p.refCostStatus || "", ...(c.per !== 1 ? { per: c.per, baseUnit: c.baseUnit } : {}) };
   }, [byCode, byId]);
   const setLocal = (s: BomSettings) => { if (companyId) cache.set(companyId, s); setSettings(s); };
   return { settings, resolve, byCode, reload, setLocal };

@@ -20,6 +20,7 @@ import { BILLING_LABELS, effectiveDocProfile } from "@/lib/customer-doc-profile"
 import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { formatAmount, resolveCompanySettings } from "@/lib/company-settings";
+import { docDateKey } from "@/lib/datetime";
 import { depositRoom, openDeposits, salesOrderTotals, sumDeposits } from "@/lib/deposits";
 import { soPickRemaining } from "@/lib/picking";
 import { useSystemDialog } from "@/context/DialogContext";
@@ -38,13 +39,6 @@ const STATUS_VIEW: Record<string, { step: number; badge: "active" | "inactive" |
   DELIVERED: { step: 2, badge: "warning", label: "ส่งมอบแล้ว รอออกใบกำกับ" },
   COMPLETED: { step: 3, badge: "active", label: "ออกใบกำกับแล้ว" },
   CANCELLED: { step: 0, badge: "danger", label: "ยกเลิก" },
-};
-
-const toDateStr = (v: any) => {
-  if (!v) return "-";
-  if (typeof v === "string") return v.split("T")[0];
-  if (v.seconds) return new Date(v.seconds * 1000).toISOString().split("T")[0];
-  return "-";
 };
 
 export default function SalesOrderDetailPage() {
@@ -276,7 +270,7 @@ export default function SalesOrderDetailPage() {
           cleanForm={false}
           className="space-y-2 text-[12px]"
         >
-          <Row label="วันที่เอกสาร" value={toDateStr(so.docDate || so.date || so.createdAt)} />
+          <Row label="วันที่เอกสาร" value={docDateKey(so.docDate || so.date || so.createdAt, settings.timezone) || "-"} />
           <Row label="เครดิต" value={so.paymentTermDays !== undefined ? `${so.paymentTermDays} วัน` : (so.paymentTerms || "-")} />
           <Row label="โครงการ" value={so.projectName || so.projectId || "-"} />
           <Row label="ประเภทภาษี" value={so.vatType || so.taxMode || "-"} />

@@ -90,6 +90,16 @@ export function zonedIso(value: any, tz: string = DEFAULT_TIMEZONE): string {
 /** วันที่ "YYYY-MM-DD" ตามเขตเวลา (แปลงไม่ได้ → "") */
 export const dateKeyIn = (value: any, tz: string = DEFAULT_TIMEZONE): string => zonedIso(value, tz).slice(0, 10);
 
+/**
+ * วันที่ของเอกสาร "YYYY-MM-DD" จากค่าที่เก็บได้หลายแบบ (แปลงไม่ได้ → "")
+ *  - ข้อความวันที่ล้วน หรือไม่ระบุเขตเวลา = วันที่ที่ผู้ใช้กรอก คืนตามเดิม ไม่เลื่อนวัน
+ *  - Timestamp, Date หรือข้อความ ISO ที่ระบุเขตเวลา (Z, +07:00) = ขณะเวลา แปลงตามเขตเวลาบริษัท
+ */
+export function docDateKey(value: any, tz: string = DEFAULT_TIMEZONE): string {
+  if (typeof value === "string" && !/T.*(Z|[+-]\d{2}:?\d{2})$/.test(value)) return value.split("T")[0];
+  return dateKeyIn(value, tz);
+}
+
 /** เดือน "YYYY-MM" ตามเขตเวลา */
 export const monthKeyIn = (value: any, tz: string = DEFAULT_TIMEZONE): string => zonedIso(value, tz).slice(0, 7);
 

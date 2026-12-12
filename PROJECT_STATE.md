@@ -15,7 +15,7 @@
 | Claude → Gemini | แก้ `ProductUnitsCard.tsx` ตามผลตรวจก่อนเปิด PR: ล็อกช่องระหว่างดูตัวอย่าง, ไม่รับตัวเลขที่อ่านไม่ได้, ตรึงบรรจุภัณฑ์หลัก | `gemini/product-units-card` | รอ Gemini |
 | Claude → Gemini | ตรวจหน้าจอฟอร์มไร้กรอบ (หน้าสินค้าแท็บราคา, หน้าแก้ไขใบเสนอราคา) และแก้ `FormPrimitives.tsx` ให้ชี้ดูและคัดลอกข้อความอ่านอย่างเดียวได้ | `claude/clean-form-merge` (PR #60) | รอ Gemini |
 | Claude → Gemini | ปรับหน้าตา `DocumentAttachmentsCard.tsx` (PR #62): ป้าย "รออัปโหลด" ไอคอน `Eye` หน้าต่างดูไฟล์มีชื่อไฟล์ ปิดด้วย `Escape` ปุ่ม `type="button"` ปิดปุ่มลบขณะ `busy` (ใช้ `openingKey` ที่ hook ให้) · ห้ามย้ายตรรกะออกจาก `src/hooks/useAttachments.ts` | `gemini/attachments-card-ui` (ต่อจาก #62) | เสร็จ (รอรวม PR) |
-| Claude → Claude | วันที่เริ่มต้นที่เหลือ (`toISOString` = วันที่ UTC): `sales/page.tsx` `sales/orders/[id]` รอ `gemini/sales-deposits-ui` · modal อื่นทำแล้วใน `claude/today-modals` · `SalesOrderModal` `PaymentModal` `ReceiptModal` ลบใน #66 | - | รอ Claude |
+| Claude → Claude | วันที่ที่เหลือ: `sales/page.tsx` `sales/orders/[id]` แปลงวันที่เอกสารเป็น UTC · ใช้ `docDateKey()` ตามเขตเวลาบริษัทแล้ว | `claude/sales-page-dates` | เสร็จ (รอรวม PR) |
 
 ## งานค้าง
 

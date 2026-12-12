@@ -4,17 +4,18 @@
 
 import React, { useMemo, useState } from "react";
 import { Check, GitPullRequest, Plus, Trash2, X } from "lucide-react";
-import { GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, StatusBadge, cn } from "@/components/ui/Base";
+import { FormCard, GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillTextarea, StatusBadge, cn } from "@/components/ui/Base";
 import { Field, FIELD_W, NumCell } from "@/components/projects/ProjectPlanEditors";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
 import { CHANGEABLE_STATUSES, CHANGE_ORDER_STATUS_TH, CHANGE_ORDER_TYPES, type ChangeOrderStatus, type ChangeOrderType } from "@/lib/change-orders";
+import { SmartSelect } from "@/components/ui/SmartComponents";
 
 const STATUS_BADGE: Record<ChangeOrderStatus, "pending" | "active" | "danger"> = { PENDING: "pending", APPROVED: "active", REJECTED: "danger" };
 const baht = (n: number) => `฿${(Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const tsText = (t: any) => (t?.toDate ? t.toDate().toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "-");
 const DAY = 86400e3;
-const textareaCls = "w-full bg-black/20 border border-white/10 focus:border-nexus-teal/50 rounded-xl p-3 text-[12px] text-white focus:outline-none resize-y leading-relaxed";
+const textareaCls = "rounded-xl p-3 text-[12px] resize-y leading-relaxed";
 
 export function ChangeOrdersPanel({ companyId, docId, project, status, canRequest, canApprove, canQuote = false, onMessage }: {
   companyId: string;
@@ -117,13 +118,15 @@ export function ChangeOrdersPanel({ companyId, docId, project, status, canReques
 
   return (
     <div className="space-y-4">
-      <GlassCard className="p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2"><GitPullRequest size={16} className="text-nexus-teal" /> การเปลี่ยนแปลงระหว่างดำเนินโครงการ ({list.length})</h3>
-          {canRequest && changeable && !open && (
+      <FormCard
+        title={`การเปลี่ยนแปลงระหว่างดำเนินโครงการ (${list.length})`}
+        icon={<GitPullRequest size={15} />}
+        headerRight={
+          canRequest && changeable && !open ? (
             <PillButton variant="glass" onClick={startForm} className="h-8 px-3 text-xs font-bold text-nexus-teal border-nexus-teal/30"><Plus size={13} className="mr-1" /> ขอเปลี่ยนแปลง</PillButton>
-          )}
-        </div>
+          ) : undefined
+        }
+      >
         {!changeable && <p className="text-[12px] text-white/45">ขอเปลี่ยนแปลงได้เมื่อโครงการอนุมัติแล้วหรือกำลังดำเนินการ (ฉบับร่าง/ถูกตีกลับ แก้ไขโครงการได้โดยตรง)</p>}
 
         {open && (
@@ -136,9 +139,7 @@ export function ChangeOrdersPanel({ companyId, docId, project, status, canReques
               <div className="space-y-3">
                 <div className="flex flex-wrap gap-3">
                   <Field label="รายการที่เปลี่ยน" w={280} grow>
-                    <PillSelect value={lineId} onChange={(e) => pickLine(e.target.value)} className="w-full h-9 text-sm">
-                      {items.map((l) => <option key={l.lineId} value={l.lineId}>{l.name}</option>)}
-                    </PillSelect>
+                    <SmartSelect allowCustom={false} inputClassName="h-9" value={lineId} onChange={pickLine} placeholder="พิมพ์ชื่อรายการ" options={items.map((l) => ({ value: l.lineId, label: l.name }))} />
                   </Field>
                   <Field label="ชื่อ/รุ่นใหม่" w={260} grow>
                     <PillInput value={eq.name} onChange={(e) => setEq({ ...eq, name: e.target.value })} className="h-9 text-sm" />
@@ -154,7 +155,7 @@ export function ChangeOrdersPanel({ companyId, docId, project, status, canReques
                     </p>
                   )}
                 </div>
-                <textarea value={eq.details} onChange={(e) => setEq({ ...eq, details: e.target.value })} rows={3} placeholder="รายละเอียด/สเปกของรุ่นใหม่" className={textareaCls} />
+                <PillTextarea value={eq.details} onChange={(e) => setEq({ ...eq, details: e.target.value })} rows={3} placeholder="รายละเอียด/สเปกของรุ่นใหม่" className={textareaCls} />
               </div>
             )}
 
@@ -189,17 +190,17 @@ export function ChangeOrdersPanel({ companyId, docId, project, status, canReques
             )}
 
             {type === "OTHER" && (
-              <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="รายละเอียดการเปลี่ยนแปลง" className={textareaCls} />
+              <PillTextarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="รายละเอียดการเปลี่ยนแปลง" className={textareaCls} />
             )}
 
-            <textarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} placeholder="เหตุผลการเปลี่ยนแปลง (จำเป็น) เช่น รุ่นเดิมเลิกผลิต / หน่วยงานแต่งตั้งกรรมการใหม่ / ได้รับงบประมาณเพิ่มเติม" className={textareaCls} />
+            <PillTextarea value={reason} onChange={(e) => setReason(e.target.value)} rows={2} placeholder="เหตุผลการเปลี่ยนแปลง (จำเป็น) เช่น รุ่นเดิมเลิกผลิต / หน่วยงานแต่งตั้งกรรมการใหม่ / ได้รับงบประมาณเพิ่มเติม" className={textareaCls} />
             <div className="flex justify-end gap-2">
               <PillButton variant="glass" onClick={() => setOpen(false)} className="h-9 px-4 text-xs font-bold text-white/60">ยกเลิก</PillButton>
               <PillButton variant="confirm" disabled={busy} onClick={submit} className="h-9 px-5 text-xs font-bold">{busy ? "กำลังบันทึก..." : "ยื่นคำขอเปลี่ยนแปลง"}</PillButton>
             </div>
           </div>
         )}
-      </GlassCard>
+      </FormCard>
 
       <GlassCard className="p-0 overflow-hidden">
         {list.length === 0 ? (

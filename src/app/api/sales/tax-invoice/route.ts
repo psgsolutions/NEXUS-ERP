@@ -83,7 +83,7 @@ export async function POST(request: Request) {
       // หัก ณ ที่จ่ายที่ลูกค้าจะหัก (ค่าบริการ ฯลฯ) ตามใบสั่งขาย — ใบสั่งขายรุ่นเก่าคำนวณจากรายการ
       const whtFull = r2(Math.min(subTotal, Number.isFinite(Number(so.whtAmount)) && so.whtAmount !== undefined
         ? Number(so.whtAmount)
-        : computeDocTotals(Array.isArray(so.items) ? so.items : [], normalizeVatMode(vatType), "lines", Number(so.docDiscountAmount) || 0).whtAmount));
+        : computeDocTotals(Array.isArray(so.items) ? so.items : [], normalizeVatMode(vatType), "lines", Number(so.docDiscountAmount) || 0, vatRate).whtAmount));
       // หลังหักมัดจำ: ยอดค้าง, หัก ณ ที่จ่ายที่เหลือ, ยอดลงบัญชี
       const after = invoiceAfterDeposit(doc, dep, whtFull);
       const { whtAmount, netPayable } = after;

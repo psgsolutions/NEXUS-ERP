@@ -4,13 +4,14 @@ import React, { useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { where } from "firebase/firestore";
 import { ArrowLeft, Edit3 } from "lucide-react";
-import { GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, StatusBadge, cn } from "@/components/ui/Base";
+import { DocumentPageHeader, FormCard, FormField, ReadonlyFieldValue, NexusTable, NexusTableCell, NexusTableRow, PillButton, StatusBadge, cn } from "@/components/ui/Base";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { can } from "@/lib/permissions";
 import { EMPLOYEE_STATUS, EMPLOYMENT_TYPES, employeeName, employeeStatus } from "@/lib/hr";
 import { RecordDeleteButton } from "@/components/shared/RecordDeleteButton";
+import { addDays, thisMonthIn, todayIn } from "@/lib/datetime";
 
 const baht = (n: any) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const thDate = (d?: string) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" }) : "-");
@@ -36,7 +37,7 @@ export default function EmployeeDetailPage() {
   const e = employees.find((x: any) => x.id === key || String(x.employeeId || "").trim() === key) || null;
 
   // เวลาทำงาน 60 วันล่าสุด
-  const since = useMemo(() => new Date(Date.now() + 7 * 3600e3 - 60 * 86400e3).toISOString().slice(0, 10), []);
+  const since = useMemo(() => addDays(todayIn(), -60), []);
   const filter = useMemo(() => (e ? [where("employeeDocId", "==", e.id)] : [where("employeeDocId", "==", "__none__")]), [e?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const { data: recs } = useRealtimeCollection<any>("attendance", filter);
   const days = useMemo(() => {
@@ -48,7 +49,7 @@ export default function EmployeeDetailPage() {
     });
     return Array.from(m.values()).sort((a, b) => b.date.localeCompare(a.date));
   }, [recs, since]);
-  const month = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
+  const month = thisMonthIn();
   const monthDays = days.filter((d) => d.date.startsWith(month));
 
   if (loading) return <div className="p-10 text-center text-white/50 text-sm">กำลังโหลดข้อมูลพนักงาน...</div>;
@@ -63,77 +64,72 @@ export default function EmployeeDetailPage() {
   const st = EMPLOYEE_STATUS[employeeStatus(e)];
 
   const header = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-5 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={() => router.back()} className="w-9 h-9 p-0 flex items-center justify-center"><ArrowLeft size={20} /></PillButton>
-        <div>
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-2xl font-semibold text-white tracking-tight">{employeeName(e)}{e.nickname ? <span className="text-white/50 text-lg"> ({e.nickname})</span> : null}</h1>
-            <span className="px-3 py-1 rounded-full bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal text-sm font-mono font-bold">{e.employeeId || e.id}</span>
-            <StatusBadge status={st.badge} label={st.label} />
-          </div>
-          <p className="text-sm text-white/60 mt-1">{e.position || "-"} · {e.department || "-"}</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <RecordDeleteButton kind="employees" id={e.id} name={employeeName(e)} record={e} onDeleted={() => router.push("/hr")} />
-        {can(roles, "users:manage") && (
-          <PillButton variant="glass" className="h-9 px-4 text-xs" title="สร้างบัญชีเข้าระบบ (รหัสเริ่มต้น 0000 · เลือกได้หลายตำแหน่ง)"
-            onClick={() => router.push(`/settings/users?create=1&name=${encodeURIComponent(employeeName(e))}&email=${encodeURIComponent(e.email || "")}`)} data-create-login>
-            สร้างบัญชีเข้าระบบ
-          </PillButton>
-        )}
-        {canEdit && (
-          <PillButton variant="confirm" onClick={() => router.push(`/hr/employees/new?edit=${encodeURIComponent(e.id)}`)} className="h-9 px-4 text-xs font-bold">
-            <Edit3 size={14} className="mr-1.5" /> แก้ไขข้อมูล
-          </PillButton>
-        )}
-      </div>
-    </div>
+    <DocumentPageHeader
+      title={<>{employeeName(e)}{e.nickname ? <span className="text-white/50 text-lg"> ({e.nickname})</span> : null}</>}
+      docNumber={e.employeeId || e.id}
+      badges={<StatusBadge status={st.badge} label={st.label} />}
+      subtitle={`${e.position || "-"} · ${e.department || "-"}`}
+      actions={
+        <>
+          <RecordDeleteButton kind="employees" id={e.id} name={employeeName(e)} record={e} onDeleted={() => router.push("/hr")} />
+          {can(roles, "users:manage") && (
+            <PillButton variant="glass" className="h-9 px-4 text-xs" title="สร้างบัญชีเข้าระบบ (รหัสเริ่มต้น 0000 · เลือกได้หลายตำแหน่ง)"
+              onClick={() => router.push(`/settings/users?create=1&name=${encodeURIComponent(employeeName(e))}&email=${encodeURIComponent(e.email || "")}`)} data-create-login>
+              สร้างบัญชีเข้าระบบ
+            </PillButton>
+          )}
+          {canEdit && (
+            <PillButton variant="confirm" onClick={() => router.push(`/hr/employees/new?edit=${encodeURIComponent(e.id)}`)} className="h-9 px-4 text-xs font-bold">
+              <Edit3 size={14} className="mr-1.5" /> แก้ไขข้อมูล
+            </PillButton>
+          )}
+        </>
+      }
+    />
   );
 
-  const row = (k: string, v: React.ReactNode) => (
-    <div className="flex items-center justify-between gap-3 py-2 border-b border-white/5 last:border-0">
-      <span className="text-[12px] text-white/60 shrink-0">{k}</span>
-      <span className="text-[12px] text-white text-right truncate">{v || "-"}</span>
-    </div>
+  const row = (k: string, v: React.ReactNode, mono = false) => (
+    <FormField label={k}>
+      <ReadonlyFieldValue mono={mono}>{v || "-"}</ReadonlyFieldValue>
+    </FormField>
   );
 
   const left = (
     <div className="space-y-4 pb-10">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <GlassCard className="p-5">
-          <h3 className="text-sm font-bold text-white mb-2">การจ้างงาน</h3>
-          {row("ประเภท", EMPLOYMENT_TYPES[e.employmentType] || e.type || "-")}
-          {row("วันที่เริ่มงาน", thDate(e.joinDate))}
-          {row("อายุงาน", tenure(e.joinDate))}
-          {row("สถานที่ทำงาน", e.workLocation || e.location)}
-        </GlassCard>
-        <GlassCard className="p-5">
-          <h3 className="text-sm font-bold text-white mb-2">ติดต่อ</h3>
-          {row("โทรศัพท์", <span className="font-mono">{e.phone || "-"}</span>)}
-          {row("อีเมล", e.email)}
-          {row("เลขบัตรประชาชน", <span className="font-mono">{mask(e.citizenId)}</span>)}
-          {row("บัญชีผู้ใช้", e.email ? "ลงเวลาเองได้ด้วยอีเมลนี้" : "ยังไม่ผูกอีเมล")}
-        </GlassCard>
-        <GlassCard className="p-5">
-          <h3 className="text-sm font-bold text-white mb-2">เงินเดือน</h3>
+        <FormCard title="การจ้างงาน" accent="teal">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+            {row("ประเภท", EMPLOYMENT_TYPES[e.employmentType] || e.type || "-")}
+            {row("วันที่เริ่มงาน", thDate(e.joinDate))}
+            {row("อายุงาน", tenure(e.joinDate))}
+            {row("สถานที่ทำงาน", e.workLocation || e.location)}
+          </div>
+        </FormCard>
+        <FormCard title="ติดต่อ" accent="blue">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+            {row("โทรศัพท์", e.phone || "-", true)}
+            {row("อีเมล", e.email)}
+            {row("เลขบัตรประชาชน", mask(e.citizenId), true)}
+            {row("บัญชีผู้ใช้", e.email ? "ลงเวลาเองได้ด้วยอีเมลนี้" : "ยังไม่ผูกอีเมล")}
+          </div>
+        </FormCard>
+        <FormCard title="เงินเดือน" accent="emerald">
           {canSeePay ? (
-            <>
-              {row(e.employmentType === "daily" ? "ค่าจ้างต่อวัน" : "เงินเดือน", <span className="font-mono">{e.salary ? baht(e.salary) : "-"}</span>)}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
+              {row(e.employmentType === "daily" ? "ค่าจ้างต่อวัน" : "เงินเดือน", e.salary ? baht(e.salary) : "-", true)}
               {row("ประกันสังคม", e.socialSecurity === false ? "ไม่หัก" : "หัก")}
               {row("ธนาคาร", e.bankName)}
-              {row("เลขที่บัญชี", <span className="font-mono">{mask(e.bankAccount)}</span>)}
-            </>
+              {row("เลขที่บัญชี", mask(e.bankAccount), true)}
+            </div>
           ) : <p className="text-[12px] text-white/50">ไม่มีสิทธิ์ดูข้อมูลเงินเดือน</p>}
-        </GlassCard>
+        </FormCard>
       </div>
 
-      <GlassCard className="p-2">
-        <div className="flex items-center justify-between gap-3 px-3 pt-2 pb-1">
-          <h3 className="text-sm font-bold text-white">เวลาทำงาน 60 วันล่าสุด</h3>
-          <p className="text-[12px] text-white/50">เดือนนี้มาทำงาน {monthDays.filter((d) => d.in).length} วัน · สาย {monthDays.filter((d) => d.in?.status === "late").length} ครั้ง</p>
-        </div>
+      <FormCard
+        title="เวลาทำงาน 60 วันล่าสุด"
+        headerRight={<span className="text-[12px] text-white/55">เดือนนี้มาทำงาน {monthDays.filter((d) => d.in).length} วัน · สาย {monthDays.filter((d) => d.in?.status === "late").length} ครั้ง</span>}
+        cleanForm={false}
+      >
         <NexusTable headers={["วันที่", "เข้างาน", "ออกงาน", "จำนวนชั่วโมง", "สถานที่", "สถานะ"]}>
           {days.length === 0 && <NexusTableRow><NexusTableCell colSpan={6} className="text-center py-8 text-white/40">ยังไม่มีการลงเวลา</NexusTableCell></NexusTableRow>}
           {days.map((d) => {
@@ -154,7 +150,7 @@ export default function EmployeeDetailPage() {
             );
           })}
         </NexusTable>
-      </GlassCard>
+      </FormCard>
     </div>
   );
 

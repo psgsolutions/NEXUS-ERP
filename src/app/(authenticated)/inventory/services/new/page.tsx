@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Save, Wrench } from "lucide-react";
-import { GlassCard, PillBackButton, PillButton, PillInput } from "@/components/ui/Base";
+import { DocumentPageHeader, FormCard, FormField, PillButton, PillInput } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
@@ -51,41 +51,38 @@ export default function NewServicePage() {
 
   return (
     <div className="p-4 xl:p-6 max-w-[1100px] mx-auto space-y-4" data-new-service>
-      <div className="flex items-center gap-3">
-        <PillBackButton onClick={() => router.back()} />
-        <div className="w-10 h-10 rounded-xl bg-nexus-teal/10 border border-nexus-teal/20 text-nexus-teal flex items-center justify-center"><Wrench size={20} /></div>
-        <div className="min-w-0">
-          <h1 className="text-lg font-bold text-white leading-none">สร้างงานบริการ / งานติดตั้ง</h1>
-          <p className="text-xs text-white/55 mt-1">ค่าแรง + วัสดุต่อ 1 หน่วยงาน → ต้นทุน กำไร ราคาขาย · เลือกลงใบเสนอราคาได้เหมือนสินค้า</p>
-        </div>
-        <span className="flex-1" />
-        <PillButton variant="confirm" className="h-9 px-5 text-xs font-bold" disabled={busy} onClick={save} data-save-service>
-          {busy ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} บันทึกงานบริการ
-        </PillButton>
-      </div>
+      <DocumentPageHeader
+        title="สร้างงานบริการ / งานติดตั้ง"
+        subtitle="ค่าแรง + วัสดุต่อ 1 หน่วยงาน → ต้นทุน กำไร ราคาขาย · เลือกลงใบเสนอราคาได้เหมือนสินค้า"
+        actions={
+          <PillButton variant="confirm" className="h-9 px-5 text-xs font-bold" disabled={busy} onClick={save} data-save-service>
+            {busy ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} บันทึกงานบริการ
+          </PillButton>
+        }
+      />
 
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] gap-4 items-start">
-        <GlassCard className="p-5 space-y-3">
-          <label className="space-y-1 block"><span className="text-[12px] text-white/60">ชื่องาน *</span>
+        <FormCard title="ข้อมูลงานบริการ" icon={<Wrench size={15} />}>
+          <FormField label="ชื่องาน" required>
             <FieldHistory k="service.name" value={name} onPick={setName}>
               <PillInput value={name} onChange={(e) => setName(e.target.value)} placeholder="เช่น เดินสายแลน แบบที่ 1 (ตั้ง Outlet)" className="h-9 w-full" data-service-name />
             </FieldHistory>
-          </label>
-          <label className="space-y-1 block"><span className="text-[12px] text-white/60">รายละเอียด (แสดงในเอกสารลูกค้า)</span>
+          </FormField>
+          <FormField label="รายละเอียด (แสดงในเอกสารลูกค้า)">
             <FieldHistory k="product.description" value={description} onPick={setDescription}>
               <PillInput value={description} onChange={(e) => setDescription(e.target.value)} placeholder="เช่น ต้นทางเข้า Patch Panel + ปลายทางตั้ง Outlet" className="h-9 w-full" data-service-desc />
             </FieldHistory>
-          </label>
+          </FormField>
           <div className="rounded-xl bg-white/[0.03] p-3 text-[12px] text-white/55 leading-relaxed space-y-1">
             <p className="font-bold text-white/70">วิธีใช้</p>
             <p>1. ค่าแรง: เลือกช่าง แล้วกดอัตราค่าแรงของช่าง · ถ้ายังไม่มี พิมพ์ชื่อค่าแรงแล้วกรอกอัตราเอง (ผูกช่างทีหลังได้)</p>
             <p>2. วัสดุ: ค้นหาสินค้าแล้วใส่จำนวนต่อ 1 หน่วยงาน · หรือเพิ่มจากชุดอุปกรณ์ เช่น &quot;ชุดเดินสายแบบตั้ง Outlet&quot; · ไม่มีในระบบให้สร้างเป็นสินค้าแบบร่างได้ทันที</p>
             <p>3. ราคาขาย: แก้เองได้ หรือกดราคามาตรฐาน (กำไร 20%)</p>
           </div>
-        </GlassCard>
-        <GlassCard className="p-5">
+        </FormCard>
+        <FormCard title="สูตรงานบริการ (ค่าแรง + วัสดุ)" accent="blue">
           <ServiceRecipeEditor companyId={companyId} draft={draft} onChange={setDraft} canEdit price={price} onPriceChange={setPrice} canCreateProducts={canEdit} />
-        </GlassCard>
+        </FormCard>
       </div>
     </div>
   );

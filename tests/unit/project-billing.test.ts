@@ -64,3 +64,20 @@ describe("advance payment (เงินล่วงหน้า)", () => {
     expect(s.advancePercent).toBe(15);
   });
 });
+
+describe("project billing: อัตรา VAT จากตั้งค่าบริษัท + คิดเป็นสตางค์", () => {
+  it("ค่าเริ่มต้น 7% เท่าเดิม และรับอัตราอื่นได้", () => {
+    expect(progressBillAmounts(107000, 5, true, 0, 7)).toEqual(progressBillAmounts(107000, 5));
+    expect(progressBillAmounts(109000, 0, true, 0, 9)).toEqual({ workValue: 100000, retention: 0, advanceDeduct: 0, base: 100000, vat: 9000, total: 109000 });
+    expect(retentionReleaseAmounts(5000, true, 10).vat).toBe(500);
+    expect(advanceBillAmounts(110000, 10, true, 10)).toMatchObject({ base: 10000, vat: 1000, total: 11000 });
+  });
+
+  it("ไม่เพี้ยนจากทศนิยมลอยตัว (ปัดครึ่งขึ้นที่สตางค์)", () => {
+    // 20.10 × 5% = 1.005 → 1.01 (สูตรเดิม Math.round(1.005 * 100) / 100 = 1.00)
+    expect(progressBillAmounts(20.1, 5, false).retention).toBe(1.01);
+    const a = progressBillAmounts(1234.56, 3);
+    expect(a.total).toBe(Math.round((a.base + a.vat) * 100) / 100);
+    expect(a.workValue + (1234.56 - a.workValue)).toBeCloseTo(1234.56, 2);
+  });
+});

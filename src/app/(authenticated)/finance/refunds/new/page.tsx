@@ -2,8 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Banknote } from "lucide-react";
-import { GlassCard, NexusPageLayout, PillButton, PillInput, PillSelect, Toast, cn } from "@/components/ui/Base";
+import { Banknote } from "lucide-react";
+import { DocumentPageHeader, FormCard, FormField, GlassCard, NexusPageLayout, PillButton, PillInput, Toast, cn } from "@/components/ui/Base";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 import { Field, FIELD_W, NumCell } from "@/components/projects/ProjectPlanEditors";
 import { useAuth } from "@/context/AuthContext";
@@ -76,23 +76,20 @@ export default function NewCustomerRefundPage() {
   };
 
   const header = (
-    <div className="flex flex-wrap items-center justify-between gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-5 rounded-3xl">
-      <div className="flex items-center gap-4 min-w-0">
-        <PillButton variant="glass" onClick={() => router.back()} className="w-9 h-9 p-0 flex items-center justify-center shrink-0"><ArrowLeft size={20} /></PillButton>
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold text-white">คืนเงินลูกค้า</h1>
-          <p className="text-sm text-white/60">คืนยอดที่ลูกค้าชำระเกิน จากใบลดหนี้หลังชำระ หรือการยกเลิกใบเพิ่มหนี้ · เลขที่ RF ออกเมื่อบันทึก</p>
-        </div>
-      </div>
-      <PillButton variant="confirm" onClick={save} disabled={saving || !!problems.length || !canSave} className="h-9 px-5 text-xs font-bold" title={problems[0] || undefined}>
-        <Banknote size={14} className="mr-1.5" /> {saving ? "กำลังบันทึก..." : "บันทึกการคืนเงิน"}
-      </PillButton>
-    </div>
+    <DocumentPageHeader
+      title="คืนเงินลูกค้า"
+      subtitle="คืนยอดที่ลูกค้าชำระเกิน จากใบลดหนี้หลังชำระ หรือการยกเลิกใบเพิ่มหนี้ · เลขที่ RF ออกเมื่อบันทึก"
+      actions={
+        <PillButton variant="confirm" onClick={save} disabled={saving || !!problems.length || !canSave} className="h-9 px-5 text-xs font-bold" title={problems[0] || undefined}>
+          <Banknote size={14} className="mr-1.5" /> {saving ? "กำลังบันทึก..." : "บันทึกการคืนเงิน"}
+        </PillButton>
+      }
+    />
   );
 
   const left = (
     <div className="space-y-4">
-      <GlassCard className="p-5 space-y-4">
+      <FormCard title="ข้อมูลการคืนเงิน" icon={<Banknote size={15} />}>
         <div className="flex flex-wrap gap-3">
           <Field label="ใบกำกับภาษีที่มียอดค้างคืน" required w={320} grow>
             <SmartSelect
@@ -111,8 +108,7 @@ export default function NewCustomerRefundPage() {
           </Field>
         </div>
         <div className="flex flex-wrap gap-3 items-end">
-          <div className="space-y-1">
-            <label className="text-[12px] font-bold text-white/70 ml-1">วิธีคืนเงิน</label>
+          <FormField label="วิธีคืนเงิน">
             <div className="flex gap-2 flex-wrap">
               {METHODS.map((m) => (
                 <button key={m.code} type="button" onClick={() => setMethod(m.code)}
@@ -121,7 +117,7 @@ export default function NewCustomerRefundPage() {
                 </button>
               ))}
             </div>
-          </div>
+          </FormField>
           {method !== "CASH" && (
             <div className="w-full grid grid-cols-1 xl:grid-cols-2 gap-3">
               <BankPaymentFields method={method} value={bank} onChange={setBank} purpose="จ่ายคืน" />
@@ -135,7 +131,7 @@ export default function NewCustomerRefundPage() {
           <PillInput value={note} onChange={(e) => setNote(e.target.value)} placeholder="เช่น คืนเงินตามใบลดหนี้ CN-26-0001" className="w-full h-9 text-sm" />
         </Field>
         {problems.length > 0 && <p className="text-[12px] text-white/45">ยังขาด: {problems.join(" · ")}</p>}
-      </GlassCard>
+      </FormCard>
     </div>
   );
 

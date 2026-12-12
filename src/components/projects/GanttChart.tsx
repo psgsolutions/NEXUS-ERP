@@ -4,6 +4,7 @@ import React, { useMemo } from "react";
 import Link from "next/link";
 import { cn } from "@/components/ui/Base";
 import { MILESTONE_STATUS_TH, type MilestoneStatus } from "@/lib/project-milestones";
+import { timeZoneOffsetMs } from "@/lib/datetime";
 
 export interface GanttItem {
   id: string;
@@ -43,7 +44,7 @@ export function GanttChart({ milestones }: { milestones: GanttItem[] }) {
       months.push({ label: `${TH_MONTHS[d.getUTCMonth()]} ${String((d.getUTCFullYear() + 543) % 100).padStart(2, "0")}`, left: (t - from) / (to - from), width: (next - t) / (to - from) });
       t = next;
     }
-    const today = Date.now() + 7 * 3600e3;
+    const now = Date.now(); const today = now + timeZoneOffsetMs(now);
     return { from, to, months, step: Math.ceil(months.length / 12), today: today >= from && today <= to ? (today - from) / (to - from) : null };
   }, [milestones]);
 

@@ -11,6 +11,8 @@ import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { parseStatementCsv, type StatementRow } from "@/lib/subledgers";
+import { SmartSelect } from "@/components/ui/SmartComponents";
+import { thisMonthIn } from "@/lib/datetime";
 
 type TabId = "ar-aging" | "ar-statement" | "ap-aging" | "ap-statement" | "bank" | "cheques" | "reconcile" | "assets" | "valuation";
 const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
@@ -30,7 +32,7 @@ const RANGE: TabId[] = ["ar-statement", "ap-statement", "bank"];
 const money = (n: number) => (n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dash = (n: number) => (n ? money(n) : "-");
 const dateTh = (d: string) => { if (!d) return "-"; const [y, m, dd] = d.split("-").map(Number); return `${String(dd).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y + 543}`; };
-const thisMonth = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
+const thisMonth = () => thisMonthIn();
 const TH_MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 const monthLabel = (ym: string) => { const [y, m] = ym.split("-").map(Number); return `${TH_MONTHS[m - 1]} ${y + 543}`; };
 
@@ -149,10 +151,7 @@ function SubledgersPage() {
       {ready && (tab === "ar-statement" || tab === "ap-statement") && (
         <div className="flex items-center gap-3">
           <span className="text-[12px] text-white/60 whitespace-nowrap">{tab === "ar-statement" ? "ลูกค้า" : "ผู้ขาย/ผู้รับเงิน"}</span>
-          <PillSelect value={party} onChange={(e) => setParty(e.target.value)} className="h-9 px-4 w-[380px] max-w-full text-sm">
-            {data.parties.length === 0 && <option value="">ยังไม่มีข้อมูล</option>}
-            {data.parties.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </PillSelect>
+          <div className="w-[380px] max-w-full"><SmartSelect allowCustom={false} inputClassName="h-9" value={party} onChange={(v) => { if (v) setParty(v); }} placeholder={data.parties.length === 0 ? "ยังไม่มีข้อมูล" : "พิมพ์ชื่อเพื่อค้นหา"} options={data.parties.map((p: any) => ({ value: p.id, label: p.name }))} /></div>
         </div>
       )}
       {ready && tab === "bank" && (

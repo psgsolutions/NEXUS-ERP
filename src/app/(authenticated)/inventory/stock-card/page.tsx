@@ -7,11 +7,12 @@ import { GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillI
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api-client";
+import { thisMonthIn } from "@/lib/datetime";
 
 const money = (n: number) => (n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const qty = (n: number) => (n || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 });
 const dateTh = (d: string) => { if (!d) return "-"; const [y, m, dd] = d.split("-").map(Number); return `${String(dd).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y + 543}`; };
-const thisMonth = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
+const thisMonth = () => thisMonthIn();
 const TYPE: Record<string, string> = { IN: "รับเข้า", OUT: "เบิกออก", SALE: "ขาย", RETURN: "รับคืน", ADJUST: "ปรับปรุง", TRANSFER: "โอนย้าย" };
 
 /** บัญชีคุมสินค้า (stock card) รายสินค้า: รับ จ่าย คงเหลือ และต้นทุนเฉลี่ย */

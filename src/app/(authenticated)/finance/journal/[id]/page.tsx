@@ -2,9 +2,9 @@
 
 import React, { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, CheckCircle2, AlertTriangle, BookOpen, Scale, Printer } from "lucide-react";
+import { CheckCircle2, AlertTriangle, BookOpen, Scale, Printer } from "lucide-react";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
-import { PillButton, GlassCard, StatusBadge, NexusTable, NexusTableRow, NexusTableCell } from "@/components/ui/Base";
+import { DocumentPageHeader, FormCard, PillButton, StatusBadge, NexusTable, NexusTableRow, NexusTableCell } from "@/components/ui/Base";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { InfoTip, WhatHappens } from "@/components/guide/Guidance";
 import { formatCurrency } from "@/lib/erp-logic";
@@ -79,41 +79,37 @@ export default function JournalDetailPage() {
   };
 
   const header = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={() => router.push("/finance")} className="w-9 h-9 p-0 flex items-center justify-center">
-          <ArrowLeft size={20} />
-        </PillButton>
-        <div>
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-2xl font-semibold text-white uppercase tracking-tight">รายการบัญชี</h1>
-            <span className="px-3 py-1 rounded-full bg-nexus-blue/10 border border-nexus-blue/30 text-nexus-blue text-sm font-mono font-bold">{jv.jvId || jv.journalNo || jv.id}</span>
-            <StatusBadge status={isDraft ? "pending" : "active"} label={isDraft ? "รอตรวจ (ร่าง)" : "ลงบัญชีแล้ว"} />
-          </div>
-          <p className="text-sm text-white/60 font-medium mt-1">{jv.description || "-"}</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2.5 flex-wrap justify-end">
-        {!!allowedPath?.startsWith("companies/") && (
+    <div className="space-y-3">
+      <DocumentPageHeader
+        title="รายการบัญชี"
+        docNumber={jv.jvId || jv.journalNo || jv.id}
+        badges={<StatusBadge status={isDraft ? "pending" : "active"} label={isDraft ? "รอตรวจ (ร่าง)" : "ลงบัญชีแล้ว"} />}
+        subtitle={jv.description || "-"}
+        onBack={() => router.push("/finance")}
+        actions={
           <>
-            <PillButton variant="glass" className="h-8 px-4 text-xs font-bold" onClick={() => setPrintOpen(true)}><Printer size={14} className="mr-1.5" /> พิมพ์</PillButton>
-            <DocumentPdfModal open={printOpen} onClose={() => setPrintOpen(false)} source={{ type: "journal", id: String(jv.id) }} title={`ใบสำคัญบัญชี ${jv.jvId || jv.journalNo || jv.id}`} />
+            {!!allowedPath?.startsWith("companies/") && (
+              <>
+                <PillButton variant="glass" className="h-8 px-4 text-xs font-bold" onClick={() => setPrintOpen(true)}><Printer size={14} className="mr-1.5" /> พิมพ์</PillButton>
+                <DocumentPdfModal open={printOpen} onClose={() => setPrintOpen(false)} source={{ type: "journal", id: String(jv.id) }} title={`ใบสำคัญบัญชี ${jv.jvId || jv.journalNo || jv.id}`} />
+              </>
+            )}
+            {canPost && (
+              <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" disabled={busy} onClick={post}>
+                <CheckCircle2 size={14} className="mr-1.5" /> อนุมัติลงบัญชี
+              </PillButton>
+            )}
+            {isDraft && !balanced && <span className="text-[11px] text-danger">เดบิตไม่เท่ากับเครดิต ลงบัญชีไม่ได้</span>}
+            {isDraft && balanced && !canPost && (
+              <span className="text-[11px] text-white/40">
+                {ownEntry ? "รายการที่คุณสร้าง ต้องให้ผู้อื่นในฝ่ายบัญชีอนุมัติ" : !isCompanyJournal ? "รายการรุ่นเก่า อนุมัติจากหน้านี้ไม่ได้" : "รอนักบัญชีหรือผู้ดูแลระบบอนุมัติ"}
+              </span>
+            )}
           </>
-        )}
-        {canPost && (
-          <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" disabled={busy} onClick={post}>
-            <CheckCircle2 size={14} className="mr-1.5" /> อนุมัติลงบัญชี
-          </PillButton>
-        )}
-        {isDraft && !balanced && <span className="text-[11px] text-danger">เดบิตไม่เท่ากับเครดิต ลงบัญชีไม่ได้</span>}
-        {isDraft && balanced && !canPost && (
-          <span className="text-[11px] text-white/40">
-            {ownEntry ? "รายการที่คุณสร้าง ต้องให้ผู้อื่นในฝ่ายบัญชีอนุมัติ" : !isCompanyJournal ? "รายการรุ่นเก่า อนุมัติจากหน้านี้ไม่ได้" : "รอนักบัญชีหรือผู้ดูแลระบบอนุมัติ"}
-          </span>
-        )}
-      </div>
+        }
+      />
       {message && (
-        <div className={`w-full sm:basis-full p-3 rounded-xl text-[12px] font-bold flex items-center gap-2 ${message.type === "ok" ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-400" : "bg-red-500/10 border border-red-500/30 text-red-400"}`}>
+        <div className={`p-3 rounded-xl text-[12px] font-bold flex items-center gap-2 ${message.type === "ok" ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-400" : "bg-red-500/10 border border-red-500/30 text-red-400"}`}>
           {message.type === "ok" ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />} {message.text}
         </div>
       )}
@@ -121,11 +117,8 @@ export default function JournalDetailPage() {
   );
 
   const left = (
-    <div className="space-y-6 pr-2 pb-10">
-      <GlassCard className="p-4 border-white/10 rounded-3xl space-y-3">
-        <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2 border-b border-white/10 pb-3">
-          <BookOpen size={16} className="text-nexus-blue" /> รายการเดบิต / เครดิต ({lines.length})
-        </h3>
+    <div className="space-y-4 pr-2 pb-10">
+      <FormCard title={`รายการเดบิต / เครดิต (${lines.length})`} icon={<BookOpen size={15} />} accent="blue" cleanForm={false}>
         <NexusTable headers={["รหัสบัญชี", "ชื่อบัญชี", "เดบิต", "เครดิต"]}>
           {lines.map((l: any, idx: number) => (
             <NexusTableRow key={idx}>
@@ -136,7 +129,7 @@ export default function JournalDetailPage() {
             </NexusTableRow>
           ))}
         </NexusTable>
-      </GlassCard>
+      </FormCard>
     </div>
   );
 
@@ -147,7 +140,7 @@ export default function JournalDetailPage() {
       "หลังลงบัญชีแก้ไขไม่ได้ ถ้าผิดต้องทำรายการกลับ (ยกเลิกเอกสารต้นทาง หรือบันทึกปรับปรุง)",
       "ผู้สร้างรายการอนุมัติเองไม่ได้ (ยกเว้นผู้ดูแลระบบสูงสุด)",
     ]} />}
-    <GlassCard className="p-6 border-white/5 rounded-3xl bg-surface-1 shadow-2xl space-y-3 w-full h-fit text-[12px]">
+    <FormCard title="ข้อมูลรายการบัญชี" cleanForm={false} className="w-full h-fit text-[12px]">
       <Row label="วันที่" value={toDate(jv.date || jv.createdAt)} />
       <Row label="สมุด" value={jv.bookType || "-"} />
       <Row label="อ้างอิง" value={jv.reference || jv.referenceId || "-"} />
@@ -159,7 +152,7 @@ export default function JournalDetailPage() {
           <Scale size={14} /> {balanced ? "สมดุล" : `ไม่สมดุล (ต่าง ${formatCurrency(Math.abs(totalDr - totalCr))})`}
         </div>
       </div>
-    </GlassCard>
+    </FormCard>
     </div>
   );
 

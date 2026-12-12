@@ -9,6 +9,7 @@ import { useSystemDialog } from "@/context/DialogContext";
 import { useProducts } from "@/hooks/useProducts";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
+import { todayIn } from "@/lib/datetime";
 
 /**
  * ตรวจนับสต็อก: กรอกจำนวนที่นับได้ เทียบยอดในระบบ แล้วบันทึกปรับสต็อกตามผลต่าง
@@ -17,7 +18,7 @@ import { can } from "@/lib/permissions";
  */
 const money = (n: number) => (n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const qty = (n: number) => (n || 0).toLocaleString("th-TH", { maximumFractionDigits: 3 });
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const todayBkk = () => todayIn();
 
 type CountRow = { id: string; countDate: string; note: string; lines: number; diffLines: number; shortValue: number; overValue: number; createdByName: string };
 

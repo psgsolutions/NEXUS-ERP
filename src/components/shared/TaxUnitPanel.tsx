@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { AlertTriangle, Building2, ExternalLink, XCircle } from "lucide-react";
-import { PillInput } from "@/components/ui/Base";
+import { FormField, PillInput } from "@/components/ui/Base";
 import { exactDuplicate, partyDocName, sameTaxIdRecords, taxIdProblem } from "@/lib/party-identity";
 
 /**
@@ -54,14 +54,12 @@ export function TaxUnitPanel({
         </div>
       )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <label className="space-y-1.5 block">
-          <span className="block text-[12px] font-bold text-white/70">หน่วยงาน (ถ้ามี)</span>
+        <FormField label="หน่วยงาน (ถ้ามี)">
           <PillInput value={unitName} disabled={disabled} onChange={(e) => onChange({ unitName: e.target.value, taxInvoiceName })} placeholder="เช่น สำนักงานเขตบางรัก · กองบิน 1 — ว่าง = หน่วยงานหลัก" className="w-full h-9" />
-        </label>
-        <label className="space-y-1.5 block">
-          <span className="block text-[12px] font-bold text-white/70">ชื่อบนใบกำกับภาษี</span>
+        </FormField>
+        <FormField label="ชื่อบนใบกำกับภาษี">
           <PillInput value={taxInvoiceName} disabled={disabled} onChange={(e) => onChange({ unitName, taxInvoiceName: e.target.value })} placeholder={preview || "ว่าง = ชื่อ (หน่วยงาน)"} className="w-full h-9" />
-        </label>
+        </FormField>
       </div>
       {preview && <p className="text-[11px] text-white/60">พิมพ์บนเอกสารเป็น: <span className="text-white/85 font-semibold">{preview}</span></p>}
     </div>

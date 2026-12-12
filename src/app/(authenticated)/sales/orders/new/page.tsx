@@ -1,9 +1,10 @@
 "use client";
 
+import { useToday } from "@/hooks/useToday";
 import React, { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, Send, Building2, Calendar, Percent, Plus, MapPin, Paperclip, AlertTriangle, ShieldCheck } from "lucide-react";
-import { PillButton, PillSelect, PillInput, cn, NexusDatePicker, GlassCard } from "@/components/ui/Base";
+import { DocumentPageHeader, FormCard, FormField, ReadonlyFieldValue, PillButton, PillSelect, PillInput, PillTextarea, cn, NexusDatePicker, GlassCard } from "@/components/ui/Base";
 import { computeDocTotals } from "@/lib/doc-totals";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
 import { formatCurrency } from "@/lib/erp-logic";
@@ -16,6 +17,8 @@ import { apiFetch } from "@/lib/api-client";
 import { db } from "@/lib/firebase-client";
 import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { FieldHistory } from "@/components/ui/FieldHistory";
+import { SmartSelect } from "@/components/ui/SmartComponents";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
 
 type TaxType = "exclusive" | "inclusive" | "none";
 
@@ -42,11 +45,11 @@ export default function SalesOrderPage() {
   const { data: projects } = useRealtimeCollection<any>(`companies/${companyId}/projects`);
   const { data: invoices } = useRealtimeCollection<any>(`companies/${companyId}/invoices`);
 
-  const [docDate, setDocDate] = useState(new Date().toISOString().split('T')[0]);
+  const today = useToday();
+  const [docDate, setDocDate] = useState(today);
   const [taxType, setTaxType] = useState<TaxType>("exclusive");
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
   const [items, setItems] = useState<any[]>([]);
-  const [isCustomerSelectorOpen, setIsCustomerSelectorOpen] = useState(false);
   const [isSameAsBilling, setIsSameAsBilling] = useState(true);
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [projectId, setProjectId] = useState("");
@@ -60,29 +63,10 @@ export default function SalesOrderPage() {
   const customer = customers.find((c: any) => c.id === selectedCustomerId);
   const billingAddress = customerAddress(customer);
 
-  // คำนวณยอดจากรายการ (ฟิลด์ qty / price / discountType / discountValue ของ DocumentItemsTable)
-  const summary = useMemo(() => {
-    const lines = items.filter((it) => it.itemType !== "GROUP_HEADER");
-    const subtotal = lines.reduce((acc, it) => acc + (Number(it.qty) || 0) * (Number(it.price) || 0), 0);
-    const discount = lines.reduce((acc, it) => {
-      const lineSub = (Number(it.qty) || 0) * (Number(it.price) || 0);
-      const val = Number(it.discountValue) || 0;
-      return acc + (it.discountType === "PERCENT" ? lineSub * (val / 100) : val);
-    }, 0);
-    const afterDiscount = Math.max(0, subtotal - discount);
-    let vat = 0;
-    let preVat = afterDiscount;
-    let grandTotal = afterDiscount;
-    if (taxType === "exclusive") {
-      vat = afterDiscount * 0.07;
-      grandTotal = afterDiscount + vat;
-    } else if (taxType === "inclusive") {
-      preVat = afterDiscount / 1.07;
-      vat = afterDiscount - preVat;
-    }
-    const round = (n: number) => Math.round(n * 100) / 100;
-    return { subtotal: round(subtotal), discount: round(discount), preVat: round(preVat), vat: round(vat), grandTotal: round(grandTotal) };
-  }, [items, taxType]);
+  // ยอดจากสูตรเดียวกับ server (computeDocTotals) · หัก ณ ที่จ่ายรายบรรทัด
+  const { vatRate } = useCompanySettings();
+  const wht = useMemo(() => computeDocTotals(items.filter((it) => it.itemType !== "GROUP_HEADER"), taxType, "lines", 0, vatRate), [items, taxType, vatRate]);
+  const summary = { subtotal: wht.gross, discount: wht.discount, preVat: wht.subTotal, vat: wht.vatAmount, grandTotal: wht.grandTotal };
 
   // วงเงินเครดิต: วงเงินจากข้อมูลลูกค้า, ยอดค้าง = ใบแจ้งหนี้ที่ยังไม่ชำระของลูกค้ารายนี้
   const creditLimit = Number(customer?.creditLimit ?? customer?.credit_limit ?? 0);
@@ -94,8 +78,6 @@ export default function SalesOrderPage() {
       .reduce((sum: number, inv: any) => sum + Number(inv.grandTotal || inv.totalAmount || 0), 0);
   }, [invoices, customer]);
   const creditRemaining = creditLimit - currentBalance;
-  // หัก ณ ที่จ่ายรายบรรทัด (สูตรเดียวกับ server)
-  const wht = useMemo(() => computeDocTotals(items.filter((it) => it.itemType !== "GROUP_HEADER"), taxType, "lines"), [items, taxType]);
   const isCreditExceeded = hasCreditLimit && summary.grandTotal > creditRemaining;
 
   const saveOrder = async (status: "Draft" | "Confirmed") => {
@@ -126,35 +108,29 @@ export default function SalesOrderPage() {
   };
 
   const headerContent = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={() => router.back()} className="w-9 h-9 p-0 flex items-center justify-center">
-          <ArrowLeft size={20} />
-        </PillButton>
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold text-white uppercase tracking-tight">สร้างใบสั่งขายใหม่</h1>
-            <span className="px-3 py-1 rounded-full bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal text-sm font-mono font-bold select-none cursor-default pointer-events-none">
-              ออกเลขเมื่อบันทึก
-            </span>
-          </div>
-          <p className="text-sm text-white/60 font-medium mt-1">สร้างใบสั่งขาย ระบุรายการสินค้า บริการ และเงื่อนไขการส่งมอบ</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
-        <DocumentStepper steps={["ร่าง", "อนุมัติแล้ว"]} currentStep={0} />
-        <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-white/50" onClick={() => router.back()} disabled={saving}>
-          ยกเลิก
-        </PillButton>
-        <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-white/80" onClick={() => saveOrder("Draft")} disabled={saving}>
-          <Save size={14} className="mr-1.5" /> {saving ? "กำลังบันทึก..." : "บันทึกร่าง"}
-        </PillButton>
-        <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" onClick={() => saveOrder("Confirmed")} disabled={saving || isCreditExceeded}>
-          <Send size={14} className="mr-1.5" /> บันทึกและอนุมัติ
-        </PillButton>
-      </div>
+    <div className="space-y-3">
+      <DocumentPageHeader
+        title="สร้างใบสั่งขายใหม่"
+        docNumber="ออกเลขเมื่อบันทึก"
+        subtitle="สร้างใบสั่งขาย ระบุรายการสินค้า บริการ และเงื่อนไขการส่งมอบ"
+        onBack={() => router.back()}
+        stepper={<DocumentStepper steps={["ร่าง", "อนุมัติแล้ว"]} currentStep={0} />}
+        actions={
+          <>
+            <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-white/50" onClick={() => router.back()} disabled={saving}>
+              ยกเลิก
+            </PillButton>
+            <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-white/80" onClick={() => saveOrder("Draft")} disabled={saving}>
+              <Save size={14} className="mr-1.5" /> {saving ? "กำลังบันทึก..." : "บันทึกร่าง"}
+            </PillButton>
+            <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" onClick={() => saveOrder("Confirmed")} disabled={saving || isCreditExceeded}>
+              <Send size={14} className="mr-1.5" /> บันทึกและอนุมัติ
+            </PillButton>
+          </>
+        }
+      />
       {error && (
-        <div className="w-full sm:basis-full p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-[12px] text-red-400 font-bold flex items-center gap-2">
+        <div className="w-full p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-[12px] text-red-400 font-bold flex items-center gap-2">
           <AlertTriangle size={14} /> {error}
         </div>
       )}
@@ -162,212 +138,170 @@ export default function SalesOrderPage() {
   );
 
   const leftContent = (
-    <div className="space-y-6 pr-2 pb-10">
+    <div className="space-y-4 pr-2 pb-10">
+      {/* แถว 1: ข้อมูลลูกค้า */}
+      <FormCard
+        title="ข้อมูลลูกค้า"
+        icon={<Building2 size={16} className="text-nexus-teal" />}
+        accent="teal"
+        headerRight={
+          customer ? (
+            <span className="text-[11px] font-mono font-bold text-nexus-teal bg-nexus-teal/10 border border-nexus-teal/30 px-2.5 py-0.5 rounded-full whitespace-nowrap">
+              สาขา {customer.branch || customer.branchCode || "00000"}
+            </span>
+          ) : undefined
+        }
+        className="relative z-[30]"
+      >
+        <div className="space-y-3 relative">
+          <FormField label="ชื่อลูกค้า" required>
+            <SmartSelect
+              allowCustom={false}
+              value={selectedCustomerId}
+              onChange={setSelectedCustomerId}
+              placeholder={customersLoading ? "กำลังโหลดรายชื่อลูกค้า..." : customers.length ? "พิมพ์ชื่อ รหัส หรือเลขผู้เสียภาษีเพื่อค้นหา" : "ยังไม่มีข้อมูลลูกค้าในบริษัทนี้"}
+              options={customers.map((c: any) => ({ value: c.id, label: customerName(c), description: [c.customerCode || c.code, c.taxId, customerAddress(c)].filter(Boolean).join(" • ") }))}
+              onAddNew={() => router.push("/customers/new")}
+              addNewLabel="เพิ่มลูกค้าใหม่"
+              inputClassName="text-[15px] font-semibold"
+            />
+          </FormField>
 
-      <div className="flex flex-col gap-6">
-        {/* Customer Column */}
-        <div className="bg-neutral-900/90 border border-white/15 rounded-3xl overflow-hidden shadow-2xl p-4 space-y-4 border-l-4 border-l-nexus-teal hover:border-white/25">
-          <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2 border-b border-white/10 pb-4">
-            <Building2 size={16} className="text-nexus-teal" /> ข้อมูลลูกค้า
-          </h3>
-
-          <div className="space-y-4 relative">
-            <Field label="ชื่อลูกค้า *">
-              <div className="relative w-full">
-                <div
-                  onClick={() => setIsCustomerSelectorOpen(!isCustomerSelectorOpen)}
-                  className="w-full h-9 bg-white/[0.02] rounded-full px-6 flex items-center justify-between cursor-pointer hover:border-cyan-500/50 transition-all group"
-                >
-                  <span className={cn("text-[12px] font-bold", customer ? "text-white" : "text-white/30")}>
-                    {customer ? customerName(customer) : customersLoading ? "กำลังโหลดรายชื่อลูกค้า..." : "เลือกลูกค้า"}
-                  </span>
-                  <Plus size={16} className="text-white/30 group-hover:text-cyan-400 transition-all" />
-                </div>
-
-                {isCustomerSelectorOpen && (
-                  <div className="absolute top-11 left-0 w-full max-h-80 overflow-y-auto bg-surface-2 border border-white/10 rounded-xl shadow-2xl p-2 z-50">
-                    {customers.length === 0 && !customersLoading && (
-                      <p className="p-3 text-[12px] text-white/40">ยังไม่มีข้อมูลลูกค้าในบริษัทนี้</p>
-                    )}
-                    {customers.map((c: any) => (
-                      <div
-                        key={c.id}
-                        onClick={() => {
-                          setSelectedCustomerId(c.id);
-                          setIsCustomerSelectorOpen(false);
-                        }}
-                        className="p-3 hover:bg-white/5 rounded-lg cursor-pointer transition-all"
-                      >
-                        <p className="text-[12px] font-bold text-white">{customerName(c)}</p>
-                        <p className="text-[11px] text-white/30 mt-1 font-mono">{c.taxId || "-"} • <span className="font-sans">{customerAddress(c) || "-"}</span></p>
-                      </div>
-                    ))}
-                    <div
-                      onClick={() => router.push("/customers/new")}
-                      className="p-3 mt-2 border-t border-white/5 hover:bg-cyan-500/10 rounded-lg cursor-pointer text-cyan-400 flex items-center gap-2"
-                    >
-                      <Plus size={14} /> <span className="text-[12px] font-bold">เพิ่มลูกค้าใหม่...</span>
-                    </div>
-                  </div>
-                )}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+            <FormField label="ที่อยู่สำหรับออกบิล">
+              <div data-readonly-value="" className="px-2.5 py-1.5 min-h-[32px] h-auto text-[14px] font-medium text-white/85 leading-snug pointer-events-none select-none cursor-default">
+                {customer ? (billingAddress || "ไม่มีข้อมูลที่อยู่ของลูกค้ารายนี้") : "-"}
               </div>
-            </Field>
-
-            <div className="grid grid-cols-2 gap-6 pt-2">
-              <div className="space-y-3">
-                <Field label="ที่อยู่สำหรับออกบิล">
-                  <div className="flex items-center gap-2 mb-2">
-                     <MapPin size={14} className="text-white/40" />
-                     {customer && (
-                       <span className="text-[11px] text-white/40">สาขา {customer.branch || customer.branchCode || "00000"}</span>
-                     )}
-                  </div>
-                  <p className="text-[12px] font-bold text-white/60 min-h-[40px] leading-relaxed">
-                    {customer ? (billingAddress || "ไม่มีข้อมูลที่อยู่ของลูกค้ารายนี้") : "-"}
-                  </p>
-                </Field>
-              </div>
-              <div className="space-y-3 border-l border-white/5 pl-6">
-                <div className="flex items-center justify-between">
-                  <label className="text-[11px] font-bold uppercase tracking-widest text-white/40 flex items-center gap-2">
-                    <MapPin size={12} className="text-cyan-400" /> สถานที่ส่งมอบ / หน้างาน
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer text-[11px] text-cyan-400/80 hover:text-cyan-400">
-                    <input
-                      type="checkbox"
-                      checked={isSameAsBilling}
-                      onChange={e => setIsSameAsBilling(e.target.checked)}
-                      className="w-3 h-3 rounded-sm border-white/20 bg-white/5 text-cyan-500 focus:ring-cyan-500/50"
-                    />
-                    [ 📍 ใช้ที่อยู่เดียวกับที่อยู่ออกบิล ]
-                  </label>
-                </div>
-                {!isSameAsBilling ? (
-                  <textarea
-                    value={deliveryAddress}
-                    onChange={e => setDeliveryAddress(e.target.value)}
-                    placeholder="ระบุสถานที่จัดส่งหรือไซต์งาน..."
-                    className="w-full h-24 p-3 text-[12px] bg-white/[0.02] border border-white/10 rounded-xl text-white placeholder-white/30 focus:outline-none focus:border-cyan-500/50"
+            </FormField>
+            <FormField
+              label="สถานที่ส่งมอบ / หน้างาน"
+              action={
+                <label className="flex items-center gap-1.5 cursor-pointer text-[11px] text-nexus-teal/85 hover:text-nexus-teal">
+                  <input
+                    type="checkbox"
+                    checked={isSameAsBilling}
+                    onChange={e => setIsSameAsBilling(e.target.checked)}
+                    className="w-3.5 h-3.5 rounded-sm border-white/20 bg-white/5 text-cyan-500 focus:ring-cyan-500/50"
                   />
-                ) : (
-                  <p className="text-[12px] font-bold text-white/30">
-                    {billingAddress || "-"}
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Dates & Tax & Terms Column */}
-        <div className="grid grid-cols-2 gap-4">
-          <div className="bg-neutral-900/90 border border-white/15 rounded-3xl overflow-hidden shadow-2xl p-4 space-y-4 border-l-4 border-l-nexus-blue hover:border-white/25">
-            <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2 border-b border-white/10 pb-4">
-              <Calendar size={16} className="text-nexus-blue" /> เงื่อนไขและโครงการ
-            </h3>
-            <div className="space-y-4">
-              <Field label="วันที่ออก *">
-                <NexusDatePicker value={docDate} onChange={(e) => setDocDate(e.target.value)} className="w-full h-9 rounded-full px-6 bg-white/[0.02] text-[12px] font-bold" />
-              </Field>
-
-              <div className="grid grid-cols-2 gap-4">
-                <Field label="เงื่อนไขการชำระเงิน">
-                  <PillSelect value={paymentTerm} onChange={(e) => setPaymentTerm(e.target.value)} className="w-full h-9 rounded-full px-6 bg-white/[0.02] text-[12px] font-bold">
-                    <option value="0">เงินสด</option>
-                    <option value="15">เครดิต 15 วัน</option>
-                    <option value="30">เครดิต 30 วัน</option>
-                    <option value="45">เครดิต 45 วัน</option>
-                    <option value="60">เครดิต 60 วัน</option>
-                  </PillSelect>
-                </Field>
-                <Field label="โครงการ / Cost Center">
-                  <PillSelect value={projectId} onChange={(e) => setProjectId(e.target.value)} className="w-full h-9 rounded-full px-6 bg-white/[0.02] text-[12px] font-bold">
-                    <option value="">-- ไม่ระบุโครงการ --</option>
-                    {projects.map((p: any) => (
-                      <option key={p.id} value={p.id}>{p.projectId || p.id} - {p.title || p.name || p.projectName || "-"}</option>
-                    ))}
-                  </PillSelect>
-                </Field>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-neutral-900/90 border border-white/15 rounded-3xl overflow-hidden shadow-2xl p-4 space-y-4 border-l-4 border-l-purple-500 hover:border-white/25">
-            <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2 border-b border-white/10 pb-4">
-              <Percent size={16} className="text-purple-400" /> ข้อมูลราคาและภาษี
-            </h3>
-            <div className="space-y-4">
-              <Field label="ประเภทราคา *">
-                <PillSelect value={taxType} onChange={(e) => setTaxType(e.target.value as TaxType)} className="w-full h-9 rounded-full px-6 bg-white/[0.02] text-[12px] font-bold">
-                  <option value="exclusive">แยกภาษี</option>
-                  <option value="inclusive">รวมภาษี</option>
-                  <option value="none">ไม่มีภาษี</option>
-                </PillSelect>
-              </Field>
-              <div className="p-3 rounded-xl bg-black/30 border border-white/10 flex items-center justify-between">
-                <div>
-                  <p className="text-[11px] text-white/40 uppercase tracking-widest font-semibold">สกุลเงินเอกสาร</p>
-                  <p className="text-[12px] text-white font-bold mt-1">THB - บาทไทย</p>
+                  ใช้ที่อยู่เดียวกับที่อยู่ออกบิล
+                </label>
+              }
+            >
+              {!isSameAsBilling ? (
+                <PillTextarea
+                  value={deliveryAddress}
+                  onChange={e => setDeliveryAddress(e.target.value)}
+                  placeholder="ระบุสถานที่จัดส่งหรือไซต์งาน..."
+                  className="h-24 resize-none"
+                />
+              ) : (
+                <div data-readonly-value="" className="px-2.5 py-1.5 min-h-[32px] h-auto text-[14px] font-medium text-white/55 leading-snug pointer-events-none select-none cursor-default">
+                  {billingAddress || "-"}
                 </div>
-                <div className="text-right">
-                  <p className="text-[11px] text-white/40 uppercase tracking-widest font-semibold">อัตราแลกเปลี่ยน</p>
-                  <p className="text-[12px] text-white font-mono mt-1">1.00000</p>
-                </div>
-              </div>
+              )}
+            </FormField>
+          </div>
+        </div>
+      </FormCard>
+
+      {/* แถว 2: เงื่อนไขและโครงการ / ข้อมูลราคาและภาษี */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch relative z-[20]">
+        <FormCard
+          title="เงื่อนไขและโครงการ"
+          icon={<Calendar size={16} className="text-nexus-blue" />}
+          accent="blue"
+        >
+          <div className="grid grid-cols-12 gap-x-2.5 gap-y-3">
+            <FormField label="วันที่ออก" required className="col-span-6">
+              <NexusDatePicker value={docDate} onChange={(e) => setDocDate(e.target.value)} className="w-full h-8 px-2 font-mono text-center text-nexus-teal" />
+            </FormField>
+            <FormField label="เงื่อนไขการชำระเงิน" className="col-span-6">
+              <PillSelect value={paymentTerm} onChange={(e) => setPaymentTerm(e.target.value)} className="w-full h-8">
+                <option value="0">เงินสด</option>
+                <option value="15">เครดิต 15 วัน</option>
+                <option value="30">เครดิต 30 วัน</option>
+                <option value="45">เครดิต 45 วัน</option>
+                <option value="60">เครดิต 60 วัน</option>
+              </PillSelect>
+            </FormField>
+            <FormField label="โครงการ / ศูนย์ต้นทุน" className="col-span-12">
+              <SmartSelect allowCustom={false} value={projectId} onChange={setProjectId} placeholder="ไม่ระบุโครงการ" options={projects.map((p: any) => ({ value: p.id, label: `${p.projectId || p.id} - ${p.projectName || p.title || p.name || "-"}` }))} inputClassName="text-[15px] font-semibold" />
+            </FormField>
+          </div>
+        </FormCard>
+
+        <FormCard
+          title="ข้อมูลราคาและภาษี"
+          icon={<Percent size={16} className="text-purple-400" />}
+          accent="purple"
+        >
+          <div className="space-y-3">
+            <FormField label="ประเภทราคา" required>
+              <PillSelect value={taxType} onChange={(e) => setTaxType(e.target.value as TaxType)} className="w-full h-8">
+                <option value="none">ไม่มีภาษี</option>
+                <option value="exclusive">แยกภาษี</option>
+                <option value="inclusive">รวมภาษี</option>
+              </PillSelect>
+            </FormField>
+            <div className="grid grid-cols-2 gap-3">
+              <FormField label="สกุลเงินเอกสาร">
+                <ReadonlyFieldValue>THB - บาทไทย</ReadonlyFieldValue>
+              </FormField>
+              <FormField label="อัตราแลกเปลี่ยน">
+                <ReadonlyFieldValue align="right" mono>1.00000</ReadonlyFieldValue>
+              </FormField>
             </div>
           </div>
-        </div>
-
-        {/* อ้างอิงและผู้ติดต่อ */}
-        <div className="bg-neutral-900/90 border border-white/15 rounded-3xl overflow-hidden shadow-2xl p-4 space-y-4 border-l-4 border-l-nexus-teal hover:border-white/25">
-          <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2 border-b border-white/10 pb-4">
-            <ShieldCheck size={16} className="text-nexus-teal" /> อ้างอิงและผู้ติดต่อ
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Field label="เลขที่ใบสั่งซื้อ (PO) ลูกค้า">
-              <PillInput value={refs.customerPoNo} onChange={(e) => setRef("customerPoNo", e.target.value)} placeholder="พิมพ์บนใบกำกับภาษี" className="w-full h-9 text-[12px] font-mono" />
-            </Field>
-            <Field label="ผู้ติดต่อ">
-              <PillInput value={refs.contactPerson} onChange={(e) => setRef("contactPerson", e.target.value)} placeholder={customer?.contactPerson || customer?.contactName || "ชื่อผู้ติดต่อ"} className="w-full h-9 text-[12px]" />
-            </Field>
-            <Field label="เบอร์โทรผู้ติดต่อ">
-              <PillInput value={refs.contactPhone} onChange={(e) => setRef("contactPhone", e.target.value)} placeholder={customer?.phone || customer?.phoneNumber || "เบอร์โทร"} className="w-full h-9 text-[12px] font-mono" />
-            </Field>
-            <Field label="กำหนดส่งของ">
-              <NexusDatePicker value={refs.deliveryDate} onChange={(e) => setRef("deliveryDate", e.target.value)} className="w-full h-9 rounded-full px-6 bg-white/[0.02] text-[12px] font-bold" />
-            </Field>
-          </div>
-          <Field label="หมายเหตุ">
-            <FieldHistory k="so.remark" value={refs.remark} onPick={(v) => setRef("remark", v)}>
-              <PillInput value={refs.remark} onChange={(e) => setRef("remark", e.target.value)} placeholder="พิมพ์ท้ายใบสั่งขายและใบกำกับภาษี" className="w-full h-9 text-[12px]" />
-            </FieldHistory>
-          </Field>
-        </div>
-
-        {/* Line Items Table */}
-        <div className="bg-neutral-900/90 border border-white/15 rounded-3xl overflow-hidden shadow-2xl p-4 space-y-4 border-l-4 border-l-emerald-500 hover:border-white/25">
-          <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2 border-b border-white/10 pb-4">
-            รายการสินค้า / บริการ
-          </h3>
-
-          <DocumentItemsTable
-            items={items}
-            onChange={setItems}
-          />
-        </div>
-
-        {/* Attachments: ยังไม่มี Firebase Storage จึงยังแนบไฟล์จริงไม่ได้ */}
-        <div className="bg-neutral-900/90 border border-white/15 rounded-3xl overflow-hidden shadow-2xl p-4 space-y-4 border-l-4 border-l-amber-500">
-          <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2 border-b border-white/10 pb-4">
-            <Paperclip size={16} className="text-amber-400" /> เอกสารแนบ
-          </h3>
-          <div className="w-full py-6 rounded-2xl border border-dashed border-white/10 flex flex-col items-center justify-center text-white/30 bg-black/30">
-            <Paperclip size={20} className="mb-2 opacity-30" />
-            <p className="text-[12px] font-bold">ยังไม่รองรับการแนบไฟล์ (รอตั้งค่าพื้นที่เก็บไฟล์ Firebase Storage)</p>
-          </div>
-        </div>
-
+        </FormCard>
       </div>
+
+      {/* อ้างอิงและผู้ติดต่อ */}
+      <FormCard
+        title="อ้างอิงและผู้ติดต่อ"
+        icon={<ShieldCheck size={16} className="text-nexus-teal" />}
+        accent="teal"
+      >
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+          <FormField label="เลขที่ใบสั่งซื้อลูกค้า">
+            <PillInput value={refs.customerPoNo} onChange={(e) => setRef("customerPoNo", e.target.value)} placeholder="พิมพ์บนใบกำกับภาษี" className="w-full h-8 font-mono" />
+          </FormField>
+          <FormField label="ผู้ติดต่อ">
+            <PillInput value={refs.contactPerson} onChange={(e) => setRef("contactPerson", e.target.value)} placeholder={customer?.contactPerson || customer?.contactName || "ชื่อผู้ติดต่อ"} className="w-full h-8" />
+          </FormField>
+          <FormField label="เบอร์โทรผู้ติดต่อ">
+            <PillInput value={refs.contactPhone} onChange={(e) => setRef("contactPhone", e.target.value)} placeholder={customer?.phone || customer?.phoneNumber || "เบอร์โทร"} className="w-full h-8 font-mono" />
+          </FormField>
+          <FormField label="กำหนดส่งของ">
+            <NexusDatePicker value={refs.deliveryDate} onChange={(e) => setRef("deliveryDate", e.target.value)} className="w-full h-8 px-2 font-mono text-center" />
+          </FormField>
+        </div>
+        <FormField label="หมายเหตุ">
+          <FieldHistory k="so.remark" value={refs.remark} onPick={(v) => setRef("remark", v)}>
+            <PillInput value={refs.remark} onChange={(e) => setRef("remark", e.target.value)} placeholder="พิมพ์ท้ายใบสั่งขายและใบกำกับภาษี" className="w-full h-8" />
+          </FieldHistory>
+        </FormField>
+      </FormCard>
+
+      {/* รายการสินค้า / บริการ */}
+      <FormCard title="รายการสินค้า / บริการ" accent="emerald" cleanForm={false} className="space-y-4 relative z-[15]">
+        <DocumentItemsTable
+          items={items}
+          onChange={setItems}
+        />
+      </FormCard>
+
+      {/* Attachments: ยังไม่มี Firebase Storage จึงยังแนบไฟล์จริงไม่ได้ */}
+      <FormCard
+        title="เอกสารแนบ"
+        icon={<Paperclip size={16} className="text-amber-400" />}
+        accent="amber"
+        cleanForm={false}
+      >
+        <div className="w-full py-6 rounded-2xl border border-dashed border-white/10 flex flex-col items-center justify-center text-white/30 bg-black/30">
+          <Paperclip size={20} className="mb-2 opacity-30" />
+          <p className="text-[12px] font-bold">ยังไม่รองรับการแนบไฟล์ (รอตั้งค่าพื้นที่เก็บไฟล์ Firebase Storage)</p>
+        </div>
+      </FormCard>
     </div>
   );
 
@@ -440,7 +374,7 @@ export default function SalesOrderPage() {
         )}
         {taxType !== "none" && (
           <div className="flex justify-between items-center text-[12px] pb-4 border-b border-white/5">
-            <span className="text-white/40 font-bold uppercase tracking-widest text-[11px]">ภาษีมูลค่าเพิ่ม 7% (VAT)</span>
+            <span className="text-white/40 font-bold uppercase tracking-widest text-[11px]">ภาษีมูลค่าเพิ่ม {vatRate}% (VAT)</span>
             <span className="text-white font-mono font-bold">{formatCurrency(summary.vat)} บาท</span>
           </div>
         )}
@@ -472,23 +406,3 @@ export default function SalesOrderPage() {
   );
 }
 
-function Field({ label, children, required }: { label: string, children: React.ReactNode, required?: boolean }) {
-  const cleanLabel = label.replace('*', '').trim();
-  const hasAsterisk = required || label.includes('*');
-  const parts = cleanLabel.split(' (');
-  const thaiText = parts[0];
-  const engText = parts.length > 1 ? '(' + parts[1] : '';
-
-  return (
-    <div className="space-y-2 w-full flex flex-col items-start justify-center">
-      <label className="text-[12px] font-bold text-white/70 flex flex-wrap items-center gap-1 ml-1">
-        <span className="flex items-center">
-          {thaiText}
-          {hasAsterisk && <span className="text-danger ml-1 font-bold">*</span>}
-        </span>
-        {engText && <span className="text-white/40 font-normal uppercase tracking-widest text-[11px]">{engText}</span>}
-      </label>
-      {children}
-    </div>
-  );
-}

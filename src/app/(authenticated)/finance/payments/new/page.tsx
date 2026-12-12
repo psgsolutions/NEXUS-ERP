@@ -2,9 +2,9 @@
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Banknote, FileText, HandCoins, Landmark, Loader2, Smartphone, Wallet } from "lucide-react";
+import { Banknote, FileText, HandCoins, Landmark, Loader2, Smartphone, Wallet } from "lucide-react";
 import {
-  GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, cn,
+  DocumentPageHeader, FormCard, FormField, GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, cn,
 } from "@/components/ui/Base";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
@@ -16,6 +16,8 @@ import { can } from "@/lib/permissions";
 import { toMillis } from "@/lib/dashboard-metrics";
 import { expenseAccountOf, payeeKeyOf } from "@/lib/payables";
 import { BankPaymentFields, bankError, bankPayload, emptyBank } from "@/components/finance/BankPaymentFields";
+import { todayIn } from "@/lib/datetime";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
 
 type Method = "CASH" | "TRANSFER" | "CHEQUE" | "EWALLET";
 const METHODS: { id: Method; label: string; icon: React.ReactNode; account: string }[] = [
@@ -24,7 +26,6 @@ const METHODS: { id: Method; label: string; icon: React.ReactNode; account: stri
   { id: "CHEQUE", label: "เช็ค", icon: <FileText size={14} />, account: "1112-00 เงินฝากธนาคาร" },
   { id: "CASH", label: "เงินสด", icon: <Banknote size={14} />, account: "1111-00 เงินสด" },
 ];
-const WHT_RATES = [0, 1, 2, 3, 5];
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const baht = (n: number) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -55,6 +56,7 @@ function PaymentForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { companyId, role, roles } = useAuth();
+  const { whtRates } = useCompanySettings();
   const canSave = can(roles, "finance:edit");
 
   const { data: expenses, loading } = useRealtimeCollection<any>(companyId ? `companies/${companyId}/expenses` : "");
@@ -107,7 +109,7 @@ function PaymentForm() {
   }, [payables]);
 
   const [payeeKey, setPayeeKey] = useState("");
-  const [paymentDate, setPaymentDate] = useState(() => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10));
+  const [paymentDate, setPaymentDate] = useState(() => todayIn());
   const [method, setMethod] = useState<Method>("TRANSFER");
   const [bank, setBank] = useState(emptyBank);
   const [reference, setReference] = useState("");
@@ -198,21 +200,22 @@ function PaymentForm() {
   };
 
   const header = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-5 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={() => router.back()} className="w-9 h-9 p-0 flex items-center justify-center"><ArrowLeft size={20} /></PillButton>
-        <div>
-          <h1 className="text-2xl font-semibold text-white tracking-tight flex items-center gap-2"><HandCoins size={22} className="text-nexus-teal" /> จ่ายชำระเจ้าหนี้</h1>
-          <p className="text-sm text-white/60 mt-1">เลือกรายการค้างจ่าย ระบบออกใบสำคัญจ่าย ตัดยอดเจ้าหนี้ ออกหนังสือรับรองหัก ณ ที่จ่าย และบันทึกบัญชีให้</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <PillButton variant="glass" onClick={() => router.back()} className="h-9 px-4 text-xs font-bold text-white/60">ยกเลิก</PillButton>
-        <PillButton variant="confirm" onClick={save} disabled={saving || !canSave || chosen.length === 0} className="h-9 px-5 text-xs font-bold">
-          {saving ? <><Loader2 size={14} className="animate-spin mr-1.5" /> กำลังบันทึก...</> : "บันทึกจ่ายชำระ"}
-        </PillButton>
-      </div>
-    </div>
+    <DocumentPageHeader
+      title={
+        <span className="inline-flex items-center gap-2">
+          <HandCoins size={22} className="text-nexus-teal" /> จ่ายชำระเจ้าหนี้
+        </span>
+      }
+      subtitle="เลือกรายการค้างจ่าย ระบบออกใบสำคัญจ่าย ตัดยอดเจ้าหนี้ ออกหนังสือรับรองหัก ณ ที่จ่าย และบันทึกบัญชีให้"
+      actions={
+        <>
+          <PillButton variant="glass" onClick={() => router.back()} className="h-9 px-4 text-xs font-bold text-white/60">ยกเลิก</PillButton>
+          <PillButton variant="confirm" onClick={save} disabled={saving || !canSave || chosen.length === 0} className="h-9 px-5 text-xs font-bold">
+            {saving ? <><Loader2 size={14} className="animate-spin mr-1.5" /> กำลังบันทึก...</> : "บันทึกจ่ายชำระ"}
+          </PillButton>
+        </>
+      }
+    />
   );
 
   const left = (
@@ -222,29 +225,26 @@ function PaymentForm() {
       )}
       {!canSave && <div className="p-3 rounded-xl text-xs font-bold border bg-warning/10 border-warning/20 text-warning">บัญชีของคุณไม่มีสิทธิ์บันทึกการจ่ายเงิน (ต้องเป็นฝ่ายบัญชีหรือผู้ดูแลระบบ)</div>}
 
-      <GlassCard className="p-5 space-y-4">
+      <FormCard title="ข้อมูลการจ่ายชำระ" icon={<HandCoins size={15} />}>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
-          <div className="space-y-1 md:col-span-2">
-            <label className="text-[12px] font-bold text-white/70 ml-1">ผู้รับเงิน <span className="text-danger">*</span></label>
+          <FormField label="ผู้รับเงิน" required className="md:col-span-2">
             <SmartSelect
+              allowCustom={false}
               options={payeeOptions}
               value={payeeKey}
               onChange={(v) => { setPayeeKey(v); setLines({}); }}
               placeholder={loading ? "กำลังโหลด..." : payeeOptions.length ? "เลือกผู้จำหน่าย / พนักงานที่มียอดค้างจ่าย..." : "ไม่มีรายการค้างจ่าย"}
             />
-          </div>
-          <div className="space-y-1">
-            <label className="text-[12px] font-bold text-white/70 ml-1">วันที่จ่าย <span className="text-danger">*</span></label>
+          </FormField>
+          <FormField label="วันที่จ่าย" required>
             <PillInput type="date" value={paymentDate} onChange={(e) => setPaymentDate(e.target.value)} className="w-full h-9 text-sm font-mono" />
-          </div>
-          <div className="space-y-1">
-            <label className="text-[12px] font-bold text-white/70 ml-1">เลขอ้างอิง (เช่น เลขที่โอนเงิน)</label>
+          </FormField>
+          <FormField label="เลขอ้างอิง (เช่น เลขที่โอนเงิน)">
             <PillInput value={reference} onChange={(e) => setReference(e.target.value)} placeholder="ถ้ามี" className="w-full h-9 text-sm" />
-          </div>
+          </FormField>
         </div>
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
-          <div className="space-y-1">
-            <label className="text-[12px] font-bold text-white/70 ml-1">วิธีจ่ายเงิน</label>
+          <FormField label="วิธีจ่ายเงิน">
             <div className="flex gap-2 flex-wrap">
               {METHODS.map((m) => (
                 <button key={m.id} type="button" onClick={() => setMethod(m.id)}
@@ -253,14 +253,13 @@ function PaymentForm() {
                 </button>
               ))}
             </div>
-          </div>
+          </FormField>
           <BankPaymentFields method={method} value={bank} onChange={setBank} purpose="จ่ายเงิน" />
         </div>
-        <div className="space-y-1">
-          <label className="text-[12px] font-bold text-white/70 ml-1">หมายเหตุ</label>
+        <FormField label="หมายเหตุ">
           <PillInput value={note} onChange={(e) => setNote(e.target.value)} placeholder="ถ้ามี" className="w-full h-9 text-sm" />
-        </div>
-      </GlassCard>
+        </FormField>
+      </FormCard>
 
       <GlassCard className="p-0 overflow-hidden">
         <NexusTable headers={["", "เลขที่เอกสาร", "วันครบกำหนด", "ยอดค้างจ่าย", "ยอดจ่าย", "อัตราหัก ณ ที่จ่าย", "ยอดจ่ายสุทธิ"]}>
@@ -289,7 +288,7 @@ function PaymentForm() {
                     <span className="text-[12px] text-white/70" title="ใช้อัตราตามหนังสือรับรองที่ออกไว้แล้ว">{p.certWhtRate}% (50 ทวิ)</span>
                   ) : (
                     <PillSelect value={String(l.whtRate)} onChange={(e) => setLine(p, { whtRate: Number(e.target.value) })} className="h-9 w-[92px] pl-4 pr-8 text-sm" disabled={!l.selected}>
-                      {WHT_RATES.map((r) => <option key={r} value={String(r)}>{r}%</option>)}
+                      {whtRates.map((r) => <option key={r} value={String(r)}>{r}%</option>)}
                     </PillSelect>
                   )}
                 </NexusTableCell>

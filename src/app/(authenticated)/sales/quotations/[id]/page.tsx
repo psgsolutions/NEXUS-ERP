@@ -224,7 +224,6 @@ export default function QuotationEditPage() {
   const [probability, setProbability] = useState<number>(50);
   const [expectedCloseDate, setExpectedCloseDate] = useState("");
   const [nextFollowUpDate, setNextFollowUpDate] = useState("");
-  const [attachments, setAttachments] = useState<any[]>([]);
   const [revisionNumber, setRevisionNumber] = useState<number>(1);
   const [parentQuotationId, setParentQuotationId] = useState<string | null>(null);
   const [revisionHistory, setRevisionHistory] = useState<any[]>([]);
@@ -396,7 +395,6 @@ export default function QuotationEditPage() {
           setRevisionHistory(data.revisionHistory || []);
           setLinkedSo(data.linkedSo || "");
           setSupersededBy(data.supersededBy ? { id: data.supersededBy, no: data.supersededByNo || "" } : null);
-          setAttachments(data.attachments || []);
           setCustomerSnapshot(data.customerSnapshot || null);
           setNextFollowUpDate(data.nextFollowUpDate || "");
 
@@ -718,7 +716,6 @@ export default function QuotationEditPage() {
         revisionNumber: revisionNumber || 1,
         parentQuotationId: parentQuotationId || null,
         revisionHistory: revisionHistory || [],
-        attachments: attachments || [],
         customerSnapshot: customerSnapshotPayload,
         nextFollowUpDate: nextFollowUpDate || "",
         docDate,
@@ -1358,11 +1355,12 @@ export default function QuotationEditPage() {
         )}
       </div>
 
-      {/* แถว 5: เอกสารแนบ */}
+      </fieldset>
+
+      {/* แถว 5: เอกสารแนบ (อยู่นอก fieldset: ใบที่ล็อกแล้วยังเปิดดูไฟล์ได้ · การ์ดปิดการแนบ/ลบเองด้วย readOnly) */}
       <DocumentAttachmentsCard
-        attachments={attachments}
-        onChange={setAttachments}
-        readOnly={status !== "DRAFT"}
+        ownerId={params.id || undefined}
+        readOnly={isLocked}
       />
 
       {/* ประวัติการแก้ไข */}
@@ -1393,7 +1391,6 @@ export default function QuotationEditPage() {
           </div>
         </FormCard>
       )}
-      </fieldset>
 
       {/* ใบที่ล็อกแล้ว: หมายเหตุภายในยังแก้ได้ (ลูกค้าไม่เห็น) บันทึกแยกเฉพาะฟิลด์นี้ */}
       {isLocked && (

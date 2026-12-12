@@ -13,6 +13,8 @@ import { quotationStage } from "@/lib/quotation-status";
 import { ApiAuthError } from "@/lib/api-auth";
 import { todayIn } from "./datetime";
 import { getCompanySettings } from "./company-settings.server";
+import { applyUnitFactors } from "@/lib/product-units.server";
+import { lineBaseQty } from "@/lib/product-units";
 
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 const num = (v: any) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -61,10 +63,10 @@ export async function convertToSalesOrder(quoteId: string, companyId: string, us
   const c = cust.data()!;
   const lineDocs = (await quoteRef.collection("lines").get()).docs.map((d) => d.data()).sort((a, b) => num(a.sequence) - num(b.sequence));
   const raw = lineDocs.length ? lineDocs : Array.isArray(q0.items) ? q0.items : [];
-  const items = sanitizeLines(raw.map((l: any) => ({
+  const items = await applyUnitFactors(companyId, sanitizeLines(raw.map((l: any) => ({
     ...l, name: l.productName || l.name, price: l.unitPrice ?? l.price, cost: l.costPrice ?? l.cost, unit: l.uom || l.unit,
     details: l.details || l.description, qty: l.qty ?? l.quantity,
-  }))).filter((l) => !l.isOptional);
+  }))).filter((l) => !l.isOptional), "unit");
   if (!items.length) throw new ApiAuthError(400, "ใบเสนอราคานี้ไม่มีรายการที่แปลงได้");
   const vatMode = quoteVatMode(q0);
   const settings = await getCompanySettings(companyId);
@@ -91,7 +93,7 @@ export async function convertToSalesOrder(quoteId: string, companyId: string, us
         : `${docNo} แปลงไม่ได้ (${stage === "superseded" ? "ถูกแทนด้วยฉบับแก้ไข" : stage === "cancelled" ? "ยกเลิกแล้ว" : "ได้งานแล้ว"})`);
     }
     const need = new Map<string, number>();
-    for (const it of items) if (it.productId && it.itemType === "PRODUCT") need.set(it.productId, (need.get(it.productId) || 0) + it.qty);
+    for (const it of items) if (it.productId && it.itemType === "PRODUCT") need.set(it.productId, (need.get(it.productId) || 0) + lineBaseQty(it)); // หน่วยหลายขนาด: จองเป็นหน่วยเล็กสุด
     // วัสดุตามสูตรงานบริการจองพร้อมสินค้า (เบิกตอนส่งของ)
     for (const it of items) for (const m of recipeRequirement(it.recipe, it.qty)) need.set(m.productId, (need.get(m.productId) || 0) + Math.ceil(m.qty - 1e-9));
     const reserve: { ref: admin.firestore.DocumentReference; qty: number }[] = [];

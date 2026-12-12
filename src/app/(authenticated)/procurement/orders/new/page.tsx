@@ -287,7 +287,7 @@ function NewPurchaseOrderScreen() {
           )}
           {form.order_type === 'CONSUMABLE' && (
             <Field label="แผนกที่ทำรายการเบิก *">
-              <ChoiceInput value={form.department} onChange={(v) => setForm({ ...form, department: v })} options={DEPARTMENTS} placeholder="เลือกหรือพิมพ์แผนก" className="w-full" />
+              <ChoiceInput historyKey="org.department" value={form.department} onChange={(v) => setForm({ ...form, department: v })} options={DEPARTMENTS} placeholder="เลือกหรือพิมพ์แผนก" className="w-full" />
             </Field>
           )}
           {form.order_type === 'STOCK' && (
@@ -379,7 +379,7 @@ function NewPurchaseOrderScreen() {
             </PillSelect>
           </Field>
           <Field label="การชำระเงิน *">
-            <ChoiceInput value={form.payment_term} onChange={(v) => setForm({ ...form, payment_term: v })} options={PAYMENT_TERMS} placeholder="เช่น เครดิต 30 วัน" className="w-full" />
+            <ChoiceInput historyKey="sales.paymentTerms" value={form.payment_term} onChange={(v) => setForm({ ...form, payment_term: v })} options={PAYMENT_TERMS} placeholder="เช่น เครดิต 30 วัน" className="w-full" />
           </Field>
         </div>
       </div>

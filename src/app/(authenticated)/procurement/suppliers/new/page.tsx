@@ -537,7 +537,7 @@ export default function NewSupplierPage() {
           {form.payment_method === "TRANSFER" && (
             <div className="space-y-6 bg-white/[0.02] p-6 rounded-3xl border border-white/5">
               <Field label="ธนาคาร *">
-                <ChoiceInput value={form.bank_name} onChange={(v) => setForm({ ...form, bank_name: v })} options={[...THAI_BANKS, ...BANKS]} placeholder="เลือกหรือพิมพ์ชื่อธนาคาร" className="w-full" />
+                <ChoiceInput historyKey="finance.bankName" value={form.bank_name} onChange={(v) => setForm({ ...form, bank_name: v })} options={[...THAI_BANKS, ...BANKS]} placeholder="เลือกหรือพิมพ์ชื่อธนาคาร" className="w-full" />
               </Field>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                 <Field label="เลขที่บัญชี *">

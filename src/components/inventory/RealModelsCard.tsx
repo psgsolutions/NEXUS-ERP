@@ -82,7 +82,7 @@ export function RealModelsCard({ product }: { product: any }) {
                     รุ่นหลัก
                   </label>
                   <span className="min-w-0 flex-1 text-white truncate" title={p?.name || m.productId}>{p ? <><span className="font-mono text-white/50 mr-1.5">{p.sku}</span>{p.name}</> : <span className="text-danger">ไม่พบสินค้า {m.productId}</span>}</span>
-                  <span className="flex items-center gap-1.5 text-white/60">1 {p?.unit || "หน่วย"} =
+                  <span className="flex items-center gap-1.5 text-white/60">1 {m.unit || p?.unit || "หน่วย"} =
                     <span className="w-[90px]"><NumCell kind="pct" value={m.per || 1} disabled={!canEdit} onChange={(v) => setList(list.map((x, j) => (j === i ? { ...x, per: v > 0 ? v : 1 } : x)))} /></span>
                     {product.unit || "หน่วย"}
                   </span>

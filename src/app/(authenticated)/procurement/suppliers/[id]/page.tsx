@@ -163,7 +163,7 @@ export default function SupplierDetailPage() {
               <Field label="รหัสไปรษณีย์">{input("zipCode", "font-mono")}</Field>
               <Field label="โทรศัพท์">{input("phone")}</Field>
               <Field label="อีเมล">{input("email")}</Field>
-              <Field label="ธนาคาร"><ChoiceInput value={form.bankName} onChange={(v) => set({ bankName: v })} options={THAI_BANKS} disabled={!canEdit} placeholder="เลือกหรือพิมพ์ชื่อธนาคาร" className="w-full" /></Field>
+              <Field label="ธนาคาร"><ChoiceInput historyKey="finance.bankName" value={form.bankName} onChange={(v) => set({ bankName: v })} options={THAI_BANKS} disabled={!canEdit} placeholder="เลือกหรือพิมพ์ชื่อธนาคาร" className="w-full" /></Field>
               <Field label="เลขที่บัญชี">{input("bankAccount", "font-mono")}</Field>
               <Field label="ชื่อบัญชี" className="md:col-span-2">{input("bankAccountName")}</Field>
             </div>

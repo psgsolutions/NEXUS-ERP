@@ -24,7 +24,7 @@ import { hasLineContent } from "@/lib/item-draft";
 import { useNumberText } from "@/hooks/useNumberText";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { THAI_DEFAULTS } from "@/lib/company-settings";
-import { lineAmounts } from "@/lib/line-amounts";
+import { lineAmounts, lineDiscountTypeOf } from "@/lib/line-amounts";
 import { computeDocTotals } from "@/lib/doc-totals";
 
 export interface DocumentItemsTableProps {
@@ -572,7 +572,7 @@ const InlineRow = ({
     >
       <button
         type="button"
-        onClick={() => updateItem(item.id, "discountType", item.discountType === 'AMOUNT' ? 'PERCENT' : 'AMOUNT')}
+        onClick={() => updateItem(item.id, "discountType", lineDiscountTypeOf(item.discountType) === 'AMOUNT' ? 'PERCENT' : 'AMOUNT')}
         className={cn(
           "w-5 h-6 rounded-full text-[12px] font-black flex items-center justify-center transition-colors shrink-0",
           inPanel
@@ -584,7 +584,7 @@ const InlineRow = ({
         )}
         title="สลับประเภทส่วนลด (% หรือ บาท)"
       >
-        {item.discountType === 'AMOUNT' ? '฿' : '%'}
+        {lineDiscountTypeOf(item.discountType) === 'AMOUNT' ? '฿' : '%'}
       </button>
       <input
         {...discountField}
@@ -594,7 +594,7 @@ const InlineRow = ({
     </div>
   ) : (
     <div className="text-center font-mono text-[12px] text-white/60">
-      {item.discountValue ? `${item.discountValue}${item.discountType === 'AMOUNT' ? '฿' : '%'}` : '-'}
+      {item.discountValue ? `${item.discountValue}${lineDiscountTypeOf(item.discountType) === 'AMOUNT' ? '฿' : '%'}` : '-'}
     </div>
   );
 

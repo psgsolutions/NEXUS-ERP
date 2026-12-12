@@ -1,5 +1,6 @@
 "use client";
 
+import { useToday } from "@/hooks/useToday";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -31,6 +32,7 @@ export default function RefPricesPage() {
   const router = useRouter();
   const { companyId, roles } = useAuth();
   const { showAlert, showConfirm } = useSystemDialog();
+  const today = useToday();
   const canEdit = can(roles, "inventory:edit");
   const seeCost = canViewCost(roles) || canEdit;
   const { data: products = [] } = useProducts<any>();
@@ -170,7 +172,7 @@ export default function RefPricesPage() {
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "ราคากลาง");
       XLSX.utils.book_append_sheet(wb, wh, "วิธีกรอก");
-      XLSX.writeFile(wb, `แม่แบบราคากลาง_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      XLSX.writeFile(wb, `แม่แบบราคากลาง_${today}.xlsx`);
     } catch (e: any) { showAlert(e.message || "สร้างไฟล์ไม่สำเร็จ", "ดาวน์โหลดไม่สำเร็จ", "error"); } finally { setBusy(""); }
   };
 

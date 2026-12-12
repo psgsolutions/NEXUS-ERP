@@ -1,5 +1,6 @@
 "use client";
 
+import { useToday } from "@/hooks/useToday";
 import React, { useState, useEffect } from "react";
 import { useSystemDialog } from "@/context/DialogContext";
 import { 
@@ -26,10 +27,11 @@ export function PurchaseRequestModal({ isOpen, onClose, onSave }: PurchaseReques
 
   const [activeTab, setActiveTab] = useState("header");
   const [items, setItems] = useState<any[]>([]);
+  const today = useToday();
   const [header, setHeader] = useState({
     requester: "Kriangkrai M.",
     department: "Engineering",
-    requestDate: new Date().toISOString().split('T')[0],
+    requestDate: today,
     requiredDate: "",
     priority: "medium",
     projectRef: "",

@@ -1,5 +1,6 @@
 "use client";
 
+import { useToday } from "@/hooks/useToday";
 import React, { useState, useEffect } from "react";
 import { FileText, CheckCircle2, RefreshCw, CalendarDays, Receipt } from "lucide-react";
 import { FormCard, FormField, ReadonlyFieldValue, Modal, PillButton, PillInput, CreatableCombobox, NexusDatePicker } from "@/components/ui/Base";
@@ -16,11 +17,12 @@ interface CNDNModalProps {
 export function CNDNModal({ isOpen, onClose, onSave, initialData }: CNDNModalProps) {
   const { showAlert } = useSystemDialog();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const today = useToday();
   const [form, setForm] = useState<any>({
     id: "",
     customerId: "",
     type: "CN",
-    issueDate: new Date().toISOString().split('T')[0],
+    issueDate: today,
     refInvoiceId: "",
     totalAmount: 0,
     status: "pending",

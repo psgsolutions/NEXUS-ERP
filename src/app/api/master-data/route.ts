@@ -1,5 +1,6 @@
 import { normalizePackOf } from "@/lib/repack";
-import { normalizeConversions, normalizeUnitPricing, resolveUnitChain, unitsEnabled } from "@/lib/product-units";
+import { normalizeConversions, normalizeUnitPricing, productBaseUnit, resolveUnitChain, unitsEnabled } from "@/lib/product-units";
+import { stampModelUnit } from "@/lib/product-units.server";
 import { getRecord, getRecords } from "@/lib/master-store.server";
 import { NextResponse } from "next/server";
 import { normalizeRecipe } from "@/lib/service-recipe";
@@ -22,16 +23,6 @@ import { normalizeDocProfile } from "@/lib/customer-doc-profile";
 import { MASTER_SCHEMAS, isMasterEntity, mergeRecord, splitChanges, uniqueKeyDocId, uniqueKeyValue, type EditScope, type MasterEntity } from "@/lib/master-data";
 import { zonedParts } from "@/lib/datetime";
 import { getCompanySettings } from "@/lib/company-settings.server";
-
-/** สินค้ากลางที่ผูกรุ่นจริงนี้ไว้โดยยังไม่จำหน่วย → บันทึกหน่วยเดิมที่ per อ้าง */
-async function stampModelUnit(companyId: string, productId: string, unit: string) {
-  const parents = await adminDb.collection(`companies/${companyId}/products`).where("realModelIds", "array-contains", productId).limit(50).get();
-  for (const d of parents.docs) {
-    const models = normalizeRealModels(d.get("realModels"), d.id);
-    if (!models.some((m) => m.productId === productId && !m.unit)) continue;
-    await d.ref.update({ realModels: models.map((m) => (m.productId === productId && !m.unit ? { ...m, unit } : m)), updatedAt: admin.firestore.FieldValue.serverTimestamp() });
-  }
-}
 
 /**
  * [API-SERVER] ข้อมูลหลักแบบเครือบริษัท — POST /api/master-data
@@ -373,8 +364,18 @@ export async function POST(request: Request) {
       // ห่อเล็กที่แบ่งบรรจุจากสินค้าต้นทาง (สกรูถุงละ 50 ตัว ← กล่อง 1,000 ตัว)
       if ("packOf" in bag) { const po = normalizePackOf(bag.packOf); if (po) bag.packOf = po; else delete bag.packOf; }
       // หน่วยหลายขนาด: แก้ rateToBase ให้สะสมจริง และราคาหน่วยหลักต้องอยู่ในสายหน่วย (ข้อมูลของบริษัท)
+      const unitKeys = ["conversions", "unitPricing", "baseUnit", "unit"].some((k) => k in bag);
+      const cur = action === "update" && body.id && unitKeys ? (await getRecord("products", companyId, str(body.id, 120)))?.data || {} : {};
+      // เปิดใช้หลายหน่วยแล้ว: สต็อก Lot และเอกสารนับเป็นหน่วยเล็กสุด เปลี่ยนหน่วยตรง ๆ ไม่ได้ · หน้าสินค้าส่งหน่วยเดิมกลับมา = ไม่แตะหน่วยกลางของเครือ
+      if (unitsEnabled(cur)) {
+        const own = productBaseUnit(cur);
+        for (const k of ["unit", "baseUnit"]) {
+          if (!(k in bag)) continue;
+          if (str(bag[k], 40) && str(bag[k], 40) !== own) throw new ApiAuthError(409, `สินค้านี้นับสต็อกเป็น${own}และเปิดใช้หลายหน่วยแล้ว เปลี่ยนหน่วยเล็กสุดไม่ได้`);
+          delete bag[k];
+        }
+      }
       if ("conversions" in bag || "unitPricing" in bag) {
-        const cur = action === "update" && body.id ? (await getRecord("products", companyId, str(body.id, 120)))?.data || {} : {};
         const base = str(bag.baseUnit || bag.unit || cur.baseUnit || cur.unit, 40).trim() || "ชิ้น";
         if ("conversions" in bag) bag.conversions = normalizeConversions(base, bag.conversions);
         const chain = resolveUnitChain(base, "conversions" in bag ? bag.conversions : cur.conversions);
@@ -383,6 +384,8 @@ export async function POST(request: Request) {
         // เปิดใช้หลายหน่วยครั้งแรก: จำหน่วยเดิมที่ราคากลางและ "รุ่นที่ซื้อจริง" อ้างอยู่ ก่อนหน่วยของสินค้าจะเปลี่ยน
         if (action === "update" && !unitsEnabled(cur) && unitsEnabled(bag)) {
           const oldUnit = str(cur.unit || cur.baseUnit, 40).trim();
+          // หน่วยเล็กสุดใหม่ไม่ใช่หน่วยที่สต็อกนับอยู่ = ยอดคงเหลือ ต้นทุน และเอกสารค้างต้องแปลงพร้อมกัน
+          if (oldUnit && base !== oldUnit) throw new ApiAuthError(409, `สต็อกสินค้านี้นับเป็น${oldUnit} ต้องเปิดใช้หลายหน่วยผ่าน "แปลงหน่วยสต็อก" เพื่อแปลงยอดคงเหลือเป็น${base}พร้อมกัน`);
           if (oldUnit && Number(cur.refCost) > 0 && !str(cur.refCostUnit, 20).trim()) bag.refCostUnit = oldUnit;
           if (oldUnit) await stampModelUnit(companyId, str(body.id, 120), oldUnit);
         }

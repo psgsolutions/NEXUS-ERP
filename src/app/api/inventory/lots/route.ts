@@ -5,6 +5,8 @@ import { can } from "@/lib/permissions";
 import { fifoOrder } from "@/lib/stock-lots";
 import { processStockMovements, type StockMovement } from "@/lib/stock-service";
 import { auditServer } from "@/services/audit.server";
+import { getProduct } from "@/lib/product-store.server";
+import { movementInCurrentUnit } from "@/lib/stock-unit-convert";
 
 /**
  * Lot สินค้า — POST /api/inventory/lots { companyId, action, ... }
@@ -49,7 +51,8 @@ export async function POST(request: Request) {
     if (action === "summary") {
       // สรุปรายสินค้า: รับเข้า/จ่ายออกรวม (จำนวน มูลค่า/ต้นทุน) จากสมุดความเคลื่อนไหว
       if (!productId || productId.includes("/")) return NextResponse.json({ success: false, error: "ไม่ระบุสินค้า" }, { status: 400 });
-      const moves = (await adminDb.collection(`companies/${companyId}/stock_movements`).where("productId", "==", productId).limit(2000).get()).docs.map((d) => d.data()).filter((m) => !m.isDeleted);
+      const product = (await getProduct(companyId, productId))?.data;
+      const moves = (await adminDb.collection(`companies/${companyId}/stock_movements`).where("productId", "==", productId).limit(2000).get()).docs.map((d) => movementInCurrentUnit(d.data(), product)).filter((m) => !m.isDeleted);
       const sum = (t: string, k: "quantity" | "totalValue") => r2(moves.filter((m) => m.type === t).reduce((a, m) => a + (Number(m[k]) || 0), 0));
       const lots = (await col.where("productId", "==", productId).where("status", "==", "open").get()).docs.map((d) => d.data());
       const oldest = lots.map((l) => String(l.receivedDate || "")).filter(Boolean).sort()[0] || "";
@@ -65,7 +68,8 @@ export async function POST(request: Request) {
       const snap = await col.doc(lotNo).get();
       if (!snap.exists) return NextResponse.json({ success: false, error: `ไม่พบ Lot ${lotNo}` }, { status: 404 });
       const moves = await adminDb.collection(`companies/${companyId}/stock_movements`).where("lotNos", "array-contains", lotNo).limit(500).get();
-      const issues = moves.docs.map((d) => d.data()).filter((m) => !m.isDeleted).map((m) => ({
+      const product = (await getProduct(companyId, String(snap.get("productId") || "")))?.data;
+      const issues = moves.docs.map((d) => movementInCurrentUnit(d.data(), product)).filter((m) => !m.isDeleted).map((m) => ({
         at: iso(m.timestamp), ref: String(m.referenceId || ""), party: String(m.partyName || ""),
         qty: Number((m.lots || []).find((a: any) => a.lotNo === lotNo)?.qty) || 0, movementId: String(m.transactionId || ""),
       })).sort((a, b) => (a.at < b.at ? -1 : 1));

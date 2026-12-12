@@ -1,3 +1,6 @@
+import * as admin from "firebase-admin";
+import { normalizeRealModels } from "@/lib/bom-quote";
+import { adminDb } from "@/lib/firebase-admin";
 import { getRecords } from "@/lib/master-store.server";
 import { lineUnitFields } from "@/lib/product-units";
 
@@ -22,4 +25,14 @@ export async function applyUnitFactors<T extends Record<string, any>>(companyId:
     }) } } : {};
     return { ...l, ...recipe, uomConversionFactor, baseUom };
   });
+}
+
+/** สินค้ากลางที่ผูกรุ่นจริงนี้ไว้โดยยังไม่จำหน่วย → บันทึกหน่วยเดิมที่ per อ้าง */
+export async function stampModelUnit(companyId: string, productId: string, unit: string) {
+  const parents = await adminDb.collection(`companies/${companyId}/products`).where("realModelIds", "array-contains", productId).limit(50).get();
+  for (const d of parents.docs) {
+    const models = normalizeRealModels(d.get("realModels"), d.id);
+    if (!models.some((m) => m.productId === productId && !m.unit)) continue;
+    await d.ref.update({ realModels: models.map((m) => (m.productId === productId && !m.unit ? { ...m, unit } : m)), updatedAt: admin.firestore.FieldValue.serverTimestamp() });
+  }
 }

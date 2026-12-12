@@ -7,7 +7,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { BookOpen, EyeOff, Plus, RotateCcw, Save, Search, Trash2 } from "lucide-react";
-import { GlassCard, PillButton, PillInput, Toast, cn } from "@/components/ui/Base";
+import { FormCard, FormField, GlassCard, PillButton, PillInput, PillTextarea, Toast, cn } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
@@ -25,7 +25,7 @@ const toDraft = (t: SpecTemplate): Draft => ({
   variants: t.variants.map((v) => ({ ...v, clauses: v.clauses.join("\n") })),
 });
 const newId = (p: string) => `${p}${Date.now().toString(36).toUpperCase()}`;
-const textareaCls = "w-full bg-black/20 border border-white/10 focus:border-nexus-teal/50 rounded-xl p-3 text-[12px] text-white focus:outline-none resize-y leading-relaxed";
+const textareaCls = "rounded-xl p-3 text-[12px] resize-y leading-relaxed";
 
 export function SpecLibraryManager() {
   const { companyId, role, roles } = useAuth();
@@ -134,19 +134,16 @@ export function SpecLibraryManager() {
       </GlassCard>
 
       {draft && (
-        <GlassCard className="p-5 flex-1 w-full space-y-4 min-w-0">
+        <FormCard className="flex-1 w-full min-w-0">
           <fieldset disabled={!canManage || busy} className="space-y-4 min-w-0">
             <div className="flex flex-wrap gap-3">
-              <div className="space-y-1" style={{ flex: "1 1 260px" }}>
-                <label className="text-[12px] font-bold text-white/70 ml-1">ชื่อแม่แบบ</label>
+              <FormField label="ชื่อแม่แบบ" style={{ flex: "1 1 260px" }}>
                 <PillInput value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} className="h-9 text-sm font-bold" />
-              </div>
-              <div className="space-y-1" style={{ flex: "0 1 200px" }}>
-                <label className="text-[12px] font-bold text-white/70 ml-1">หมวด</label>
+              </FormField>
+              <FormField label="หมวด" style={{ flex: "0 1 200px" }}>
                 <PillInput value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} className="h-9 text-sm" />
-              </div>
-              <div className="space-y-1">
-                <label className="text-[12px] font-bold text-white/70 ml-1">ใช้กับ</label>
+              </FormField>
+              <FormField label="ใช้กับ">
                 <div className="flex gap-2">
                   {(["PRODUCT", "SERVICE"] as const).map((k) => (
                     <button key={k} type="button" onClick={() => setDraft({ ...draft, appliesTo: k })}
@@ -155,15 +152,14 @@ export function SpecLibraryManager() {
                     </button>
                   ))}
                 </div>
-              </div>
+              </FormField>
             </div>
-            <div className="space-y-1">
-              <label className="text-[12px] font-bold text-white/70 ml-1">คำค้นสำหรับจับคู่กับชื่อรายการ (คั่นด้วยจุลภาค)</label>
+            <FormField label="คำค้นสำหรับจับคู่กับชื่อรายการ (คั่นด้วยจุลภาค)">
               <PillInput value={draft.keywords} onChange={(e) => setDraft({ ...draft, keywords: e.target.value })} placeholder="เช่น กล้อง, camera, cctv" className="h-9 text-sm" />
-            </div>
+            </FormField>
 
             <div className="space-y-3">
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between" data-compact-controls="">
                 <h4 className="text-[12px] font-bold text-white">รูปแบบการเขียน ({draft.variants.length})</h4>
                 <PillButton variant="glass" onClick={() => setDraft({ ...draft, variants: [...draft.variants, { id: newId("V"), name: "", clauses: "" }] })} className="h-8 px-3 text-xs font-bold text-nexus-teal border-nexus-teal/30">
                   <Plus size={13} className="mr-1" /> เพิ่มรูปแบบ
@@ -180,7 +176,7 @@ export function SpecLibraryManager() {
                     </button>
                     <button type="button" onClick={() => setDraft({ ...draft, variants: draft.variants.filter((_, j) => j !== i) })} className="p-1 text-white/40 hover:text-danger" title="ลบรูปแบบ"><Trash2 size={15} /></button>
                   </div>
-                  <textarea
+                  <PillTextarea
                     value={v.clauses}
                     onChange={(e) => setVariant(i, { clauses: e.target.value })}
                     rows={Math.max(2, v.clauses.split("\n").length + 1)}
@@ -212,7 +208,7 @@ export function SpecLibraryManager() {
           ) : (
             <p className="text-[12px] text-white/40">แก้ไขคลังสเปกได้เฉพาะผู้ดูแลระบบ</p>
           )}
-        </GlassCard>
+        </FormCard>
       )}
       {toast.isVisible && <Toast isVisible message={toast.message} onClose={() => setToast((t) => ({ ...t, isVisible: false }))} />}
     </div>

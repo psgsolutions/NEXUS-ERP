@@ -8,7 +8,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, ClipboardList, Loader2, Plus, Save, Sparkles, Trash2 } from "lucide-react";
-import { GlassCard, PillButton, PillInput, PillSelect } from "@/components/ui/Base";
+import { FormCard, PillButton, PillInput, PillSelect } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
@@ -84,13 +84,12 @@ export function SpecItemsCard({ product }: { product: any }) {
   const move = (i: number, d: number) => setItems((x) => { const y = [...x]; const j = i + d; if (j < 0 || j >= y.length) return y; [y[i], y[j]] = [y[j], y[i]]; return y; });
 
   return (
-    <GlassCard className="p-4 border-white/5 space-y-3">
+    <FormCard
+      title="คุณลักษณะเฉพาะ (ใช้ในร่าง TOR)"
+      icon={<ClipboardList size={15} />}
+      headerRight={product?.specSource === "datasheet" ? <span className="text-[11px] text-white/45">จาก datasheet (AI) · แก้แล้วได้</span> : undefined}
+    >
       <div data-spec-items className="space-y-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          <ClipboardList size={14} className="text-nexus-teal" />
-          <h4 className="text-[12px] font-bold text-white/80 uppercase tracking-widest">คุณลักษณะเฉพาะ (ใช้ในร่าง TOR)</h4>
-          <span className="text-[11px] text-white/45">{product?.specSource === "datasheet" ? "จาก datasheet (AI) · แก้แล้วได้" : ""}</span>
-        </div>
         {canEdit && (
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-nexus-teal/20 bg-nexus-teal/[0.04] p-2.5">
             <Sparkles size={14} className="text-nexus-teal" />
@@ -132,6 +131,6 @@ export function SpecItemsCard({ product }: { product: any }) {
           </div>
         )}
       </div>
-    </GlassCard>
+    </FormCard>
   );
 }

@@ -10,7 +10,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import JsBarcode from "jsbarcode";
 import { History, Loader2, PackageOpen, Printer, Tag } from "lucide-react";
-import { GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillBackButton, PillButton, PillCheckbox, PillInput, PillSelect, cn } from "@/components/ui/Base";
+import { FormCard, FormField, DocumentPageHeader, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillCheckbox, PillInput, PillSelect, cn } from "@/components/ui/Base";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
@@ -172,50 +172,52 @@ export default function RepackPage() {
           .labels-print { position: absolute; inset: 0; padding: 4mm; background: white; display: flex; flex-wrap: wrap; gap: 2mm; align-content: flex-start; }
         }
       `}</style>
-      <div className="flex flex-wrap items-center gap-3 print:hidden">
-        <PillBackButton onClick={() => router.back()} />
-        <div className="min-w-0">
-          <h1 className="text-lg font-bold text-white leading-none">แบ่งบรรจุ (แบ่งขาย)</h1>
-          <p className="text-xs text-white/55 mt-1">แกะสินค้าหน่วยใหญ่แบ่งเป็นห่อเล็กเข้าคลัง เช่น สกรู 1 กล่อง 1,000 ตัว → ถุงละ 50 ตัว 20 ถุง · ห่อเล็กมีรหัส/บาร์โค้ด/ราคาขายของตัวเอง · มูลค่าคลังรวมเท่าเดิม</p>
-        </div>
-        <span className="flex-1" />
-        <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={loadHistory} data-repack-history-btn><History size={13} /> ประวัติแบ่งบรรจุ</PillButton>
+      <div className="print:hidden">
+        <DocumentPageHeader
+          title="แบ่งบรรจุ (แบ่งขาย)"
+          subtitle="แกะสินค้าหน่วยใหญ่แบ่งเป็นห่อเล็กเข้าคลัง เช่น สกรู 1 กล่อง 1,000 ตัว → ถุงละ 50 ตัว 20 ถุง · ห่อเล็กมีรหัส/บาร์โค้ด/ราคาขายของตัวเอง · มูลค่าคลังรวมเท่าเดิม"
+          actions={
+            <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={loadHistory} data-repack-history-btn><History size={13} /> ประวัติแบ่งบรรจุ</PillButton>
+          }
+        />
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 print:hidden">
-        <GlassCard accentColor="teal" className="p-4 space-y-3">
-          <h3 className="text-[14px] font-bold text-white flex items-center gap-2"><PackageOpen size={15} className="text-nexus-teal" /> 1. สินค้าที่แกะ</h3>
-          <div className="space-y-1">
-            <label className="text-[12px] text-white/60">สินค้าต้นทาง (มีสต็อก)</label>
+        <FormCard title="1. สินค้าที่แกะ" icon={<PackageOpen size={15} />} accent="teal">
+          <FormField label="สินค้าต้นทาง (มีสต็อก)">
             <SmartSelect options={sourceOptions} value={sourceId} onChange={setSourceId} allowCustom={false} placeholder="ค้นหารหัส / ชื่อสินค้า…" />
-          </div>
+          </FormField>
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <label className="space-y-1 block"><span className="text-[12px] text-white/60">จำนวนที่แกะ ({source?.unit || "หน่วย"})</span>
-              <PillInput inputMode="decimal" value={sourceQty} onChange={(e) => setSourceQty(e.target.value)} className={cn("h-9 text-right font-mono", overStock && "border-danger/60")} data-repack-qty /></label>
-            <label className="space-y-1 block"><span className="text-[12px] text-white/60">ชิ้นต่อ 1 {source?.unit || "หน่วย"}</span>
-              <PillInput inputMode="decimal" value={perSource} onChange={(e) => setPerSource(e.target.value)} placeholder="เช่น 1000" className="h-9 text-right font-mono" data-repack-per /></label>
-            <label className="space-y-1 block"><span className="text-[12px] text-white/60">หน่วยชิ้น</span>
-              <PillInput value={pieceUnit} onChange={(e) => setPieceUnit(e.target.value)} className="h-9" /></label>
+            <FormField label={`จำนวนที่แกะ (${source?.unit || "หน่วย"})`}>
+              <PillInput inputMode="decimal" value={sourceQty} onChange={(e) => setSourceQty(e.target.value)} className={cn("h-9 text-right font-mono", overStock && "border-danger/60")} data-repack-qty />
+            </FormField>
+            <FormField label={`ชิ้นต่อ 1 ${source?.unit || "หน่วย"}`}>
+              <PillInput inputMode="decimal" value={perSource} onChange={(e) => setPerSource(e.target.value)} placeholder="เช่น 1000" className="h-9 text-right font-mono" data-repack-per />
+            </FormField>
+            <FormField label="หน่วยชิ้น">
+              <PillInput value={pieceUnit} onChange={(e) => setPieceUnit(e.target.value)} className="h-9" />
+            </FormField>
           </div>
           {source && <p className="text-[12px] text-white/55">คงเหลือ {qtyText(onHand)} {source.unit || ""}{seeCost ? ` · ต้นทุนเฉลี่ย ${money(costOf(source))}/${source.unit || "หน่วย"}` : ""} · รวมทั้งหมด <b className="text-white">{qtyText(plan.totalPieces)} {pieceUnit}</b></p>}
-        </GlassCard>
+        </FormCard>
 
-        <GlassCard accentColor="blue" className="p-4 space-y-3">
-          <h3 className="text-[14px] font-bold text-white flex items-center gap-2"><Tag size={15} className="text-nexus-blue" /> 2. แบ่งเป็นห่อ</h3>
+        <FormCard title="2. แบ่งเป็นห่อ" icon={<Tag size={15} />} accent="blue">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            <label className="space-y-1 block"><span className="text-[12px] text-white/60">{pieceUnit} ต่อ 1 ห่อ</span>
-              <PillInput inputMode="decimal" value={packSize} onChange={(e) => { setPackSize(e.target.value); setPacks(""); }} placeholder="เช่น 50" className="h-9 text-right font-mono" data-repack-size /></label>
-            <label className="space-y-1 block"><span className="text-[12px] text-white/60">หน่วยห่อ</span>
-              <PillInput value={packUnit} onChange={(e) => setPackUnit(e.target.value)} className="h-9" /></label>
-            <label className="space-y-1 block"><span className="text-[12px] text-white/60">จำนวนห่อ (ได้สูงสุด {plan.maxPacks})</span>
-              <PillInput inputMode="numeric" value={packs === "" ? (plan.maxPacks ? String(plan.maxPacks) : "") : packs} onChange={(e) => setPacks(e.target.value)} className="h-9 text-right font-mono" data-repack-packs /></label>
+            <FormField label={`${pieceUnit} ต่อ 1 ห่อ`}>
+              <PillInput inputMode="decimal" value={packSize} onChange={(e) => { setPackSize(e.target.value); setPacks(""); }} placeholder="เช่น 50" className="h-9 text-right font-mono" data-repack-size />
+            </FormField>
+            <FormField label="หน่วยห่อ">
+              <PillInput value={packUnit} onChange={(e) => setPackUnit(e.target.value)} className="h-9" />
+            </FormField>
+            <FormField label={`จำนวนห่อ (ได้สูงสุด ${plan.maxPacks})`}>
+              <PillInput inputMode="numeric" value={packs === "" ? (plan.maxPacks ? String(plan.maxPacks) : "") : packs} onChange={(e) => setPacks(e.target.value)} className="h-9 text-right font-mono" data-repack-packs />
+            </FormField>
           </div>
-          <div className="space-y-1">
-            <label className="text-[12px] text-white/60">สินค้าห่อเล็ก</label>
+          <FormField label="สินค้าห่อเล็ก">
             {packProduct
-              ? <p className="text-[12px] text-nexus-teal" data-repack-pack-existing>ใช้สินค้าเดิม: <b>{packProduct.sku}</b> {packProduct.name}</p>
+              ? <p className="text-[12px] text-nexus-teal py-1" data-repack-pack-existing>ใช้สินค้าเดิม: <b>{packProduct.sku}</b> {packProduct.name}</p>
               : <PillInput value={packName || defaultPackName} onChange={(e) => setPackName(e.target.value)} placeholder="ชื่อสินค้าห่อเล็ก (สร้างใหม่ตอนบันทึก)" className="h-9" data-repack-pack-name />}
-          </div>
+          </FormField>
           {plan.remainder > 0 && (
             <div className="space-y-2 rounded-xl border border-warning/30 bg-warning/5 p-3">
               <p className="text-[12px] text-warning">เศษไม่ครบห่อ {qtyText(plan.remainder)} {pieceUnit}</p>
@@ -228,10 +230,10 @@ export default function RepackPage() {
                 : <PillInput value={looseName || defaultLooseName} onChange={(e) => setLooseName(e.target.value)} className="h-9" placeholder="ชื่อสินค้าแยกชิ้น (สร้างใหม่ตอนบันทึก)" />)}
             </div>
           )}
-        </GlassCard>
+        </FormCard>
       </div>
 
-      <GlassCard className="p-4 space-y-3 print:hidden" data-repack-summary>
+      <FormCard cleanForm={false} className="print:hidden" data-repack-summary>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[12px] text-white/70">
           <span>ทั้งหมด <b className="font-mono text-white">{qtyText(plan.totalPieces)}</b> {pieceUnit}</span>
           <span>บรรจุ <b className="font-mono text-white">{plan.packs}</b> {packUnit} × {qtyText(numIn(packSize))} = <b className="font-mono text-white">{qtyText(plan.packedPieces)}</b></span>
@@ -249,11 +251,10 @@ export default function RepackPage() {
             {result.loose ? ` · ${result.loose.name} ${qtyText(result.loose.qty)} ${pieceUnit}` : ""}
           </p>
         )}
-      </GlassCard>
+      </FormCard>
 
       {history && (
-        <GlassCard className="p-4 space-y-2 print:hidden" data-repack-history>
-          <h3 className="text-[14px] font-bold text-white">ประวัติแบ่งบรรจุ (ล่าสุด 50 ใบ)</h3>
+        <FormCard title="ประวัติแบ่งบรรจุ (ล่าสุด 50 ใบ)" cleanForm={false} className="print:hidden" data-repack-history>
           {history.length === 0 ? <p className="text-[12px] text-white/50">ยังไม่มีการแบ่งบรรจุ</p> : (
             <NexusTable headers={["เลขที่", "วันที่", "สินค้าที่แกะ", "จำนวน", "ห่อเล็ก", "ห่อ", "เศษ", ""]}>
               {history.map((h) => (
@@ -270,11 +271,11 @@ export default function RepackPage() {
               ))}
             </NexusTable>
           )}
-        </GlassCard>
+        </FormCard>
       )}
 
       {labels.length > 0 && (
-        <GlassCard accentColor="purple" className="p-4 space-y-3" data-repack-labels>
+        <FormCard accent="purple" cleanForm={false} data-repack-labels>
           <div className="flex flex-wrap items-center gap-3 print:hidden">
             <h3 className="text-[14px] font-bold text-white flex items-center gap-2"><Printer size={15} /> ฉลากสินค้า</h3>
             <label className="flex items-center gap-2 text-[12px] text-white/70">จำนวนฉลาก
@@ -288,7 +289,7 @@ export default function RepackPage() {
           <div className="labels-print flex flex-wrap gap-2 rounded-xl bg-white/90 p-3 max-h-[480px] overflow-auto print:max-h-none print:overflow-visible">
             {toPrint.map((l) => <PackLabel key={l.key} d={l} size={sz} showPrice={showPrice} />)}
           </div>
-        </GlassCard>
+        </FormCard>
       )}
     </div>
   );

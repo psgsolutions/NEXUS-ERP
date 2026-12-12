@@ -1544,3 +1544,15 @@ export function NexusDatePicker({
 
 // [PSG-STANDARD-V3] Full Page Layout — ใช้ layout กลางตัวเดียวกับทุกหน้า (แผงขวาอยู่กับที่บนจอใหญ่)
 export { default as NexusPageLayout } from "@/components/layout/NexusPageLayout";
+// คอมโพเนนต์ฟอร์มกลาง (การ์ด ช่องกรอก ค่าอ่านอย่างเดียว หัวหน้าเอกสาร) — ใช้มาตรฐานเดียวกับหน้าสร้างใบเสนอราคา
+export {
+  FormCard,
+  FormField,
+  ReadonlyFieldValue,
+  DocumentPageHeader,
+  type FormCardAccent,
+  type FormCardProps,
+  type FormFieldProps,
+  type ReadonlyFieldValueProps,
+  type DocumentPageHeaderProps,
+} from "./FormPrimitives";

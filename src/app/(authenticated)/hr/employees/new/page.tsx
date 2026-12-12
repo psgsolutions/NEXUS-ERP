@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Loader2, ShieldCheck } from "lucide-react";
-import { GlassCard, PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
+import { DocumentPageHeader, FormCard, FormField, PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
@@ -87,31 +87,28 @@ function EmployeeForm() {
   };
 
   const field = (label: string, input: React.ReactNode, req = false, span = "") => (
-    <div className={cn("space-y-1 min-w-0", span)}>
-      <label className="text-[12px] font-bold text-white/70 ml-1">{label}{req && <span className="text-danger ml-1">*</span>}</label>
+    <FormField label={label} required={req} className={span}>
       {input}
-    </div>
+    </FormField>
   );
   const text = (k: keyof Form, placeholder = "", extra = "") => (
     <PillInput value={String(form[k])} onChange={(e) => set(k, e.target.value as any)} placeholder={placeholder} className={cn("w-full h-9 text-sm", extra)} />
   );
 
   const header = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-5 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={back} className="w-9 h-9 p-0 flex items-center justify-center"><ArrowLeft size={20} /></PillButton>
-        <div>
-          <h1 className="text-2xl font-semibold text-white tracking-tight">{editId ? "แก้ไขข้อมูลพนักงาน" : "ลงทะเบียนพนักงานใหม่"}</h1>
-          <p className="text-sm text-white/60 mt-1">{editId ? existing?.employeeId || editId : "ได้รหัสพนักงานอัตโนมัติเมื่อบันทึก"}</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <PillButton variant="glass" onClick={back} className="h-9 px-4 text-xs font-bold text-white/60">ยกเลิก</PillButton>
-        <PillButton variant="confirm" onClick={save} disabled={saving || problems.length > 0 || !canEdit || !loaded} className="h-9 px-5 text-xs font-bold">
-          {saving ? <Loader2 size={14} className="animate-spin mr-1.5" /> : <ShieldCheck size={14} className="mr-1.5" />} บันทึกข้อมูลพนักงาน
-        </PillButton>
-      </div>
-    </div>
+    <DocumentPageHeader
+      title={editId ? "แก้ไขข้อมูลพนักงาน" : "ลงทะเบียนพนักงานใหม่"}
+      subtitle={editId ? existing?.employeeId || editId : "ได้รหัสพนักงานอัตโนมัติเมื่อบันทึก"}
+      onBack={back}
+      actions={
+        <>
+          <PillButton variant="glass" onClick={back} className="h-9 px-4 text-xs font-bold text-white/60">ยกเลิก</PillButton>
+          <PillButton variant="confirm" onClick={save} disabled={saving || problems.length > 0 || !canEdit || !loaded} className="h-9 px-5 text-xs font-bold">
+            {saving ? <Loader2 size={14} className="animate-spin mr-1.5" /> : <ShieldCheck size={14} className="mr-1.5" />} บันทึกข้อมูลพนักงาน
+          </PillButton>
+        </>
+      }
+    />
   );
 
   const left = (
@@ -120,9 +117,8 @@ function EmployeeForm() {
       {error && <div className="p-3 rounded-xl text-xs font-bold border bg-danger/10 border-danger/20 text-danger">{error}</div>}
       {problems.length > 0 && <p className="text-[12px] text-warning px-1">กรอกให้ครบ: {problems.join(" · ")}</p>}
 
-      <GlassCard className="p-5 space-y-3">
-        <h3 className="text-sm font-bold text-white">ข้อมูลส่วนตัว</h3>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <FormCard title="ข้อมูลส่วนตัว" accent="teal">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           {field("คำนำหน้า", <PillSelect value={form.prefix} onChange={(e) => set("prefix", e.target.value)} className="w-full h-9 text-sm">{PREFIXES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}</PillSelect>)}
           {field("ชื่อ", text("firstName"), true)}
           {field("นามสกุล", text("lastName"), true)}
@@ -131,11 +127,10 @@ function EmployeeForm() {
           {field("โทรศัพท์", text("phone", "", "font-mono"))}
           {field("อีเมล", text("email", "ใช้ผูกกับบัญชีผู้ใช้เพื่อลงเวลาเอง"), false, "col-span-2")}
         </div>
-      </GlassCard>
+      </FormCard>
 
-      <GlassCard className="p-5 space-y-3">
-        <h3 className="text-sm font-bold text-white">การจ้างงาน</h3>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <FormCard title="การจ้างงาน" accent="blue">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           {field("ตำแหน่ง", <ChoiceInput historyKey="hr.position" value={form.position} onChange={(v) => set("position", v)} options={[...POSITIONS, ...staff.map((x: any) => x.position)]} placeholder="เลือกหรือพิมพ์ตำแหน่ง" className="w-full" />, true)}
           {field("แผนก", <ChoiceInput historyKey="org.department" value={form.department} onChange={(v) => set("department", v)} options={[...DEPARTMENTS, ...staff.map((x: any) => x.department)]} placeholder="เลือกหรือพิมพ์แผนก" className="w-full" />)}
           {field("ประเภทการจ้าง", <PillSelect value={form.employmentType} onChange={(e) => set("employmentType", e.target.value)} className="w-full h-9 text-sm">{Object.entries(EMPLOYMENT_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</PillSelect>)}
@@ -143,18 +138,17 @@ function EmployeeForm() {
           {field("วันที่เริ่มงาน", <PillInput type="date" value={form.joinDate} onChange={(e) => set("joinDate", e.target.value)} className="w-full h-9 text-sm font-mono" />)}
           {field("สถานที่ทำงานหลัก", <ChoiceInput historyKey="hr.workLocation" value={form.workLocation} onChange={(v) => set("workLocation", v)} options={[...WORK_LOCATIONS, ...staff.map((x: any) => x.workLocation)]} placeholder="เช่น สำนักงานใหญ่" className="w-full" />, false, "col-span-2 lg:col-span-3")}
         </div>
-      </GlassCard>
+      </FormCard>
 
-      <GlassCard className="p-5 space-y-3">
-        <h3 className="text-sm font-bold text-white">เงินเดือนและบัญชีรับเงิน</h3>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <FormCard title="เงินเดือนและบัญชีรับเงิน" accent="emerald">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           {field(form.employmentType === "daily" ? "ค่าจ้างต่อวัน" : "เงินเดือน", <PillInput inputMode="decimal" value={form.salary} onChange={(e) => set("salary", e.target.value.replace(/[^\d.]/g, ""))} placeholder="0.00" className="w-full h-9 text-sm text-right font-mono" />)}
           {field("ประกันสังคม", <PillSelect value={form.socialSecurity ? "yes" : "no"} onChange={(e) => set("socialSecurity", e.target.value === "yes")} className="w-full h-9 text-sm"><option value="yes">หักประกันสังคม</option><option value="no">ไม่หัก</option></PillSelect>)}
           {field("ธนาคาร", <ChoiceInput historyKey="finance.bankName" value={form.bankName} onChange={(v) => set("bankName", v)} options={THAI_BANKS} placeholder="เลือกหรือพิมพ์ชื่อธนาคาร" className="w-full" />)}
           {field("เลขที่บัญชี", <PillInput value={form.bankAccount} onChange={(e) => set("bankAccount", e.target.value.replace(/[^\d-]/g, ""))} className="w-full h-9 text-sm font-mono" />)}
         </div>
         <p className="text-[11px] text-white/40">ข้อมูลเงินเดือนและบัญชีใช้ในการคำนวณเงินเดือนประจำงวด</p>
-      </GlassCard>
+      </FormCard>
     </div>
   );
 

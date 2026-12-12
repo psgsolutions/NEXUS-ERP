@@ -4,7 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Download, FileSpreadsheet, Loader2, Plus, RefreshCw, Save, Search, Wrench } from "lucide-react";
-import { GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillBackButton, PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
+import { DocumentPageHeader, FormCard, FormField, GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
 import { NumCell } from "@/components/projects/ProjectPlanEditors";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
@@ -233,25 +233,25 @@ export default function RefPricesPage() {
 
   return (
     <div className="p-4 xl:p-6 space-y-4" data-ref-prices>
-      <div className="flex flex-wrap items-center gap-3">
-        <PillBackButton onClick={() => router.back()} />
-        <div className="min-w-0">
-          <h1 className="text-lg font-bold text-white leading-none">ราคากลาง (BOM)</h1>
-          <p className="text-xs text-white/55 mt-1">ราคาอ้างอิงที่ใช้คิดต้นทุนงานบริการแบบ BOM · {refItems.length} รายการ · <span className="text-danger">ประมาณการ {red}</span> · สีดำ = ไฟล์บริษัท <span className="text-nexus-blue">น้ำเงิน = ราคาเว็บ</span> <span className="text-danger">แดง = ประมาณการ ต้องยืนยัน</span></p>
-        </div>
-        <span className="flex-1" />
-        <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={downloadTemplate} disabled={!!busy} data-ref-template title="ไฟล์ Excel หัวตารางตรงกับที่ระบบอ่าน พร้อมราคากลางปัจจุบันและรหัสที่ยังขาด แก้แล้วนำเข้ากลับได้">{busy === "template" ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />} ดาวน์โหลดแม่แบบ</PillButton>
-        {canEdit && <>
-          <div className="w-[170px]" data-seed-kind>
-            <PillSelect value={seedKind} onChange={(e) => setSeedKind(e.target.value)} className="h-9 w-full text-xs" aria-label="หมวดงานบริการ">
-              {BOM_KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.label} ({k.variants.length} รูปแบบ)</option>)}
-            </PillSelect>
-          </div>
-          <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={seedServices} disabled={!!busy} data-seed-lan title="สร้าง/อัปเดตงานบริการทุกรูปแบบของหมวดที่เลือก พร้อมสูตร BOM">{busy === "seed" ? <Loader2 size={13} className="animate-spin" /> : <Wrench size={13} />} สร้าง/อัปเดตงานบริการ</PillButton>
-          <PillButton variant="confirm" className="h-9 px-4 text-xs font-bold" onClick={() => fileRef.current?.click()} disabled={!!busy} data-import-ref>{busy === "read" ? <Loader2 size={13} className="animate-spin" /> : <FileSpreadsheet size={13} />} นำเข้าจาก Excel</PillButton>
-          <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => pick(e.target.files?.[0])} data-ref-file />
-        </>}
-      </div>
+      <DocumentPageHeader
+        title="ราคากลาง (BOM)"
+        subtitle={`ราคาอ้างอิงที่ใช้คิดต้นทุนงานบริการแบบ BOM · ${refItems.length} รายการ · ประมาณการ ${red} รายการ`}
+        actions={
+          <>
+            <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={downloadTemplate} disabled={!!busy} data-ref-template title="ไฟล์ Excel หัวตารางตรงกับที่ระบบอ่าน พร้อมราคากลางปัจจุบันและรหัสที่ยังขาด แก้แล้วนำเข้ากลับได้">{busy === "template" ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />} ดาวน์โหลดแม่แบบ</PillButton>
+            {canEdit && <>
+              <div className="w-[170px]" data-seed-kind>
+                <PillSelect value={seedKind} onChange={(e) => setSeedKind(e.target.value)} className="h-9 w-full text-xs" aria-label="หมวดงานบริการ">
+                  {BOM_KINDS.map((k) => <option key={k.kind} value={k.kind}>{k.label} ({k.variants.length} รูปแบบ)</option>)}
+                </PillSelect>
+              </div>
+              <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={seedServices} disabled={!!busy} data-seed-lan title="สร้าง/อัปเดตงานบริการทุกรูปแบบของหมวดที่เลือก พร้อมสูตร BOM">{busy === "seed" ? <Loader2 size={13} className="animate-spin" /> : <Wrench size={13} />} สร้าง/อัปเดตงานบริการ</PillButton>
+              <PillButton variant="confirm" className="h-9 px-4 text-xs font-bold" onClick={() => fileRef.current?.click()} disabled={!!busy} data-import-ref>{busy === "read" ? <Loader2 size={13} className="animate-spin" /> : <FileSpreadsheet size={13} />} นำเข้าจาก Excel</PillButton>
+              <input ref={fileRef} type="file" accept=".xlsx,.xls" className="hidden" onChange={(e) => pick(e.target.files?.[0])} data-ref-file />
+            </>}
+          </>
+        }
+      />
 
       {loadErr && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-danger/30 bg-danger/10 px-4 py-2.5 text-[12px] text-danger" data-ref-load-error>
@@ -325,17 +325,16 @@ export default function RefPricesPage() {
         </GlassCard>
       )}
 
-      <GlassCard className="p-4 space-y-3">
+      <FormCard accent="teal">
         <details data-bom-settings>
           <summary className="cursor-pointer text-[14px] font-bold text-white">ตั้งค่า BOM <span className="text-[12px] font-normal text-white/50">· markup {Math.round(editSet.markup * 100)}% · เผื่อสาย {Math.round(editSet.cableWaste * 100)}% · ท่อ Flex {editSet.flexSize} · EMT {editSet.emtSize} · Patch Panel {editSet.patchPorts} พอร์ต</span></summary>
           <div className="mt-3 space-y-3">
             {Array.from(new Set(BOM_SETTING_FIELDS.map((f) => f.group))).map((g) => (
-              <div key={g} className="space-y-1">
+              <div key={g} className="space-y-1.5">
                 <p className="text-[12px] font-bold text-white/70">{g}</p>
                 <div className="flex flex-wrap gap-3">
                   {BOM_SETTING_FIELDS.filter((f) => f.group === g).map((f) => (
-                    <label key={f.key} className="space-y-1 block w-[180px]">
-                      <span className="text-[11px] text-white/55">{f.label}</span>
+                    <FormField key={f.key} label={f.label} className="w-[180px]">
                       {f.options ? (
                         <PillSelect value={String(editSet[f.key])} disabled={!canEdit} onChange={(e) => setBset((cur) => ({ ...(cur || bom.settings), [f.key]: e.target.value }))} className="h-9 w-full text-sm">
                           {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
@@ -344,7 +343,7 @@ export default function RefPricesPage() {
                         <NumCell kind="pct" disabled={!canEdit} value={f.pct ? Math.round(Number(editSet[f.key]) * 10000) / 100 : Number(editSet[f.key])}
                           onChange={(v) => setBset((cur) => ({ ...(cur || bom.settings), [f.key]: f.pct ? v / 100 : v }))} suffix={f.unit} />
                       )}
-                    </label>
+                    </FormField>
                   ))}
                 </div>
               </div>
@@ -352,7 +351,7 @@ export default function RefPricesPage() {
             {canEdit && <PillButton variant="confirm" className="h-9 px-5 text-xs font-bold" disabled={!bset || busy === "settings"} onClick={saveSettings} data-save-bom-settings><Save size={13} /> บันทึกตั้งค่า BOM</PillButton>}
           </div>
         </details>
-      </GlassCard>
+      </FormCard>
 
       <GlassCard className="p-4 space-y-3">
         <div className="flex flex-wrap items-center gap-2">

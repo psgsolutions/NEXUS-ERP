@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Paperclip, FileText, Trash2, UploadCloud, Download, Image as ImageIcon, FileCode } from "lucide-react";
-import { PillButton, cn } from "@/components/ui/Base";
+import { FormCard, PillButton } from "@/components/ui/Base";
 import { DocumentAttachment } from "@/types/database";
 
 interface DocumentAttachmentsCardProps {
@@ -84,17 +84,18 @@ export function DocumentAttachmentsCard({
   };
 
   return (
-    <div className="bg-neutral-900/90 border border-white/15 rounded-3xl overflow-hidden shadow-2xl border-l-4 border-l-nexus-teal hover:border-white/25 transition-colors p-4 space-y-2.5">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-white/10 pb-2">
-        <h3 className="text-base font-semibold text-white/85 flex items-center gap-2">
-          <Paperclip size={16} className="text-nexus-teal" />
-          เอกสารแนบในเอกสารนี้
-        </h3>
+    <FormCard
+      title="เอกสารแนบในเอกสารนี้"
+      icon={<Paperclip size={16} className="text-nexus-teal" />}
+      accent="teal"
+      cleanForm={false}
+      headerRight={
         <span className="text-[11px] font-mono text-white/55 bg-white/[0.04] px-2.5 py-0.5 rounded-full border border-white/10 whitespace-nowrap">
           {attachments.length} ไฟล์
         </span>
-      </div>
+      }
+      className="overflow-hidden space-y-2.5"
+    >
 
       {errorMsg && (
         <div className="px-3 py-2 bg-danger/10 border border-danger/30 rounded-2xl text-[12px] text-danger font-bold flex items-center gap-2">
@@ -176,6 +177,6 @@ export function DocumentAttachmentsCard({
           ยังไม่มีเอกสารแนบในรายการนี้
         </div>
       ) : null}
-    </div>
+    </FormCard>
   );
 }

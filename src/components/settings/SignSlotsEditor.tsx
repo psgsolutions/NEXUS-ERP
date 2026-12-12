@@ -2,7 +2,7 @@
 
 import React from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
-import { PillButton, PillCheckbox, PillInput, PillSelect } from "@/components/ui/Base";
+import { FormField, PillButton, PillCheckbox, PillInput, PillSelect } from "@/components/ui/Base";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { SIGN_DATE_MODES, SIGN_LINE_STYLES, SIGN_NAME_MODES, type SignSlot } from "@/lib/documents/design";
 
@@ -29,11 +29,10 @@ export function SignSlotsEditor({ slots, fallbackLabels, onChange, disabled }: {
     return n;
   }));
   const move = (i: number, d: number) => { const n = [...list]; const j = i + d; if (j < 0 || j >= n.length) return; [n[i], n[j]] = [n[j], n[i]]; onChange(n); };
-  const lbl = "text-[11px] text-white/50";
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 nexus-clean-form">
       {list.map((s, i) => (
-        <div key={i} className="rounded-xl border border-white/10 bg-white/[0.02] p-2 space-y-1.5">
+        <div key={i} className="rounded-xl border border-white/10 bg-white/[0.02] p-2.5 space-y-2">
           <div className="flex items-center gap-1.5">
             <span className="text-[11px] font-bold text-white/50 w-5 shrink-0">{i + 1}.</span>
             <div className="flex-1 min-w-0"><ChoiceInput historyKey="settings.signLabel" value={s.label} onChange={(v) => set(i, { label: v })} options={[...fallbackLabels, ...COMMON_LABELS]} placeholder="หน้าที่ เช่น ผู้อนุมัติ" disabled={disabled} className="w-full" /></div>
@@ -41,42 +40,42 @@ export function SignSlotsEditor({ slots, fallbackLabels, onChange, disabled }: {
             <PillButton variant="ghost" onClick={() => move(i, 1)} disabled={disabled || i === list.length - 1} className="h-8 w-8 px-0" aria-label="เลื่อนลง" title="เลื่อนไปขวา"><ArrowDown size={12} /></PillButton>
             <PillButton variant="ghost" onClick={() => onChange(list.length > 1 ? list.filter((_, k) => k !== i) : undefined)} disabled={disabled} className="h-8 w-8 px-0 text-danger/80" aria-label="ลบช่อง" title="ลบช่องนี้"><Trash2 size={12} /></PillButton>
           </div>
-          <div className="grid grid-cols-2 gap-1.5 pl-6">
-            <label className="space-y-0.5 block"><span className={lbl}>เส้นเซ็น</span>
+          <div className="grid grid-cols-2 gap-2 pl-6">
+            <FormField label="เส้นเซ็น">
               <PillSelect value={s.line || "solid"} onChange={(e) => set(i, { line: e.target.value === "solid" ? undefined : (e.target.value as SignSlot["line"]) })} disabled={disabled} className="h-8 w-full text-[12px]">
                 {SIGN_LINE_STYLES.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
               </PillSelect>
-            </label>
-            <label className="space-y-0.5 block"><span className={lbl}>หน้าที่ (ชื่อช่อง)</span>
+            </FormField>
+            <FormField label="หน้าที่ (ชื่อช่อง)">
               <PillSelect value={s.hideLabel ? "hide" : s.labelPos || "below"} onChange={(e) => { const v = e.target.value; set(i, { hideLabel: v === "hide" || undefined, labelPos: v === "above" ? "above" : undefined }); }} disabled={disabled} className="h-8 w-full text-[12px]">
                 <option value="below">ใต้เส้นเซ็น</option><option value="above">เหนือเส้นเซ็น</option><option value="hide">ไม่แสดง</option>
               </PillSelect>
-            </label>
-            <label className="space-y-0.5 block"><span className={lbl}>ชื่อใต้เส้น</span>
+            </FormField>
+            <FormField label="ชื่อใต้เส้น">
               <PillSelect value={s.name || ""} onChange={(e) => set(i, { name: (e.target.value || undefined) as SignSlot["name"] })} disabled={disabled} className="h-8 w-full text-[12px]">
                 <option value="">ไม่แสดง</option>
                 {SIGN_NAME_MODES.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
               </PillSelect>
-            </label>
-            <label className="space-y-0.5 block"><span className={lbl}>วันที่</span>
+            </FormField>
+            <FormField label="วันที่">
               <PillSelect value={s.date || "blank"} onChange={(e) => set(i, { date: e.target.value as SignSlot["date"] })} disabled={disabled} className="h-8 w-full text-[12px]">
                 {SIGN_DATE_MODES.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
               </PillSelect>
-            </label>
+            </FormField>
             {s.name === "text" && (
-              <label className="space-y-0.5 block col-span-2"><span className={lbl}>ชื่อที่พิมพ์</span>
+              <FormField label="ชื่อที่พิมพ์" className="col-span-2">
                 <PillInput value={s.nameText || ""} onChange={(e) => set(i, { nameText: e.target.value })} disabled={disabled} placeholder="เช่น นายสมชาย ใจดี" className="h-8 w-full text-[12px]" />
-              </label>
+              </FormField>
             )}
             {s.name && (
               <div className="col-span-2"><PillCheckbox label="ใส่วงเล็บชื่อ ( ... )" checked={!s.noBracket} onChange={(e) => set(i, { noBracket: !e.target.checked || undefined })} disabled={disabled} /></div>
             )}
-            <label className="space-y-0.5 block"><span className={lbl}>ตำแหน่งงาน</span>
+            <FormField label="ตำแหน่งงาน">
               <PillInput value={s.title || ""} onChange={(e) => set(i, { title: e.target.value })} disabled={disabled} placeholder="เช่น กรรมการผู้จัดการ" className="h-8 w-full text-[12px]" />
-            </label>
-            <label className="space-y-0.5 block"><span className={lbl}>คำหน้าชื่อ</span>
+            </FormField>
+            <FormField label="คำหน้าชื่อ">
               <PillInput value={s.prefix || ""} onChange={(e) => set(i, { prefix: e.target.value })} disabled={disabled} placeholder="เช่น ลงชื่อ" className="h-8 w-full text-[12px]" />
-            </label>
+            </FormField>
           </div>
         </div>
       ))}

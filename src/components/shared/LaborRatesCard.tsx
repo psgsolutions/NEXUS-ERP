@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { HardHat, Loader2, Plus, Save } from "lucide-react";
-import { GlassCard, PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
+import { FormCard, FormField, PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
@@ -59,12 +59,11 @@ export function LaborRatesCard({ contractorId, contractorName }: { contractorId:
 
   return (
     <div data-labor-rates>
-    <GlassCard className="p-5 space-y-3">
-      <div className="flex items-center gap-2">
-        <HardHat size={17} className="text-nexus-teal" />
-        <h2 className="text-[15px] font-bold text-white">อัตราค่าแรง (ช่าง/ผู้รับเหมา)</h2>
-        <span className="text-[12px] text-white/50">{rates.length} รายการ · เลือกใช้ได้ในงานบริการ/ติดตั้ง ใบเสนอราคา และ BOQ</span>
-      </div>
+    <FormCard
+      title="อัตราค่าแรง (ช่าง/ผู้รับเหมา)"
+      icon={<HardHat size={15} />}
+      headerRight={<span className="text-[12px] text-white/50">{rates.length} รายการ · เลือกใช้ได้ในงานบริการ/ติดตั้ง ใบเสนอราคา และ BOQ</span>}
+    >
       {rates.length > 0 ? (
         <div className="rounded-xl border border-white/10 divide-y divide-white/5">
           <div className="hidden md:grid grid-cols-[minmax(0,1fr)_170px_80px_130px_130px_90px_90px] gap-2 px-3 py-1.5 text-[12px] text-white/50">
@@ -101,25 +100,25 @@ export function LaborRatesCard({ contractorId, contractorName }: { contractorId:
         </div>
       ) : <p className="text-[14px] text-white/50">ยังไม่มีอัตราค่าแรงของรายนี้</p>}
       {canEdit && (
-        <div className="grid grid-cols-2 md:grid-cols-[minmax(0,1fr)_150px_130px_130px_auto] gap-2 items-end" data-add-labor-rate>
-          <label className="col-span-2 md:col-span-1 space-y-1 block"><span className="text-[12px] text-white/60">งาน</span>
+        <div className="grid grid-cols-2 md:grid-cols-[minmax(0,1fr)_150px_130px_130px_auto] gap-2.5 items-end" data-add-labor-rate>
+          <FormField label="งาน" className="col-span-2 md:col-span-1">
             <PillInput value={add.serviceType} onChange={(e) => setAdd({ ...add, serviceType: e.target.value })} placeholder="เช่น เดินสายแลน ตั้ง Outlet" className="h-9 w-full" />
-          </label>
-          <label className="space-y-1 block"><span className="text-[12px] text-white/60">หน่วย</span>
+          </FormField>
+          <FormField label="หน่วย">
             <ChoiceInput historyKey="service.unit" value={add.unit} onChange={(v) => setAdd({ ...add, unit: v })} options={UNITS} className="w-full" />
-          </label>
-          <label className="space-y-1 block"><span className="text-[12px] text-white/60">ค่าแรง (บาท)</span>
+          </FormField>
+          <FormField label="ค่าแรง (บาท)">
             <PillInput inputMode="decimal" value={add.rate} onChange={(e) => setAdd({ ...add, rate: e.target.value.replace(/[^\d.]/g, "") })} className="h-9 w-full text-right font-mono" aria-label="ค่าแรงใหม่" />
-          </label>
-          <label className="space-y-1 block"><span className="text-[12px] text-white/60">ราคาขาย {suggested > 0 && !add.sell ? `(กำไร 20% = ${money(suggested)})` : ""}</span>
+          </FormField>
+          <FormField label={`ราคาขาย${suggested > 0 && !add.sell ? ` (กำไร 20% = ${money(suggested)})` : ""}`}>
             <PillInput inputMode="decimal" value={add.sell} onChange={(e) => setAdd({ ...add, sell: e.target.value.replace(/[^\d.]/g, "") })} placeholder={suggested ? String(suggested) : "0.00"} className="h-9 w-full text-right font-mono" aria-label="ราคาขายใหม่" />
-          </label>
+          </FormField>
           <PillButton variant="confirm" className="h-9 px-4 text-xs font-bold" disabled={busy === "new" || !add.serviceType.trim() || !(num(add.rate) > 0)} onClick={create} data-add-labor-rate-btn>
             {busy === "new" ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />} เพิ่มอัตรา
           </PillButton>
         </div>
       )}
-    </GlassCard>
+    </FormCard>
     </div>
   );
 }

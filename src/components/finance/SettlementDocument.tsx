@@ -1,36 +1,42 @@
 "use client";
 
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams } from "next/navigation";
 import { Ban, Loader2, Printer } from "lucide-react";
 import { DocumentPageHeader, FormCard, FormField, GlassCard, PillButton, PillInput, cn } from "@/components/ui/Base";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
+import { useToday } from "@/hooks/useToday";
 import { apiFetch } from "@/lib/api-client";
+import { formatAmount, resolveCompanySettings } from "@/lib/company-settings";
 import { can } from "@/lib/permissions";
-import { todayIn } from "@/lib/datetime";
 
-const baht = (n: any) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const today = () => todayIn();
 const journalHref = (companyId: string, id: string) => `/finance/journal/${encodeURIComponent(`companies/${companyId}/journal_entries/${id}`)}`;
 
-/** หน้าเอกสารใบเสร็จรับเงิน / ใบสำคัญจ่าย พร้อมการยกเลิก (คืนยอดค้าง + กลับรายการบัญชี) */
+/** หน้าเอกสารใบเสร็จรับเงิน / ใบรับเงินมัดจำ / ใบสำคัญจ่าย พร้อมการยกเลิก (คืนยอดค้าง + กลับรายการบัญชี) */
 export default function SettlementDocument({ kind }: { kind: "receipt" | "payment" }) {
-  const router = useRouter();
   const params = useParams();
   const docNo = decodeURIComponent(String(params?.id || ""));
-  const { companyId, role, roles } = useAuth();
+  const { companyId, roles } = useAuth();
   const { showConfirm } = useSystemDialog();
   const isReceipt = kind === "receipt";
   const [printOpen, setPrintOpen] = useState(false);
   const [whtPrint, setWhtPrint] = useState("");
-  const title = isReceipt ? "ใบเสร็จรับเงิน" : "ใบสำคัญจ่าย";
+  const { data: companyDoc } = useRealtimeDocument<any>(companyId ? `companies/${companyId}` : null);
+  const settings = useMemo(() => resolveCompanySettings(companyDoc), [companyDoc]);
+  const baht = (n: any) => formatAmount(n, settings.locale);
   const { data: d, loading } = useRealtimeDocument<any>(companyId && docNo ? `companies/${companyId}/${isReceipt ? "receipts" : "payments"}/${docNo}` : null);
 
+  const isDeposit = isReceipt && d?.docKind === "deposit";
+  const title = isDeposit
+    ? (d?.isTaxInvoice ? "ใบรับเงินมัดจำ / ใบกำกับภาษี" : "ใบรับเงินมัดจำ")
+    : isReceipt ? "ใบเสร็จรับเงิน" : "ใบสำคัญจ่าย";
+
+  const today = useToday();
   const [reason, setReason] = useState("");
   const [cancelDate, setCancelDate] = useState(today);
   const [busy, setBusy] = useState(false);
@@ -38,19 +44,32 @@ export default function SettlementDocument({ kind }: { kind: "receipt" | "paymen
 
   const cancelled = String(d?.status || "").toLowerCase() === "cancelled";
   const lines: any[] = Array.isArray(d?.lines) ? d.lines : [];
-  const canCancel = !!d && !cancelled && !d.isSample && lines.length > 0 && can(roles, "finance:edit");
+  const appliedInvoiceNo = String(d?.appliedInvoiceNo || "").trim();
+  const canCancel = isDeposit
+    ? !!d && !cancelled && !d.isSample && !appliedInvoiceNo && (can(roles, "finance:edit") || can(roles, "sales:billing")) // ตรงกับสิทธิ์ของ /api/sales/deposits
+    : !!d && !cancelled && !d.isSample && lines.length > 0 && can(roles, "finance:edit");
 
   const cancel = async () => {
     if (!reason.trim()) return setMessage({ text: "กรุณาระบุเหตุผลการยกเลิก", error: true });
-    if (!(await showConfirm(`ยืนยันยกเลิก${title} ${docNo}? ระบบจะคืนยอดค้างและกลับรายการบัญชี`))) return;
+    if (!(await showConfirm(
+      isDeposit
+        ? `ยืนยันยกเลิก${title} ${docNo}? ระบบจะปลดมัดจำออกจากใบสั่งขายและกลับรายการบัญชี`
+        : `ยืนยันยกเลิก${title} ${docNo}? ระบบจะคืนยอดค้างและกลับรายการบัญชี`
+    ))) return;
     setBusy(true);
     setMessage(null);
     try {
-      const res = await apiFetch("/api/finance/document-cancel", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ companyId, kind, docNo, reason, cancelDate }),
-      });
+      const res = isDeposit
+        ? await apiFetch("/api/sales/deposits", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ companyId, action: "cancel", receiptNo: docNo, reason, cancelDate }),
+          })
+        : await apiFetch("/api/finance/document-cancel", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ companyId, kind, docNo, reason, cancelDate }),
+          });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.error || "ยกเลิกไม่สำเร็จ");
       setMessage({ text: json.journal === "reversed" ? "ยกเลิกแล้ว สร้างรายการกลับบัญชีรออนุมัติ" : "ยกเลิกแล้ว รายการบัญชีที่ยังไม่อนุมัติถูกยกเลิกด้วย" });
@@ -78,13 +97,13 @@ export default function SettlementDocument({ kind }: { kind: "receipt" | "paymen
               {!isReceipt && (Array.isArray(d.whtCertificates) ? d.whtCertificates : []).map((no: string) => (
                 <PillButton key={no} variant="glass" className="h-9 px-4 text-xs font-bold" onClick={() => setWhtPrint(no)}><Printer size={14} /> 50 ทวิ {no}</PillButton>
               ))}
-              <PillButton variant="glass" className="h-9 px-4 text-xs font-bold" onClick={() => setPrintOpen(true)}><Printer size={14} /> {isReceipt ? "พิมพ์ใบเสร็จ" : "พิมพ์ใบสำคัญจ่าย"}</PillButton>
+              <PillButton variant="glass" className="h-9 px-4 text-xs font-bold" onClick={() => setPrintOpen(true)}><Printer size={14} /> {isDeposit ? "พิมพ์ใบรับเงินมัดจำ" : isReceipt ? "พิมพ์ใบเสร็จ" : "พิมพ์ใบสำคัญจ่าย"}</PillButton>
             </>
           ) : undefined
         }
       />
       <DocumentPdfModal open={!!whtPrint} onClose={() => setWhtPrint("")} source={whtPrint ? { type: "wht", id: whtPrint } : undefined} title={`หนังสือรับรองหัก ณ ที่จ่าย ${whtPrint}`} />
-      <DocumentPdfModal open={printOpen} onClose={() => setPrintOpen(false)} source={{ type: isReceipt ? "receipt" : "payment", id: docNo }} title={`${isReceipt ? "ใบเสร็จรับเงิน" : "ใบสำคัญจ่าย"} ${docNo}`} />
+      <DocumentPdfModal open={printOpen} onClose={() => setPrintOpen(false)} source={{ type: isReceipt ? "receipt" : "payment", id: docNo }} title={`${title} ${docNo}`} />
     </>
   );
 
@@ -126,7 +145,44 @@ export default function SettlementDocument({ kind }: { kind: "receipt" | "paymen
             </div>
           </FormCard>
           <FormCard title="รายการ" accent="blue" cleanForm={false}>
-            {!lines.length ? <p className="text-[12px] text-white/50">เอกสารรุ่นเก่า ไม่มีรายละเอียดรายการ</p> : (
+            {isDeposit ? (
+              <div className="nexus-table-wrap">
+                <table className="w-full table-fixed text-[12px]">
+                  <colgroup><col /><col className="w-[18%]" /><col className="w-[16%]" /><col className="w-[16%]" /><col className="w-[18%]" /></colgroup>
+                  <thead>
+                    <tr className="text-[11px] font-bold text-white/50 border-b border-white/10">
+                      <th className="py-2 px-1.5 text-left">รายการเงินมัดจำ</th>
+                      <th className="py-2 px-1.5 text-right">ก่อนภาษี</th>
+                      <th className="py-2 px-1.5 text-right">ภาษีขาย</th>
+                      <th className="py-2 px-1.5 text-right">หัก ณ ที่จ่าย</th>
+                      <th className="py-2 px-1.5 text-right">รับสุทธิ</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="border-b border-white/5">
+                      <td className="py-2.5 px-1.5 text-white">
+                        <div>{d.items?.[0]?.name || `เงินมัดจำตามใบสั่งขาย ${d.salesOrderNo || "-"}`}</div>
+                        {d.salesOrderId && (
+                          <Link href={`/sales/orders/${encodeURIComponent(d.salesOrderId)}`} className="font-mono text-[11px] text-nexus-blue hover:underline">
+                            ใบสั่งขาย {d.salesOrderNo || d.salesOrderId}
+                          </Link>
+                        )}
+                      </td>
+                      <td className="py-2.5 px-1.5 text-right font-mono text-white whitespace-nowrap">{baht(d.taxBase ?? d.depositBase ?? d.amount)}</td>
+                      <td className="py-2.5 px-1.5 text-right font-mono text-white whitespace-nowrap">{baht(d.vatAmount)}</td>
+                      <td className="py-2.5 px-1.5 text-right font-mono text-white whitespace-nowrap" title={d.whtRate ? `${d.whtRate}%` : undefined}>{baht(d.totalWht)}</td>
+                      <td className="py-2.5 px-1.5 text-right font-mono font-bold text-nexus-teal whitespace-nowrap">{baht(d.cashReceived)}</td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr className="border-t border-white/10 font-mono font-bold text-white">
+                      <td colSpan={4} className="py-2 px-1.5 text-right font-sans text-[12px] text-white/60">ยอดมัดจำรวมภาษี</td>
+                      <td className="py-2 px-1.5 text-right whitespace-nowrap text-nexus-teal">{baht(d.depositGross ?? d.amount)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            ) : !lines.length ? <p className="text-[12px] text-white/50">เอกสารรุ่นเก่า ไม่มีรายละเอียดรายการ</p> : (
               <div className="nexus-table-wrap">
                 <table className="w-full table-fixed text-[12px]">
                   <colgroup><col /><col className="w-[18%]" /><col className="w-[18%]" /><col className="w-[16%]" /><col className="w-[18%]" /></colgroup>
@@ -167,9 +223,27 @@ export default function SettlementDocument({ kind }: { kind: "receipt" | "paymen
     <div className="p-4 space-y-4">
       {d && (
         <FormCard title="เอกสารที่เกี่ยวข้อง" cleanForm={false}>
+          {isDeposit && d.salesOrderId && (
+            <Link href={`/sales/orders/${encodeURIComponent(d.salesOrderId)}`} className="block text-[12px] text-nexus-blue hover:underline font-mono">
+              ใบสั่งขาย {d.salesOrderNo || d.salesOrderId}
+            </Link>
+          )}
+          {isDeposit && appliedInvoiceNo && (
+            <p className="text-[12px] text-emerald-400">
+              หักมัดจำแล้วในใบกำกับภาษี <span className="font-mono font-bold">{appliedInvoiceNo}</span>
+            </p>
+          )}
           {d.journalId && companyId && <Link href={journalHref(companyId, d.journalId)} className="block text-[12px] text-nexus-teal hover:underline">รายการบัญชี{d.journalAction === "voided" ? " (ยกเลิกแล้ว)" : ""}</Link>}
           {(d.whtCertificates || []).map((w: string) => <p key={w} className="text-[12px] text-white/70">หนังสือรับรองหัก ณ ที่จ่าย <span className="font-mono">{w}</span>{cancelled ? " (ยกเลิก)" : ""}</p>)}
         </FormCard>
+      )}
+      {isDeposit && !cancelled && appliedInvoiceNo && (
+        <GlassCard className="p-4 space-y-1.5">
+          <h4 className="text-sm font-bold text-white">สถานะการยกเลิก</h4>
+          <p className="text-[12px] text-white/60">
+            เงินมัดจำนี้ถูกนำไปหักในใบกำกับภาษี <span className="font-mono text-nexus-teal">{appliedInvoiceNo}</span> แล้ว จึงยกเลิกไม่ได้ หากต้องการปรับปรุงยอดให้ออกใบลดหนี้ที่ใบกำกับภาษีนั้น
+          </p>
+        </GlassCard>
       )}
       {canCancel && (
         <FormCard title={`ยกเลิก${title}`} accent="rose">
@@ -182,7 +256,7 @@ export default function SettlementDocument({ kind }: { kind: "receipt" | "paymen
           <PillButton variant="danger" onClick={cancel} disabled={busy} className="w-full h-9 text-xs font-bold">
             {busy ? <Loader2 size={14} className="animate-spin mr-1.5" /> : <Ban size={14} className="mr-1.5" />} ยกเลิก{title}
           </PillButton>
-          <p className="text-[11px] text-white/40">คืนยอดค้างให้{isReceipt ? "ใบแจ้งหนี้" : "รายการค่าใช้จ่าย"} · รายการบัญชีที่ยังไม่อนุมัติจะถูกยกเลิก ส่วนที่ลงบัญชีแล้วจะกลับรายการ ณ วันที่ยกเลิก{isReceipt ? "" : " · หนังสือรับรองหัก ณ ที่จ่ายที่ออกพร้อมการจ่ายจะถูกยกเลิก"}</p>
+          <p className="text-[11px] text-white/40">{isDeposit ? "ปลดมัดจำออกจากใบสั่งขาย · รายการบัญชีที่ยังไม่อนุมัติจะถูกยกเลิก ส่วนที่ลงบัญชีแล้วจะกลับรายการ ณ วันที่ยกเลิก" : `คืนยอดค้างให้${isReceipt ? "ใบแจ้งหนี้" : "รายการค่าใช้จ่าย"} · รายการบัญชีที่ยังไม่อนุมัติจะถูกยกเลิก ส่วนที่ลงบัญชีแล้วจะกลับรายการ ณ วันที่ยกเลิก${isReceipt ? "" : " · หนังสือรับรองหัก ณ ที่จ่ายที่ออกพร้อมการจ่ายจะถูกยกเลิก"}`}</p>
         </FormCard>
       )}
     </div>

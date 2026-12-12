@@ -9,6 +9,7 @@ export const PAGE_LABELS: [prefix: string, label: string][] = [
   ["/service/dispatch", "ศูนย์จ่ายงาน"],
   ["/service", "งานบริการ"],
   ["/mobile/technician", "งานของฉัน"],
+  ["/sales/deposits", "ใบรับเงินมัดจำ"],
   ["/sales", "งานขาย"],
   ["/customers", "ข้อมูลลูกค้า"],
   ["/projects", "โครงการ"],
@@ -51,7 +52,7 @@ export function pageLabel(pathname: string | null | undefined): string {
 /** หน้ารายการที่ใช้เป็น "หน้าหลักของเมนู" (ปุ่มขึ้นไปหน้ารายการ) — ต้องเป็นหน้าที่มีอยู่จริง */
 export const LIST_PAGES = [
   "/dashboard", "/pos", "/support", "/service/dispatch", "/mobile/technician", "/mobile/technician/work-orders",
-  "/sales", "/sales/quotations", "/sales/orders", "/customers", "/projects", "/hr", "/inventory", "/inventory/stock-card",
+  "/sales", "/sales/quotations", "/sales/orders", "/sales/deposits", "/customers", "/projects", "/hr", "/inventory", "/inventory/stock-card",
   "/inventory/locations", "/products", "/procurement", "/executive", "/finance", "/finance/subledgers", "/finance/reports",
   "/finance/advances", "/finance/expense-claims/photos", "/documents", "/documents/accounting", "/ai", "/data-import", "/settings", "/logs",
 ];

@@ -24,7 +24,8 @@ import { hasLineContent } from "@/lib/item-draft";
 import { useNumberText } from "@/hooks/useNumberText";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { THAI_DEFAULTS } from "@/lib/company-settings";
-import { vatOf } from "@/lib/money";
+import { lineAmounts } from "@/lib/line-amounts";
+import { computeDocTotals } from "@/lib/doc-totals";
 
 export interface DocumentItemsTableProps {
   items: any[];
@@ -297,12 +298,8 @@ const InlineRow = ({
   const hasDetails = !!(item.details || item.datasheetUrl);
   const isOutOfStock = item.itemType === 'PRODUCT' && item.currentStock !== undefined && Number(item.currentStock) === 0;
 
-  const lineSubtotal = (Number(item.qty) || 0) * (Number(item.price) || 0);
-  const lineDiscountVal = Number(item.discountValue) || 0;
-  const lineDiscountAmt = item.discountType === 'PERCENT'
-    ? lineSubtotal * (lineDiscountVal / 100)
-    : lineDiscountVal;
-  const lineFinalAmount = Math.max(0, lineSubtotal - lineDiscountAmt);
+  // ยอดบรรทัดจากสูตรกลาง (src/lib/line-amounts.ts) ตรงกับยอดที่ server บันทึก
+  const lineFinalAmount = lineAmounts(item).net;
   const lineGP = calculateLineGP(netPrice, item.cost ?? item.costPrice ?? 0);
   // งานบริการแบบสูตร BOM มีตัวแปร: กรอกระยะต่อบรรทัด + เตือนกำไรต่ำกว่า markup / ราคาประมาณการ
   const spec = bom ? lineSpec(item) : null;
@@ -927,21 +924,10 @@ export function DocumentItemsTable({
 
   const { vatRate: taxRate, whtRates } = useCompanySettings();
 
+  // ยอดสรุปส่งให้หน้าที่ต้องการ (สูตรเดียวกับ server: doc-totals) · grandTotal = ยอดสุทธิหลังหัก ณ ที่จ่ายรายบรรทัด
   const notifyChange = (newItems: any[]) => {
-    let sub = 0;
-    let totalWht = 0;
-    newItems.forEach(item => {
-      if (item.itemType === 'GROUP_HEADER') return;
-      const lineSub = (Number(item.qty) || 0) * (Number(item.price) || 0);
-      const lineDiscVal = Number(item.discountValue) || 0;
-      const lineDiscAmt = item.discountType === 'PERCENT' ? lineSub * (lineDiscVal / 100) : lineDiscVal;
-      const finalLineAmt = Math.max(0, lineSub - lineDiscAmt);
-      sub += finalLineAmt;
-      const whtR = Number(item.whtRate) || 0;
-      totalWht += finalLineAmt * (whtR / 100);
-    });
-    const tax = vatOf(sub, taxRate);
-    onChange(newItems, { subtotal: sub, taxAmount: tax, grandTotal: sub + tax - totalWht });
+    const t = computeDocTotals(newItems.filter((it) => it.itemType !== 'GROUP_HEADER'), "exclusive", "lines", 0, taxRate);
+    onChange(newItems, { subtotal: t.afterDiscount, taxAmount: t.vatAmount, grandTotal: t.netPayable });
   };
 
   const newLine = (itemType: string = 'PRODUCT') => ({

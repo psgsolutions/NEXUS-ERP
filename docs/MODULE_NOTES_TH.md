@@ -61,7 +61,7 @@
 - **ราคาขาย:** งาน BOM markup 30% จากต้นทุน · งานบริการแบบเดิม margin 20% (ต้นทุน / 0.8)
 - `priceManual`, `bomRounding` ต้องส่งต่อ ใบเสนอราคา → ใบสั่งขาย → ใบแจ้งหนี้ (`sanitizeLines`)
 - เทสต์ `tests/unit/bom*.test.ts` เทียบค่า Excel จริง แก้สูตรแล้วต้องยังตรง
-- **ยอดใบเสนอราคาสูตรเดียว** (`src/lib/quotation-calc.ts`): `quotationSummary()` ทั้งใบ · `quotationLineAmounts()` รายบรรทัด · server `quotationTotals()` ใช้ตัวเดียวกัน · ส่วนลดบรรทัดอ่าน `discountType`/`discountValue` เท่านั้น (`discountString` เป็นข้อความแสดงผลเก่า) · ส่วนลดท้ายบิลไม่ระบุประเภท = จำนวนเงิน · หน้าสร้างและหน้าแก้ใบเสนอราคาใช้แล้ว · ตารางรายการ (`DocumentItemsTable`) ยังไม่ใช้ (ดู `PROJECT_STATE.md`)
+- **ยอดใบเสนอราคาสูตรเดียว** (`src/lib/quotation-calc.ts`): `quotationSummary()` ทั้งใบ · `quotationLineAmounts()` รายบรรทัด · server `quotationTotals()` ใช้ตัวเดียวกัน · ส่วนลดบรรทัดอ่าน `discountType`/`discountValue` เท่านั้น (`discountString` เป็นข้อความแสดงผลเก่า) · ส่วนลดท้ายบิลไม่ระบุประเภท = จำนวนเงิน · หน้าสร้างและหน้าแก้ใบเสนอราคาใช้แล้ว · ยอดบรรทัดของ `DocumentItemsTable` และหน้าสร้างใบสั่งขายใช้ `lineAmounts()` (`src/lib/line-amounts.ts`) / `computeDocTotals()`
 
 ## 6. ราคาผู้ขาย (Supplier Matrix)
 
@@ -90,6 +90,7 @@
 
 ## 9. นโยบายที่ผู้ใช้ตัดสินแล้ว (ห้ามเปลี่ยนโดยไม่ถาม)
 
+- **ส่วนลดบรรทัดที่ไม่ระบุประเภท = %** (ผู้ใช้ตัดสิน 2026-12-12): `discountType` เป็น "AMOUNT" เท่านั้นที่เป็นจำนวนเงิน ใช้ `lineDiscountTypeOf()` (`src/lib/line-amounts.ts`) ทุกที่
 - **อนุมัติ:** คนเดียวอนุมัติหลายขั้นได้ ห้ามเพิ่ม separation-of-duties · ผู้สร้างอนุมัติงานตัวเองได้ ยกเว้นการลงบัญชี (SUPERADMIN ยกเว้น)
 - **สิทธิ์** (ตรวจด้วย permission ไม่ใช่ชื่อตำแหน่ง): หลายตำแหน่งได้สิทธิ์รวม · ACCOUNTANT อนุมัติ PR/PO ≤ 500,000 · EXECUTIVE อนุมัติไม่จำกัด การเงินและวางบิลดูได้อย่างเดียว · ENGINEER อนุมัติใบเสนอราคา ≤ 1,000,000 (รวม VAT) ไม่มีสิทธิ์วางบิลหรือออก PO · SALES ไม่เห็นต้นทุนและ GP
 - **โครงการ:** วางบิลตามงวด เงินประกันผลงาน % ต่อโครงการ · ส่งมอบงวดออกใบแจ้งหนี้ รับเงินแล้วออกใบกำกับภาษี/ใบเสร็จ (ม.78/1)

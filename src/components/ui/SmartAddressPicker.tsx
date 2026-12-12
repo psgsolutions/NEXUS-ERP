@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { MapPin, Search, Sparkles } from "lucide-react";
-import { PillInput, cn } from "./Base";
+import { PillInput, cn, controlSize } from "./Base";
 
 export interface ThaiAddress {
   subDistrict: string;
@@ -47,7 +47,7 @@ export function SmartAddressPicker({ onSelect, className }: SmartAddressPickerPr
         />
         <button 
           onClick={handleSearch}
-          className="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-nexus-teal/10 flex items-center justify-center text-nexus-teal hover:bg-nexus-teal hover:text-black transition-all"
+          className={controlSize("absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-nexus-teal/10 flex items-center justify-center text-nexus-teal border border-nexus-teal/20 hover:bg-nexus-teal/30 hover:text-white transition-all")}
         >
           <Search size={14} />
         </button>

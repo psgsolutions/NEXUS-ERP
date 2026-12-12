@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { X, Sparkles, ChevronLeft, ChevronDown, Plus, Check, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
@@ -50,36 +51,51 @@ export const controlSize = (className?: string) =>
   className ? CONTROL_SIZE.reduce((c, [re, to]) => c.replace(re, to), className) : className;
 /** ช่องกรอก: ตัวอักษร 14px บรรทัด 1.9 (วรรณยุกต์ไทยไม่ถูกตัด) ต้องสูงอย่างน้อย 30px */
 const INPUT_MIN_H = "h-[max(var(--control-h-sm),30px)]";
-const inputSize = (className?: string) => controlSize(className)?.replace("h-[var(--control-h-sm)]", INPUT_MIN_H);
+export const inputSize = (className?: string) => controlSize(className)?.replace("h-[var(--control-h-sm)]", INPUT_MIN_H);
+
+const BUTTON_VARIANTS = {
+  primary: "bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/40 font-bold backdrop-blur-md glow-accent-hover hover:bg-nexus-teal/35 hover:text-white hover:border-nexus-teal/60 active:scale-95 transition-all duration-300",
+  save: "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(16,185,129,0.15)] hover:bg-emerald-500/35 hover:text-white active:scale-95",
+  confirm: "bg-nexus-blue/20 text-nexus-blue border border-nexus-blue/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(0,195,255,0.15)] hover:bg-nexus-blue/35 hover:text-white active:scale-95",
+  warning: "bg-warning/20 text-warning border border-warning/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(255,193,7,0.15)] hover:bg-warning/35 hover:text-white active:scale-95",
+  danger: "bg-danger/20 text-danger border border-danger/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(244,67,54,0.15)] hover:bg-danger/35 hover:text-white active:scale-95",
+  glass: "bg-white/10 text-white font-bold border border-white/20 hover:bg-white/20 active:scale-95 backdrop-blur-md",
+  ghost: "bg-white/5 text-white/80 font-bold hover:text-white hover:bg-white/10 border border-transparent active:scale-95 backdrop-blur-sm"
+};
+
+/** คลาสกลางของปุ่ม: PillButton และ PillLink ใช้ชุดเดียวกัน (ความสูง สี ทรง) */
+export const pillButtonClass = (variant: NonNullable<ButtonProps["variant"]> = "glass", className?: string) =>
+  cn(
+    "nexus-btn h-[var(--control-h-sm)] px-5 rounded-full font-black text-[12px] transition-all flex items-center justify-center gap-2 uppercase tracking-wider whitespace-nowrap flex-shrink-0",
+    BUTTON_VARIANTS[variant],
+    controlSize(className)
+  );
 
 export function PillButton({ className, variant = "glass", ...props }: ButtonProps) {
-  const variants = {
-    primary: "bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/40 font-bold backdrop-blur-md glow-accent-hover hover:bg-nexus-teal/35 hover:text-white hover:border-nexus-teal/60 active:scale-95 transition-all duration-300",
-    save: "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(16,185,129,0.15)] hover:bg-emerald-500/35 hover:text-white active:scale-95",
-    confirm: "bg-nexus-blue/20 text-nexus-blue border border-nexus-blue/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(0,195,255,0.15)] hover:bg-nexus-blue/35 hover:text-white active:scale-95",
-    warning: "bg-warning/20 text-warning border border-warning/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(255,193,7,0.15)] hover:bg-warning/35 hover:text-white active:scale-95",
-    danger: "bg-danger/20 text-danger border border-danger/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(244,67,54,0.15)] hover:bg-danger/35 hover:text-white active:scale-95",
-    glass: "bg-white/10 text-white font-bold border border-white/20 hover:bg-white/20 active:scale-95 backdrop-blur-md",
-    ghost: "bg-white/5 text-white/80 font-bold hover:text-white hover:bg-white/10 border border-transparent active:scale-95 backdrop-blur-sm"
-  };
+  return <button className={pillButtonClass(variant, className)} {...props} />;
+}
 
-  return (
-    <button
-      className={cn(
-        "h-[var(--control-h-sm)] px-5 rounded-full font-black text-[12px] transition-all flex items-center justify-center gap-2 uppercase tracking-wider whitespace-nowrap flex-shrink-0",
-        variants[variant],
-        controlSize(className)
-      )}
-      {...props}
-    />
-  );
+/** ลิงก์ที่หน้าตาเป็นปุ่ม — ใช้แทนการแต่ง <Link>/<a> เอง จะได้สูงเท่าปุ่มข้าง ๆ */
+export function PillLink({ className, variant = "glass", ...props }: React.ComponentProps<typeof Link> & { variant?: ButtonProps["variant"] }) {
+  return <Link className={pillButtonClass(variant, cn("inline-flex", className))} {...props} />;
 }
 
 export const PillInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
-  ({ className, ...props }, ref) => {
+  ({ className, title, onMouseEnter, ...props }, ref) => {
+    const filled = props.value !== undefined ? (String(props.value).trim() !== "" ? "true" : "false") : undefined;
     return (
       <input
         ref={ref}
+        title={title}
+        data-filled={filled}
+        onMouseEnter={(e) => {
+          // ข้อมูลยาวเกินช่อง: ชี้แล้วเห็นข้อความเต็ม (ช่องที่กำหนด title เองหรือช่องรหัสผ่านไม่แตะ · ช่องค้นเลือกมีป้ายของตัวเอง)
+          const el = e.currentTarget;
+          if (title === undefined && el.type !== "password" && !el.closest("[data-has-tooltip]")) {
+            el.title = el.scrollWidth > el.clientWidth + 1 ? el.value : "";
+          }
+          onMouseEnter?.(e);
+        }}
         className={cn(
           "h-[max(var(--control-h-sm),30px)] px-5 py-0 leading-[1.9] rounded-full bg-white/[0.03] border border-white/10 text-white text-[14px] font-medium focus:outline-none focus:border-nexus-teal/40 focus:bg-white/[0.06] transition-all backdrop-blur-sm truncate w-full",
           inputSize(className)
@@ -93,16 +109,20 @@ PillInput.displayName = "PillInput";
 
 /** ช่องกรอกหลายบรรทัดมาตรฐาน (ขอบเขตงาน เงื่อนไข หมายเหตุ) — line-height 1.9 กันวรรณยุกต์ไทยโดนตัด */
 export const PillTextarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(
-  ({ className, ...props }, ref) => (
-    <textarea
-      ref={ref}
-      className={cn(
-        "w-full rounded-xl px-3 py-2 leading-[1.9] bg-white/[0.03] border border-white/10 text-white text-[12px] font-medium focus:outline-none focus:border-nexus-teal/40 focus:bg-white/[0.06] transition-all resize-y disabled:opacity-60",
-        className
-      )}
-      {...props}
-    />
-  )
+  ({ className, ...props }, ref) => {
+    const filled = props.value !== undefined ? (String(props.value).trim() !== "" ? "true" : "false") : undefined;
+    return (
+      <textarea
+        ref={ref}
+        data-filled={filled}
+        className={cn(
+          "w-full rounded-xl px-3 py-2 leading-[1.9] bg-white/[0.03] border border-white/10 text-white text-[12px] font-medium focus:outline-none focus:border-nexus-teal/40 focus:bg-white/[0.06] transition-all resize-y disabled:opacity-60",
+          className
+        )}
+        {...props}
+      />
+    );
+  }
 );
 PillTextarea.displayName = "PillTextarea";
 
@@ -261,17 +281,18 @@ export function PillSelect({ className, children, value, onChange, placeholder =
         aria-expanded={isOpen}
         aria-label={(props as any)["aria-label"]}
         aria-disabled={props.disabled || undefined}
+        data-filled={value && selectedOption ? "true" : "false"}
         tabIndex={props.disabled ? -1 : 0}
         onKeyDown={handleKeyDown}
         onClick={() => { tip.hide(); setIsOpen(!isOpen); }}
         onMouseEnter={tip.onMouseEnter}
         onMouseLeave={tip.onMouseLeave}
         className={cn(
-          "h-8 w-full px-5 pr-9 py-1 leading-normal rounded-full bg-white/[0.03] border border-white/10 text-white text-[14px] font-bold focus:outline-none focus:border-nexus-teal/60 focus:ring-1 focus:ring-nexus-teal/40 transition-all cursor-pointer flex items-center justify-between group backdrop-blur-sm",
+          "h-[max(var(--control-h-sm),30px)] w-full px-5 pr-9 py-0 leading-[1.9] rounded-full bg-white/[0.03] border border-white/10 text-white text-[14px] font-bold focus:outline-none focus:border-nexus-teal/60 focus:ring-1 focus:ring-nexus-teal/40 transition-all cursor-pointer flex items-center justify-between group backdrop-blur-sm",
           (!value || !selectedOption) && "text-[color:var(--placeholder)] font-normal",
           value && selectedOption && "text-white font-bold",
           isOpen && "border-nexus-teal/40 bg-white/[0.06]",
-          className
+          inputSize(className)
         )}
       >
         <span ref={labelRef} className="truncate min-w-0 flex-1 pr-2">{selectedOption?.label || placeholder}</span>
@@ -1269,9 +1290,9 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = "max-w-[160
           </div>
           <button 
             onClick={onClose} 
-            className="w-12 h-12 flex items-center justify-center rounded-full bg-nexus-teal/15 text-nexus-teal border border-nexus-teal/20 hover:bg-nexus-teal/30 hover:text-white transition-all shadow-[0_0_15px_rgba(0,255,209,0.1)]"
+            className={controlSize("w-12 h-12 flex items-center justify-center rounded-full bg-nexus-teal/15 text-nexus-teal border border-nexus-teal/20 hover:bg-nexus-teal/30 hover:text-white transition-all shadow-[0_0_15px_rgba(0,255,209,0.1)]")}
           >
-            <X size={28} />
+            <X size={22} />
           </button>
         </div>
 
@@ -1350,9 +1371,9 @@ export function PillBackButton({ onClick }: { onClick: () => void }) {
   return (
     <button 
       onClick={onClick}
-      className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all active:scale-95 group"
+      className={controlSize("nexus-btn w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all active:scale-95 group")}
     >
-      <ChevronLeft size={20} className="group-hover:-translate-x-0.5 transition-transform" />
+      <ChevronLeft size={18} className="group-hover:-translate-x-0.5 transition-transform" />
     </button>
   );
 }
@@ -1502,17 +1523,18 @@ export function NexusDatePicker({
   value?: string, 
   onChange?: (e: { target: { value: string } }) => void,
   disabled?: boolean
-}) {
+} & Record<string, any>) {
   return (
     <input 
       type="date"
       value={value || ""}
       disabled={disabled}
+      data-filled={value ? "true" : "false"}
       onChange={(e) => onChange?.({ target: { value: e.target.value } })}
       className={cn(
-        "h-9 px-4 rounded-full bg-white/[0.03] border border-white/10 text-white text-[12px] font-bold focus:border-nexus-teal/40 focus:bg-white/[0.06] focus:outline-none transition-all",
+        "h-[max(var(--control-h-sm),30px)] px-3 py-0 leading-[1.9] rounded-full bg-white/[0.03] border border-white/10 text-white text-[12px] font-bold focus:border-nexus-teal/40 focus:bg-white/[0.06] focus:outline-none transition-all",
         disabled && "opacity-50 cursor-not-allowed",
-        className
+        inputSize(className)
       )}
       {...props as any}
     />
@@ -1522,3 +1544,15 @@ export function NexusDatePicker({
 
 // [PSG-STANDARD-V3] Full Page Layout — ใช้ layout กลางตัวเดียวกับทุกหน้า (แผงขวาอยู่กับที่บนจอใหญ่)
 export { default as NexusPageLayout } from "@/components/layout/NexusPageLayout";
+// คอมโพเนนต์ฟอร์มกลาง (การ์ด ช่องกรอก ค่าอ่านอย่างเดียว หัวหน้าเอกสาร) — ใช้มาตรฐานเดียวกับหน้าสร้างใบเสนอราคา
+export {
+  FormCard,
+  FormField,
+  ReadonlyFieldValue,
+  DocumentPageHeader,
+  type FormCardAccent,
+  type FormCardProps,
+  type FormFieldProps,
+  type ReadonlyFieldValueProps,
+  type DocumentPageHeaderProps,
+} from "./FormPrimitives";

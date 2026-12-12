@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { where } from "firebase/firestore";
 import { ArrowLeft, Ban, CheckCircle2, Landmark, Loader2, Printer, Save } from "lucide-react";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
-import { GlassCard, PillButton, PillInput, StatusBadge, cn } from "@/components/ui/Base";
+import { DocumentPageHeader, FormCard, FormField, GlassCard, PillButton, PillInput, StatusBadge, cn } from "@/components/ui/Base";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
@@ -16,9 +16,10 @@ import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { employeeName, employeeStatus } from "@/lib/hr";
 import { SSO_MAX_WAGE, computeLine, payrollTotals, periodEnd, periodLabel, type PayrollInput, type PayrollLine } from "@/lib/payroll";
+import { zonedIso } from "@/lib/datetime";
 
 const baht = (n: any) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const nowBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString();
+const nowBkk = () => zonedIso(Date.now());
 const STATUS: Record<string, { label: string; badge: "active" | "pending" | "warning" | "inactive" }> = {
   new: { label: "ยังไม่บันทึก", badge: "inactive" },
   draft: { label: "ร่าง", badge: "pending" },
@@ -125,31 +126,27 @@ function PayrollEditor() {
   const st = STATUS[status] || STATUS.draft;
 
   const header = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-5 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={back} className="w-9 h-9 p-0 flex items-center justify-center"><ArrowLeft size={20} /></PillButton>
-        <div>
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-2xl font-semibold text-white tracking-tight">เงินเดือนงวด {periodLabel(period)}</h1>
-            <StatusBadge status={st.badge} label={st.label} />
-          </div>
-          <p className="text-sm text-white/60 mt-1">คำนวณประกันสังคม (เพดานค่าจ้าง {SSO_MAX_WAGE.toLocaleString("th-TH")}) และภาษีหัก ณ ที่จ่าย ภ.ง.ด.1 อัตโนมัติ</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2 flex-wrap justify-end">
-        <PillInput type="month" value={period} onChange={(e) => { if (e.target.value) { setPeriod(e.target.value); setLoadedFor(""); } }} className="h-9 w-[150px] text-sm font-mono" />
-        {editable && (
-          <PillButton variant="glass" onClick={save} disabled={!!busy || !lines.length} className="h-9 px-4 text-xs font-bold">
-            {busy === "save" ? <Loader2 size={14} className="animate-spin mr-1.5" /> : <Save size={14} className="mr-1.5" />} บันทึกร่าง
-          </PillButton>
-        )}
-        {status === "draft" && canPost && (
-          <PillButton variant="confirm" onClick={approve} disabled={!!busy || dirty} title={dirty ? "บันทึกร่างก่อนอนุมัติ" : undefined} className="h-9 px-4 text-xs font-bold">
-            {busy === "approve" ? <Loader2 size={14} className="animate-spin mr-1.5" /> : <CheckCircle2 size={14} className="mr-1.5" />} อนุมัติเงินเดือน
-          </PillButton>
-        )}
-      </div>
-    </div>
+    <DocumentPageHeader
+      title={`เงินเดือนงวด ${periodLabel(period)}`}
+      badges={<StatusBadge status={st.badge} label={st.label} />}
+      subtitle={`คำนวณประกันสังคม (เพดานค่าจ้าง ${SSO_MAX_WAGE.toLocaleString("th-TH")}) และภาษีหัก ณ ที่จ่าย ภ.ง.ด.1 อัตโนมัติ`}
+      onBack={back}
+      actions={
+        <>
+          <PillInput type="month" value={period} onChange={(e) => { if (e.target.value) { setPeriod(e.target.value); setLoadedFor(""); } }} className="h-9 w-[150px] text-sm font-mono" />
+          {editable && (
+            <PillButton variant="glass" onClick={save} disabled={!!busy || !lines.length} className="h-9 px-4 text-xs font-bold">
+              {busy === "save" ? <Loader2 size={14} className="animate-spin mr-1.5" /> : <Save size={14} className="mr-1.5" />} บันทึกร่าง
+            </PillButton>
+          )}
+          {status === "draft" && canPost && (
+            <PillButton variant="confirm" onClick={approve} disabled={!!busy || dirty} title={dirty ? "บันทึกร่างก่อนอนุมัติ" : undefined} className="h-9 px-4 text-xs font-bold">
+              {busy === "approve" ? <Loader2 size={14} className="animate-spin mr-1.5" /> : <CheckCircle2 size={14} className="mr-1.5" />} อนุมัติเงินเดือน
+            </PillButton>
+          )}
+        </>
+      }
+    />
   );
 
   const left = (
@@ -218,9 +215,10 @@ function PayrollEditor() {
       </GlassCard>
 
       {sel && selInput && (
-        <GlassCard className="p-4 space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-bold text-white">{sel.name} <span className="text-white/40 font-normal">· {sel.position || "-"} · {sel.employmentType === "daily" ? `ค่าจ้างวันละ ${baht(sel.rate)}` : `เงินเดือน ${baht(sel.rate)}`}</span></h3>
+        <FormCard
+          title={<>{sel.name} <span className="text-white/45 font-normal text-sm">· {sel.position || "-"} · {sel.employmentType === "daily" ? `ค่าจ้างวันละ ${baht(sel.rate)}` : `เงินเดือน ${baht(sel.rate)}`}</span></>}
+          accent="blue"
+          headerRight={
             <div className="flex items-center gap-3">
               {sel.bankAccount && <span className="text-[12px] text-white/50">{sel.bankName} {sel.bankAccount}</span>}
               {/* สลิปพิมพ์จากงวดที่บันทึกแล้ว (แก้แล้วยังไม่บันทึก = ยังพิมพ์ไม่ได้) */}
@@ -228,8 +226,9 @@ function PayrollEditor() {
                 <PillButton variant="glass" className="h-8 px-4 text-xs font-bold" onClick={() => setSlip({ id: `${period}~${sel.employeeDocId}`, name: sel.name })}><Printer size={14} className="mr-1.5" /> พิมพ์สลิป</PillButton>
               )}
             </div>
-          </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
+          }
+        >
+          <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5">
             {([
               ...(sel.employmentType === "daily" ? [["workDays", "วันทำงาน", sel.workDays]] : []),
               ["allowance", "เบี้ยเลี้ยง / สวัสดิการ", sel.allowance],
@@ -238,33 +237,39 @@ function PayrollEditor() {
               ["otherDeduction", "รายการหักอื่น", sel.otherDeduction],
               ["whtOverride", "ภาษี (เว้นว่าง = คำนวณ)", sel.whtOverride ?? ""],
             ] as [keyof PayrollInput, string, any][]).map(([k, label, v]) => (
-              <div key={k} className="space-y-1 min-w-0">
-                <label className="text-[12px] font-bold text-white/70 ml-1 truncate block">{label}</label>
+              <FormField key={k} label={label}>
                 <PillInput inputMode="decimal" disabled={!editable} value={String(selInput[k] ?? v ?? "")} onChange={(e) => setField(k, e.target.value.replace(/[^\d.]/g, ""))} placeholder={k === "whtOverride" ? baht(sel.wht) : "0"} className="w-full h-9 text-sm text-right font-mono" />
-              </div>
+              </FormField>
             ))}
           </div>
-        </GlassCard>
+        </FormCard>
       )}
 
       <DocumentPdfModal open={!!slip} onClose={() => setSlip(null)} source={slip ? { type: "payslip", id: slip.id } : undefined} title={`สลิปเงินเดือน ${slip?.name || ""} งวด ${periodLabel(period)}`} />
 
       {status === "approved" && canPost && (
-        <GlassCard className="p-4 space-y-3">
-          <h3 className="text-sm font-bold text-white">จ่ายเงินเดือน</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-[150px_minmax(0,1fr)_auto] gap-3 items-end">
-            <div className="space-y-1"><label className="text-[12px] font-bold text-white/70 ml-1">วันที่จ่าย</label><PillInput type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} className="w-full h-9 text-sm font-mono" /></div>
-            <div className="space-y-1 min-w-0"><label className="text-[12px] font-bold text-white/70 ml-1">บัญชีธนาคารที่จ่าย <span className="text-danger">*</span></label><PillInput value={bankAccount} onChange={(e) => setBankAccount(e.target.value)} placeholder="เช่น กสิกรไทย 123-4-56789-0" className="w-full h-9 text-sm" /></div>
+        <FormCard title="จ่ายเงินเดือน" accent="emerald">
+          <div className="grid grid-cols-1 sm:grid-cols-[150px_minmax(0,1fr)_auto] gap-3.5 items-end">
+            <FormField label="วันที่จ่าย">
+              <PillInput type="date" value={payDate} onChange={(e) => setPayDate(e.target.value)} className="w-full h-9 text-sm font-mono" />
+            </FormField>
+            <FormField label="บัญชีธนาคารที่จ่าย" required>
+              <PillInput value={bankAccount} onChange={(e) => setBankAccount(e.target.value)} placeholder="เช่น กสิกรไทย 123-4-56789-0" className="w-full h-9 text-sm" />
+            </FormField>
             <PillButton variant="confirm" onClick={pay} disabled={!!busy} className="h-9 px-5 text-xs font-bold">{busy === "pay" ? <Loader2 size={14} className="animate-spin mr-1.5" /> : <Landmark size={14} className="mr-1.5" />} บันทึกจ่าย ฿{baht(totals.net)}</PillButton>
           </div>
-        </GlassCard>
+        </FormCard>
       )}
 
       {(status === "draft" || status === "approved") && canPost && (
-        <GlassCard className="p-4 grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-3 items-end">
-          <div className="space-y-1 min-w-0"><label className="text-[12px] font-bold text-white/70 ml-1">ยกเลิกงวดนี้ (เหตุผล)</label><PillInput value={reason} onChange={(e) => setReason(e.target.value)} placeholder="เช่น คำนวณผิด ต้องทำใหม่" className="w-full h-9 text-sm" /></div>
-          <PillButton variant="danger" onClick={cancel} disabled={!!busy} className="h-9 px-4 text-xs font-bold"><Ban size={14} className="mr-1.5" /> ยกเลิกงวด</PillButton>
-        </GlassCard>
+        <FormCard title="ยกเลิกงวดเงินเดือน" accent="rose">
+          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_auto] gap-3.5 items-end">
+            <FormField label="เหตุผลการยกเลิก">
+              <PillInput value={reason} onChange={(e) => setReason(e.target.value)} placeholder="เช่น คำนวณผิด ต้องทำใหม่" className="w-full h-9 text-sm" />
+            </FormField>
+            <PillButton variant="danger" onClick={cancel} disabled={!!busy} className="h-9 px-4 text-xs font-bold"><Ban size={14} className="mr-1.5" /> ยกเลิกงวด</PillButton>
+          </div>
+        </FormCard>
       )}
 
       {companyId && (doc?.accrualJournalId || doc?.paymentJournalId) && (

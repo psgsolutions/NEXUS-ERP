@@ -11,6 +11,8 @@ import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { parseStatementCsv, type StatementRow } from "@/lib/subledgers";
+import { SmartSelect } from "@/components/ui/SmartComponents";
+import { thisMonthIn } from "@/lib/datetime";
 
 type TabId = "ar-aging" | "ar-statement" | "ap-aging" | "ap-statement" | "bank" | "cheques" | "reconcile" | "assets" | "valuation";
 const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
@@ -30,7 +32,7 @@ const RANGE: TabId[] = ["ar-statement", "ap-statement", "bank"];
 const money = (n: number) => (n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dash = (n: number) => (n ? money(n) : "-");
 const dateTh = (d: string) => { if (!d) return "-"; const [y, m, dd] = d.split("-").map(Number); return `${String(dd).padStart(2, "0")}/${String(m).padStart(2, "0")}/${y + 543}`; };
-const thisMonth = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
+const thisMonth = () => thisMonthIn();
 const TH_MONTHS = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
 const monthLabel = (ym: string) => { const [y, m] = ym.split("-").map(Number); return `${TH_MONTHS[m - 1]} ${y + 543}`; };
 
@@ -149,10 +151,7 @@ function SubledgersPage() {
       {ready && (tab === "ar-statement" || tab === "ap-statement") && (
         <div className="flex items-center gap-3">
           <span className="text-[12px] text-white/60 whitespace-nowrap">{tab === "ar-statement" ? "ลูกค้า" : "ผู้ขาย/ผู้รับเงิน"}</span>
-          <PillSelect value={party} onChange={(e) => setParty(e.target.value)} className="h-9 px-4 w-[380px] max-w-full text-sm">
-            {data.parties.length === 0 && <option value="">ยังไม่มีข้อมูล</option>}
-            {data.parties.map((p: any) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </PillSelect>
+          <div className="w-[380px] max-w-full"><SmartSelect allowCustom={false} inputClassName="h-9" value={party} onChange={(v) => { if (v) setParty(v); }} placeholder={data.parties.length === 0 ? "ยังไม่มีข้อมูล" : "พิมพ์ชื่อเพื่อค้นหา"} options={data.parties.map((p: any) => ({ value: p.id, label: p.name }))} /></div>
         </div>
       )}
       {ready && tab === "bank" && (
@@ -420,19 +419,36 @@ function BankAccountDialog({ value, companyId, onClose, onSaved }: { value: any;
       <div className="fixed inset-0 bg-black/80 backdrop-blur-sm" onClick={() => !busy && onClose()} />
       <div className="relative w-full max-w-[640px] max-h-[90vh] overflow-y-auto bg-surface-0 border border-white/10 rounded-2xl shadow-2xl">
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-          <h3 className="text-[16px] font-semibold text-white">{isEdit ? "แก้ไขบัญชีธนาคาร" : "เพิ่มบัญชีธนาคาร"}</h3>
+          <h3 className="text-[16px] font-semibold text-white">{isEdit ? "แก้ไขบัญชีธนาคาร / e-Wallet" : "เพิ่มบัญชีธนาคาร / e-Wallet"}</h3>
           <button type="button" onClick={onClose} disabled={busy} className="text-white/40 hover:text-white" aria-label="ปิด"><X size={18} /></button>
         </div>
         <div className="px-6 py-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {field("ชื่อเรียกบัญชี *", "name", { placeholder: "เช่น กสิกร ออมทรัพย์" })}
-          {field("เลขที่บัญชี *", "accountNo", { placeholder: "123-4-56789-0", className: "w-full h-9 text-sm font-mono" })}
-          {field("ธนาคาร", "bankName", { placeholder: "เช่น ธนาคารกสิกรไทย" })}
-          {field("สาขา", "branch")}
+          {field("ชื่อเรียกบัญชี *", "name", { placeholder: f.accountType === "EWALLET" ? "เช่น TrueMoney ร้านค้า" : "เช่น กสิกร ออมทรัพย์" })}
+          {field(f.accountType === "EWALLET" ? "เลขร้านค้า / เบอร์ / รหัส *" : "เลขที่บัญชี *", "accountNo", { placeholder: f.accountType === "EWALLET" ? "081-234-5678" : "123-4-56789-0", className: "w-full h-9 text-sm font-mono" })}
+          {field(f.accountType === "EWALLET" ? "ผู้ให้บริการ" : "ธนาคาร", "bankName", { placeholder: f.accountType === "EWALLET" ? "เช่น TrueMoney, Rabbit LINE Pay" : "เช่น ธนาคารกสิกรไทย" })}
+          {field("สาขา", "branch", { placeholder: f.accountType === "EWALLET" ? "ไม่บังคับ" : "" })}
           <div className="space-y-1">
             <label className="text-[12px] font-bold text-white/70 ml-1">ประเภทบัญชี</label>
-            <PillSelect value={f.accountType} onChange={(e) => setF({ ...f, accountType: e.target.value })} className="w-full h-9 text-sm">
-              <option value="SAVINGS">ออมทรัพย์</option><option value="CURRENT">กระแสรายวัน</option><option value="FIXED">ฝากประจำ</option>
+            <PillSelect
+              value={f.accountType}
+              onChange={(e) => setF({ ...f, accountType: e.target.value })}
+              disabled={isEdit && value.accountType === "EWALLET"}
+              className="w-full h-9 text-sm"
+            >
+              {(!isEdit || value.accountType !== "EWALLET") && (
+                <>
+                  <option value="SAVINGS">ออมทรัพย์ (1112-00)</option>
+                  <option value="CURRENT">กระแสรายวัน (1112-00)</option>
+                  <option value="FIXED">ฝากประจำ (1112-00)</option>
+                </>
+              )}
+              {(!isEdit || value.accountType === "EWALLET") && (
+                <option value="EWALLET">e-Wallet (1114-00)</option>
+              )}
             </PillSelect>
+            {f.accountType === "EWALLET" && (
+              <p className="text-[11px] text-white/45 ml-1">ลงบัญชี 1114-00 เงินใน e-Wallet · การถอนเข้าธนาคารให้บันทึกรายวัน Dr 1112-00 / Cr 1114-00</p>
+            )}
           </div>
           {field("ยอดยกมา (บาท)", "openingBalance", { type: "number", className: "w-full h-9 text-sm font-mono" })}
           {field("วันที่ของยอดยกมา", "openingDate", { type: "date" })}

@@ -8,7 +8,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download, Loader2, Plus, RotateCcw, Save, Trash2, Upload } from "lucide-react";
-import { GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillCheckbox, PillInput, PillSelect, cn } from "@/components/ui/Base";
+import { FormCard, GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillCheckbox, PillInput, PillSelect, cn } from "@/components/ui/Base";
 import { Field, NumCell, FIELD_W } from "@/components/projects/ProjectPlanEditors";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
@@ -102,22 +102,22 @@ export function ProjectTemplateSettings() {
 
   return (
     <div className="space-y-4" data-project-template>
-      <GlassCard className="p-5 space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="min-w-0">
-            <h3 className="text-[15px] font-bold text-white">แม่แบบแผนงานโครงการ</h3>
-            <p className="text-[12px] text-white/50">ปรับคลังงานที่ใช้สร้างแผนงานอัตโนมัติ (ขั้นแผนงานและงวดงาน) · {meta} · แก้แล้ว {changedCount} งาน · งานของบริษัท {tpl.extra.length} งาน</p>
+      <FormCard
+        title="แม่แบบแผนงานโครงการ"
+        headerRight={
+          <div className="flex flex-wrap items-center gap-2">
+            <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={exportYaml} disabled={!!busy}>{busy === "export" ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />} ส่งออก YAML</PillButton>
+            {canEdit && <>
+              <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={() => fileRef.current?.click()} disabled={!!busy} data-import-yaml>{busy === "import" ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />} นำเข้า YAML</PillButton>
+              <input ref={fileRef} type="file" accept=".yaml,.yml,text/yaml" className="hidden" onChange={(e) => pickFile(e.target.files?.[0])} data-yaml-file />
+              <PillButton variant="ghost" className="h-9 px-4 text-xs" disabled={!!busy || (!changedCount && !tpl.extra.length && !tpl.defaults)}
+                onClick={async () => { if (await showConfirm("กลับเป็นแม่แบบมาตรฐานทั้งหมด? (ยังไม่บันทึกจนกว่าจะกดบันทึก)")) setTpl({ tasks: {}, extra: [] }); }}><RotateCcw size={13} /> แม่แบบมาตรฐาน</PillButton>
+              <PillButton variant="confirm" className="h-9 px-5 text-xs font-bold" disabled={!dirty || !!busy} onClick={save} data-save-template>{busy === "save" ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} บันทึก</PillButton>
+            </>}
           </div>
-          <span className="flex-1" />
-          <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={exportYaml} disabled={!!busy}>{busy === "export" ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />} ส่งออก YAML</PillButton>
-          {canEdit && <>
-            <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={() => fileRef.current?.click()} disabled={!!busy} data-import-yaml>{busy === "import" ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />} นำเข้า YAML</PillButton>
-            <input ref={fileRef} type="file" accept=".yaml,.yml,text/yaml" className="hidden" onChange={(e) => pickFile(e.target.files?.[0])} data-yaml-file />
-            <PillButton variant="ghost" className="h-9 px-4 text-xs" disabled={!!busy || (!changedCount && !tpl.extra.length && !tpl.defaults)}
-              onClick={async () => { if (await showConfirm("กลับเป็นแม่แบบมาตรฐานทั้งหมด? (ยังไม่บันทึกจนกว่าจะกดบันทึก)")) setTpl({ tasks: {}, extra: [] }); }}><RotateCcw size={13} /> แม่แบบมาตรฐาน</PillButton>
-            <PillButton variant="confirm" className="h-9 px-5 text-xs font-bold" disabled={!dirty || !!busy} onClick={save} data-save-template>{busy === "save" ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} บันทึก</PillButton>
-          </>}
-        </div>
+        }
+      >
+        <p className="text-[12px] text-white/50">ปรับคลังงานที่ใช้สร้างแผนงานอัตโนมัติ (ขั้นแผนงานและงวดงาน) · {meta} · แก้แล้ว {changedCount} งาน · งานของบริษัท {tpl.extra.length} งาน</p>
 
         {preview && (
           <div className="rounded-xl border border-nexus-teal/30 bg-nexus-teal/[0.05] p-3 space-y-2" data-import-preview>
@@ -138,7 +138,7 @@ export function ProjectTemplateSettings() {
             </Field>
           ))}
         </div>
-      </GlassCard>
+      </FormCard>
 
       {busy === "load" && !catalog.length && <GlassCard className="p-5 text-white/50 text-[14px]"><Loader2 size={14} className="inline animate-spin mr-2" />กำลังโหลด…</GlassCard>}
 

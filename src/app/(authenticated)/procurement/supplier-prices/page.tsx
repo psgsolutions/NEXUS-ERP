@@ -51,7 +51,7 @@ export default function SupplierPricesImportPage() {
     // ราคาต่อหน่วยหลักของสินค้า (หน่วยซื้อ/แพ็ค = แปลงให้ · หน่วยไม่ตรง = ไม่นำเข้า)
     const unitPrice = product ? priceInProductUnit(r.price, r.unit, product) : r.price;
     const status: Status = r.errors.length ? "invalid" : !supplierId ? "noSupplier" : !product ? "noProduct" : unitPrice === null ? "unitMismatch" : "ready";
-    return { ...r, price: unitPrice ?? r.price, supplierId, product, status, unitNote: unitPrice === null ? `ไฟล์คิดต่อ ${r.unit} แต่สินค้าใช้หน่วย ${product?.unit || "-"}` : unitPrice !== r.price ? `แปลงจาก ${money(r.price)}/${r.unit}` : "" };
+    return { ...r, price: unitPrice ?? r.price, supplierId, product, status, unitNote: unitPrice === null ? !r.unit ? "สินค้านี้มีหลายหน่วย ระบุหน่วยของราคาในไฟล์" : `ไฟล์คิดต่อ ${r.unit} แต่สินค้าใช้หน่วย ${product?.unit || "-"}` : unitPrice !== r.price ? `แปลงจาก ${money(r.price)}/${r.unit}` : "" };
   }), [rows, map, suppliers, bySku]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = (s: Status) => view.filter((v) => v.status === s).length;
   const unmatchedNames = useMemo(() => Array.from(new Set(rows.filter((r) => r.supplierName && !matchSupplierId(r.supplierName, suppliers)).map((r) => r.supplierName))), [rows, suppliers]);

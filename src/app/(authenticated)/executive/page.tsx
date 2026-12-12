@@ -1,17 +1,20 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Activity, Banknote, FileClock, HandCoins, Loader2, ReceiptText, RefreshCw, ShoppingBasket, TrendingUp, Wallet } from "lucide-react";
 import { GlassCard, MasterMetricCard, PillButton, cn } from "@/components/ui/Base";
 import { RevenueExpenseChart } from "@/components/dashboard/RevenueExpenseChart";
 import { MonthlySummaryCard } from "@/components/dashboard/MonthlySummaryCard";
+import { CashCalendarCard, TaxDueCard, TopSalesCard, type ExecutiveCardsData } from "@/components/dashboard/ExecutiveCards";
 import { useAuth } from "@/context/AuthContext";
+import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
 import { apiFetch } from "@/lib/api-client";
+import { resolveCompanySettings } from "@/lib/company-settings";
 import { compactBaht, fullBaht, type MonthlyPL } from "@/lib/dashboard-metrics";
 import type { AgingSummary } from "@/lib/executive-metrics";
 
-interface ExecutiveReport {
+interface ExecutiveReport extends ExecutiveCardsData {
   generatedAt: string;
   cash: { cash: number; bank: number; total: number };
   profit: {
@@ -34,6 +37,8 @@ const AP_COLOR = "#d95926";
 export default function ExecutiveDashboardPage() {
   const router = useRouter();
   const { companyId } = useAuth();
+  const { data: companyDoc } = useRealtimeDocument<any>(companyId ? `companies/${companyId}` : null);
+  const settings = useMemo(() => resolveCompanySettings(companyDoc), [companyDoc]);
   const [data, setData] = useState<ExecutiveReport | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -46,7 +51,7 @@ export default function ExecutiveDashboardPage() {
       const res = await apiFetch("/api/reports/executive", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ companyId }),
+        body: JSON.stringify({ companyId, include: ["cashCalendar", "taxDue", "topSales"] }),
       });
       const result = await res.json();
       if (!res.ok || !result.success) throw new Error(result.error || "โหลดข้อมูลไม่สำเร็จ");
@@ -154,6 +159,15 @@ export default function ExecutiveDashboardPage() {
             <PipelineRow label="ใบสั่งซื้อที่ยังไม่ตั้งหนี้" item={data?.pipeline.purchaseOpen} href="/procurement" />
           </div>
         </GlassCard>
+      </div>
+
+      {/* ปฏิทินกระแสเงินสด 8 สัปดาห์ */}
+      <CashCalendarCard data={data?.cashCalendar} loading={loading} locale={settings.locale} />
+
+      {/* ภาษีที่ต้องยื่น + ยอดขายสูงสุด */}
+      <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <TaxDueCard items={data?.taxDue} loading={loading} locale={settings.locale} calendar={settings.calendar} />
+        <TopSalesCard data={data?.topSales} loading={loading} locale={settings.locale} calendar={settings.calendar} />
       </div>
 
       {/* อายุลูกหนี้ / เจ้าหนี้ */}

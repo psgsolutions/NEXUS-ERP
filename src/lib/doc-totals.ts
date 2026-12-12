@@ -1,5 +1,6 @@
 import { normalizeRecipe } from "./service-recipe";
 import { DEFAULT_VAT_RATE, divRound, fromSatang, percentOfSatang, rateBp, roundBaht, splitVatInclusiveSatang, toSatang, vatOnBaseSatang } from "./money";
+import { THAI_DEFAULTS } from "./company-settings";
 /**
  * ยอดเอกสารซื้อ/ขายจากรายการ — server คำนวณซ้ำเสมอ (ไม่เชื่อตัวเลขจากหน้าจอ)
  * ใช้กับ ใบขอซื้อ / ใบสั่งซื้อ / ใบสั่งขาย
@@ -35,7 +36,7 @@ export function lineDiscount(it: any): number {
 }
 
 /** ทำความสะอาดรายการ (เก็บเฉพาะฟิลด์ที่ใช้) — ตัดหัวข้อกลุ่มและบรรทัดจำนวน 0 ออก */
-export function sanitizeLines(raw: any, max = 300): any[] {
+export function sanitizeLines(raw: any, max = 300, whtRates: readonly number[] = THAI_DEFAULTS.whtRates): any[] {
   return (Array.isArray(raw) ? raw : []).slice(0, max)
     .filter((it: any) => it && it.itemType !== "GROUP_HEADER" && num(it.qty) > 0)
     .map((it: any, i: number) => ({
@@ -51,7 +52,7 @@ export function sanitizeLines(raw: any, max = 300): any[] {
       cost: r2(Math.max(0, num(it.cost ?? it.costPrice))),
       discountType: it.discountType === "AMOUNT" ? "AMOUNT" : "PERCENT",
       discountValue: r2(Math.max(0, num(it.discountValue ?? (str(it.discount).endsWith("%") ? str(it.discount).slice(0, -1) : 0)))),
-      whtRate: [0, 1, 2, 3, 5].includes(num(it.whtRate)) ? num(it.whtRate) : 0,
+      whtRate: whtRates.includes(num(it.whtRate)) ? num(it.whtRate) : 0,
       isOptional: !!it.isOptional,
       // สูตรงานบริการ: วัสดุต่อหน่วย (เบิกตอนส่งของ = สูตร × จำนวน)
       recipe: str(it.itemType).toUpperCase() === "SERVICE" ? normalizeRecipe(it.recipe) : null,
@@ -77,8 +78,9 @@ export interface DocTotals {
 /**
  * whtRate: อัตราหัก ณ ที่จ่ายทั้งเอกสาร · "lines" = ใช้อัตรารายบรรทัด (line.whtRate) เช่น ค่าบริการ 3% ในใบเดียวกับสินค้า (ใบสั่งขาย)
  * docDiscount: ส่วนลดท้ายบิล (บาท) หักก่อนคิด VAT — กระจายตามสัดส่วนเมื่อคิดหัก ณ ที่จ่ายรายบรรทัด
+ * vatRate: อัตรา VAT (%) ของบริษัท (settings.vatRate) ไม่ส่ง = 7%
  */
-export function computeDocTotals(lines: any[], vatMode: VatMode, whtRate: number | "lines" = 0, docDiscount = 0): DocTotals {
+export function computeDocTotals(lines: any[], vatMode: VatMode, whtRate: number | "lines" = 0, docDiscount = 0, vatRate: number = DEFAULT_VAT_RATE): DocTotals {
   // ยอดรวมรายการคำนวณแบบเดิม (ไม่ปัดรายบรรทัด) แล้วแปลงเป็นสตางค์ครั้งเดียว — VAT / หัก ณ ที่จ่าย / ยอดสุทธิ
   // คำนวณจากสตางค์ (จำนวนเต็ม) ทั้งหมด จึงไม่เพี้ยนจากทศนิยมลอยตัว และ ยอดรวม = ก่อน VAT + VAT พอดีเสมอ (src/lib/money.ts)
   const counted = lines.filter((l) => !l.isOptional);
@@ -88,13 +90,13 @@ export function computeDocTotals(lines: any[], vatMode: VatMode, whtRate: number
   const docDiscF = Math.min(beforeDocF, Math.max(0, num(docDiscount)));
   const afterDiscount = toSatang(Math.max(0, beforeDocF - docDiscF));
   let subTotal = afterDiscount, vatAmount = 0, grandTotal = afterDiscount;
-  if (vatMode === "exclusive") { vatAmount = vatOnBaseSatang(afterDiscount); grandTotal = afterDiscount + vatAmount; }
-  else if (vatMode === "inclusive") { const split = splitVatInclusiveSatang(afterDiscount); subTotal = split.base; vatAmount = split.vat; }
+  if (vatMode === "exclusive") { vatAmount = vatOnBaseSatang(afterDiscount, vatRate); grandTotal = afterDiscount + vatAmount; }
+  else if (vatMode === "inclusive") { const split = splitVatInclusiveSatang(afterDiscount, vatRate); subTotal = split.base; vatAmount = split.vat; }
   let whtAmount = 0;
   if (whtRate !== "lines") {
     whtAmount = percentOfSatang(subTotal, Math.max(0, num(whtRate)));
   } else {
-    // Σ ยอดบรรทัด × อัตรา × (หลังส่วนลดท้ายบิล ÷ ก่อนส่วนลดท้ายบิล) [÷ 1.07 ถ้ารวม VAT]
+    // Σ ยอดบรรทัด × อัตรา × (หลังส่วนลดท้ายบิล ÷ ก่อนส่วนลดท้ายบิล) [÷ (1 + VAT%) ถ้ารวม VAT]
     // ยอดบรรทัดเก็บละเอียด 1/10,000 สตางค์ (ไม่ปัดรายบรรทัด) แล้วหารเป็นเศษส่วนจำนวนเต็ม ปัดครั้งเดียว
     const inclusive = vatMode === "inclusive";
     let weighted = BigInt(0), beforeDoc = BigInt(0);
@@ -105,7 +107,7 @@ export function computeDocTotals(lines: any[], vatMode: VatMode, whtRate: number
     }
     if (beforeDoc > BigInt(0)) {
       const numerator = weighted * BigInt(afterDiscount) * BigInt(inclusive ? 10000 : 1);
-      const denominator = BigInt(10000) * beforeDoc * BigInt(inclusive ? 10000 + rateBp(DEFAULT_VAT_RATE) : 1);
+      const denominator = BigInt(10000) * beforeDoc * BigInt(inclusive ? 10000 + rateBp(vatRate) : 1);
       whtAmount = divRound(numerator, denominator);
     }
   }

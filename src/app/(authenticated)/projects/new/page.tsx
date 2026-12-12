@@ -27,9 +27,12 @@ import {
   Wrench,
 } from "lucide-react";
 import {
+  DocumentPageHeader,
+  FormCard,
   PillButton,
   PillInput,
   PillSelect,
+  ReadonlyFieldValue,
   cn,
   Toast,
   NexusTable,
@@ -66,6 +69,9 @@ import { useProducts } from "@/hooks/useProducts";
 import { hasDatasheet, productSpecText } from "@/lib/spec-items";
 import { ProjectPlanSection } from "@/components/projects/ProjectPlanSection";
 import { billingTimeline, checkPlan, docPlan, docSla, EMPTY_TEMPLATE, generatePlan, installmentsFromTimeline, methodCode, normalizeOverrides, normalizeProfile, normalizeTemplate, timelineFromInstallments, type PlanContext, type PlanOverrides, type PlanProfile, type TemplateConfig } from "@/lib/project-plan";
+import { todayIn } from "@/lib/datetime";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
+import { vatOf } from "@/lib/money";
 
 const STEPS = [
   { title: "ข้อมูลโครงการ" },
@@ -87,7 +93,7 @@ const DAY = 86400e3;
 
 const baht = (n: number) => `฿${(Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const r2 = (n: number) => Math.round(n * 100) / 100;
-const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const today = () => todayIn();
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 const daysBetween = (a: string, b: string) => {
   const s = Date.parse(`${a}T00:00:00Z`);
@@ -100,6 +106,7 @@ export default function NewProjectPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, companyId, role, roles } = useAuth();
+  const { vatRate } = useCompanySettings();
   const currentCompanyId = companyId || "";
   const [step, setStep] = useState(0);
   const [visited, setVisited] = useState<Set<number>>(() => new Set([0]));
@@ -558,7 +565,7 @@ export default function NewProjectPage() {
     if (selectedCustomerId.trim().length < 2) { setStep(0); return showToast("กรุณาระบุลูกค้าก่อนออกใบเสนอราคา", true); }
     if (budget.equipCount + budget.laborCount === 0) return showToast("กรุณาเพิ่มรายการสินค้าหรืองานบริการก่อน", true);
     const docDate = today();
-    const vat = r2(budget.totalRev * 0.07);
+    const vat = vatOf(budget.totalRev, vatRate);
     const qLines = [
       ...documentItems.map((it: any) => ({
         itemType: it.itemType || "PRODUCT", productId: it.productId || "", sku: it.sku || "", productName: it.name || "",
@@ -726,17 +733,11 @@ export default function NewProjectPage() {
 
   // ---------- ส่วนประกอบเล็ก ----------
   const segLabel = (text: string, extra?: React.ReactNode) => (
-    <label className="text-[12px] font-bold text-white/70 ml-1 flex items-center gap-1.5 min-h-[18px]">{text}{extra}</label>
+    <label className="text-[11px] font-medium text-white/45 pl-2.5 flex items-center gap-1.5 min-h-[16px]">{text}{extra}</label>
   );
   const segBtn = (activeOn: boolean) => cn(
     "h-9 px-4 rounded-full text-[12px] font-bold border transition-all flex items-center gap-1.5 whitespace-nowrap",
     activeOn ? "bg-nexus-teal/15 border-nexus-teal/40 text-nexus-teal" : "bg-white/[0.02] border-white/10 text-white/50 hover:text-white"
-  );
-  const cardTitle = (icon: React.ReactNode, text: string, right?: React.ReactNode) => (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="text-sm font-bold text-white flex items-center gap-2">{icon} {text}</h3>
-      {right}
-    </div>
   );
   const row = (children: React.ReactNode) => <div className="flex flex-wrap gap-3">{children}</div>;
   const typeLabel = PROJECT_TYPES.find((t) => t.code === projectTypeCode)?.label || "ยังไม่เลือก";
@@ -745,32 +746,25 @@ export default function NewProjectPage() {
 
   // ---------- Header ----------
   const headerContent = (
-    <div className="flex flex-col gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-5 rounded-3xl backdrop-blur-xl">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-4 min-w-0">
-          <PillButton variant="glass" onClick={() => router.back()} className="w-9 h-9 p-0 flex items-center justify-center shrink-0">
-            <ArrowLeft size={20} />
-          </PillButton>
-          <div className="min-w-0">
-            <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-2xl font-semibold text-white tracking-tight">{editDocId ? "แก้ไขโครงการ" : "สร้างโครงการใหม่"}</h1>
-              <span className="px-3 py-1 rounded-full bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal text-sm font-mono font-bold">
-                {projectId || "ออกเลขเมื่อบันทึก"}
-              </span>
-              {isGov && stage !== "CONTRACTED" && (
-                <span className="px-3 py-1 rounded-full bg-warning/10 border border-warning/30 text-warning text-xs font-bold">แผนโครงการ</span>
-              )}
-            </div>
-            <p className="text-sm text-white/60 mt-1">กรอกทีละขั้น ระบบตั้งค่าใช้จ่าย แผนงาน และรายละเอียดโครงการให้อัตโนมัติ แก้ไขได้ทุกจุด</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap justify-end">
-          <PillButton variant="glass" onClick={() => router.back()} className="h-9 px-4 text-xs font-bold text-white/60">ยกเลิก</PillButton>
-          <PillButton variant="glass" onClick={() => handleSaveProject(true)} disabled={isSubmitting || !canCreate} className="h-9 px-4 text-xs font-bold">
-            {stage === "CONTRACTED" ? "บันทึกฉบับร่าง" : "บันทึกแผนโครงการ"}
-          </PillButton>
-        </div>
-      </div>
+    <div className="space-y-3">
+      <DocumentPageHeader
+        title={editDocId ? "แก้ไขโครงการ" : "สร้างโครงการใหม่"}
+        docNumber={projectId || "ออกเลขเมื่อบันทึก"}
+        badges={
+          isGov && stage !== "CONTRACTED" ? (
+            <span className="px-3 py-1 rounded-full bg-warning/10 border border-warning/30 text-warning text-xs font-bold">แผนโครงการ</span>
+          ) : undefined
+        }
+        subtitle="กรอกทีละขั้น ระบบตั้งค่าใช้จ่าย แผนงาน และรายละเอียดโครงการให้อัตโนมัติ แก้ไขได้ทุกจุด"
+        actions={
+          <>
+            <PillButton variant="glass" onClick={() => router.back()} className="h-9 px-4 text-xs font-bold text-white/60">ยกเลิก</PillButton>
+            <PillButton variant="glass" onClick={() => handleSaveProject(true)} disabled={isSubmitting || !canCreate} className="h-9 px-4 text-xs font-bold">
+              {stage === "CONTRACTED" ? "บันทึกฉบับร่าง" : "บันทึกแผนโครงการ"}
+            </PillButton>
+          </>
+        }
+      />
 
       {/* ขั้นตอน */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
@@ -803,9 +797,12 @@ export default function NewProjectPage() {
   // ---------- ขั้นที่ 1: ข้อมูลโครงการ ----------
   const maintDef = MAINTENANCE_LEVELS.find((l) => l.code === maintLevel) || MAINTENANCE_LEVELS[0];
   const maintenanceCard = maintSource && (
-    <GlassCard className="p-5 space-y-3 border-nexus-blue/25">
-      {cardTitle(<Wrench size={16} className="text-nexus-blue" />, `บำรุงรักษาอุปกรณ์จากโครงการ ${maintSource.projectId}`,
-        <span className="text-[11px] text-white/40 truncate max-w-[50%]" title={maintSource.name}>{maintSource.name}</span>)}
+    <FormCard
+      title={`บำรุงรักษาอุปกรณ์จากโครงการ ${maintSource.projectId}`}
+      icon={<Wrench size={15} />}
+      accent="blue"
+      headerRight={<span className="text-[11px] text-white/40 truncate max-w-[260px]" title={maintSource.name}>{maintSource.name}</span>}
+    >
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1.5">
           {segLabel("ระดับการบำรุงรักษา")}
@@ -848,13 +845,13 @@ export default function NewProjectPage() {
           <Sparkles size={13} className="mr-1.5" /> สร้างรายการบำรุงรักษา
         </PillButton>
       </div>
-    </GlassCard>
+    </FormCard>
   );
 
   const stepGeneral = (
     <div className="space-y-4">
       {maintenanceCard}
-      <GlassCard className="p-5 space-y-4">
+      <FormCard title="ข้อมูลโครงการ" icon={<Briefcase size={15} />}>
         <div className="flex flex-wrap gap-x-6 gap-y-3">
           <div className="space-y-1.5">
             {segLabel("ประเภทลูกค้า")}
@@ -931,10 +928,9 @@ export default function NewProjectPage() {
             <PillInput value={clientReference} onChange={(e) => setClientReference(e.target.value)} placeholder="เลขที่ใบเสนอราคา" className="w-full h-9 text-sm font-mono" />
           </Field>
         </>)}
-      </GlassCard>
+      </FormCard>
 
-      <GlassCard className="p-5 space-y-3">
-        {cardTitle(<Receipt size={16} className="text-nexus-teal" />, isGov ? "งบประมาณและการจัดซื้อจัดจ้าง" : "เงื่อนไขการว่าจ้าง")}
+      <FormCard title={isGov ? "งบประมาณและการจัดซื้อจัดจ้าง" : "เงื่อนไขการว่าจ้าง"} icon={<Receipt size={15} />}>
         {isGov ? (
           <>
             {row(<>
@@ -969,10 +965,9 @@ export default function NewProjectPage() {
                 <PillInput value={govTorDocNo} onChange={(e) => setGovTorDocNo(e.target.value)} placeholder="เช่น TOR-2569-015" className="w-full h-9 text-sm font-mono" />
               </Field>
               <Field label="มูลค่าโครงการ (รวม VAT)" w={200} grow>
-                <div className={cn("h-9 px-4 rounded-full border flex items-center justify-end text-[12px] font-mono font-bold",
-                  overBudget || overRefPrice ? "border-warning/40 bg-warning/10 text-warning" : "border-white/10 bg-white/[0.02] text-white/80")}>
+                <ReadonlyFieldValue align="right" mono className={overBudget || overRefPrice ? "text-warning" : undefined}>
                   {baht(contractValue)}
-                </div>
+                </ReadonlyFieldValue>
               </Field>
             </>)}
             {(overBudget || overRefPrice) && (
@@ -993,10 +988,9 @@ export default function NewProjectPage() {
             </Field>
           </>)
         )}
-      </GlassCard>
+      </FormCard>
 
-      <GlassCard className="p-5 space-y-3">
-        {cardTitle(<MapPin size={16} className="text-nexus-blue" />, "สถานที่และผู้ติดต่อหน้างาน")}
+      <FormCard title="สถานที่และผู้ติดต่อหน้างาน" icon={<MapPin size={15} />} accent="blue">
         {row(<>
           <Field label="สถานที่ดำเนินงาน" w={280} grow>
             <PillInput value={siteLocation} onChange={(e) => setSiteLocation(e.target.value)} placeholder="อาคาร / ชั้น / ที่อยู่ หรือลิงก์แผนที่" className="w-full h-9 text-sm" />
@@ -1027,7 +1021,7 @@ export default function NewProjectPage() {
             );
           })}
         </div>
-      </GlassCard>
+      </FormCard>
     </div>
   );
 
@@ -1058,14 +1052,23 @@ export default function NewProjectPage() {
 
   const stepItems = (
     <div className="space-y-4">
-      <GlassCard className="p-5 space-y-3">
-        {cardTitle(<FileSpreadsheet size={16} className="text-nexus-teal" />, `สินค้าและพัสดุ (${documentItems.length} รายการ)`, quotationActions)}
+      <FormCard
+        title={`สินค้าและพัสดุ (${documentItems.length} รายการ)`}
+        icon={<FileSpreadsheet size={15} />}
+        headerRight={quotationActions}
+        cleanForm={false}
+      >
         <DocumentItemsTable items={documentItems} onChange={(newItems) => setDocumentItems(newItems)} isLocked={false} taxType="EXCLUSIVE" />
-      </GlassCard>
+      </FormCard>
 
-      <GlassCard className="p-5 space-y-3">
-        {cardTitle(<Wrench size={16} className="text-nexus-blue" />, `งานบริการและค่าแรงติดตั้ง (${projectLabors.length} รายการ)`,
-          <PillButton variant="glass" onClick={() => setProjectLabors((prev) => [...prev, { id: Date.now(), name: "", type: "lump-sum", points: 1, materialCost: 0, laborCost: 0, cost: 0, price: 0 }])} className="h-8 px-3 text-xs font-bold text-nexus-blue border-nexus-blue/30">+ เพิ่มงานบริการ</PillButton>)}
+      <FormCard
+        title={`งานบริการและค่าแรงติดตั้ง (${projectLabors.length} รายการ)`}
+        icon={<Wrench size={15} />}
+        accent="blue"
+        headerRight={
+          <PillButton variant="glass" onClick={() => setProjectLabors((prev) => [...prev, { id: Date.now(), name: "", type: "lump-sum", points: 1, materialCost: 0, laborCost: 0, cost: 0, price: 0 }])} className="h-8 px-3 text-xs font-bold text-nexus-blue border-nexus-blue/30">+ เพิ่มงานบริการ</PillButton>
+        }
+      >
         {projectLabors.length === 0 ? (
           <div className="p-4 border border-dashed border-white/10 rounded-2xl text-center text-white/40 text-xs">ยังไม่มีงานบริการ — งานติดตั้ง เดินสาย ทดสอบระบบ ฝึกอบรม ฯลฯ</div>
         ) : (
@@ -1105,16 +1108,18 @@ export default function NewProjectPage() {
             })}
           </div>
         )}
-      </GlassCard>
+      </FormCard>
 
-      <GlassCard className="p-5 space-y-3">
-        {cardTitle(<Receipt size={16} className="text-warning" />, "ค่าใช้จ่ายดำเนินงานโครงการ",
-          <span className="text-[11px] text-white/40">อัตราอัตโนมัติตามขนาด รูปแบบงาน และระยะเวลาโครงการ · แก้ไขได้ทุกแถว</span>)}
+      <FormCard
+        title="ค่าใช้จ่ายดำเนินงานโครงการ"
+        icon={<Receipt size={15} />}
+        accent="warning"
+        headerRight={<span className="text-[11px] text-white/40">อัตราอัตโนมัติตามขนาด รูปแบบงาน และระยะเวลาโครงการ · แก้ไขได้ทุกแถว</span>}
+      >
         <ExpensesEditor expenses={expenses} amounts={expenseAmounts} onChange={(next) => setExpenseRows(next)} onReset={() => setExpenseRows(null)} />
-      </GlassCard>
+      </FormCard>
 
-      <GlassCard className="p-5 space-y-4">
-        {cardTitle(<Target size={16} className="text-nexus-teal" />, "กำไรและราคาขาย")}
+      <FormCard title="กำไรและราคาขาย" icon={<Target size={15} />}>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
             ["ต้นทุนตรง", baht(budget.totalCost), "text-white"],
@@ -1133,14 +1138,16 @@ export default function NewProjectPage() {
             <NumCell kind="pct" value={targetMargin} onChange={(v) => setTargetMargin(Math.min(80, v))} suffix="%" />
           </Field>
           <Field label="ราคาขายที่ได้กำไรตามเป้า (ก่อน VAT)" w={260} grow>
-            <div className="h-9 px-4 rounded-full border border-white/10 bg-white/[0.02] flex items-center justify-between gap-3 text-[12px]">
-              <b className="font-mono text-white">{suggestedPrice > 0 ? baht(suggestedPrice) : "-"}</b>
-              {suggestedPrice > 0 && budget.totalRev > 0 && (
-                <span className={cn("font-mono text-[12px]", suggestedPrice >= budget.totalRev ? "text-warning" : "text-nexus-teal")}>
-                  {suggestedPrice >= budget.totalRev ? "+" : ""}{baht(suggestedPrice - budget.totalRev)}
-                </span>
-              )}
-            </div>
+            <ReadonlyFieldValue mono>
+              <span className="inline-flex items-center gap-3">
+                <span>{suggestedPrice > 0 ? baht(suggestedPrice) : "-"}</span>
+                {suggestedPrice > 0 && budget.totalRev > 0 && (
+                  <span className={cn("font-mono text-[12px]", suggestedPrice >= budget.totalRev ? "text-warning" : "text-nexus-teal")}>
+                    {suggestedPrice >= budget.totalRev ? "+" : ""}{baht(suggestedPrice - budget.totalRev)}
+                  </span>
+                )}
+              </span>
+            </ReadonlyFieldValue>
           </Field>
           <PillButton variant="confirm" onClick={applyTargetMargin} disabled={!(budget.totalCost > 0)} className="h-9 px-4 text-xs font-bold" title="ปรับราคาขายทุกรายการตามสัดส่วน แล้วปัดราคาต่อหน่วยขึ้นเป็นเลขกลม">
             <Sparkles size={13} className="mr-1.5" /> ปรับราคาขายทุกรายการตามเป้า
@@ -1153,7 +1160,7 @@ export default function NewProjectPage() {
             {govReferencePrice > 0 && ` · ราคากลาง ${baht(govReferencePrice)}`}
           </p>
         )}
-      </GlassCard>
+      </FormCard>
     </div>
   );
 
@@ -1168,9 +1175,11 @@ export default function NewProjectPage() {
       projectDocId={editDocId}
     />
   ) : (
-    <GlassCard className="p-5 space-y-3">
-      {cardTitle(<CalendarRange size={16} className="text-nexus-teal" />, "แผนงานและงวดงาน",
-        <span className="text-[11px] text-white/40">{timelineEdited ? "แก้ไขเอง" : `แผนมาตรฐาน: ${typeLabel} · ${durationDays} วัน`}</span>)}
+    <FormCard
+      title="แผนงานและงวดงาน"
+      icon={<CalendarRange size={15} />}
+      headerRight={<span className="text-[11px] text-white/40">{timelineEdited ? "แก้ไขเอง" : `แผนมาตรฐาน: ${typeLabel} · ${durationDays} วัน`}</span>}
+    >
       <TimelineEditor
         phases={timeline}
         onChange={(next) => setTimelineEdited(next)}
@@ -1179,15 +1188,17 @@ export default function NewProjectPage() {
         startDate={startDate}
         endDate={endDate}
       />
-    </GlassCard>
+    </FormCard>
   );
 
   // ---------- ขั้นที่ 4: รายละเอียดโครงการ ----------
   const stepDocument = (
     <div className="space-y-4">
-    <GlassCard className="p-5 space-y-3">
-      {cardTitle(<ClipboardList size={16} className="text-nexus-teal" />, "รูปแบบคุณลักษณะเฉพาะของแต่ละรายการ",
-        <span className="text-[11px] text-white/40">เลือกได้หลายรูปแบบต่อรายการ · ข้อความไปอยู่ในหัวข้อคุณลักษณะเฉพาะ</span>)}
+    <FormCard
+      title="รูปแบบคุณลักษณะเฉพาะของแต่ละรายการ"
+      icon={<ClipboardList size={15} />}
+      headerRight={<span className="text-[11px] text-white/40">เลือกได้หลายรูปแบบต่อรายการ · ข้อความไปอยู่ในหัวข้อคุณลักษณะเฉพาะ</span>}
+    >
       <SpecChoiceEditor
         rows={specRows}
         library={specLibrary}
@@ -1197,13 +1208,17 @@ export default function NewProjectPage() {
         onReset={(id) => setSpecUser((prev) => { const n = { ...prev }; delete n[id]; return n; })}
         manageHref={can(roles, "settings:manage") ? "/settings?tab=specs" : undefined}
       />
-    </GlassCard>
-    <GlassCard className="p-5 space-y-4">
-      {cardTitle(<FileText size={16} className="text-nexus-teal" />, isGov ? "รายละเอียดโครงการ (ร่างขอบเขตของงาน)" : "รายละเอียดโครงการ",
+    </FormCard>
+    <FormCard
+      title={isGov ? "รายละเอียดโครงการ (ร่างขอบเขตของงาน)" : "รายละเอียดโครงการ"}
+      icon={<FileText size={15} />}
+      headerRight={
         <PillButton variant="glass" onClick={() => { setDocEdited({}); setDocSource({}); }} className="h-8 px-3 text-xs font-bold text-white/60">
           <Sparkles size={13} className="mr-1" /> สร้างใหม่ทั้งหมด
-        </PillButton>)}
-      <p className="text-[12px] text-white/45 -mt-2">เรียงหัวข้อตามแบบ{isGov ? "ร่างขอบเขตของงาน (TOR) ภาครัฐ" : "เอกสารโครงการ"} ข้อความที่แก้ไขหรือให้ AI เรียบเรียงจะบันทึกเป็นของโครงการนี้ และไม่ถูกสร้างทับ</p>
+        </PillButton>
+      }
+    >
+      <p className="text-[12px] text-white/45 -mt-1">เรียงหัวข้อตามแบบ{isGov ? "ร่างขอบเขตของงาน (TOR) ภาครัฐ" : "เอกสารโครงการ"} ข้อความที่แก้ไขหรือให้ AI เรียบเรียงจะบันทึกเป็นของโครงการนี้ และไม่ถูกสร้างทับ</p>
       <DocSectionsEditor
         defs={docDefs}
         sections={docSections}
@@ -1218,7 +1233,7 @@ export default function NewProjectPage() {
         onAi={runAi}
         aiBusy={aiBusy}
       />
-    </GlassCard>
+    </FormCard>
     </div>
   );
 
@@ -1232,14 +1247,10 @@ export default function NewProjectPage() {
 
   const stepReview = (
     <div className="space-y-4">
-      <GlassCard className="p-5 space-y-4">
-        {cardTitle(<Users size={16} className="text-nexus-blue" />, "ผู้จัดการโครงการและทีมงาน")}
+      <FormCard title="ผู้จัดการโครงการและทีมงาน" icon={<Users size={15} />} accent="blue">
         {row(<>
           <Field label="ผู้จัดการโครงการ" required w={240} grow>
-            <PillSelect value={projectManagerUid} onChange={(e) => setProjectManagerUid(e.target.value)} className="w-full h-9 text-sm font-bold">
-              <option value="">-- เลือกผู้จัดการโครงการ --</option>
-              {userOptions.map((u: any) => <option key={u.uid} value={u.uid}>{u.name}</option>)}
-            </PillSelect>
+            <SmartSelect allowCustom={false} inputClassName="h-9" value={projectManagerUid} onChange={setProjectManagerUid} placeholder="พิมพ์ชื่อผู้จัดการโครงการ" options={userOptions.map((u: any) => ({ value: u.uid, label: u.name }))} />
           </Field>
           <Field label="เพิ่มทีมงาน" w={240} grow>
             <PillSelect
@@ -1269,7 +1280,7 @@ export default function NewProjectPage() {
             ))}
           </div>
         )}
-      </GlassCard>
+      </FormCard>
 
       {gpLow && (
         <div className={cn("p-4 rounded-2xl border flex items-start gap-3", budget.gpPercent < 0 ? "bg-danger/10 border-danger/30" : "bg-warning/10 border-warning/30")}>
@@ -1284,9 +1295,8 @@ export default function NewProjectPage() {
       )}
 
       <div className="grid grid-cols-1 2xl:grid-cols-2 gap-4">
-        <GlassCard className="p-5">
-          {cardTitle(<Briefcase size={16} className="text-nexus-teal" />, "ตรวจทานข้อมูล")}
-          <div className="mt-2">
+        <FormCard title="ตรวจทานข้อมูล" icon={<Briefcase size={15} />} cleanForm={false}>
+          <div>
             {reviewRow("ชื่อโครงการ", projectName)}
             {reviewRow(isGov ? "หน่วยงาน" : "ลูกค้า", customerName ? `${customerName}${isNewCustomer ? " (ใหม่)" : ""}` : "")}
             {reviewRow("รูปแบบงาน", `${typeLabel} · ${isGov ? "ภาครัฐ" : "เอกชน"}${isGov ? ` · ${PROJECT_STAGES.find((s) => s.code === stage)?.label}` : ""}`)}
@@ -1299,7 +1309,7 @@ export default function NewProjectPage() {
             {reviewRow("ผู้จัดการโครงการ", projectManagerName)}
             {reviewRow("ทีมงาน", assignedTeam.length ? assignedTeam.map((m) => m.name).join(", ") : "-")}
           </div>
-        </GlassCard>
+        </FormCard>
 
         <GlassCard className="p-0 overflow-hidden self-start">
           <NexusTable headers={["หมวด", "ต้นทุน", "ราคาขาย"]}>
@@ -1328,8 +1338,7 @@ export default function NewProjectPage() {
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <GlassCard className="p-5 space-y-2">
-          {cardTitle(<ClipboardList size={16} className="text-nexus-teal" />, `เอกสารบังคับ (${typeConfig?.requiredDocuments.length || 0} รายการ)`)}
+        <FormCard title={`เอกสารบังคับ (${typeConfig?.requiredDocuments.length || 0} รายการ)`} icon={<ClipboardList size={15} />} cleanForm={false}>
           {!typeConfig && <p className="text-[12px] text-white/40">เลือกรูปแบบงานเพื่อดูเอกสารที่ต้องใช้</p>}
           {typeConfig?.requiredDocuments.map((d) => (
             <div key={d.docCode} className="flex items-center justify-between gap-3 py-1.5 border-b border-white/5 last:border-0">
@@ -1337,9 +1346,8 @@ export default function NewProjectPage() {
               <span className={cn("text-[11px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap", d.isMandatory ? "text-warning border-warning/30 bg-warning/10" : "text-white/40 border-white/10")}>{d.isMandatory ? "บังคับ" : "ไม่บังคับ"}</span>
             </div>
           ))}
-        </GlassCard>
-        <GlassCard className="p-5 space-y-2">
-          {cardTitle(<ShieldCheck size={16} className="text-nexus-teal" />, "ขั้นตอนอนุมัติหลังส่ง")}
+        </FormCard>
+        <FormCard title="ขั้นตอนอนุมัติหลังส่ง" icon={<ShieldCheck size={15} />} cleanForm={false}>
           {APPROVAL_STEPS.map((s) => (
             <div key={s.stepOrder} className="flex items-start gap-3 py-1.5 border-b border-white/5 last:border-0">
               <span className="w-6 h-6 rounded-full bg-white/10 text-white/70 text-[12px] font-mono flex items-center justify-center shrink-0">{s.stepOrder}</span>
@@ -1349,7 +1357,7 @@ export default function NewProjectPage() {
               </div>
             </div>
           ))}
-        </GlassCard>
+        </FormCard>
       </div>
     </div>
   );

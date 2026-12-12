@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
+import { dateKeyIn, todayIn } from "@/lib/datetime";
 import { 
   BarChart3, 
   TrendingUp, 
@@ -35,11 +36,11 @@ export function DailySummaryModal({ isOpen, onClose }: DailySummaryModalProps) {
   const { data: transactions } = useRealtimeCollection<any>(`companies/${companyId}/sales_transactions`);
 
   // สรุปเฉพาะบิลของวันนี้ตามเวลาไทย
-  const todayKey = new Date(Date.now() + 7 * 3600e3).toISOString().split("T")[0];
+  const todayKey = todayIn();
   const summary = useMemo(() => {
     const today = transactions.filter((t: any) => {
       const ms = t.createdAt?.seconds ? t.createdAt.seconds * 1000 : 0;
-      return ms && new Date(ms + 7 * 3600e3).toISOString().startsWith(todayKey);
+      return ms && dateKeyIn(ms) === todayKey;
     });
     const payments = { CASH: 0, PROMPTPAY: 0, CARD: 0, TRANSFER: 0 } as Record<string, number>;
     const byProduct = new Map<string, { name: string; qty: number; total: number }>();

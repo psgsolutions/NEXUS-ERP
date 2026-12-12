@@ -163,11 +163,10 @@ export function SecureDeleteAction({
 
           <div className="pt-4 flex gap-4">
             <PillButton 
-              className="flex-1 bg-danger border-danger shadow-neon-blue"
-              style={{ boxShadow: '0 0 15px rgba(239, 68, 68, 0.4)' }}
+              className="flex-1"
               onClick={handleDelete}
               disabled={isDeleting || confirmText !== "DELETE"}
-             variant="confirm">ยืนยัน</PillButton>
+              variant="danger">ยืนยัน</PillButton>
             <PillButton 
               variant="ghost" 
               className="flex-1"

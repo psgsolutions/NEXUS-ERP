@@ -1,0 +1,16 @@
+# มาตรฐาน UI แบบละเอียด
+
+เพิ่มเติมจาก `AGENTS.md` ข้อ 9 (ขัดกันให้ยึดข้อ 9) · กันจอกระพริบ: `.agents/rules/anti-flicker-glassmorphism.md` · ตารางรายการสินค้า: `docs/DOCUMENT_TABLE_STANDARD_TH.md` · ล้นกรอบ ตาราง ช่องเลือก: `docs/MODULE_NOTES_TH.md` ข้อ 8
+
+1. **ตรวจข้อมูลทุกช่องกรอกก่อนบันทึก**: ชนิด ช่องบังคับ ความยาว อีเมล เลขผู้เสียภาษี 13 หลัก พร้อมข้อความผิดพลาดที่ชัด
+2. **ป้ายภาษาไทยไม่มีวงเล็บอังกฤษ** ("ข้อมูลลูกค้า" ไม่ใช่ "ข้อมูลลูกค้า (Customer Info)") ทั้ง label, placeholder, หัวตาราง
+3. **คอมโพเนนต์กลางทรงแคปซูล** `PillInput`, `SmartSelect`, `StepperInput`, `PillTabs`, `PillButton` · `SmartSelect` พิมพ์และกรองในช่องเดียว ไม่มีปุ่ม "+ เพิ่ม" ค่าใหม่บันทึกเมื่อกดบันทึก · `StepperInput` ปุ่มขึ้นบน/ลงล่างแนวตั้ง
+4. **ช่องอ่านอย่างเดียว** ไม่มีไอคอนหรือป้ายที่ดูกดได้ ใช้ `pointer-events-none select-none cursor-default`
+5. **ตัวอักษร**: เนื้อหา/ค่าในตาราง/ช่องกรอก 14px `font-normal`/`font-medium` · ป้ายหัวช่องและหัวตาราง 12px `font-semibold`/`font-bold` `text-white/60` · ปุ่มและป้ายสถานะ `font-bold` 12–14px
+6. **ปุ่มโปร่งเท่านั้น**: `PillButton` `variant` glass/primary/confirm/save/warning/danger ห้ามสีทึบ (`bg-nexus-teal text-black`, `bg-blue-500` ฯลฯ) และห้ามเขียนสีทับ `variant`
+7. **การ์ดและฟอร์มกลาง** (`src/components/ui/FormPrimitives.tsx`, re-export ใน `Base.tsx` — ต้นแบบจากหน้าสร้างใบเสนอราคา):
+   - ใช้ `FormCard`, `FormField`, `ReadonlyFieldValue`, `DocumentPageHeader` แทนการเขียน `<div>`/`<label>`/ฟังก์ชัน `Field` ซ้ำในแต่ละหน้า
+   - `FormCard` เปิดโหมดไร้กรอบ (`nexus-clean-form`) เป็นค่าเริ่มต้น: `bg-neutral-900/90 border border-white/15 rounded-3xl p-4 shadow-2xl border-l-4` ไล่สี accent (`teal`/`blue`/`purple`/`emerald`/`amber`/`warning`/`rose`) · หัวการ์ด `text-base font-semibold text-white/85` มีเส้นคั่น `border-b border-white/10 pb-2` · การ์ดตารางรายการตั้ง `cleanForm={false}`
+   - `FormField` แยกสายตาลาเบลกับข้อมูล: ลาเบล `11px font-medium text-white/45 pl-2.5` · ข้อมูลในการ์ด `15px font-semibold` สูง `32px` (มีค่าแล้วไร้กรอบ 3 ด้าน + เส้นใต้บาง, ช่องว่างกรอบแคปซูลจาง, ชี้/โฟกัสกรอบแคปซูลเต็ม) · แถบค้นหา/ตัวกรองหัวตารางและหน้า POS คงกรอบแคปซูลชัดไว้เหมือนเดิม
+   - ปุ่มอิสระใช้ความสูงกลาง `--button-h-sm/md/lg` (`36/40/48px`), ปุ่มย่อยในแถว/ตาราง/หัวช่องใช้ `data-compact-controls=""` (`26/30px`)
+8. **เมนูอยู่ชั้นบนสุด**: portal ไป `document.body` (`FloatingLayer`, `fixed z-[999999]`) ตามตำแหน่งต้นทางเมื่อ scroll/resize ห้าม `absolute` ในกล่อง `overflow-hidden`/`overflow-x-auto`

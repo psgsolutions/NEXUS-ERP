@@ -3,21 +3,22 @@
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSystemDialog } from "@/context/DialogContext";
-import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, Plus, ShieldCheck, Trash2 } from "lucide-react";
-import { GlassCard, PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
+import { AlertCircle, CheckCircle2, Loader2, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { DocumentPageHeader, FormCard, FormField, GlassCard, PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { ACCOUNT_TYPE_TH, BOOK_TYPES, CHART_OF_ACCOUNTS } from "@/lib/chart-of-accounts";
+import { todayIn } from "@/lib/datetime";
 
 interface Line { id: number; accountCode: string; description: string; debit: string; credit: string }
 
 const baht = (n: number) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const num = (s: string) => Math.round((Number(String(s).replace(/,/g, "")) || 0) * 100) / 100;
 const cleanAmount = (s: string) => s.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1").replace(/^(\d*\.\d{0,2}).*$/, "$1");
-const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const today = () => todayIn();
 let seq = 0;
 const blankLine = (): Line => ({ id: ++seq, accountCode: "", description: "", debit: "", credit: "" });
 
@@ -98,25 +99,19 @@ export default function NewJournalEntryPage() {
   };
 
   const header = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-5 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={back} className="w-9 h-9 p-0 flex items-center justify-center"><ArrowLeft size={20} /></PillButton>
-        <div>
-          <h1 className="text-2xl font-semibold text-white tracking-tight">บันทึกบัญชีด้วยมือ</h1>
-          <p className="text-sm text-white/60 mt-1">ลงรายการเดบิต / เครดิตตามผังบัญชี บันทึกเป็นรายการรออนุมัติก่อนลงบัญชี</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <PillButton variant="glass" onClick={back} className="h-9 px-4 text-xs font-bold text-white/60">ยกเลิก</PillButton>
-        <PillButton variant="confirm" onClick={save} disabled={!ready || saving} className="h-9 px-5 text-xs font-bold">
-          {saving ? <><Loader2 size={14} className="animate-spin mr-1.5" /> กำลังบันทึก...</> : <><ShieldCheck size={14} className="mr-1.5" /> บันทึกรายการ</>}
-        </PillButton>
-      </div>
-    </div>
-  );
-
-  const label = (t: string, req?: boolean) => (
-    <label className="text-[12px] font-bold text-white/70 ml-1">{t}{req && <span className="text-danger ml-1">*</span>}</label>
+    <DocumentPageHeader
+      title="บันทึกบัญชีด้วยมือ"
+      subtitle="ลงรายการเดบิต / เครดิตตามผังบัญชี บันทึกเป็นรายการรออนุมัติก่อนลงบัญชี"
+      onBack={back}
+      actions={
+        <>
+          <PillButton variant="glass" onClick={back} className="h-9 px-4 text-xs font-bold text-white/60">ยกเลิก</PillButton>
+          <PillButton variant="confirm" onClick={save} disabled={!ready || saving} className="h-9 px-5 text-xs font-bold">
+            {saving ? <><Loader2 size={14} className="animate-spin mr-1.5" /> กำลังบันทึก...</> : <><ShieldCheck size={14} className="mr-1.5" /> บันทึกรายการ</>}
+          </PillButton>
+        </>
+      }
+    />
   );
 
   const left = (
@@ -124,37 +119,34 @@ export default function NewJournalEntryPage() {
       {!canSave && <div className="p-3 rounded-xl text-xs font-bold border bg-warning/10 border-warning/20 text-warning">บัญชีผู้ใช้ของคุณไม่มีสิทธิ์บันทึกบัญชี</div>}
       {error && <div className="p-3 rounded-xl text-xs font-bold border bg-danger/10 border-danger/20 text-danger">{error}</div>}
 
-      <GlassCard className="p-5 space-y-3">
-        <h3 className="text-sm font-bold text-white">ข้อมูลรายการ</h3>
+      <FormCard title="ข้อมูลรายการ">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="space-y-1">
-            {label("วันที่", true)}
+          <FormField label="วันที่" required>
             <PillInput type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full h-9 text-sm font-mono" />
-          </div>
-          <div className="space-y-1">
-            {label("สมุดรายวัน")}
+          </FormField>
+          <FormField label="สมุดรายวัน">
             <PillSelect value={bookType} onChange={(e) => setBookType(e.target.value)} className="w-full h-9 text-sm">
               {BOOK_TYPES.map((b) => <option key={b.code} value={b.code}>{b.code} · {b.name}</option>)}
             </PillSelect>
-          </div>
-          <div className="space-y-1">
-            {label("เอกสารอ้างอิง")}
+          </FormField>
+          <FormField label="เอกสารอ้างอิง">
             <PillInput value={reference} onChange={(e) => setReference(e.target.value)} placeholder="เช่น เลขที่สัญญา, ใบแจ้งหนี้" className="w-full h-9 text-sm" />
-          </div>
+          </FormField>
         </div>
-        <div className="space-y-1">
-          {label("คำอธิบายรายการ", true)}
+        <FormField label="คำอธิบายรายการ" required>
           <PillInput value={description} onChange={(e) => setDescription(e.target.value)} placeholder="เช่น บันทึกค่าเสื่อมราคาประจำเดือน, ปรับปรุงค่าใช้จ่ายค้างจ่าย" className="w-full h-9 text-sm" />
-        </div>
-      </GlassCard>
+        </FormField>
+      </FormCard>
 
-      <GlassCard className="p-5 space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="text-sm font-bold text-white">รายการบัญชี</h3>
+      <FormCard
+        title="รายการบัญชี"
+        accent="blue"
+        headerRight={
           <PillButton variant="glass" onClick={() => setLines((ls) => [...ls, blankLine()])} className="h-8 px-4 text-xs font-bold">
             <Plus size={14} className="mr-1" /> เพิ่มบรรทัด
           </PillButton>
-        </div>
+        }
+      >
         <div className="nexus-table-wrap">
           <table className="w-full table-fixed text-[12px]">
             <colgroup>
@@ -208,7 +200,7 @@ export default function NewJournalEntryPage() {
           </table>
         </div>
         <p className="text-[11px] text-white/40">ดับเบิลคลิกช่องเดบิตหรือเครดิตเพื่อเติมยอดที่ขาดให้สมดุลอัตโนมัติ</p>
-      </GlassCard>
+      </FormCard>
     </div>
   );
 

@@ -44,6 +44,7 @@ const nextConfig: NextConfig = {
   // สร้าง PDF ฝั่ง server (/api/documents/pdf): ให้ Node โหลด react-pdf ตรง ไม่ผ่าน bundler
   serverExternalPackages: ['@react-pdf/renderer'],
   experimental: {
+    agentUpgrade: "security",
     optimizePackageImports: ['lucide-react', '@tiptap/react', 'firebase', 'firebase-admin'],
   },
   allowedDevOrigins: ['192.168.139.7'],

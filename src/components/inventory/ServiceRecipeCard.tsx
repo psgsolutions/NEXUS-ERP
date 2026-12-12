@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Calculator, ListTree, Maximize2, Save } from "lucide-react";
-import { GlassCard, Modal, PillButton } from "@/components/ui/Base";
+import { FormCard, Modal, PillButton } from "@/components/ui/Base";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
 import { normalizeRecipe } from "@/lib/service-recipe";
@@ -50,18 +50,17 @@ function ManualRecipeCard({ companyId, product, canEdit, saved }: { companyId: s
 
   return (
     <div data-service-recipe>
-      <GlassCard className="p-4 border-white/5 space-y-3">
-        <div className="flex items-center gap-2">
-          <ListTree size={14} className="text-nexus-teal" />
-          <h4 className="text-[12px] font-bold text-white/80 uppercase tracking-widest flex-1">สูตรงานบริการ (ค่าแรง + วัสดุ)</h4>
-          <PillButton variant="glass" className="h-8 px-3 text-[11px] normal-case tracking-normal" onClick={() => setExpanded(true)} data-recipe-expand><Maximize2 size={12} /> ขยาย</PillButton>
-        </div>
+      <FormCard
+        title="สูตรงานบริการ (ค่าแรง + วัสดุ)"
+        icon={<ListTree size={15} />}
+        headerRight={<PillButton variant="glass" className="h-8 px-3 text-[11px] normal-case tracking-normal" onClick={() => setExpanded(true)} data-recipe-expand><Maximize2 size={12} /> ขยาย</PillButton>}
+      >
         <ServiceRecipeEditor companyId={companyId} draft={draft} onChange={setDraft} canEdit={canEdit} excludeId={product?.id}
           price={price} onPriceChange={setPrice} canCreateProducts={canEdit} />
         {canEdit && dirty && <PillButton variant="primary" className="h-9 px-4 text-xs w-full" disabled={busy} onClick={save} data-save-recipe><Save size={13} /> บันทึกสูตรงานบริการ</PillButton>}
-      </GlassCard>
+      </FormCard>
       <Modal isOpen={expanded} onClose={() => setExpanded(false)} title={`สูตรงานบริการ · ${product?.name || ""}`} maxWidth="max-w-[1100px]">
-        <div className="p-6 space-y-4">
+        <div className="p-6 space-y-4 nexus-clean-form">
           <ServiceRecipeEditor companyId={companyId} draft={draft} onChange={setDraft} canEdit={canEdit} excludeId={product?.id}
             price={price} onPriceChange={setPrice} canCreateProducts={canEdit} />
           <div className="flex justify-end gap-2">
@@ -110,18 +109,17 @@ function BomRecipeCard({ companyId, product, canEdit, spec, savedInputs }: { com
   };
   return (
     <div data-service-recipe>
-      <GlassCard className="p-4 border-white/5 space-y-3">
-        <div className="flex items-center gap-2">
-          <Calculator size={14} className="text-nexus-teal" />
-          <h4 className="text-[12px] font-bold text-white/80 uppercase tracking-widest">สูตร BOM {spec.kind}{spec.variant ? ` · ${VARIANT_TH[spec.variant] || spec.variant}` : ""}</h4>
-        </div>
+      <FormCard
+        title={`สูตร BOM ${spec.kind}${spec.variant ? ` · ${VARIANT_TH[spec.variant] || spec.variant}` : ""}`}
+        icon={<Calculator size={15} />}
+      >
         <p className="text-[12px] text-white/50">กรอกระยะเฉลี่ยต่อจุดที่ใช้บ่อย ระบบแตกอุปกรณ์ ข้อต่อ ค่าแรง จากราคากลางและตั้งค่า BOM · ใบเสนอราคากรอกระยะต่อบรรทัดได้เอง</p>
         <BomCalculator spec={draftSpec} inputs={inputs} onInputs={setInputs} settings={settings} resolve={resolve} unit={product?.unit || "จุด"} disabled={!canEdit} onExpand={() => setExpanded(true)} />
         {specDirty && <p className="text-[12px] text-warning">แก้รายการในสูตรแล้ว ยังไม่ได้บันทึก</p>}
         {canEdit && <PillButton variant="primary" className="h-9 px-4 text-xs w-full" disabled={busy} onClick={save} data-save-bom><Save size={13} /> บันทึกเป็นค่าเริ่มต้นของงานนี้{dirty ? "" : " (และราคาขายตาม markup)"}</PillButton>}
-      </GlassCard>
+      </FormCard>
       <Modal isOpen={expanded} onClose={() => setExpanded(false)} title={`รายการอุปกรณ์ในสูตร · ${product?.name || ""}`}>
-        <div className="p-6 space-y-4" data-bom-expanded>
+        <div className="p-6 space-y-4 nexus-clean-form" data-bom-expanded>
           <p className="text-[12px] text-white/50">
             {canEdit ? "แก้จำนวนต่อหน่วยได้ในตาราง (รายการที่คิดตามระยะจะเก็บส่วนที่ปรับไว้ ระยะเปลี่ยนสูตรยังคิดตาม) · ลบรายการด้วยปุ่มถังขยะ · เพิ่มอุปกรณ์หรือค่าแรงจากช่องค้นหาใต้ตาราง" : "ดูรายการอุปกรณ์ทั้งหมดในสูตร"}
           </p>

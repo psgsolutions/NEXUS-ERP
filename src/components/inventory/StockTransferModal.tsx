@@ -14,11 +14,14 @@ import {
   PillInput, 
   PillSelect, 
   Modal, 
-  NexusDataField,
+  FormCard,
+  FormField,
+  ReadonlyFieldValue,
 } from "@/components/ui/Base";
 import { useInventory } from "@/hooks/useInventory";
 import { useSystemDialog } from "@/context/DialogContext";
 import { cn } from "@/lib/utils";
+import { SmartSelect } from "@/components/ui/SmartComponents";
 
 interface StockTransferModalProps {
   isOpen: boolean;
@@ -76,163 +79,124 @@ export function StockTransferModal({ isOpen, onClose, onConfirm }: StockTransfer
       maxWidth="max-w-[1600px]"
     >
       <div className="flex h-full divide-x divide-white/5 bg-surface-0">
-        <div className="flex-1 overflow-y-auto p-12 custom-scrollbar">
-          <div className="max-w-4xl mx-auto space-y-12">
-            <div className="flex justify-between items-end border-b border-white/5 pb-8">
-               <div className="space-y-1">
-                  <p className="text-[12px] font-semibold text-nexus-blue uppercase tracking-[0.2em]">Inter-Warehouse Logistics</p>
-                  <h4 className="text-xl font-semibold text-white uppercase tracking-tight">บันทึกโอนย้ายพัสดุ</h4>
-               </div>
-            </div>
+        <div className="flex-1 overflow-y-auto p-6 sm:p-8 custom-scrollbar">
+          <div className="max-w-4xl mx-auto space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <FormCard title="1. เส้นทางการโอนย้าย" icon={<MapPin size={15} />} accent="blue">
+                <div className="grid grid-cols-2 gap-3.5">
+                  <FormField label="คลังต้นทาง">
+                    <PillSelect 
+                      value={formData.fromWarehouse}
+                      onChange={(e) => setFormData({...formData, fromWarehouse: e.target.value})}
+                      className="w-full h-9 text-danger"
+                    >
+                      <option value="MAIN">คลังสินค้าหลัก</option>
+                      <option value="RAYONG">คลังหน้างาน (ระยอง)</option>
+                    </PillSelect>
+                  </FormField>
+                  <FormField label="คลังปลายทาง">
+                    <PillSelect 
+                      value={formData.toWarehouse}
+                      onChange={(e) => setFormData({...formData, toWarehouse: e.target.value})}
+                      className="w-full h-9 text-nexus-teal"
+                    >
+                      <option value="RAYONG">คลังหน้างาน (ระยอง)</option>
+                      <option value="MAIN">คลังสินค้าหลัก</option>
+                    </PillSelect>
+                  </FormField>
+                </div>
+                <FormField label="ผู้ทำรายการ">
+                  <PillSelect 
+                    value={formData.requester}
+                    onChange={(e) => setFormData({...formData, requester: e.target.value})}
+                    className="w-full h-9"
+                  >
+                    <option value="Kriangkrai M.">เกรียงไกร ม.</option>
+                    <option value="Somchai J.">สมชาย จ.</option>
+                  </PillSelect>
+                </FormField>
+                <FormField label="วัตถุประสงค์">
+                  <PillSelect 
+                    value={formData.reason}
+                    onChange={(e) => setFormData({...formData, reason: e.target.value})}
+                    className="w-full h-9"
+                  >
+                    <option value="Stock Replenishment">เติมสต็อกสินค้า</option>
+                    <option value="Site Installation">เบิกใช้หน้างาน</option>
+                    <option value="RMA / Return">ส่งคืน / เคลมสินค้า</option>
+                  </PillSelect>
+                </FormField>
+              </FormCard>
 
-            <div className="grid grid-cols-2 gap-10">
-               <div className="space-y-8">
-                  <div className="flex items-center gap-3 text-nexus-blue">
-                     <MapPin size={18} />
-                     <h5 className="text-[12px] font-semibold uppercase tracking-widest">1. เส้นทางการโอนย้าย</h5>
-                  </div>
-                  <div className="space-y-6">
-                     <div className="grid grid-cols-2 gap-4">
-                        <Field label="คลังต้นทาง">
-                           <PillSelect 
-                             value={formData.fromWarehouse}
-                             onChange={(e) => setFormData({...formData, fromWarehouse: e.target.value})}
-                             className="w-full h-9 px-6 rounded-full text-danger border-danger/20 bg-danger/5"
-                           >
-                              <option value="MAIN">Main Warehouse</option>
-                              <option value="RAYONG">Site Warehouse (Rayong)</option>
-                           </PillSelect>
-                        </Field>
-                        <Field label="คลังปลายทาง">
-                           <PillSelect 
-                             value={formData.toWarehouse}
-                             onChange={(e) => setFormData({...formData, toWarehouse: e.target.value})}
-                             className="w-full h-9 px-6 rounded-full text-nexus-teal border-nexus-teal/20 bg-nexus-teal/5"
-                           >
-                              <option value="RAYONG">Site Warehouse (Rayong)</option>
-                              <option value="MAIN">Main Warehouse</option>
-                           </PillSelect>
-                        </Field>
-                     </div>
-                     <Field label="ผู้ทำรายการ">
-                        <PillSelect 
-                          value={formData.requester}
-                          onChange={(e) => setFormData({...formData, requester: e.target.value})}
-                          className="w-full h-9 px-6 rounded-full"
-                        >
-                           <option value="Kriangkrai M.">Kriangkrai M.</option>
-                           <option value="Somchai J.">Somchai J.</option>
-                        </PillSelect>
-                     </Field>
-                     <Field label="วัตถุประสงค์">
-                        <PillSelect 
-                          value={formData.reason}
-                          onChange={(e) => setFormData({...formData, reason: e.target.value})}
-                          className="w-full h-9 px-6 rounded-full"
-                        >
-                           <option value="Stock Replenishment">เติมสต็อกสินค้า</option>
-                           <option value="Site Installation">เบิกใช้หน้างาน</option>
-                           <option value="RMA / Return">ส่งคืน / เคลมสินค้า</option>
-                        </PillSelect>
-                     </Field>
-                  </div>
-               </div>
-
-               <div className="space-y-8">
-                  <div className="flex items-center gap-3 text-white">
-                     <Package size={18} />
-                     <h5 className="text-[12px] font-semibold uppercase tracking-widest">2. รายการพัสดุ</h5>
-                  </div>
-                  <div className="space-y-6">
-                     <div className="p-8 rounded-2xl bg-white/[0.02] border border-white/5 space-y-6">
-                        <Field label="เลือกพัสดุ">
-                           <PillSelect 
-                             value={formData.productId}
-                             onChange={(e) => setFormData({...formData, productId: e.target.value})}
-                             className="w-full h-9 px-6 rounded-full"
-                           >
-                              <option value="">เลือกพัสดุ...</option>
-                              {products.map(p => (
-                                <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>
-                              ))}
-                           </PillSelect>
-                        </Field>
-                        
-                        <div className="space-y-3">
-                           <p className="text-[11px] font-semibold text-white/20 uppercase tracking-widest ml-1">รายละเอียดการโอน</p>
-                           {selectedProduct && (
-                             <div className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.03] border border-white/5 group hover:border-nexus-blue/30 transition-all">
-                                <div className="space-y-1">
-                                   <p className="text-sm font-semibold text-white">{selectedProduct.name}</p>
-                                   <p className="text-[11px] text-white/20 uppercase font-semibold tracking-widest">คงเหลือในคลัง: {selectedProduct.stockStatus?.onHand || 0} หน่วย</p>
-                                </div>
-                                <div className="flex items-center gap-4">
-                                   <PillInput 
-                                     type="number" 
-                                     value={formData.qty}
-                                     onChange={(e) => setFormData({...formData, qty: Number(e.target.value)})}
-                                     placeholder="Qty" 
-                                     className="w-24 h-9 px-4 rounded-full text-center font-black" 
-                                   />
-                                </div>
-                             </div>
-                           )}
-                        </div>
-                     </div>
-                  </div>
-               </div>
+              <FormCard title="2. รายการพัสดุ" icon={<Package size={15} />}>
+                <FormField label="เลือกพัสดุ">
+                  <SmartSelect allowCustom={false} inputClassName="h-9" value={formData.productId} onChange={(v) => setFormData({...formData, productId: v})} placeholder="พิมพ์ชื่อหรือรหัสพัสดุ" options={products.map(p => ({ value: p.id, label: `${p.name} (${p.sku})` }))} />
+                </FormField>
+                
+                <div className="space-y-2.5 pt-1">
+                  <p className="text-[11px] font-semibold text-white/45">รายละเอียดการโอน</p>
+                  {selectedProduct && (
+                    <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-white/[0.03] border border-white/10">
+                      <div className="space-y-0.5 min-w-0">
+                        <p className="text-[14px] font-semibold text-white truncate">{selectedProduct.name}</p>
+                        <p className="text-[11px] text-white/45 font-medium">คงเหลือในคลัง: {selectedProduct.stockStatus?.onHand || 0} หน่วย</p>
+                      </div>
+                      <FormField label="จำนวน" className="w-24 shrink-0">
+                        <PillInput 
+                          type="number" 
+                          value={formData.qty}
+                          onChange={(e) => setFormData({...formData, qty: Number(e.target.value)})}
+                          placeholder="0" 
+                          className="w-full h-9 text-center font-mono font-bold" 
+                        />
+                      </FormField>
+                    </div>
+                  )}
+                </div>
+              </FormCard>
             </div>
           </div>
         </div>
 
-        <div className="w-[380px] bg-surface-1 p-12 flex flex-col border-l border-white/5 overflow-y-auto custom-scrollbar">
-           <div className="flex-1 space-y-10">
-              <div className="space-y-1">
-                <p className="text-[12px] font-semibold text-white/20 uppercase tracking-[0.2em]">Logistics Intelligence</p>
-                <h5 className="text-sm font-semibold text-white uppercase tracking-tight">Security & Audit</h5>
-              </div>
+        <div className="w-[340px] bg-surface-1 p-6 flex flex-col border-l border-white/5 overflow-y-auto custom-scrollbar">
+          <div className="flex-1 space-y-5">
+            <FormCard title="สรุปและตรวจสอบสิทธิ์" accent="blue" cleanForm={false}>
+              <FormField label="สถานะการโอน">
+                <ReadonlyFieldValue className="text-nexus-teal">พร้อมโอนย้าย</ReadonlyFieldValue>
+              </FormField>
+              <FormField label="ลำดับความสำคัญ">
+                <ReadonlyFieldValue>ปกติ</ReadonlyFieldValue>
+              </FormField>
+            </FormCard>
 
-              <div className="p-8 rounded-2xl bg-nexus-blue/5 border border-nexus-blue/20 space-y-6">
-                 <NexusDataField label="สถานะการโอน" value="READY" className="text-nexus-teal" />
-                 <NexusDataField label="ลำดับความสำคัญ" value="NORMAL" />
-              </div>
+            <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
+              <p className="text-[12px] text-white/55 leading-relaxed">
+                รายการจะถูกจองชั่วคราวในคลังต้นทางทันทีที่กดยืนยัน และจะตัดสต็อกจริงเมื่อคลังปลายทางกดยืนยันการรับ
+              </p>
+            </div>
+          </div>
 
-              <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 space-y-4">
-                 <p className="text-[11px] text-white/40 font-bold leading-relaxed uppercase tracking-widest">
-                    * รายการจะถูก 'Soft Reserve' ในคลังต้นทางทันทีที่กดยืนยัน และจะตัดสต็อกจริงเมื่อคลังปลายทางกดยืนยันการรับ
-                 </p>
-              </div>
-           </div>
-
-           <div className="space-y-4">
-              <PillButton 
-                className={cn("w-full px-8 shadow-neon-blue uppercase tracking-[0.2em]", isSaving && "opacity-50 pointer-events-none")} 
-                onClick={handleConfirm}
-                disabled={isSaving}
-              >
-                 <ShieldCheck size={22} className={isSaving ? "animate-pulse" : ""} />
-                 {isSaving ? "กำลังบันทึก..." : "ยืนยันการโอน"}
-              </PillButton>
-              <PillButton 
-                variant="ghost" 
-                className={cn("w-full text-white/20 hover:text-white uppercase tracking-widest", isSaving && "opacity-50 pointer-events-none")} 
-                onClick={onClose}
-                disabled={isSaving}
-              >
-                 ยกเลิก
-              </PillButton>
-           </div>
+          <div className="space-y-2.5 pt-4 border-t border-white/5">
+            <PillButton 
+              variant="confirm"
+              className={cn("w-full h-9 text-xs font-bold", isSaving && "opacity-50 pointer-events-none")} 
+              onClick={handleConfirm}
+              disabled={isSaving}
+            >
+              <ShieldCheck size={16} className={isSaving ? "animate-pulse" : ""} />
+              {isSaving ? "กำลังบันทึก..." : "ยืนยันการโอน"}
+            </PillButton>
+            <PillButton 
+              variant="ghost" 
+              className={cn("w-full h-9 text-xs", isSaving && "opacity-50 pointer-events-none")} 
+              onClick={onClose}
+              disabled={isSaving}
+            >
+              ยกเลิก
+            </PillButton>
+          </div>
         </div>
       </div>
     </Modal>
-  );
-}
-
-function Field({ label, children }: { label: string, children: React.ReactNode }) {
-  return (
-    <div className="space-y-3">
-      <label className="text-[11px] font-semibold text-white/30 uppercase tracking-widest ml-1">{label}</label>
-      {children}
-    </div>
   );
 }

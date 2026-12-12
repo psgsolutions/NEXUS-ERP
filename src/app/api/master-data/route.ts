@@ -1,4 +1,7 @@
 import { normalizePackOf } from "@/lib/repack";
+import { normalizeConversions, normalizeUnitPricing, productBaseUnit, resolveUnitChain, unitsEnabled } from "@/lib/product-units";
+import { stampModelUnit } from "@/lib/product-units.server";
+import { getRecord, getRecords } from "@/lib/master-store.server";
 import { NextResponse } from "next/server";
 import { normalizeRecipe } from "@/lib/service-recipe";
 import { normalizeRealModels } from "@/lib/bom-quote";
@@ -18,6 +21,8 @@ import { processStockMovements } from "@/lib/stock-service";
 import { LEGACY_ROOT } from "@/lib/master-store.server";
 import { normalizeDocProfile } from "@/lib/customer-doc-profile";
 import { MASTER_SCHEMAS, isMasterEntity, mergeRecord, splitChanges, uniqueKeyDocId, uniqueKeyValue, type EditScope, type MasterEntity } from "@/lib/master-data";
+import { zonedParts } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] ข้อมูลหลักแบบเครือบริษัท — POST /api/master-data
@@ -249,9 +254,9 @@ async function legacyDoc(entity: MasterEntity, id: string, companyId: string) {
 /** ออกรหัสสินค้า PRD-ปปดด-NNN (รูปแบบเดียวกับฟอร์มเพิ่มสินค้า) จากตัวนับของเครือ ข้ามรหัสที่มีคนใช้แล้ว */
 async function nextAutoSku(groupId: string, companyId: string): Promise<string> {
   // รูปแบบตาม ตั้งค่า → รูปแบบเลขที่ (ค่าตั้งต้น PRD-YYMM-0000) · ตัวนับใช้ร่วมทั้งเครือ เพราะสินค้าเป็นข้อมูลกลาง
-  const th = new Date(Date.now() + 7 * 3600_000);
+  const th = zonedParts(Date.now(), (await getCompanySettings(companyId)).timezone)!;
   const fmt = (await adminDb.doc(`companies/${companyId}/settings/sequence_formats`).get()).data()?.PRD;
-  const { prefixPart: prefix, suffixPart, padLength } = resolveSequenceFormat("PRD", fmt, new Date(th.getUTCFullYear(), th.getUTCMonth(), th.getUTCDate()));
+  const { prefixPart: prefix, suffixPart, padLength } = resolveSequenceFormat("PRD", fmt, new Date(th.year, th.month - 1, th.day));
   const counterRef = adminDb.doc(`counters/${groupId}_${prefix.replace(/[^A-Za-z0-9_-]/g, "").replace(/-$/, "")}`);
   for (let tries = 0; tries < 50; tries++) {
     const n = await adminDb.runTransaction(async (tx) => {
@@ -334,7 +339,7 @@ export async function POST(request: Request) {
     if (!can(apiUser.roles, schema.editPermission) && !(profileOnly && can(apiUser.roles, "finance:edit")) && !salesInfoOnly) throw new ApiAuthError(403, `ไม่มีสิทธิ์แก้ไขข้อมูล${schema.label}`);
     if (entity === "customers" && body.changes?.docProfile !== undefined) {
       // ตรวจค่าที่ server และบันทึกผู้แก้ล่าสุด (โปรไฟล์อยู่ที่ข้อมูลของบริษัทเสมอ)
-      body.changes.docProfile = { ...normalizeDocProfile(body.changes.docProfile), updatedBy: apiUser.email || apiUser.uid, updatedAt: new Date().toISOString() };
+      body.changes.docProfile = { ...normalizeDocProfile(body.changes.docProfile, (await getCompanySettings(companyId)).whtRates), updatedBy: apiUser.email || apiUser.uid, updatedAt: new Date().toISOString() };
       body.scope = "company";
     }
     // สูตรงานบริการ (วัสดุ + ค่าแรงต่อหน่วย): ตรวจค่าที่ server เก็บเป็นข้อมูลของบริษัท
@@ -346,9 +351,46 @@ export async function POST(request: Request) {
     for (const bag of [body.changes, body.data]) {
       if (entity !== "products" || !bag || typeof bag !== "object") continue;
       // realModelIds = ดัชนีค้นสินค้ากลางจากรุ่นจริง (รับสินค้ารุ่นจริง → ขยับราคากลางของสินค้ากลาง)
-      if ("realModels" in bag) { bag.realModels = normalizeRealModels(bag.realModels, str(body.id, 120)); bag.realModelIds = bag.realModels.map((m: any) => m.productId); }
+      if ("realModels" in bag) {
+        bag.realModels = normalizeRealModels(bag.realModels, str(body.id, 120));
+        // จำหน่วยของรุ่นจริงที่ per อ้าง (รุ่นจริงอาจเปลี่ยนไปนับเป็นหน่วยเล็กสุดทีหลัง)
+        const noUnit = bag.realModels.filter((m: any) => !m.unit).map((m: any) => m.productId);
+        if (noUnit.length) {
+          const reals = await getRecords("products", companyId, noUnit);
+          bag.realModels = bag.realModels.map((m: any) => (m.unit ? m : { ...m, ...(reals.get(m.productId)?.unit ? { unit: str(reals.get(m.productId)!.unit, 40) } : {}) }));
+        }
+        bag.realModelIds = bag.realModels.map((m: any) => m.productId);
+      }
       // ห่อเล็กที่แบ่งบรรจุจากสินค้าต้นทาง (สกรูถุงละ 50 ตัว ← กล่อง 1,000 ตัว)
       if ("packOf" in bag) { const po = normalizePackOf(bag.packOf); if (po) bag.packOf = po; else delete bag.packOf; }
+      // หน่วยหลายขนาด: แก้ rateToBase ให้สะสมจริง และราคาหน่วยหลักต้องอยู่ในสายหน่วย (ข้อมูลของบริษัท)
+      const unitKeys = ["conversions", "unitPricing", "baseUnit", "unit"].some((k) => k in bag);
+      const cur = action === "update" && body.id && unitKeys ? (await getRecord("products", companyId, str(body.id, 120)))?.data || {} : {};
+      // เปิดใช้หลายหน่วยแล้ว: สต็อก Lot และเอกสารนับเป็นหน่วยเล็กสุด เปลี่ยนหน่วยตรง ๆ ไม่ได้ · หน้าสินค้าส่งหน่วยเดิมกลับมา = ไม่แตะหน่วยกลางของเครือ
+      if (unitsEnabled(cur)) {
+        const own = productBaseUnit(cur);
+        for (const k of ["unit", "baseUnit"]) {
+          if (!(k in bag)) continue;
+          if (str(bag[k], 40) && str(bag[k], 40) !== own) throw new ApiAuthError(409, `สินค้านี้นับสต็อกเป็น${own}และเปิดใช้หลายหน่วยแล้ว เปลี่ยนหน่วยเล็กสุดไม่ได้`);
+          delete bag[k];
+        }
+      }
+      if ("conversions" in bag || "unitPricing" in bag) {
+        const base = str(bag.baseUnit || bag.unit || cur.baseUnit || cur.unit, 40).trim() || "ชิ้น";
+        if ("conversions" in bag) bag.conversions = normalizeConversions(base, bag.conversions);
+        const chain = resolveUnitChain(base, "conversions" in bag ? bag.conversions : cur.conversions);
+        const pricing = "unitPricing" in bag ? bag.unitPricing : cur.unitPricing;
+        if ("unitPricing" in bag || pricing) bag.unitPricing = pricing && typeof pricing === "object" ? normalizeUnitPricing(pricing, chain) : null;
+        // เปิดใช้หลายหน่วยครั้งแรก: จำหน่วยเดิมที่ราคากลางและ "รุ่นที่ซื้อจริง" อ้างอยู่ ก่อนหน่วยของสินค้าจะเปลี่ยน
+        if (action === "update" && !unitsEnabled(cur) && unitsEnabled(bag)) {
+          const oldUnit = str(cur.unit || cur.baseUnit, 40).trim();
+          // หน่วยเล็กสุดใหม่ไม่ใช่หน่วยที่สต็อกนับอยู่ = ยอดคงเหลือ ต้นทุน และเอกสารค้างต้องแปลงพร้อมกัน
+          if (oldUnit && base !== oldUnit) throw new ApiAuthError(409, `สต็อกสินค้านี้นับเป็น${oldUnit} ต้องเปิดใช้หลายหน่วยผ่าน "แปลงหน่วยสต็อก" เพื่อแปลงยอดคงเหลือเป็น${base}พร้อมกัน`);
+          if (oldUnit && Number(cur.refCost) > 0 && !str(cur.refCostUnit, 20).trim()) bag.refCostUnit = oldUnit;
+          if (oldUnit) await stampModelUnit(companyId, str(body.id, 120), oldUnit);
+        }
+        // conversions/unitPricing ไม่อยู่ในรายการ shared จึงเก็บที่ข้อมูลของบริษัทเสมอ ไม่ต้องบังคับ scope (ไม่กระทบฟิลด์กลางที่แก้พร้อมกัน)
+      }
       if ("laborCode" in bag) bag.laborCode = /^[\w\-./"]{1,60}$/.test(String(bag.laborCode ?? "").trim()) ? String(bag.laborCode).trim() : "";
     }
     if (entity === "products" && action === "create" && body.data && typeof body.data === "object" && "serviceRecipe" in body.data) {

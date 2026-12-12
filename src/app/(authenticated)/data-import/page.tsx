@@ -23,6 +23,7 @@ import { useCustomers, useSuppliers } from "@/hooks/useCustomers";
 import { ImportRowEditor } from "@/components/import/ImportRowEditor";
 import { ImportedRecordsManager } from "@/components/import/ImportedRecordsManager";
 import { useUrlTab } from "@/hooks/useUrlTab";
+import { todayIn } from "@/lib/datetime";
 
 /**
  * นำเข้า/ส่งออกข้อมูลด้วย Excel
@@ -88,7 +89,7 @@ const MAX_ROWS = 2000;
 
 const money = (n: number) => n.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const loadXlsx = () => import("xlsx");
-const bkkToday = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const bkkToday = () => todayIn();
 const firstOfMonth = () => `${bkkToday().slice(0, 7)}-01`;
 const headerRow = (t: ImportTemplate) => t.columns.map((c) => (c.required ? `${c.header}*` : c.header));
 const colWidths = (t: ImportTemplate) => t.columns.map((c) => ({ wch: Math.max(14, c.header.length + 4) }));

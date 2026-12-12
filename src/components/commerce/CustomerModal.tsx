@@ -10,6 +10,8 @@ import {
   Building2
 } from "lucide-react";
 import { 
+  FormCard,
+  FormField,
   PillButton, 
   PillInput, 
   PillSelect, 
@@ -138,160 +140,167 @@ export function CustomerModal({ isOpen, onClose, onSave, initialData }: Customer
 
             <div className={cn("space-y-10 transition-all duration-500", isLocked && "opacity-60 pointer-events-none grayscale-[0.5]")}>
               {activeTab === "legal" && (
-                <div className="space-y-10 animate-in fade-in slide-in-from-left-4">
-                  <section className="space-y-6">
-                    <div className="flex items-center justify-between border-b border-white/5 pb-2">
-                       <h3 className="text-[12px] font-semibold text-nexus-teal uppercase flex items-center gap-2"><Zap size={16} /> 1. อัตลักษณ์ธุรกิจ</h3>
-                       {!isLocked && (
-                         <SmartScanner 
-                           type="business_card" 
-                           buttonLabel="AI สแกนนามบัตร"
-                           onDataExtracted={(data) => {
-                             setForm(prev => ({
-                               ...prev,
-                               name: data.company || prev.name,
-                               contacts: [
-                                 ...prev.contacts,
-                                 {
-                                   name: data.name || "",
-                                   position: data.position || "",
-                                   phone: data.phone || "",
-                                   email: data.email || ""
-                                 }
-                               ]
-                             }));
-                           }}
-                         />
-                       )}
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                      <Field label="ชื่อบริษัท / นิติบุคคล *">
-                        <PillInput value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} placeholder="ระบุชื่อเต็ม..." className="w-full" />
-                      </Field>
-                      <Field label="เลขผู้เสียภาษี">
-                        <PillInput value={form.tax_id} onChange={(e) => setForm({...form, tax_id: e.target.value})} placeholder="13 หลัก..." className="w-full font-mono" />
-                      </Field>
-                    </div>
-                    <div className="grid grid-cols-2 gap-8">
-                      <Field label="ประเภทลูกค้า">
-                        <PillSelect value={form.type} onChange={(e) => setForm({...form, type: e.target.value as CustomerType})} className="w-full">
+                <div className="space-y-4 animate-in fade-in slide-in-from-left-4">
+                  <FormCard
+                    title="1. อัตลักษณ์ธุรกิจ"
+                    icon={<Zap size={16} className="text-nexus-teal" />}
+                    accent="teal"
+                    headerRight={
+                      !isLocked ? (
+                        <SmartScanner
+                          type="business_card"
+                          buttonLabel="AI สแกนนามบัตร"
+                          onDataExtracted={(data) => {
+                            setForm(prev => ({
+                              ...prev,
+                              name: data.company || prev.name,
+                              contacts: [
+                                ...prev.contacts,
+                                {
+                                  name: data.name || "",
+                                  position: data.position || "",
+                                  phone: data.phone || "",
+                                  email: data.email || ""
+                                }
+                              ]
+                            }));
+                          }}
+                        />
+                      ) : undefined
+                    }
+                  >
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <FormField label="ชื่อบริษัท / นิติบุคคล" required>
+                        <PillInput value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} placeholder="ระบุชื่อเต็ม..." className="w-full h-8" />
+                      </FormField>
+                      <FormField label="เลขผู้เสียภาษี">
+                        <PillInput value={form.tax_id} onChange={(e) => setForm({...form, tax_id: e.target.value})} placeholder="13 หลัก..." className="w-full h-8 font-mono" />
+                      </FormField>
+                      <FormField label="ประเภทลูกค้า">
+                        <PillSelect value={form.type} onChange={(e) => setForm({...form, type: e.target.value as CustomerType})} className="w-full h-8">
                           <option value="company">นิติบุคคล</option>
                           <option value="government">หน่วยงานราชการ</option>
                           <option value="person">บุคคลธรรมดา</option>
                         </PillSelect>
-                      </Field>
-                      <Field label="กลุ่มอุตสาหกรรม">
-                        <PillSelect value={form.industry} onChange={(e) => setForm({...form, industry: e.target.value})} className="w-full">
+                      </FormField>
+                      <FormField label="กลุ่มอุตสาหกรรม">
+                        <PillSelect value={form.industry} onChange={(e) => setForm({...form, industry: e.target.value})} className="w-full h-8">
                           {BUSINESS_GROUPS.map(g => <option key={g} value={g}>{g}</option>)}
                         </PillSelect>
-                      </Field>
+                      </FormField>
                     </div>
-                  </section>
+                  </FormCard>
 
-                  <section className="space-y-6 pt-6 border-t border-white/5">
-                    <h3 className="text-[12px] font-semibold text-white/40 uppercase flex items-center gap-2 border-b border-white/5 pb-2"><Wallet size={16} /> 2. นโยบายสินเชื่อและการเงิน</h3>
-                    <div className="grid grid-cols-2 gap-8 bg-white/[0.02] p-8 rounded-[2rem] border border-white/5">
-                      <Field label="เครดิตเทอม (วัน)">
+                  <FormCard
+                    title="2. นโยบายสินเชื่อและการเงิน"
+                    icon={<Wallet size={16} className="text-nexus-blue" />}
+                    accent="blue"
+                  >
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <FormField label="เครดิตเทอม (วัน)">
                         <NumberStepper value={form.credit_term_days} onChange={(v) => setForm({...form, credit_term_days: v})} unit="วัน" />
-                      </Field>
-                      <Field label="วงเงินสินเชื่อ">
+                      </FormField>
+                      <FormField label="วงเงินสินเชื่อ">
                         <NumberStepper value={form.credit_limit} onChange={(v) => setForm({...form, credit_limit: v})} unit="฿" step={10000} />
-                      </Field>
-                      <Field label="รอบวางบิล">
-                        <PillInput value={form.billing_cycle || ""} onChange={(e) => setForm({...form, billing_cycle: e.target.value})} placeholder="เช่น ทุกวันที่ 25 ของเดือน" className="w-full" />
-                      </Field>
-                      <Field label="ธนาคารที่ใช้ / เลขที่บัญชี">
+                      </FormField>
+                      <FormField label="รอบวางบิล">
+                        <PillInput value={form.billing_cycle || ""} onChange={(e) => setForm({...form, billing_cycle: e.target.value})} placeholder="เช่น ทุกวันที่ 25 ของเดือน" className="w-full h-8" />
+                      </FormField>
+                      <FormField label="ธนาคารที่ใช้ / เลขที่บัญชี">
                         <div className="flex gap-2">
-                          <div className="w-1/3"><ChoiceInput value={form.bank_name || ""} onChange={(v) => setForm({ ...form, bank_name: v })} options={THAI_BANKS} placeholder="ธนาคาร..." className="w-full" /></div>
-                          <PillInput value={form.bank_account || ""} onChange={(e) => setForm({...form, bank_account: e.target.value})} placeholder="เลขที่บัญชี..." className="flex-1 font-mono" />
+                          <div className="w-1/3"><ChoiceInput historyKey="finance.bankName" value={form.bank_name || ""} onChange={(v) => setForm({ ...form, bank_name: v })} options={THAI_BANKS} placeholder="ธนาคาร..." className="w-full" /></div>
+                          <PillInput value={form.bank_account || ""} onChange={(e) => setForm({...form, bank_account: e.target.value})} placeholder="เลขที่บัญชี..." className="flex-1 h-8 font-mono" />
                         </div>
-                      </Field>
+                      </FormField>
                     </div>
-                  </section>
+                  </FormCard>
                 </div>
               )}
 
               {activeTab === "geo" && (
-                <div className="space-y-8 animate-in fade-in slide-in-from-right-4">
-                  <div className="flex justify-between items-center border-b border-white/5 pb-4">
-                    <h3 className="text-[12px] font-semibold text-nexus-teal uppercase">พิกัดจัดส่งและไซต์งาน</h3>
+                <FormCard
+                  title="พิกัดจัดส่งและไซต์งาน"
+                  icon={<MapPin size={16} className="text-nexus-teal" />}
+                  accent="teal"
+                  headerRight={
                     <PillButton variant="glass" size="sm" onClick={() => setForm({...form, addresses: [...form.addresses, { address_type: "ไซต์งาน", line1: "" }]})}>
                       <Plus size={14} /> เพิ่มพิกัด
                     </PillButton>
-                  </div>
+                  }
+                  className="animate-in fade-in slide-in-from-right-4"
+                >
                   <SmartAddressPicker onSelect={handleSmartAddress} />
-                  <div className="space-y-4 mt-6">
+                  <div className="space-y-3 mt-3">
                     {form.addresses.map((addr, idx) => (
-                      <div key={idx} className="p-6 bg-white/[0.02] border border-white/5 rounded-[2rem] flex gap-6 items-end group">
-                        <div className="w-48 space-y-2">
-                          <label className="text-[11px] font-semibold text-white/20 uppercase tracking-widest ml-1">ป้ายกำกับ</label>
+                      <div key={idx} className="p-3 bg-white/[0.02] border border-white/10 rounded-2xl flex gap-3 items-end group">
+                        <FormField label="ป้ายกำกับ" className="w-44">
                           <PillInput className="w-full h-8" value={addr.address_type} onChange={(e) => {
                             const na = [...form.addresses];
                             na[idx].address_type = e.target.value;
                             setForm({...form, addresses: na});
                           }} />
-                        </div>
-                        <div className="flex-1 space-y-2">
-                          <label className="text-[11px] font-semibold text-white/20 uppercase tracking-widest ml-1">ที่อยู่</label>
+                        </FormField>
+                        <FormField label="ที่อยู่" className="flex-1">
                           <PillInput className="w-full h-8" value={addr.line1} onChange={(e) => {
                             const na = [...form.addresses];
                             na[idx].line1 = e.target.value;
                             setForm({...form, addresses: na});
                           }} />
-                        </div>
-                        <button onClick={() => setForm({...form, addresses: form.addresses.filter((_, i) => i !== idx)})} className="p-2 text-white/10 hover:text-danger">
-                          <Trash2 size={18} />
+                        </FormField>
+                        <button onClick={() => setForm({...form, addresses: form.addresses.filter((_, i) => i !== idx)})} className="p-2 text-white/25 hover:text-danger">
+                          <Trash2 size={16} />
                         </button>
                       </div>
                     ))}
                   </div>
-                </div>
+                </FormCard>
               )}
 
               {activeTab === "contacts" && (
-                <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4">
-                  <div className="flex justify-between items-center border-b border-white/5 pb-4">
-                    <h3 className="text-[12px] font-semibold text-nexus-teal uppercase">ทะเบียนผู้ติดต่อ</h3>
+                <FormCard
+                  title="ทะเบียนผู้ติดต่อ"
+                  icon={<User size={16} className="text-nexus-teal" />}
+                  accent="teal"
+                  headerRight={
                     <PillButton variant="glass" size="sm" onClick={() => setForm({...form, contacts: [...form.contacts, { name: "", position: "", phone: "" }]})}>
                       <Plus size={14} /> เพิ่มผู้ติดต่อ
                     </PillButton>
-                  </div>
-                  <div className="grid grid-cols-1 gap-4">
+                  }
+                  className="animate-in fade-in slide-in-from-bottom-4"
+                >
+                  <div className="grid grid-cols-1 gap-3">
                     {form.contacts.map((cont, idx) => (
-                      <div key={idx} className="p-6 bg-white/[0.02] border border-white/5 rounded-[2rem] grid grid-cols-12 gap-6 items-end">
-                        <div className="col-span-5 space-y-2">
-                          <label className="text-[11px] font-semibold text-white/20 uppercase tracking-widest ml-1">ชื่อ-นามสกุล</label>
+                      <div key={idx} className="p-3 bg-white/[0.02] border border-white/10 rounded-2xl grid grid-cols-12 gap-3 items-end">
+                        <FormField label="ชื่อ-นามสกุล" className="col-span-5">
                           <PillInput className="w-full h-8" value={cont.name} onChange={(e) => {
                             const nc = [...form.contacts];
                             nc[idx].name = e.target.value;
                             setForm({...form, contacts: nc});
                           }} />
-                        </div>
-                        <div className="col-span-3 space-y-2">
-                          <label className="text-[11px] font-semibold text-white/20 uppercase tracking-widest ml-1">ตำแหน่ง</label>
+                        </FormField>
+                        <FormField label="ตำแหน่ง" className="col-span-3">
                           <PillInput className="w-full h-8" value={cont.position} onChange={(e) => {
                             const nc = [...form.contacts];
                             nc[idx].position = e.target.value;
                             setForm({...form, contacts: nc});
                           }} />
-                        </div>
-                        <div className="col-span-3 space-y-2">
-                          <label className="text-[11px] font-semibold text-white/20 uppercase tracking-widest ml-1">เบอร์โทรศัพท์</label>
+                        </FormField>
+                        <FormField label="เบอร์โทรศัพท์" className="col-span-3">
                           <PillInput className="w-full h-8 font-mono" value={cont.phone} onChange={(e) => {
                             const nc = [...form.contacts];
                             nc[idx].phone = e.target.value;
                             setForm({...form, contacts: nc});
                           }} />
-                        </div>
+                        </FormField>
                         <div className="col-span-1 flex justify-center">
-                          <button onClick={() => setForm({...form, contacts: form.contacts.filter((_, i) => i !== idx)})} className="p-2 text-white/10 hover:text-danger">
-                            <Trash2 size={18} />
+                          <button onClick={() => setForm({...form, contacts: form.contacts.filter((_, i) => i !== idx)})} className="p-2 text-white/25 hover:text-danger">
+                            <Trash2 size={16} />
                           </button>
                         </div>
                       </div>
                     ))}
                   </div>
-                </div>
+                </FormCard>
               )}
             </div>
           </div>
@@ -343,11 +352,3 @@ export function CustomerModal({ isOpen, onClose, onSave, initialData }: Customer
   );
 }
 
-function Field({ label, children }: { label: string, children: React.ReactNode }) {
-  return (
-    <div className="space-y-3">
-      <label className="text-[12px] font-semibold text-white/30 uppercase tracking-widest ml-1">{label}</label>
-      {children}
-    </div>
-  );
-}

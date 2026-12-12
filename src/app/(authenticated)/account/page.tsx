@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { EmailAuthProvider, reauthenticateWithCredential } from "firebase/auth";
 import { KeyRound, Loader2, PenLine, ShieldCheck, UserCircle2 } from "lucide-react";
-import { GlassCard, PillButton, PillInput } from "@/components/ui/Base";
+import { DocumentPageHeader, FormCard, FormField, ReadonlyFieldValue, PillButton, PillInput } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { auth } from "@/lib/firebase-client";
 import { apiFetch } from "@/lib/api-client";
@@ -44,46 +44,42 @@ export default function AccountPage() {
 
   return (
     <div className="p-4 xl:p-6 max-w-[900px] mx-auto space-y-4" data-account-page>
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-nexus-teal/10 border border-nexus-teal/20 text-nexus-teal flex items-center justify-center"><UserCircle2 size={20} /></div>
-        <div>
-          <h1 className="text-lg font-bold text-white leading-none">บัญชีของฉัน</h1>
-          <p className="text-xs text-white/55 mt-1">ข้อมูลบัญชี ตำแหน่ง และเปลี่ยนรหัสผ่าน</p>
-        </div>
-      </div>
+      <DocumentPageHeader
+        title="บัญชีของฉัน"
+        subtitle="ข้อมูลบัญชี ตำแหน่ง และเปลี่ยนรหัสผ่าน"
+        showBack={false}
+      />
 
-      <GlassCard className="p-5 space-y-2">
-        <div className="flex items-center gap-2 text-[12px] font-bold text-white/70"><ShieldCheck size={14} className="text-nexus-teal" /> ข้อมูลบัญชี</div>
-        <div className="grid grid-cols-1 sm:grid-cols-[160px_1fr] gap-x-4 gap-y-1.5 text-[14px]">
-          <span className="text-white/50">ชื่อ</span><span className="text-white">{profile?.name || user?.displayName || "-"}</span>
-          <span className="text-white/50">อีเมล (ใช้เข้าระบบ)</span><span className="text-white font-mono">{user?.email || "-"}</span>
-          <span className="text-white/50">ตำแหน่ง</span><span className="text-white">{(roles || []).map(roleLabel).join(" · ") || "-"}</span>
+      <FormCard title="ข้อมูลบัญชี" icon={<ShieldCheck size={15} />} accent="teal">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <FormField label="ชื่อ"><ReadonlyFieldValue>{profile?.name || user?.displayName || "-"}</ReadonlyFieldValue></FormField>
+          <FormField label="อีเมล (ใช้เข้าระบบ)"><ReadonlyFieldValue mono>{user?.email || "-"}</ReadonlyFieldValue></FormField>
+          <FormField label="ตำแหน่ง"><ReadonlyFieldValue>{(roles || []).map(roleLabel).join(" · ") || "-"}</ReadonlyFieldValue></FormField>
         </div>
         <Link href="/my-signature" className="inline-flex items-center gap-1.5 text-[12px] text-nexus-teal hover:underline pt-1"><PenLine size={12} /> ลายเซ็นของฉัน</Link>
-      </GlassCard>
+      </FormCard>
 
-      <GlassCard className="p-5 space-y-3">
-        <div className="flex items-center gap-2 text-[12px] font-bold text-white/70"><KeyRound size={14} className="text-nexus-teal" /> เปลี่ยนรหัสผ่าน</div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <label className="space-y-1 block"><span className="text-[12px] text-white/60">รหัสผ่านเดิม</span>
+      <FormCard title="เปลี่ยนรหัสผ่าน" icon={<KeyRound size={15} />} accent="blue">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <FormField label="รหัสผ่านเดิม">
             <PillInput type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} className="h-9 w-full" />
-          </label>
-          <label className="space-y-1 block"><span className="text-[12px] text-white/60">รหัสผ่านใหม่</span>
+          </FormField>
+          <FormField label="รหัสผ่านใหม่">
             <PillInput type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="อย่างน้อย 8 ตัว มีตัวอักษรและตัวเลข" className="h-9 w-full" />
-          </label>
-          <label className="space-y-1 block"><span className="text-[12px] text-white/60">ยืนยันรหัสผ่านใหม่</span>
+          </FormField>
+          <FormField label="ยืนยันรหัสผ่านใหม่">
             <PillInput type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} className="h-9 w-full" />
-          </label>
+          </FormField>
         </div>
         {problem && <p className="text-[12px] text-warning">{problem}</p>}
         {msg && <p className={msg.ok ? "text-[12px] text-nexus-teal font-bold" : "text-[12px] text-danger font-bold"} data-account-msg>{msg.text}</p>}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 flex-wrap">
           <PillButton variant="confirm" className="h-9 px-5 text-xs font-bold" disabled={!ready || busy} onClick={save} data-change-password>
             {busy ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} />} เปลี่ยนรหัสผ่าน
           </PillButton>
           <span className="text-[12px] text-white/45">ลืมรหัสผ่าน: ให้ผู้ดูแลระบบหรือฝ่ายบุคคลกด &quot;รีเซ็ตรหัส&quot; (กลับเป็น 0000 แล้วตั้งใหม่)</span>
         </div>
-      </GlassCard>
+      </FormCard>
     </div>
   );
 }

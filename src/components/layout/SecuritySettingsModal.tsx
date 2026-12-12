@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { AlertTriangle, Save } from "lucide-react";
-import { Modal, PillButton, PillSelect } from "@/components/ui/Base";
+import { FormField, Modal, PillButton, PillSelect } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { IDLE_CHOICES, idleMinutes, isPosDevice, markActivity, setIdleMinutes } from "@/lib/session-guard";
 
@@ -25,13 +25,12 @@ export function SecuritySettingsModal({ isOpen, onClose }: { isOpen: boolean; on
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="ความปลอดภัย" maxWidth="max-w-[520px]">
-      <div className="p-6 space-y-4" data-security-modal>
-        <label className="block space-y-1">
-          <span className="text-[12px] text-white/60">ออกจากระบบอัตโนมัติเมื่อไม่ใช้งาน</span>
+      <div className="p-6 space-y-4 nexus-clean-form" data-security-modal>
+        <FormField label="ออกจากระบบอัตโนมัติเมื่อไม่ใช้งาน">
           <PillSelect value={String(minutes)} onChange={(e) => setMinutes(Number(e.target.value))} className="h-9 w-full text-[14px]" aria-label="เวลาออกจากระบบอัตโนมัติ">
             {IDLE_CHOICES.map((m) => <option key={m} value={String(m)}>{choiceLabel(m)}{m === 30 ? " (ค่าเริ่มต้น)" : ""}</option>)}
           </PillSelect>
-        </label>
+        </FormField>
         <p className="text-[12px] text-white/50">ใช้กับบัญชีของคุณบนเครื่องนี้เท่านั้น · เตือนก่อนออก 2 นาที · ปิดแท็บของระบบทุกแท็บแล้วยังต้องเข้าสู่ระบบใหม่เสมอ</p>
         {minutes === 0 && (
           <p className="flex gap-2 text-[12px] text-warning" data-security-warning>

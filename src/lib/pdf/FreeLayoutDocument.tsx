@@ -1,14 +1,16 @@
 import React from "react";
 import { Document, Page, View } from "@react-pdf/renderer";
 import type { CopyMode, DocumentModel } from "@/lib/documents/model";
-import { FONT_SCALE, docHasCopy, pageOf, type FreeBlock } from "@/lib/documents/design";
-import { BlockView, PageChrome, SectionItems, T, blockContext, documentContext } from "./StandardDocument";
+import { FONT_SCALE, blockPad, docHasCopy, pageOf, textWidth, type FreeBlock } from "@/lib/documents/design";
+import { splitNotes } from "@/lib/documents/notes-fit";
+import { BlockView, PageChrome, SectionItems, T, blockContext, documentContext, noteList } from "./StandardDocument";
 
 /**
  * เอกสารตามผังลากวางอิสระ (ตั้งค่า › ออกแบบเอกสาร › โหมดลากวาง)
  * - กล่องวางตามตำแหน่งที่ออกแบบบนหน้าแรก ใช้ส่วนประกอบเดียวกับเทมเพลตมาตรฐาน (ข้อมูลภาษีครบเสมอ)
  * - มีหัวกระดาษที่เลือก: วางกล่องของหัวกระดาษก่อน กล่องชนิดเดียวกันในผังของเอกสารไม่วาดซ้ำ
  * - รายการเกินกล่อง: แสดงเท่าที่พอ แล้วต่อในหน้าถัดไป (หัวกระดาษย่อ + ตาราง)
+ * - หมายเหตุ (ขอบเขตงาน ข้อยกเว้น การรับประกัน) เกินกล่อง: แสดงเท่าที่พอ ส่วนที่เหลือไปหน้าแนบท้าย
  */
 /** กล่องที่มีได้ชุดเดียวต่อหน้า: อยู่ในหัวกระดาษแล้วไม่วาดซ้ำจากผังเอกสาร */
 export const DEDUP_KINDS = ["seller", "title", "meta", "party"];
@@ -56,34 +58,54 @@ export function freeLayoutParts(doc: DocumentModel, copy: CopyMode = "original")
       {rest.length ? <T style={[ic.s.small, { textAlign: "right", marginTop: 2 }]}>รายการต่อหน้าถัดไป ({rest.length} รายการ)</T> : null}
     </View>
   );
-  const pageTotal = rest.length ? 2 : 1;
+  // หมายเหตุ: แบ่งส่วนที่เกินกล่องไว้พิมพ์หน้าแนบท้าย
+  const notesBlock = [...(c.lh?.blocks || []), ...blocks].find((b) => b.kind === "notes" && !b.off);
+  let moreNotes: string[] = [], boxNotes: string[] | null = null;
+  if (notesBlock) {
+    const nc = blockContext(c, notesBlock);
+    const fontSize = Number(nc.s.page.fontSize), pad = blockPad(notesBlock);
+    const split = splitNotes(noteList(nc), {
+      width: notesBlock.w - pad * 2 - (nc.t.formStyle ? textWidth("หมายเหตุ :", fontSize) + 6 : 0),
+      height: notesBlock.h - pad * 2, fontSize, lineHeight: Number(nc.s.page.lineHeight) || 1.35,
+    });
+    if (split.overflow.length) { boxNotes = split.fit; moreNotes = split.overflow; }
+  }
+  const ctxFor = (b: FreeBlock) => (b === notesBlock && boxNotes ? { ...c, doc: { ...doc, notes: boxNotes }, per: { ...c.per, extraNote: "" } } : c);
+  const pageTotal = rest.length || moreNotes.length ? 2 : 1;
   const chrome = <PageChrome c={{ ...c, pageTotal }} />;
   // ป้ายต้นฉบับ/สำเนาสำรอง วาดทับบนสุด
   const copyLabel = copyMissing ? <T style={[c.s.copyBox, { position: "absolute", top: 4, right: 26 }]}>{copy === "copy" ? "สำเนา" : "ต้นฉบับ"}</T> : null;
   const parts = [
-    ...(c.lh?.blocks || []).map((b) => ({ key: `h:${b.id}`, b, node: <BlockView key={`lh-${b.id}`} c={c} b={b} /> })),
-    ...blocks.map((b) => ({ key: `d:${b.id}`, b, node: <BlockView key={b.id} c={c} b={b} items={b.kind === "items" ? firstItems : undefined} /> })),
+    ...(c.lh?.blocks || []).map((b) => ({ key: `h:${b.id}`, b, node: <BlockView key={`lh-${b.id}`} c={ctxFor(b)} b={b} /> })),
+    ...blocks.map((b) => ({ key: `d:${b.id}`, b, node: <BlockView key={b.id} c={ctxFor(b)} b={b} items={b.kind === "items" ? firstItems : undefined} /> })),
   ];
-  return { c, ic, pg, rest, chrome, copyLabel, parts };
+  return { c, ic, pg, rest, moreNotes, chrome, copyLabel, parts };
 }
 
 export function FreeLayoutDocument({ doc, copy = "original" }: { doc: DocumentModel; copy?: CopyMode }) {
-  const { c, ic, pg, rest, chrome, copyLabel, parts } = freeLayoutParts(doc, copy);
+  const { c, ic, pg, rest, moreNotes, chrome, copyLabel, parts } = freeLayoutParts(doc, copy);
   return (
     <Document title={`${c.per.title || doc.title} ${doc.number}`} author={doc.seller.name} creator="NEXUS ERP">
       <Page size={[pg.w, pg.h]} style={[c.s.page, { padding: 0 }]}>
-        {chrome}
+        {/* แนบท้ายอาจยาวหลายหน้า: เลขหน้านับจากเอกสารจริง */}
+        {moreNotes.length ? <PageChrome c={c} /> : chrome}
         {parts.map((p) => p.node)}
         {copyLabel}
       </Page>
-      {rest.length ? (
+      {rest.length || moreNotes.length ? (
         <Page size={[pg.w, pg.h]} style={c.s.page} wrap>
           <PageChrome c={c} />
           <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 10 }}>
             <T style={c.s.sellerName}>{doc.seller.name}</T>
             <T style={{ fontWeight: "bold" }}>{c.per.title || doc.title} {doc.number} (ต่อ)</T>
           </View>
-          <SectionItems c={{ ...ic, fill: false, doc: { ...doc, lines: rest } }} />
+          {rest.length ? <SectionItems c={{ ...ic, fill: false, doc: { ...doc, lines: rest } }} /> : null}
+          {moreNotes.length ? (
+            <View style={{ marginTop: rest.length ? 14 : 0, gap: 4 }}>
+              <T style={{ fontWeight: "bold" }}>หมายเหตุแนบท้าย (ต่อจากหน้าแรก)</T>
+              {moreNotes.map((n, i) => <T key={i}>{n}</T>)}
+            </View>
+          ) : null}
         </Page>
       ) : null}
     </Document>

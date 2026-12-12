@@ -3,6 +3,8 @@ import { adminDb } from '@/lib/firebase-admin';
 import { isCronRequest } from '@/lib/api-auth';
 import { quotationStage, quotationValidUntil } from '@/lib/quotation-status';
 import { notificationPayload } from '@/lib/notifications.server';
+import { addDays, todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [CRON] แจ้งเตือนใบเสนอราคาที่จะหมดอายุภายใน 3 วัน (รันวันละครั้งจาก Vercel Cron)
@@ -17,9 +19,6 @@ export async function GET(request: Request) {
   }
 
   try {
-    const bkk = (offsetDays: number) => new Date(Date.now() + 7 * 3600e3 + offsetDays * 86400e3).toISOString().slice(0, 10);
-    const todayStr = bkk(0);
-    const targetDateStr = bkk(3);
 
     const companies = await adminDb.collection('companies').select().get();
     let checkedCount = 0;
@@ -27,6 +26,9 @@ export async function GET(request: Request) {
 
     for (const company of companies.docs) {
       const companyId = company.id;
+      // "วันนี้" ตามเขตเวลาของแต่ละบริษัท (ค่าเริ่มต้นเวลาไทย)
+      const todayStr = todayIn((await getCompanySettings(companyId)).timezone);
+      const targetDateStr = addDays(todayStr, 3);
       const snap = await adminDb.collection(`companies/${companyId}/quotations`).get();
       checkedCount += snap.size;
       const pending: Promise<unknown>[] = [];

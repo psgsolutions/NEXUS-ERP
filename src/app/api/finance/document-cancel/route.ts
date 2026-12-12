@@ -8,6 +8,8 @@ import { voidOrReverseJournal } from "@/lib/journal-reversal.server";
 import { auditServer } from "@/services/audit.server";
 import { applyArDelta } from "@/lib/cndn";
 import { readChequeForCancel } from "@/lib/bank-cheque.server";
+import { todayIn } from "@/lib/datetime";
+import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
  * [API-SERVER] ยกเลิกใบเสร็จรับเงิน / ใบสำคัญจ่าย
@@ -23,7 +25,6 @@ import { readChequeForCancel } from "@/lib/bank-cheque.server";
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
-const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
 
 export async function POST(request: Request) {
   try {
@@ -31,12 +32,13 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
+    const { timezone: tz } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "finance:edit")) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอสำหรับการยกเลิกเอกสาร");
 
     const kind = body.kind === "payment" ? "payment" : body.kind === "receipt" ? "receipt" : "";
     const docNo = str(body.docNo, 120);
     const reason = str(body.reason, 300);
-    const cancelDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.cancelDate || "")) ? body.cancelDate : todayBkk();
+    const cancelDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.cancelDate || "")) ? body.cancelDate : todayIn(tz);
     if (!kind || !docNo) throw new ApiAuthError(400, "ไม่พบเอกสารที่ต้องการยกเลิก");
     if (!reason) throw new ApiAuthError(400, "กรุณาระบุเหตุผลการยกเลิก");
 

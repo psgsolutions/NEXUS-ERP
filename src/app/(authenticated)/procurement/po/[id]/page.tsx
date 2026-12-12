@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { ArrowLeft, Building2, Calendar, CheckCircle2, Truck, XCircle, AlertTriangle, FileText, Printer } from "lucide-react";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
-import { PillButton, GlassCard, StatusBadge, NexusTable, NexusTableRow, NexusTableCell } from "@/components/ui/Base";
+import { DocumentPageHeader, FormCard, PillButton, GlassCard, StatusBadge, NexusTable, NexusTableRow, NexusTableCell } from "@/components/ui/Base";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { DocumentStepper } from "@/components/ui/DocumentStepper";
 import { formatCurrency } from "@/lib/erp-logic";
@@ -79,49 +79,41 @@ export default function PODetailPage() {
   };
 
   const header = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={() => router.push("/procurement")} className="w-9 h-9 p-0 flex items-center justify-center">
-          <ArrowLeft size={20} />
-        </PillButton>
-        <div>
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-2xl font-semibold text-white uppercase tracking-tight">ใบสั่งซื้อ</h1>
-            <span className="px-3 py-1 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-300 text-sm font-mono font-bold">{po.poCode || poDocId}</span>
-            <StatusBadge status={view.badge} label={view.label} />
-          </div>
-          <p className="text-sm text-white/60 font-medium mt-1">{po.supplierName || po.supplierId || "-"}</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2.5 flex-wrap justify-end">
-        {true && (
+    <div className="space-y-3">
+      <DocumentPageHeader
+        title="ใบสั่งซื้อ"
+        docNumber={po.poCode || poDocId}
+        badges={<StatusBadge status={view.badge} label={view.label} />}
+        subtitle={po.supplierName || po.supplierId || "-"}
+        onBack={() => router.push("/procurement")}
+        stepper={status !== "CANCELLED" ? <DocumentStepper steps={STEPS} currentStep={view.step} /> : undefined}
+        actions={
           <>
             <PillButton variant="glass" className="h-8 px-4 text-xs font-bold" onClick={() => setPrintOpen(true)}><Printer size={14} className="mr-1.5" /> พิมพ์</PillButton>
             <DocumentPdfModal open={printOpen} onClose={() => setPrintOpen(false)} source={{ type: "purchase_order", id: poDocId }} title={`ใบสั่งซื้อ ${po.poCode || poDocId}`} />
+            {status === "PENDING_APPROVAL" && (
+              <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" disabled={busy} onClick={approve}>
+                <CheckCircle2 size={14} className="mr-1.5" /> อนุมัติ
+              </PillButton>
+            )}
+            {po.isSample && (
+              <span className="text-[11px] text-warning">ข้อมูลตัวอย่าง: รับสินค้าเข้าคลังไม่ได้</span>
+            )}
+            {!po.isSample && (status === "APPROVED" || status === "PARTIAL_RECEIVED") && (
+              <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" onClick={() => router.push(`/inventory/in/new?po=${encodeURIComponent(path!)}`)}>
+                <Truck size={14} className="mr-1.5" /> รับสินค้าเข้าคลัง
+              </PillButton>
+            )}
+            {(status === "PENDING_APPROVAL" || status === "APPROVED") && nothingReceived && (
+              <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-red-400" disabled={busy} onClick={cancel}>
+                <XCircle size={14} className="mr-1.5" /> ยกเลิก
+              </PillButton>
+            )}
           </>
-        )}
-        {status !== "CANCELLED" && <DocumentStepper steps={STEPS} currentStep={view.step} />}
-        {status === "PENDING_APPROVAL" && (
-          <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" disabled={busy} onClick={approve}>
-            <CheckCircle2 size={14} className="mr-1.5" /> อนุมัติ
-          </PillButton>
-        )}
-        {po.isSample && (
-          <span className="text-[11px] text-warning">ข้อมูลตัวอย่าง: รับสินค้าเข้าคลังไม่ได้</span>
-        )}
-        {!po.isSample && (status === "APPROVED" || status === "PARTIAL_RECEIVED") && (
-          <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" onClick={() => router.push(`/inventory/in/new?po=${encodeURIComponent(path!)}`)}>
-            <Truck size={14} className="mr-1.5" /> รับสินค้าเข้าคลัง
-          </PillButton>
-        )}
-        {(status === "PENDING_APPROVAL" || status === "APPROVED") && nothingReceived && (
-          <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-red-400" disabled={busy} onClick={cancel}>
-            <XCircle size={14} className="mr-1.5" /> ยกเลิก
-          </PillButton>
-        )}
-      </div>
+        }
+      />
       {message && (
-        <div className={`w-full sm:basis-full p-3 rounded-xl text-[12px] font-bold flex items-center gap-2 ${message.type === "ok" ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-400" : "bg-red-500/10 border border-red-500/30 text-red-400"}`}>
+        <div className={`w-full p-3 rounded-xl text-[12px] font-bold flex items-center gap-2 ${message.type === "ok" ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-400" : "bg-red-500/10 border border-red-500/30 text-red-400"}`}>
           {message.type === "ok" ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />} {message.text}
         </div>
       )}
@@ -129,28 +121,25 @@ export default function PODetailPage() {
   );
 
   const left = (
-    <div className="space-y-6 pr-2 pb-10">
-      <div className="grid grid-cols-2 gap-4">
-        <GlassCard className="p-4 border-white/10 rounded-3xl space-y-2 text-[12px]">
-          <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2 border-b border-white/10 pb-3"><Building2 size={16} className="text-purple-300" /> ผู้จัดจำหน่าย</h3>
+    <div className="space-y-4 pr-2 pb-10">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+        <FormCard title="ผู้จัดจำหน่าย" icon={<Building2 size={16} className="text-purple-300" />} accent="purple" cleanForm={false} className="space-y-2 text-[12px]">
           <Row label="ชื่อ" value={po.supplierName || "-"} />
           <Row label="อ้างอิง" value={po.reference || "-"} />
           <Row label="ประเภทการสั่งซื้อ" value={po.orderType === "PROJECT" ? "โครงการ" : po.orderType === "CONSUMABLE" ? "ของใช้บริษัท" : "สต็อกพัสดุ"} />
           {po.projectName && <Row label="โครงการ" value={po.projectName} />}
           {po.department && <Row label="แผนก" value={po.department} />}
-        </GlassCard>
-        <GlassCard className="p-4 border-white/10 rounded-3xl space-y-2 text-[12px]">
-          <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2 border-b border-white/10 pb-3"><Calendar size={16} className="text-nexus-blue" /> เงื่อนไข</h3>
+        </FormCard>
+        <FormCard title="เงื่อนไข" icon={<Calendar size={16} className="text-nexus-blue" />} accent="blue" cleanForm={false} className="space-y-2 text-[12px]">
           <Row label="วันที่สั่งซื้อ" value={po.date || "-"} />
           <Row label="กำหนดส่ง" value={po.expectedDate || "-"} />
           <Row label="การชำระเงิน" value={po.paymentTerm || "-"} />
           <Row label="ภาษี" value={po.vatType || "-"} />
           <Row label="สกุลเงิน" value={`${po.currency || "THB"}${po.currency && po.currency !== "THB" ? ` @ ${po.exchangeRate}` : ""}`} />
-        </GlassCard>
+        </FormCard>
       </div>
 
-      <GlassCard className="p-4 border-white/10 rounded-3xl space-y-3">
-        <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 border-b border-white/10 pb-3">รายการสั่งซื้อ ({items.length})</h3>
+      <FormCard title={`รายการสั่งซื้อ (${items.length})`} accent="emerald" cleanForm={false}>
         <NexusTable headers={["รายการ", "สั่ง", "รับแล้ว", "ราคา/หน่วย", "รวม"]}>
           {items.map((it: any, idx: number) => {
             const qty = Number(it.qty ?? it.qtyOrdered ?? 0);
@@ -170,13 +159,12 @@ export default function PODetailPage() {
             );
           })}
         </NexusTable>
-      </GlassCard>
+      </FormCard>
 
       {po.terms && (
-        <GlassCard className="p-4 border-white/10 rounded-3xl space-y-2">
-          <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2"><FileText size={16} /> เงื่อนไขเพิ่มเติม</h3>
+        <FormCard title="เงื่อนไขเพิ่มเติม" icon={<FileText size={16} className="text-nexus-teal" />} accent="teal" cleanForm={false}>
           <p className="text-[12px] text-white/60 whitespace-pre-line">{po.terms}</p>
-        </GlassCard>
+        </FormCard>
       )}
     </div>
   );

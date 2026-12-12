@@ -17,7 +17,7 @@ const str = (v: any) => String(v ?? "").trim();
 export function addressText(r: any): string {
   if (!r) return "";
   const parts = [
-    r.address_detail || r.addressNo,
+    r.addressNo || r.address_detail,
     r.building,
     r.soi && `ซอย ${r.soi}`,
     r.road && `ถนน ${r.road}`,

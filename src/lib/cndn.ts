@@ -1,4 +1,4 @@
-import { fromSatang, roundBaht, toSatang, vatOf } from "./money";
+import { DEFAULT_VAT_RATE, fromSatang, roundBaht, toSatang, vatOf } from "./money";
 /** ใบลดหนี้ / ใบเพิ่มหนี้ (ประมวลรัษฎากร ม.86/9, 86/10) — ข้อมูลกลางใช้ทั้งหน้าจอและ API */
 
 export type CnDnType = "CN" | "DN";
@@ -27,11 +27,11 @@ export const CNDN_REASONS: Record<CnDnType, string[]> = {
 const r2 = roundBaht;
 
 /** ยอดของใบลดหนี้/เพิ่มหนี้ จากผลต่างก่อน VAT และอัตราภาษีของใบกำกับเดิม */
-export function cndnAmounts(diff: number, invoice: { vatAmount?: number; subTotal?: number }) {
+export function cndnAmounts(diff: number, invoice: { vatAmount?: number; subTotal?: number }, rate: number = DEFAULT_VAT_RATE) {
   const hasVat = (Number(invoice.vatAmount) || 0) > 0;
   const amount = r2(Math.max(0, Number(diff) || 0));
-  const vatAmount = hasVat ? vatOf(amount) : 0;
-  return { amount, vatAmount, totalAmount: fromSatang(toSatang(amount) + toSatang(vatAmount)), vatRate: hasVat ? 7 : 0 };
+  const vatAmount = hasVat ? vatOf(amount, rate) : 0;
+  return { amount, vatAmount, totalAmount: fromSatang(toSatang(amount) + toSatang(vatAmount)), vatRate: hasVat ? rate : 0 };
 }
 
 /**
@@ -57,7 +57,7 @@ export interface CnDnLine { lineNo: number; productId: string | null; sku: strin
  * - ราคารวม VAT → แปลงเป็นก่อน VAT · ส่วนลดท้ายบิลของใบเดิมเฉลี่ยตามสัดส่วน
  * - จำนวนรวมที่ลด (รวมใบลดหนี้ก่อนหน้า returnedQty) ต้องไม่เกินจำนวนในใบกำกับ
  */
-export function cndnLines(invoice: any, input: CnDnLineInput[], type: CnDnType): { lines: CnDnLine[]; amount: number; error: string } {
+export function cndnLines(invoice: any, input: CnDnLineInput[], type: CnDnType, vatRate: number = DEFAULT_VAT_RATE): { lines: CnDnLine[]; amount: number; error: string } {
   const items: any[] = Array.isArray(invoice?.items) ? invoice.items : [];
   const inclusive = String(invoice?.vatType || "").toLowerCase().startsWith("incl");
   const netOf = (it: any) => {
@@ -67,7 +67,7 @@ export function cndnLines(invoice: any, input: CnDnLineInput[], type: CnDnType):
     return gross - disc;
   };
   const sumNet = items.reduce((s, it) => s + netOf(it), 0);
-  const preVat = (n: number) => (inclusive ? n / 1.07 : n);
+  const preVat = (n: number) => (inclusive ? (n * 100) / (100 + vatRate) : n);
   // ส่วนลดท้ายบิล: ยอดก่อน VAT ของใบ ÷ ผลรวมรายการ (ไม่เกิน 1)
   const factor = sumNet > 0 ? Math.min(1, (Number(invoice?.subTotal) || preVat(sumNet)) / preVat(sumNet)) : 1;
   const returned = invoice?.returnedQty && typeof invoice.returnedQty === "object" ? invoice.returnedQty : {};

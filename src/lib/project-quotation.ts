@@ -27,8 +27,9 @@ export function projectItemsToQuotationLines(items: any[]): Record<string, any>[
 /**
  * ยอดใบเสนอราคาจากรายการที่ normalize แล้ว (lineTotal หลังส่วนลดบรรทัด)
  * subTotal/netTotal = หลังส่วนลดท้ายบิล, VAT ตามประเภทภาษีของใบเสนอราคา, หัก ณ ที่จ่ายตาม whtRate ของบรรทัด
+ * vatRate: อัตรา VAT (%) ของบริษัท (settings.vatRate) ไม่ส่ง = 7%
  */
-export function quotationTotals(lines: Record<string, any>[], taxType: any, docDiscountAmount: any = 0) {
+export function quotationTotals(lines: Record<string, any>[], taxType: any, docDiscountAmount: any = 0, vatRate: number = DEFAULT_VAT_RATE) {
   const counted = lines.filter((l) => l.itemType !== "GROUP_HEADER" && !l.isOptional);
   const lineSum = r2(counted.reduce((s, l) => s + num(l.lineTotal), 0));
   const disc = r2(Math.min(Math.max(0, num(docDiscountAmount)), lineSum));
@@ -38,13 +39,13 @@ export function quotationTotals(lines: Record<string, any>[], taxType: any, docD
   const netS = toSatang(net), lineSumS = toSatang(lineSum);
   let vat = 0, grand = net;
   const inclusive = t === "INCLUSIVE";
-  if (inclusive) vat = fromSatang(splitVatInclusiveSatang(netS).vat);
-  else if (t !== "NONE" && t !== "EXEMPT") { const v = vatOnBaseSatang(netS); vat = fromSatang(v); grand = fromSatang(netS + v); }
-  // Σ ยอดบรรทัด × อัตรา × (หลังส่วนลดท้ายบิล ÷ รวมบรรทัด) [÷ 1.07 ถ้ารวม VAT]
+  if (inclusive) vat = fromSatang(splitVatInclusiveSatang(netS, vatRate).vat);
+  else if (t !== "NONE" && t !== "EXEMPT") { const v = vatOnBaseSatang(netS, vatRate); vat = fromSatang(v); grand = fromSatang(netS + v); }
+  // Σ ยอดบรรทัด × อัตรา × (หลังส่วนลดท้ายบิล ÷ รวมบรรทัด) [÷ (1 + VAT%) ถ้ารวม VAT]
   let whtNum = BigInt(0);
   for (const l of counted) whtNum += BigInt(toSatang(l.lineTotal)) * BigInt(rateBp(Math.max(0, num(l.whtRate))));
   whtNum *= BigInt(netS) * BigInt(inclusive ? 10000 : 1);
-  const whtDen = BigInt(10000) * BigInt(lineSumS) * BigInt(inclusive ? 10000 + rateBp(DEFAULT_VAT_RATE) : 1);
+  const whtDen = BigInt(10000) * BigInt(lineSumS) * BigInt(inclusive ? 10000 + rateBp(vatRate) : 1);
   const wht = lineSumS > 0 ? fromSatang(divRound(whtNum, whtDen)) : 0;
   return {
     subTotal: net, netTotal: net, docDiscountAmount: disc, discountTotal: disc,

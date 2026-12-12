@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { CalendarClock, Check, ClipboardList, Hammer, Loader2, MapPin, Package, Plus, RefreshCw, Search, Trash2, Users, X } from "lucide-react";
-import { GlassCard, NexusSearchInput, PillButton, PillInput, PillSelect, StatusBadge, cn } from "@/components/ui/Base";
+import { FormCard, FormField, NexusSearchInput, PillButton, PillInput, PillSelect, PillTextarea, StatusBadge, cn } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
@@ -12,6 +12,7 @@ import { apiFetch } from "@/lib/api-client";
 import { matQty, matUnit, normalizeRecipe } from "@/lib/service-recipe";
 import { JOB_PRIORITY, JOB_STATUS, JOB_TYPES, jobTypeLabel, toolsOut, type Job, type JobItem, type JobPriority, type JobType } from "@/lib/jobs";
 import { FieldHistory } from "@/components/ui/FieldHistory";
+import { todayIn } from "@/lib/datetime";
 
 /** ศูนย์จ่ายงาน: สร้างงาน มอบหมายผู้รับงาน และติดตามสถานะ (ข้อมูลผ่าน /api/jobs) */
 const COLUMNS: { id: string; title: string; statuses: string[]; hint: string }[] = [
@@ -21,7 +22,7 @@ const COLUMNS: { id: string; title: string; statuses: string[]; hint: string }[]
   { id: "done", title: "เสร็จแล้ว", statuses: ["DONE"], hint: "ปิดงานล่าสุด" },
 ];
 const thDate = (d?: string) => { if (!d) return ""; const [y, m, dd] = d.split("-").map(Number); return `${dd}/${m}/${y + 543}`; };
-const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const today = () => todayIn();
 const PRIORITY_CLS: Record<string, string> = { URGENT: "bg-danger/15 text-danger border-danger/30", HIGH: "bg-warning/15 text-warning border-warning/30", NORMAL: "bg-white/5 text-white/60 border-white/10", LOW: "bg-white/5 text-white/40 border-white/10" };
 
 export default function DispatchPage() {
@@ -150,7 +151,7 @@ export default function DispatchPage() {
   );
 }
 
-function Drawer({ title, onClose, children, footer }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode }) {
+function Drawer({ title, onClose, children, footer, cleanForm = false }: { title: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; cleanForm?: boolean }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   if (!mounted) return null;
@@ -159,7 +160,7 @@ function Drawer({ title, onClose, children, footer }: { title: string; onClose: 
       <div className="absolute inset-0 bg-black/70" onClick={onClose} />
       <div className="relative w-full max-w-[720px] h-full bg-surface-0 border-l border-white/10 flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10"><h3 className="text-[17px] font-semibold text-white">{title}</h3><button type="button" onClick={onClose} className="text-white/50 hover:text-white" aria-label="ปิด"><X size={20} /></button></div>
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">{children}</div>
+        <div className={cn("flex-1 overflow-y-auto px-6 py-5 space-y-5", cleanForm && "nexus-clean-form")}>{children}</div>
         {footer && <div className="px-6 py-4 border-t border-white/10 flex justify-end gap-2 flex-wrap">{footer}</div>}
       </div>
     </div>,
@@ -167,7 +168,7 @@ function Drawer({ title, onClose, children, footer }: { title: string; onClose: 
   );
 }
 const Field = ({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) => (
-  <div className={cn("space-y-1", className)}><label className="block text-[12px] font-bold text-white/70 ml-1">{label}</label>{children}</div>
+  <FormField label={label} className={className}>{children}</FormField>
 );
 
 function PeoplePicker({ people, value, onChange }: { people: any[]; value: string[]; onChange: (v: string[]) => void }) {
@@ -208,7 +209,7 @@ function JobForm({ initial, people, busy, onClose, onSave }: { initial: any; peo
   };
   const valid = String(f.title || "").trim().length > 0;
   return (
-    <Drawer title={isEdit ? `แก้ไขงาน ${f.jobNo}` : "สร้างงาน"} onClose={onClose}
+    <Drawer title={isEdit ? `แก้ไขงาน ${f.jobNo}` : "สร้างงาน"} onClose={onClose} cleanForm
       footer={<><PillButton variant="ghost" className="h-9 px-5 text-xs" onClick={onClose}>ยกเลิก</PillButton>
         <PillButton variant="confirm" className="h-9 px-6 text-xs font-bold" disabled={busy || !valid} onClick={() => onSave({ ...f, checklist: f.checklist.filter((c: string) => c.trim()) })}>{busy ? <Loader2 size={14} className="animate-spin mr-1" /> : <Check size={14} className="mr-1" />} {isEdit ? "บันทึก" : f.assignees.length ? "สร้างและจ่ายงาน" : "สร้างงาน (ยังไม่จ่าย)"}</PillButton></>}>
       <Field label="ประเภทงาน">
@@ -222,7 +223,7 @@ function JobForm({ initial, people, busy, onClose, onSave }: { initial: any; peo
         </div>
       </Field>
       <Field label="ชื่องาน *"><PillInput value={f.title || ""} onChange={(e) => set({ title: e.target.value })} placeholder="เช่น ซ่อมกล้องวงจรปิด ร้านสาขา 3" className="w-full h-9 text-sm" /></Field>
-      <Field label="รายละเอียด"><FieldHistory k="job.description" value={f.description || ""} onPick={(v) => set({ description: v })}><textarea value={f.description || ""} onChange={(e) => set({ description: e.target.value })} rows={3} className="w-full rounded-2xl bg-white/[0.03] border border-white/10 p-3 text-sm text-white leading-relaxed outline-none focus:border-nexus-teal/50" /></FieldHistory></Field>
+      <Field label="รายละเอียด"><FieldHistory k="job.description" value={f.description || ""} onPick={(v) => set({ description: v })}><PillTextarea value={f.description || ""} onChange={(e) => set({ description: e.target.value })} rows={3} className="rounded-2xl p-3 text-sm leading-relaxed" /></FieldHistory></Field>
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
         <Field label="วันที่นัด"><PillInput type="date" value={f.scheduledDate || ""} onChange={(e) => set({ scheduledDate: e.target.value })} className="w-full h-9 text-sm" /></Field>
         <Field label="เวลา"><PillInput type="time" value={f.scheduledTime || ""} onChange={(e) => set({ scheduledTime: e.target.value })} className="w-full h-9 text-sm" /></Field>
@@ -333,32 +334,35 @@ function JobDrawer({ job, people, busy, onClose, onEdit, onAssign, onReturnTools
         </div>
       </div>
 
-      <GlassCard className="p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-[14px] font-semibold text-white flex items-center gap-2"><Users size={15} /> ผู้รับงาน</h3>
-          {!closed && changed && <PillButton variant="confirm" className="h-8 px-4 text-xs font-bold" disabled={busy || (issued && ["ACCEPTED", "IN_PROGRESS"].includes(job.status))} onClick={() => onAssign(assignees)}>{assignees.length ? "จ่ายงาน" : "ถอนผู้รับงาน"}</PillButton>}
-        </div>
+      <FormCard
+        title="ผู้รับงาน"
+        icon={<Users size={15} />}
+        cleanForm={false}
+        headerRight={!closed && changed ? <PillButton variant="confirm" className="h-8 px-4 text-xs font-bold" disabled={busy || (issued && ["ACCEPTED", "IN_PROGRESS"].includes(job.status))} onClick={() => onAssign(assignees)}>{assignees.length ? "จ่ายงาน" : "ถอนผู้รับงาน"}</PillButton> : undefined}
+      >
         {closed ? <p className="text-[12px] text-white/70">{job.assigneeNames?.join(", ") || "-"}</p> : <PeoplePicker people={people} value={assignees} onChange={setAssignees} />}
         {issued && !closed && <p className="text-[12px] text-white/40">ผู้รับงานเบิกอุปกรณ์แล้ว เปลี่ยนผู้รับงานไม่ได้จนกว่าจะปิดงาน</p>}
-      </GlassCard>
+      </FormCard>
 
       {job.equipment.length > 0 && (
-        <GlassCard className="p-4 space-y-1">
-          <h3 className="text-[14px] font-semibold text-white mb-1">อุปกรณ์</h3>
-          {job.equipment.map((e, i) => (
-            <div key={i} className="flex items-center justify-between text-[12px] py-1 border-b border-white/5 last:border-0">
-              <span className="text-white">{e.kind === "TOOL" ? "เครื่องมือ" : "วัสดุ"} · {e.name}</span>
-              <span className="text-white/60 font-mono">{e.qty} {e.unit || ""} {e.kind === "TOOL" && (Number(e.issuedQty) || 0) > 0 ? ((Number(e.returnedQty) || 0) >= (Number(e.issuedQty) || 0) ? "· คืนแล้ว" : "· ยืมอยู่") : (Number(e.issuedQty) || 0) > 0 ? "· รับแล้ว" : ""}</span>
-            </div>
-          ))}
-        </GlassCard>
+        <FormCard title="อุปกรณ์" accent="blue" cleanForm={false}>
+          <div className="space-y-1">
+            {job.equipment.map((e, i) => (
+              <div key={i} className="flex items-center justify-between text-[12px] py-1 border-b border-white/5 last:border-0">
+                <span className="text-white">{e.kind === "TOOL" ? "เครื่องมือ" : "วัสดุ"} · {e.name}</span>
+                <span className="text-white/60 font-mono">{e.qty} {e.unit || ""} {e.kind === "TOOL" && (Number(e.issuedQty) || 0) > 0 ? ((Number(e.returnedQty) || 0) >= (Number(e.issuedQty) || 0) ? "· คืนแล้ว" : "· ยืมอยู่") : (Number(e.issuedQty) || 0) > 0 ? "· รับแล้ว" : ""}</span>
+              </div>
+            ))}
+          </div>
+        </FormCard>
       )}
 
       {job.checklist.length > 0 && (
-        <GlassCard className="p-4 space-y-1">
-          <h3 className="text-[14px] font-semibold text-white mb-1 flex items-center gap-2"><ClipboardList size={15} /> ความคืบหน้า {job.checklist.filter((c) => c.done).length}/{job.checklist.length}</h3>
-          {job.checklist.map((c, i) => <p key={i} className={cn("text-[12px]", c.done ? "text-nexus-teal" : "text-white/60")}>{c.done ? "✓" : "○"} {c.text}</p>)}
-        </GlassCard>
+        <FormCard title={`ความคืบหน้า ${job.checklist.filter((c) => c.done).length}/${job.checklist.length}`} icon={<ClipboardList size={15} />} cleanForm={false}>
+          <div className="space-y-1">
+            {job.checklist.map((c, i) => <p key={i} className={cn("text-[12px]", c.done ? "text-nexus-teal" : "text-white/60")}>{c.done ? "✓" : "○"} {c.text}</p>)}
+          </div>
+        </FormCard>
       )}
 
       <div className="space-y-1">

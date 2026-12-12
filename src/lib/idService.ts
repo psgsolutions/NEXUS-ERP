@@ -1,6 +1,6 @@
-import { auth } from "./firebase-client";
-import { IdType, romanizeThai } from "@/lib/utils";
+import { IdType } from "@/lib/utils";
 import { apiFetch } from "@/lib/api-client";
+import { counterId as buildCounterId, formatId as formatDocumentId } from "./sequence-engine";
 
 /**
  * @fileOverview Configurable Numbering Engine Client Bridge V9.0
@@ -45,21 +45,7 @@ export const idService = {
    * SKU แยกตามหมวดและไม่รีเซ็ตรายปี, เอกสารอื่นแยกตามปี
    */
   counterId(type: IdType, companyId: string, context?: string): string {
-    const yy = new Date().getFullYear().toString().slice(-2);
-
-    if (type === 'SKU') {
-      let cat = 'GEN';
-      if (context) {
-        const isThai = /[\u0E00-\u0E7F]/.test(context);
-        const processedContext = isThai ? romanizeThai(context) : context;
-        const cleanCat = processedContext.replace(/[^A-Z0-9]/g, '');
-        cat = (cleanCat.substring(0, 3) || 'GEN').toUpperCase();
-      }
-      return `${companyId}_SKU-${cat}`;
-    }
-
-    const prefix = (type === 'CRM' || type === 'CUS') ? 'CUS' : type;
-    return `${companyId}_${prefix}-${yy}`;
+    return buildCounterId(type, companyId, context);
   },
 
   /**
@@ -89,33 +75,6 @@ export const idService = {
    * จัดรูปแบบ ID ตามมาตรฐาน V9.0
    */
   formatId(type: IdType, sequence: number, context?: string): string {
-    const yy = new Date().getFullYear().toString().slice(-2);
-    
-    const getMnemonic = (val: string) => {
-      const isThai = /[\u0E00-\u0E7F]/.test(val);
-      const processed = isThai ? romanizeThai(val) : val;
-      const clean = processed.replace(/[^A-Z0-9]/g, '');
-      return (clean.substring(0, 3) || 'GEN').toUpperCase();
-    };
-
-    switch (type) {
-      case 'PRJ':
-        const prjMnemonic = context ? getMnemonic(context) : 'GEN';
-        return `PRJ-${yy}-${prjMnemonic}-${sequence.toString().padStart(4, '0')}`;
-
-      case 'SKU':
-        const catMnemonic = context ? getMnemonic(context) : 'GEN';
-        return `SKU-${catMnemonic}-${sequence.toString().padStart(5, '0')}`;
-
-      case 'COMP':
-        return `COMP-${yy}-${sequence.toString().padStart(4, '0')}`;
-
-      case 'CUS': case 'CRM': case 'SUP': case 'SUB': case 'WHS':
-        const prefix = type === 'CRM' ? 'CUS' : type;
-        return `${prefix}-${yy}-${sequence.toString().padStart(4, '0')}`;
-
-      default:
-        return `${type}-${yy}-${sequence.toString().padStart(4, '0')}`;
-    }
+    return formatDocumentId(type, sequence, context);
   }
 };

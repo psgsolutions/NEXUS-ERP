@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { KeyRound, Loader2 } from "lucide-react";
-import { PillButton, PillInput } from "@/components/ui/Base";
+import { FormField, PillButton, PillInput } from "@/components/ui/Base";
 import { apiFetch } from "@/lib/api-client";
 
 /**
@@ -40,7 +40,7 @@ export function ForcePasswordChange({ name }: { name?: string }) {
   // วาดที่ body: อยู่เหนือทุกหน้าต่าง (รวมหน้าต้อนรับ) ไม่ติดลำดับชั้นของกรอบเนื้อหา
   return createPortal(
     <div className="fixed inset-0 z-[100001] flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
-      <div className="w-full max-w-[420px] bg-surface-0 border border-white/10 rounded-2xl shadow-2xl p-6 space-y-4">
+      <div className="w-full max-w-[420px] bg-surface-0 border border-white/10 rounded-2xl shadow-2xl p-6 space-y-4 nexus-clean-form">
         <div className="flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-nexus-teal/10 border border-nexus-teal/20 text-nexus-teal flex items-center justify-center flex-shrink-0">
             <KeyRound size={20} />
@@ -50,14 +50,12 @@ export function ForcePasswordChange({ name }: { name?: string }) {
             <p className="text-[12px] text-white/60 leading-normal">{name ? `ยินดีต้อนรับ ${name} — ` : ""}เข้าระบบด้วยรหัสเริ่มต้น (0000) กรุณาตั้งรหัสผ่านของคุณเองก่อนใช้งาน</p>
           </div>
         </div>
-        <label className="block space-y-1.5">
-          <span className="block text-[12px] font-bold text-white/60">รหัสผ่านใหม่</span>
+        <FormField label="รหัสผ่านใหม่">
           <PillInput type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} className="h-9" placeholder="อย่างน้อย 8 ตัว มีตัวอักษรและตัวเลข" />
-        </label>
-        <label className="block space-y-1.5">
-          <span className="block text-[12px] font-bold text-white/60">ยืนยันรหัสผ่านใหม่</span>
+        </FormField>
+        <FormField label="ยืนยันรหัสผ่านใหม่">
           <PillInput type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(); }} className="h-9" />
-        </label>
+        </FormField>
         {(problem || error) && <p className="text-[12px] text-danger">{error || problem}</p>}
         <PillButton variant="confirm" onClick={save} disabled={!ready || busy} className="w-full h-9">
           {busy ? <Loader2 size={14} className="animate-spin" /> : <KeyRound size={14} />} บันทึกรหัสผ่าน

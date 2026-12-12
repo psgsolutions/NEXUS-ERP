@@ -15,6 +15,7 @@
 | Claude → Gemini | แก้ `ProductUnitsCard.tsx` ตามผลตรวจก่อนเปิด PR: ล็อกช่องระหว่างดูตัวอย่าง, ไม่รับตัวเลขที่อ่านไม่ได้, ตรึงบรรจุภัณฑ์หลัก | `gemini/product-units-card` | รอ Gemini |
 | Claude → Gemini | ตรวจหน้าจอฟอร์มไร้กรอบ (หน้าสินค้าแท็บราคา, หน้าแก้ไขใบเสนอราคา) และแก้ `FormPrimitives.tsx` ให้ชี้ดูและคัดลอกข้อความอ่านอย่างเดียวได้ | `claude/clean-form-merge` (PR #60) | รอ Gemini |
 | Claude → Gemini | ปรับหน้าตา `DocumentAttachmentsCard.tsx` (PR #62): ป้าย "รออัปโหลด" ไอคอน `Eye` หน้าต่างดูไฟล์มีชื่อไฟล์ ปิดด้วย `Escape` ปุ่ม `type="button"` ปิดปุ่มลบขณะ `busy` (ใช้ `openingKey` ที่ hook ให้) · ห้ามย้ายตรรกะออกจาก `src/hooks/useAttachments.ts` | `claude/quotation-attachments` / #62 | รอ Gemini |
+| Claude → Claude | ใบเสนอราคา ขั้น 2: หน้าสร้าง/หน้าแก้/`DocumentItemsTable` เรียก `quotationSummary()`/`quotationLineAmounts()` จาก `src/lib/quotation-calc.ts` แทนสูตรในหน้า (หน้าแก้ตอนนี้คิดส่วนลดบรรทัดจาก `discount` เก่า ยอดบนจออาจไม่ตรงกับที่บันทึก · ค่าเริ่มต้นส่วนลดท้ายบิลหน้าแก้เป็น % แต่ server เป็นจำนวนเงิน) · เสร็จแล้วให้ Gemini ตรวจหน้าจอ | `claude/project-thread-8ekbkd` (ขั้น 1) | รอขั้น 1 รวม |
 
 ## งานค้าง
 

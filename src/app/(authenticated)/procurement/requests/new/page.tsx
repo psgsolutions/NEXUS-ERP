@@ -1,4 +1,5 @@
 "use client";
+import { useToday } from "@/hooks/useToday";
 import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useSystemDialog } from "@/context/DialogContext";
@@ -63,10 +64,11 @@ export default function NewPurchaseRequestPage() {
   const [docState, setDocState] = useState("draft");
   const [items, setItems] = useState<any[]>([]);
   
+  const today = useToday();
   const [header, setHeader] = useState({
     requester: "",
     department: "",
-    requestDate: new Date().toISOString().split('T')[0],
+    requestDate: today,
     requiredDate: "",
     priority: "medium",
     projectRef: "",

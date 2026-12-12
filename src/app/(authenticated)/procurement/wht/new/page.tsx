@@ -1,5 +1,6 @@
 "use client";
 
+import { useToday } from "@/hooks/useToday";
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ShieldCheck, CheckCircle2, ArrowLeft, RefreshCw, FileText } from "lucide-react";
@@ -20,6 +21,7 @@ export default function NewWHTPage() {
   const { showAlert, showConfirm } = useSystemDialog();
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const today = useToday();
   const [form, setForm] = useState<any>({
     id: "WHT-NEW",
     expenseId: "",
@@ -27,7 +29,7 @@ export default function NewWHTPage() {
     whtRate: 3,
     taxAmount: 0,
     status: "pending",
-    filingDate: new Date().toISOString().split('T')[0]
+    filingDate: today
   });
 
   // ใบสำคัญจ่ายของบริษัทที่ยังไม่ออก 50 ทวิ

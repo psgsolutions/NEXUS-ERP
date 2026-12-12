@@ -1,5 +1,6 @@
 "use client";
 
+import { useToday } from "@/hooks/useToday";
 import React, { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, Send, Building2, Calendar, Percent, Plus, MapPin, Paperclip, AlertTriangle, ShieldCheck } from "lucide-react";
@@ -18,7 +19,6 @@ import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { FieldHistory } from "@/components/ui/FieldHistory";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
-import { splitVatInclusive, vatOf } from "@/lib/money";
 
 type TaxType = "exclusive" | "inclusive" | "none";
 
@@ -45,7 +45,8 @@ export default function SalesOrderPage() {
   const { data: projects } = useRealtimeCollection<any>(`companies/${companyId}/projects`);
   const { data: invoices } = useRealtimeCollection<any>(`companies/${companyId}/invoices`);
 
-  const [docDate, setDocDate] = useState(new Date().toISOString().split('T')[0]);
+  const today = useToday();
+  const [docDate, setDocDate] = useState(today);
   const [taxType, setTaxType] = useState<TaxType>("exclusive");
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
   const [items, setItems] = useState<any[]>([]);
@@ -373,7 +374,7 @@ export default function SalesOrderPage() {
         )}
         {taxType !== "none" && (
           <div className="flex justify-between items-center text-[12px] pb-4 border-b border-white/5">
-            <span className="text-white/40 font-bold uppercase tracking-widest text-[11px]">ภาษีมูลค่าเพิ่ม 7% (VAT)</span>
+            <span className="text-white/40 font-bold uppercase tracking-widest text-[11px]">ภาษีมูลค่าเพิ่ม {vatRate}% (VAT)</span>
             <span className="text-white font-mono font-bold">{formatCurrency(summary.vat)} บาท</span>
           </div>
         )}

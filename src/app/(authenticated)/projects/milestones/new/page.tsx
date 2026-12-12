@@ -2,8 +2,8 @@
 
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Loader2, Plus, Save, Trash2 } from "lucide-react";
-import { GlassCard, PillButton, PillInput, cn } from "@/components/ui/Base";
+import { Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { DocumentPageHeader, FormCard, FormField, GlassCard, PillButton, PillInput, cn } from "@/components/ui/Base";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
@@ -99,30 +99,29 @@ function MilestoneEditor() {
   };
 
   const header = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-5 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={back} className="w-9 h-9 p-0 flex items-center justify-center"><ArrowLeft size={20} /></PillButton>
-        <div>
-          <h1 className="text-2xl font-semibold text-white tracking-tight">งวดงานโครงการ</h1>
-          <p className="text-sm text-white/60 mt-1">แบ่งงานเป็นงวด กำหนดน้ำหนักและงวดเงิน ความคืบหน้าโครงการคำนวณจากงวดงาน</p>
-        </div>
-      </div>
-      <PillButton variant="confirm" onClick={save} disabled={saving || problems.length > 0} className="h-9 px-5 text-xs font-bold">
-        {saving ? <Loader2 size={14} className="animate-spin mr-1.5" /> : <Save size={14} className="mr-1.5" />} บันทึกงวดงาน
-      </PillButton>
-    </div>
+    <DocumentPageHeader
+      title="งวดงานโครงการ"
+      subtitle="แบ่งงานเป็นงวด กำหนดน้ำหนักและงวดเงิน ความคืบหน้าโครงการคำนวณจากงวดงาน"
+      onBack={back}
+      actions={
+        <PillButton variant="confirm" onClick={save} disabled={saving || problems.length > 0} className="h-9 px-5 text-xs font-bold">
+          {saving ? <Loader2 size={14} className="animate-spin mr-1.5" /> : <Save size={14} className="mr-1.5" />} บันทึกงวดงาน
+        </PillButton>
+      }
+    />
   );
 
   const left = (
     <div className="space-y-4 pb-10">
       {message && <div className={cn("p-3 rounded-xl text-xs font-bold border", message.error ? "bg-danger/10 border-danger/20 text-danger" : "bg-nexus-teal/10 border-nexus-teal/20 text-nexus-teal")}>{message.text}</div>}
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
-        <GlassCard className="p-5 space-y-1">
-          <label className="text-[12px] font-bold text-white/70 ml-1">โครงการ <span className="text-danger">*</span></label>
-          <SmartSelect options={options} value={projectDocId} onChange={(v) => { setProjectDocId(v); setLoadedFor(""); }} allowCustom={false} placeholder="ค้นหาเลขที่ / ชื่อโครงการ" />
-          {project && <p className="text-[12px] text-white/50 pt-1">ระยะเวลา {project.startDate || "-"} ถึง {project.endDate || "-"} · มูลค่าสัญญา ฿{baht(contract)}</p>}
-          {problems.length > 0 && <p className="text-[12px] text-warning pt-1">ก่อนบันทึก: {problems.join(" · ")}</p>}
-        </GlassCard>
+        <FormCard>
+          <FormField label="โครงการ" required>
+            <SmartSelect options={options} value={projectDocId} onChange={(v) => { setProjectDocId(v); setLoadedFor(""); }} allowCustom={false} placeholder="ค้นหาเลขที่ / ชื่อโครงการ" />
+          </FormField>
+          {project && <p className="text-[12px] text-white/50">ระยะเวลา {project.startDate || "-"} ถึง {project.endDate || "-"} · มูลค่าสัญญา ฿{baht(contract)}</p>}
+          {problems.length > 0 && <p className="text-[12px] text-warning">ก่อนบันทึก: {problems.join(" · ")}</p>}
+        </FormCard>
         <GlassCard className="p-5 grid grid-cols-2 sm:grid-cols-4 gap-3 content-center">
           {[
             ["จำนวนงวด", String(rows.length), ""],
@@ -139,13 +138,14 @@ function MilestoneEditor() {
       </div>
 
       {project && (
-        <GlassCard className="p-5 space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-bold text-white">งวดงาน</h3>
+        <FormCard
+          title="งวดงาน"
+          headerRight={
             <PillButton variant="glass" onClick={() => { setDirty(true); setRows((rs) => [...rs, blank(rs[rs.length - 1]?.endDate || project.startDate || "", project.endDate || "")]); }} className="h-8 px-4 text-xs font-bold">
               <Plus size={14} className="mr-1" /> เพิ่มงวด
             </PillButton>
-          </div>
+          }
+        >
           <div className="nexus-table-wrap">
             <table className="w-full table-fixed text-[12px]">
               <colgroup><col className="w-7" /><col /><col className="w-[132px]" /><col className="w-[132px]" /><col className="w-[72px]" /><col className="w-[112px]" /><col className="w-[72px]" /><col className="w-[78px]" /><col className="w-8" /></colgroup>
@@ -195,7 +195,7 @@ function MilestoneEditor() {
             </table>
           </div>
           <p className="text-[11px] text-white/40">น้ำหนักใช้ถ่วงความคืบหน้าของโครงการ ถ้าไม่ระบุจะเฉลี่ยทุกงวดเท่ากัน · งวดเงินใช้วางแผนเรียกเก็บเงินตามงวด</p>
-        </GlassCard>
+        </FormCard>
       )}
     </div>
   );

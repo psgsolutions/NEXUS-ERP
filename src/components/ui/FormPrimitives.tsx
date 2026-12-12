@@ -108,6 +108,7 @@ export interface FormFieldProps {
   error?: React.ReactNode;
   htmlFor?: string;
   className?: string;
+  style?: React.CSSProperties;
   children: React.ReactNode;
 }
 
@@ -125,6 +126,7 @@ export function FormField({
   error,
   htmlFor,
   className,
+  style,
   children,
 }: FormFieldProps) {
   let renderedLabel: React.ReactNode = label;
@@ -152,7 +154,7 @@ export function FormField({
   );
 
   return (
-    <div className={cn("space-y-0.5 min-w-0", className)}>
+    <div className={cn("space-y-0.5 min-w-0", className)} style={style}>
       {action !== undefined ? (
         <div data-compact-controls="" className="flex items-center justify-between gap-2">
           {labelEl}

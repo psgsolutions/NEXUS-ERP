@@ -1,22 +1,23 @@
 "use client";
 
+import { useToday } from "@/hooks/useToday";
 import { useSystemDialog } from "@/context/DialogContext";
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, Send, Building2, Calendar, Plus, Info, AlertTriangle, Search, Trash2, FileText, Mail, MessageSquare, Download, Edit3, ChevronDown, CheckCircle2, Lock, Share2 } from 'lucide-react';
-import { PillButton, PillCheckbox, PillSelect, PillTextarea, cn, NexusDatePicker, GlassCard, Modal, PillInput } from "@/components/ui/Base";
+import { DocumentPageHeader, FormCard, FormField, ReadonlyFieldValue, PillButton, PillCheckbox, PillSelect, PillTextarea, cn, NexusDatePicker, GlassCard, Modal, PillInput } from "@/components/ui/Base";
+import { QUOTATION_DOC_DISCOUNT_DEFAULT, quotationSummary, type DiscountType } from "@/lib/quotation-calc";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
 import { QuotationPaymentSchedulesCard, QuotationWarrantyTermsCard } from "@/components/commerce/QuotationTermsCards";
-import { DocumentAttachmentsCard } from "@/components/commerce/DocumentAttachmentsCard";
+import { DocumentAttachmentsCard, uploadQuotationAttachments } from "@/components/commerce/DocumentAttachmentsCard";
+import type { PendingFile } from "@/lib/attachments";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { PAYMENT_TERMS, DELIVERY_TERMS } from "@/lib/choices";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
 import { quotationLines, quotationModel } from "@/lib/documents/build";
 import { documentProfileOf } from "@/lib/documents/profile";
 import {
-  calculateERPDocument,
   VatTypeV3,
-  LineItem,
   formatCurrency,
   getProfitRainbowColor,
   validateQuotationDates,
@@ -33,7 +34,7 @@ import { useCustomers } from "@/hooks/useCustomers";
 import { useCompanyProjects } from "@/hooks/useCompanyProjects";
 import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
 import { useAuth } from "@/context/AuthContext";
-import { repriceForTaxType, vatIncludedRate } from "@/lib/vat-markup";
+import { convertAmountForTaxType, repriceForTaxType, vatIncludedRate } from "@/lib/vat-markup";
 import { customerAddressParts, formatAddress } from "@/lib/address";
 import { resolveCompanySettings } from "@/lib/company-settings";
 import { SmartSelect, StepperInput, DiscountInput, SciFiDropdownPortal } from "@/components/ui/SmartComponents";
@@ -43,7 +44,7 @@ import { apiFetch } from "@/lib/api-client";
 import { docProfileSummary, effectiveDocProfile, quotationDefaults } from "@/lib/customer-doc-profile";
 import { partyDocName } from "@/lib/party-identity";
 import { FieldHistory } from "@/components/ui/FieldHistory";
-import { addDays, todayIn } from "@/lib/datetime";
+import { addDays } from "@/lib/datetime";
 
 export default function QuotationCreationPage() {
   const { showAlert } = useSystemDialog();
@@ -88,21 +89,22 @@ export default function QuotationCreationPage() {
   // Header State
   const [quotationType, setQuotationType] = useState("SALE");
   const [projectId, setProjectId] = useState("");
-  const [docDate, setDocDate] = useState(new Date().toISOString().split('T')[0]);
+  const today = useToday();
+  const [docDate, setDocDate] = useState(today);
   const [validDays, setValidDays] = useState<number>(30);
-  const [validUntil, setValidUntil] = useState(() => addDays(todayIn(), 30));
+  const [validUntil, setValidUntil] = useState(() => addDays(today, 30));
   const [paymentTerms, setPaymentTerms] = useState("เงินสด");
   const [referenceNo, setReferenceNo] = useState("");
   // ใส่ลายเซ็น/ตราประทับอิเล็กทรอนิกส์ในใบเสนอราคาฉบับนี้หรือไม่ (ค่าเริ่มต้น = ใส่ตามที่ตั้งไว้)
   const [useStamp, setUseStamp] = useState(true);
   const createKey = useRef("");
+  // ลูกค้าใหม่ที่ระบบสร้างให้ตอนบันทึกครั้งก่อนบนหน้านี้ — บันทึกซ้ำใช้รหัสเดิม ไม่สร้างลูกค้าซ้ำ (ถ้ายังพิมพ์ชื่อเดิม)
+  const createdCustomer = useRef<{ id: string; name: string } | null>(null);
   const [useSignature, setUseSignature] = useState(true);
 
   useEffect(() => {
     if (docDate && validDays !== undefined) {
-      const date = new Date(docDate);
-      date.setDate(date.getDate() + validDays);
-      setValidUntil(date.toISOString().split('T')[0]);
+      setValidUntil(addDays(docDate, Number(validDays) || 0));
     }
   }, [docDate, validDays]);
 
@@ -210,15 +212,18 @@ export default function QuotationCreationPage() {
   const [remark, setRemark] = useState("");
   const [whtRate, setWhtRate] = useState<number>(0);
 
+  // เปลี่ยนรูปแบบภาษี: แปลงราคาและส่วนลดแบบจำนวนเงิน (ทั้งรายบรรทัดและท้ายบิล) ให้ยอดก่อน VAT คงเดิม
   const handleTaxTypeChange = (newType: VatTypeV3) => {
+    if (newType === taxType) return;
     setItems(prev => repriceForTaxType(prev, taxType, newType, vatRate));
+    if (docDiscountType === "AMOUNT") setDocDiscountValue(convertAmountForTaxType(docDiscountValue, taxType, newType, vatRate));
     setTaxType(newType);
   };
 
   // Extended CRM & Logistics Data (Batch B)
   const [probability, setProbability] = useState<number>(50);
   const [expectedCloseDate, setExpectedCloseDate] = useState("");
-  const [attachments, setAttachments] = useState<any[]>([]);
+  const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([]);
   const [leadSource] = useState("");
   const [projectName, setProjectName] = useState("");
   const [incoTerms, setIncoTerms] = useState("");
@@ -262,11 +267,7 @@ export default function QuotationCreationPage() {
   // Auto set expectedCloseDate from docDate + expectedDeliveryDays
   useEffect(() => {
     if (docDate && expectedDeliveryDays !== undefined) {
-      const d = new Date(docDate);
-      if (!isNaN(d.getTime())) {
-        d.setDate(d.getDate() + Number(expectedDeliveryDays));
-        setExpectedCloseDate(d.toISOString().split('T')[0]);
-      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(docDate)) setExpectedCloseDate(addDays(docDate, Number(expectedDeliveryDays) || 0));
     }
   }, [docDate, expectedDeliveryDays]);
 
@@ -275,7 +276,7 @@ export default function QuotationCreationPage() {
   }, [docDate, expectedCloseDate]);
 
   // Document Discount & Terms State (Patch 7 & 10)
-  const [docDiscountType, setDocDiscountType] = useState<'PERCENT' | 'AMOUNT'>('AMOUNT');
+  const [docDiscountType, setDocDiscountType] = useState<DiscountType>(QUOTATION_DOC_DISCOUNT_DEFAULT);
   const [docDiscountValue, setDocDiscountValue] = useState<number>(0);
   const [paymentSchedules, setPaymentSchedules] = useState<Array<{ id: string; name: string; percent: number; amount: number }>>([]);
   const [warrantyTerms, setWarrantyTerms] = useState("รับประกันสินค้า 1 ปี");
@@ -333,24 +334,11 @@ export default function QuotationCreationPage() {
   const [showCreditWarning, setShowCreditWarning] = useState(false);
 
   // Calculation Engine (Patch 4, 7)
-  const summary = useMemo(() => {
-    const calcItems: LineItem[] = items.map(i => {
-      return {
-        id: i.id,
-        qty: Number(i.qty) || 0,
-        costPrice: Number(i.cost ?? i.costPrice) || 0,
-        projectPrice: Number(i.price) || 0,
-        retailPrice: Number(i.price) || 0,
-        whtRate: i.whtRate !== undefined ? Number(i.whtRate) : undefined,
-        itemType: i.itemType,
-        discountType: i.discountType,
-        discountValue: Number(i.discountValue) || 0,
-        isGroupHeader: i.isGroupHeader || i.itemType === 'GROUP_HEADER'
-      };
-    });
-
-    return calculateERPDocument(calcItems, taxType, true, whtRate, vatRate, docDiscountType, docDiscountValue);
-  }, [items, taxType, whtRate, vatRate, docDiscountType, docDiscountValue]);
+  // สูตรกลาง (src/lib/quotation-calc.ts) ตัวเดียวกับหน้าสร้าง/หน้าแก้และ server: ยอดบนจอตรงกับยอดที่บันทึกเสมอ
+  const summary = useMemo(
+    () => quotationSummary({ lines: items, taxType, vatRate, whtRate, docDiscountType, docDiscountValue }),
+    [items, taxType, whtRate, vatRate, docDiscountType, docDiscountValue],
+  );
 
   const rainbow = getProfitRainbowColor(summary.profitMargin);
 
@@ -457,6 +445,10 @@ export default function QuotationCreationPage() {
       let finalCustomerName = getCustomerName(selectedCustomer);
       let newCustomer: { name: string; address: string; taxId: string } | null = null;
 
+      if (!finalCustomerId && createdCustomer.current && createdCustomer.current.name === customerSearchTerm.trim()) {
+        finalCustomerId = createdCustomer.current.id;
+        finalCustomerName = createdCustomer.current.name;
+      }
       if (!finalCustomerId && customerSearchTerm.trim()) {
         // ลูกค้าใหม่: เซิร์ฟเวอร์สร้างให้ในการบันทึกครั้งเดียวกัน
         newCustomer = {
@@ -522,7 +514,6 @@ export default function QuotationCreationPage() {
         deliveryAddress,
 
         // Batch B New Fields
-        attachments: attachments || [],
         customerSnapshot: {
           customerId: finalCustomerId,
           name: finalCustomerName,
@@ -581,25 +572,56 @@ export default function QuotationCreationPage() {
       // รหัสคำขอของการสร้างใบนี้ (คงเดิมจนสร้างสำเร็จ) — เน็ตหลุดแล้วกดบันทึกซ้ำ เซิร์ฟเวอร์คืนใบเดิม ไม่สร้างซ้ำ
       if (!createKey.current) createKey.current = crypto.randomUUID();
       // บันทึกผ่านเซิร์ฟเวอร์: ครั้งแรกสร้างใบใหม่ (ออกเลขที่จริง) ครั้งถัดไปบนหน้าเดิมเป็นการแก้ไขใบเดิม
-      const endpoint = savedQuotationId ? `/api/quotations/${encodeURIComponent(savedQuotationId)}/save` : "/api/quotations/create";
-      const res = await apiFetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          companyId,
-          submit: isSubmit,
-          requiresApproval: isSubmit && (isGpBelowThreshold || showCreditWarning),
-          sendChannel,
-          header: headerPayload,
-          lines: linesPayload,
-          newCustomer,
-          productWritebacks,
-          ...(savedQuotationId ? {} : { requestKey: createKey.current }),
-        }),
-      });
-      const saved = await res.json();
-      if (!res.ok || !saved.success) throw new Error(saved.error || "บันทึกไม่สำเร็จ");
-      if (saved.id) setSavedQuotationId(saved.id);
+      const send = async (quotationId: string, submit: boolean, preDraft = false) => {
+        const endpoint = quotationId ? `/api/quotations/${encodeURIComponent(quotationId)}/save` : "/api/quotations/create";
+        const res = await apiFetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            companyId,
+            submit,
+            requiresApproval: submit && (isGpBelowThreshold || showCreditWarning),
+            sendChannel: preDraft ? undefined : sendChannel,
+            header: headerPayload,
+            lines: linesPayload,
+            newCustomer: headerPayload.customerId ? null : newCustomer,
+            productWritebacks,
+            ...(quotationId ? {} : { requestKey: createKey.current }),
+          }),
+        });
+        const out = await res.json();
+        if (!res.ok || !out.success) throw new Error(out.error || "บันทึกไม่สำเร็จ");
+        return out;
+      };
+      // ไฟล์แนบที่เลือกไว้ก่อนบันทึก: อัปโหลดเมื่อมีเลขที่ใบแล้ว และต้องก่อนส่ง (ใบที่ส่งแล้วแนบไฟล์เพิ่มไม่ได้)
+      // ไฟล์ที่อัปโหลดสำเร็จออกจากคิว ที่เหลือคงไว้ให้กดบันทึกซ้ำ
+      let attachError = "";
+      const flushFiles = async (quotationId: string) => {
+        if (!pendingFiles.length || !companyId) return;
+        let done = 0;
+        try { await uploadQuotationAttachments(companyId, quotationId, pendingFiles.slice(), (n) => { done = n; }); }
+        catch (e: any) { attachError = e.message; }
+        setPendingFiles(pendingFiles.slice(done));
+      };
+      let quotationId = savedQuotationId;
+      if (!quotationId && pendingFiles.length && isSubmit) {
+        // ใบใหม่ที่จะส่งทันที: บันทึกเป็นร่างก่อน แนบไฟล์ แล้วจึงส่ง
+        const draft = await send("", false, true);
+        quotationId = draft.id;
+        if (draft.docNo) setQuotationNumber(draft.docNo);
+        // ลูกค้าใหม่ถูกสร้างตอนบันทึกร่างแล้ว: ส่งรอบถัดไปใช้รหัสนั้น ไม่สร้างซ้ำ
+        if (draft.customerId && !headerPayload.customerId) {
+          headerPayload.customerId = draft.customerId;
+          headerPayload.customerSnapshot = { ...headerPayload.customerSnapshot, customerId: draft.customerId };
+        }
+        await flushFiles(quotationId);
+        setSavedQuotationId(quotationId);
+      } else if (quotationId) await flushFiles(quotationId);
+      const saved = await send(quotationId, isSubmit);
+      const newCustomerId = String(saved.customerId || headerPayload.customerId || "");
+      if (newCustomer && newCustomerId) createdCustomer.current = { id: newCustomerId, name: newCustomer.name };
+      if (!quotationId && saved.id) await flushFiles(saved.id);
+      if (saved.id || quotationId) setSavedQuotationId(saved.id || quotationId);
       if (saved.docNo) setQuotationNumber(saved.docNo);
       if (saved.status) setStatus(saved.status);
       if (selectedCustomer && !selectedCustomer.docProfile?.locked && (taxType === "EXCLUSIVE" || taxType === "INCLUSIVE") && taxType !== effectiveDocProfile(selectedCustomer).priceDisplay) setLearnPrice(taxType);
@@ -611,6 +633,7 @@ export default function QuotationCreationPage() {
       }
 
       setShowSuccessModal(true);
+      if (attachError) showAlert(`บันทึกใบเสนอราคาแล้ว แต่แนบไฟล์ไม่สำเร็จ: ${attachError}\nกดบันทึกอีกครั้งเพื่อแนบไฟล์ที่เหลือ`, "แนบไฟล์ไม่ครบ", "warning");
     } catch (error: any) {
       console.error("Save error:", error);
       showAlert("เกิดข้อผิดพลาดในการบันทึกข้อมูล: " + error.message, "เกิดข้อผิดพลาด", "error");
@@ -618,108 +641,99 @@ export default function QuotationCreationPage() {
   };
 
   const headerContent = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton
-          variant="glass"
-          onClick={() => router.back()}
-          className="w-9 h-9 p-0 flex items-center justify-center rounded-full"
-        >
-          <ArrowLeft size={20} />
-        </PillButton>
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold text-white uppercase tracking-tight">สร้างใบเสนอราคาใหม่</h1>
-            <span className="font-mono text-sm font-bold text-nexus-teal bg-nexus-teal/10 px-3 py-1 rounded-full border border-nexus-teal/30 whitespace-nowrap select-none cursor-default pointer-events-none">
-              {quotationNumber || "รอออกเลข"}
-            </span>
-          </div>
-          <p className="text-sm text-white/60 font-medium mt-1">ระบุรายละเอียดลูกค้า รายการสินค้า และเงื่อนไขทางการค้าเพื่อออกใบเสนอราคา</p>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
-        <DocumentStepper steps={["ร่าง", "รออนุมัติ", "ส่งแล้ว", "ยอมรับแล้ว"]} currentStep={status === "PENDING_APPROVAL" ? 1 : status === "SENT" ? 2 : status === "ACCEPTED" ? 3 : 0} />
-
-        {/* PDF Preview Button */}
-        <PillButton
-          variant="glass"
-          onClick={() => setShowPreviewModal(true)}
-          className="h-8 px-4 text-xs font-bold text-nexus-blue border-nexus-blue/30 hover:bg-nexus-blue/10"
-        >
-          <FileText size={14} className="mr-1.5" /> ตัวอย่างเอกสาร
-        </PillButton>
-
-        {/* Save Draft Button */}
-        <PillButton
-          variant="glass"
-          onClick={() => handleSave(false)}
-          className="h-8 px-4 text-xs font-bold text-white border-white/20"
-        >
-          <Save size={14} className="mr-1.5" /> บันทึกร่าง
-        </PillButton>
-
-        {/* Send / Approval Button with Channel Options */}
-        {summary.profitMargin < minGpPercentForAutoSend || showCreditWarning ? (
+    <DocumentPageHeader
+      title="สร้างใบเสนอราคาใหม่"
+      docNumber={quotationNumber || "รอออกเลข"}
+      subtitle="ระบุรายละเอียดลูกค้า รายการสินค้า และเงื่อนไขทางการค้าเพื่อออกใบเสนอราคา"
+      onBack={() => router.back()}
+      stepper={
+        <DocumentStepper
+          steps={["ร่าง", "รออนุมัติ", "ส่งแล้ว", "ยอมรับแล้ว"]}
+          currentStep={status === "PENDING_APPROVAL" ? 1 : status === "SENT" ? 2 : status === "ACCEPTED" ? 3 : 0}
+        />
+      }
+      actions={
+        <>
+          {/* PDF Preview Button */}
           <PillButton
-            variant="confirm"
-            onClick={() => handleSave(true)}
-            className="h-8 px-5 text-xs font-bold text-warning border-warning/40 bg-warning/20 hover:bg-warning/30"
+            variant="glass"
+            onClick={() => setShowPreviewModal(true)}
+            className="h-8 px-4 text-xs font-bold text-nexus-blue border-nexus-blue/30 hover:bg-nexus-blue/10"
           >
-            <AlertTriangle size={14} className="mr-1.5" /> {showCreditWarning ? "ส่งขออนุมัติวงเงิน" : `ส่งขออนุมัติ (GP ${summary.profitMargin}% < เกณฑ์ ${minGpPercentForAutoSend}%)`}
+            <FileText size={14} className="mr-1.5" /> ตัวอย่างเอกสาร
           </PillButton>
-        ) : (
-          <div className="relative">
-            <SciFiDropdownPortal
-              isOpen={isSendMenuOpen}
-              onClose={() => setIsSendMenuOpen(false)}
-              trigger={
-                <PillButton
-                  variant="primary"
-                  onClick={() => setIsSendMenuOpen(!isSendMenuOpen)}
-                  className="h-8 px-5 text-xs font-bold text-nexus-teal border-nexus-teal/40 flex items-center gap-1.5"
-                >
-                  <Send size={14} /> บันทึกและส่ง <ChevronDown size={14} />
-                </PillButton>
-              }
+
+          {/* Save Draft Button */}
+          <PillButton
+            variant="glass"
+            onClick={() => handleSave(false)}
+            className="h-8 px-4 text-xs font-bold text-white border-white/20"
+          >
+            <Save size={14} className="mr-1.5" /> บันทึกร่าง
+          </PillButton>
+
+          {/* Send / Approval Button with Channel Options */}
+          {summary.profitMargin < minGpPercentForAutoSend || showCreditWarning ? (
+            <PillButton
+              variant="confirm"
+              onClick={() => handleSave(true)}
+              className="h-8 px-5 text-xs font-bold text-warning border-warning/40 bg-warning/20 hover:bg-warning/30"
             >
-              <div className="bg-surface-1 border border-white/10 rounded-2xl shadow-2xl p-1.5 min-w-[200px] space-y-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsSendMenuOpen(false);
-                    handleSave(true, 'EMAIL');
-                  }}
-                  className="w-full px-3 py-2 text-left text-xs text-white/80 hover:bg-white/10 rounded-lg flex items-center gap-2"
-                >
-                  <Send size={12} className="text-nexus-teal" /> บันทึกแล้วส่งอีเมล
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsSendMenuOpen(false);
-                    handleSave(true, 'LINE');
-                  }}
-                  className="w-full px-3 py-2 text-left text-xs text-white/80 hover:bg-white/10 rounded-lg flex items-center gap-2"
-                >
-                  <Share2 size={12} className="text-nexus-blue" /> บันทึกแล้วส่งผ่าน LINE
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsSendMenuOpen(false);
-                    handleSave(true, 'DOWNLOAD');
-                  }}
-                  className="w-full px-3 py-2 text-left text-xs text-white/80 hover:bg-white/10 rounded-lg flex items-center gap-2"
-                >
-                  <FileText size={12} className="text-purple-400" /> พิมพ์ / ดาวน์โหลด PDF
-                </button>
-              </div>
-            </SciFiDropdownPortal>
-          </div>
-        )}
-      </div>
-    </div>
+              <AlertTriangle size={14} className="mr-1.5" /> {showCreditWarning ? "ส่งขออนุมัติวงเงิน" : `ส่งขออนุมัติ (GP ${summary.profitMargin}% < เกณฑ์ ${minGpPercentForAutoSend}%)`}
+            </PillButton>
+          ) : (
+            <div className="relative">
+              <SciFiDropdownPortal
+                isOpen={isSendMenuOpen}
+                onClose={() => setIsSendMenuOpen(false)}
+                trigger={
+                  <PillButton
+                    variant="primary"
+                    onClick={() => setIsSendMenuOpen(!isSendMenuOpen)}
+                    className="h-8 px-5 text-xs font-bold text-nexus-teal border-nexus-teal/40 flex items-center gap-1.5"
+                  >
+                    <Send size={14} /> บันทึกและส่ง <ChevronDown size={14} />
+                  </PillButton>
+                }
+              >
+                <div className="bg-surface-1 border border-white/10 rounded-2xl shadow-2xl p-1.5 min-w-[200px] space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsSendMenuOpen(false);
+                      handleSave(true, 'EMAIL');
+                    }}
+                    className="w-full px-3 py-2 text-left text-xs text-white/80 hover:bg-white/10 rounded-lg flex items-center gap-2"
+                  >
+                    <Send size={12} className="text-nexus-teal" /> บันทึกแล้วส่งอีเมล
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsSendMenuOpen(false);
+                      handleSave(true, 'LINE');
+                    }}
+                    className="w-full px-3 py-2 text-left text-xs text-white/80 hover:bg-white/10 rounded-lg flex items-center gap-2"
+                  >
+                    <Share2 size={12} className="text-nexus-blue" /> บันทึกแล้วส่งผ่าน LINE
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsSendMenuOpen(false);
+                      handleSave(true, 'DOWNLOAD');
+                    }}
+                    className="w-full px-3 py-2 text-left text-xs text-white/80 hover:bg-white/10 rounded-lg flex items-center gap-2"
+                  >
+                    <FileText size={12} className="text-purple-400" /> พิมพ์ / ดาวน์โหลด PDF
+                  </button>
+                </div>
+              </SciFiDropdownPortal>
+            </div>
+          )}
+        </>
+      }
+    />
   );
 
   const leftContent = (
@@ -727,26 +741,40 @@ export default function QuotationCreationPage() {
       {/* แถว 1: ข้อมูลลูกค้า / รายละเอียดการขาย */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
         {/* Customer Information Card */}
-        <div className="nexus-clean-form min-w-0 bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-3 border-l-4 border-l-nexus-teal hover:border-white/25 transition-colors relative z-[30]">
-          <div className="flex items-center justify-between border-b border-white/10 pb-2">
-            <h3 className="text-base font-semibold text-white/85 flex items-center gap-2">
-              <Building2 size={16} className="text-nexus-teal drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]" /> ข้อมูลลูกค้า
-            </h3>
-            {selectedCustomer && (
+        <FormCard
+          title="ข้อมูลลูกค้า"
+          icon={<Building2 size={16} className="text-nexus-teal drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]" />}
+          accent="teal"
+          headerRight={
+            selectedCustomer ? (
               <span className="text-[11px] font-mono font-bold text-nexus-teal bg-nexus-teal/10 border border-nexus-teal/30 px-2.5 py-0.5 rounded-full whitespace-nowrap">
                 รหัส: {selectedCustomer.customerCode || selectedCustomer.code || selectedCustomer.id}
               </span>
-            )}
-          </div>
-
+            ) : undefined
+          }
+          className="relative z-[30]"
+        >
           <div className="space-y-3">
             {/* Customer Smart Select (คงช่องค้นหาช่องเดียวตลอดเหมือนตารางสินค้า) */}
-            <div className="space-y-0.5">
-              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight flex items-center justify-between">
-                <span>ค้นหาและเลือกลูกค้า <span className="text-danger">*</span></span>
-                {customersLoading && <span className="text-[11px] text-white/40">กำลังโหลด...</span>}
-              </label>
-
+            <FormField
+              label="ค้นหาและเลือกลูกค้า"
+              required
+              action={customersLoading ? <span className="text-[11px] text-white/40">กำลังโหลด...</span> : undefined}
+              hint={
+                selectedCustomer ? (
+                  <>
+                    รูปแบบเอกสารลูกค้า: {docProfileSummary(selectedCustomer).join(" · ")}{" "}
+                    <a href={`/customers/${encodeURIComponent(selectedCustomer.id)}`} target="_blank" rel="noreferrer" className="text-nexus-teal hover:underline">แก้ไข</a>
+                    {profileNotice && <span className="block text-warning">{profileNotice}</span>}
+                    {learnPrice && (
+                      <button type="button" onClick={rememberPrice} className="block text-nexus-teal font-semibold hover:underline">
+                        จำ &quot;{learnPrice === "INCLUSIVE" ? "ราคารวม VAT" : "ราคาก่อน VAT"}&quot; เป็นค่าปกติของลูกค้ารายนี้
+                      </button>
+                    )}
+                  </>
+                ) : undefined
+              }
+            >
               <SmartSelect
                 value={selectedCustomerId || customerSearchTerm}
                 onChange={(val) => {
@@ -761,25 +789,12 @@ export default function QuotationCreationPage() {
                 inputClassName="text-[15px] font-semibold"
                 dropdownClassName="min-w-[440px] max-w-[92vw]"
               />
-              {selectedCustomer && (
-                <p className="text-[12px] text-white/55 px-2.5 pt-0.5 leading-relaxed">
-                  รูปแบบเอกสารลูกค้า: {docProfileSummary(selectedCustomer).join(" · ")}{" "}
-                  <a href={`/customers/${encodeURIComponent(selectedCustomer.id)}`} target="_blank" rel="noreferrer" className="text-nexus-teal hover:underline">แก้ไข</a>
-                  {profileNotice && <span className="block text-warning">{profileNotice}</span>}
-                  {learnPrice && (
-                    <button type="button" onClick={rememberPrice} className="block text-nexus-teal font-semibold hover:underline">
-                      จำ &quot;{learnPrice === "INCLUSIVE" ? "ราคารวม VAT" : "ราคาก่อน VAT"}&quot; เป็นค่าปกติของลูกค้ารายนี้
-                    </button>
-                  )}
-                </p>
-              )}
-            </div>
+            </FormField>
 
             {/* Address Lines & Details (Collapsible single-line with Edit Toggle) */}
             <div className="space-y-3 pt-0.5">
               {selectedCustomer && !isEditingAddress ? (
-                <div className="space-y-0.5">
-                  <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ที่อยู่เปิดบิล <span className="text-danger">*</span></label>
+                <FormField label="ที่อยู่เปิดบิล" required>
                   <div
                     data-compact-controls=""
                     onClick={() => setIsEditingAddress(true)}
@@ -804,7 +819,7 @@ export default function QuotationCreationPage() {
                       <Edit3 size={12} /> แก้ไขที่อยู่
                     </PillButton>
                   </div>
-                </div>
+                </FormField>
               ) : (
                 <div data-compact-controls="" className="space-y-2 p-2.5 rounded-2xl bg-black/20 border border-white/10">
                   <div className="flex items-center justify-between">
@@ -826,113 +841,106 @@ export default function QuotationCreationPage() {
                       value={addrLine1}
                       onChange={(e) => setAddrLine1(e.target.value)}
                       placeholder="บ้านเลขที่ / อาคาร / ชั้น / หมู่บ้าน"
-                      className="col-span-12 h-8 px-2.5 text-[15px] font-semibold text-white"
+                      className="col-span-12 h-8 text-white"
                     />
                     <PillInput
                       type="text"
                       value={addrLine2}
                       onChange={(e) => setAddrLine2(e.target.value)}
                       placeholder="ซอย / ถนน"
-                      className="col-span-6 h-8 px-2.5 text-[15px] font-semibold text-white"
+                      className="col-span-6 h-8 text-white"
                     />
                     <PillInput
                       type="text"
                       value={subDistrict}
                       onChange={(e) => setSubDistrict(e.target.value)}
                       placeholder="แขวง / ตำบล"
-                      className="col-span-6 h-8 px-2.5 text-[15px] font-semibold text-white"
+                      className="col-span-6 h-8 text-white"
                     />
                     <PillInput
                       type="text"
                       value={district}
                       onChange={(e) => setDistrict(e.target.value)}
                       placeholder="เขต / อำเภอ"
-                      className="col-span-5 h-8 px-2.5 text-[15px] font-semibold text-white"
+                      className="col-span-5 h-8 text-white"
                     />
                     <PillInput
                       type="text"
                       value={province}
                       onChange={(e) => setProvince(e.target.value)}
                       placeholder="จังหวัด"
-                      className="col-span-4 h-8 px-2.5 text-[15px] font-semibold text-white"
+                      className="col-span-4 h-8 text-white"
                     />
                     <PillInput
                       type="text"
                       value={postalCode}
                       onChange={(e) => setPostalCode(e.target.value.replace(/\D/g, '').slice(0, 5))}
                       placeholder="รหัสไปรษณีย์"
-                      className="col-span-3 h-8 px-2 text-[15px] font-semibold font-mono text-center text-white"
+                      className="col-span-3 h-8 px-2 font-mono text-center text-white"
                     />
                   </div>
                 </div>
               )}
 
               <div className="grid grid-cols-12 gap-2">
-                <div className="col-span-7 space-y-0.5">
-                  <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">เลขผู้เสียภาษี (13 หลัก) <span className="text-danger">*</span></label>
+                <FormField label="เลขผู้เสียภาษี (13 หลัก)" required className="col-span-7">
                   <PillInput
                     type="text"
                     value={customerTaxId}
                     onChange={(e) => setCustomerTaxId(e.target.value.replace(/\D/g, '').slice(0, 13))}
                     placeholder="เลขประจำตัวผู้เสียภาษี 13 หลัก"
                     data-invalid={customerTaxId.length > 0 && customerTaxId.length < 13 ? "true" : undefined}
-                    className="w-full h-8 px-2.5 text-[15px] font-semibold font-mono text-white"
+                    className="w-full h-8 font-mono text-white"
                   />
-                </div>
-                <div className="col-span-5 space-y-0.5">
-                  <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">สาขา</label>
+                </FormField>
+                <FormField label="สาขา" className="col-span-5">
                   <PillInput
                     type="text"
                     value={customerBranch}
                     onChange={(e) => setCustomerBranch(e.target.value)}
                     placeholder="สำนักงานใหญ่ หรือ เลขสาขา"
-                    className="w-full h-8 px-2.5 text-[15px] font-semibold text-white"
+                    className="w-full h-8 text-white"
                   />
-                </div>
+                </FormField>
               </div>
 
-              <div className="space-y-0.5">
-                <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ข้อมูลผู้ติดต่อ <span className="text-danger">*</span></label>
+              <FormField label="ข้อมูลผู้ติดต่อ" required>
                 <div className="grid grid-cols-12 gap-2">
                   <PillInput
                     type="text"
                     value={contactPerson}
                     onChange={(e) => setContactPerson(e.target.value)}
                     placeholder="ชื่อผู้ติดต่อ"
-                    className="col-span-5 h-8 px-2.5 text-[15px] font-semibold text-white"
+                    className="col-span-5 h-8 text-white"
                   />
                   <PillInput
                     type="text"
                     value={contactPhone}
                     onChange={(e) => setContactPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
                     placeholder="เบอร์โทรศัพท์"
-                    className="col-span-3 h-8 px-2 text-[15px] font-semibold font-mono text-white"
+                    className="col-span-3 h-8 px-2 font-mono text-white"
                   />
                   <PillInput
                     type="text"
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
                     placeholder="อีเมล"
-                    className="col-span-4 h-8 px-2.5 text-[15px] font-semibold text-white"
+                    className="col-span-4 h-8 text-white"
                   />
                 </div>
-              </div>
+              </FormField>
             </div>
           </div>
-        </div>
+        </FormCard>
 
         {/* 2. Extended CRM & Logistics Data */}
-        <div className="nexus-clean-form min-w-0 bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-3 border-l-4 border-l-nexus-blue hover:border-white/25 transition-colors relative z-[25]">
-          <h3 className="text-base font-semibold text-white/85 flex items-center gap-2 border-b border-white/10 pb-2">
-            รายละเอียดการขาย
-          </h3>
+        <FormCard title="รายละเอียดการขาย" accent="blue" className="relative z-[25]">
           <div className="grid grid-cols-12 gap-x-2.5 gap-y-3">
-            <div className="space-y-0.5 col-span-6">
-              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ประเภทงานเสนอราคา</label>
+            <FormField label="ประเภทงานเสนอราคา" className="col-span-6">
               <PillSelect
                 value={quotationType}
                 onChange={(e) => setQuotationType(e.target.value)}
-                className="h-8 text-[15px] font-semibold text-white"
+                className="h-8 text-white"
                 aria-label="ประเภทงานเสนอราคา"
               >
                 <option value="SALE">ขายทั่วไป</option>
@@ -940,9 +948,8 @@ export default function QuotationCreationPage() {
                 <option value="MAINTENANCE">สัญญาบำรุงรักษา</option>
                 <option value="PROJECT_GOV">งานประมูลราชการ</option>
               </PillSelect>
-            </div>
-            <div className="space-y-0.5 col-span-6">
-              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">พนักงานขาย</label>
+            </FormField>
+            <FormField label="พนักงานขาย" className="col-span-6">
               <SmartSelect
                 value={selectedSalespersonId}
                 onChange={(val) => setSelectedSalespersonId(val)}
@@ -952,9 +959,8 @@ export default function QuotationCreationPage() {
                 className="w-full"
                 inputClassName="text-[15px] font-semibold"
               />
-            </div>
-            <div className="space-y-0.5 col-span-3">
-              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">โอกาสปิด</label>
+            </FormField>
+            <FormField label="โอกาสปิด" className="col-span-3">
               <StepperInput
                 value={probability}
                 onChange={(val) => setProbability(val)}
@@ -963,9 +969,8 @@ export default function QuotationCreationPage() {
                 suffix="%"
                 className="text-white font-semibold"
               />
-            </div>
-            <div className="space-y-0.5 col-span-4">
-              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">เวลาจัดส่ง</label>
+            </FormField>
+            <FormField label="เวลาจัดส่ง" className="col-span-4">
               <StepperInput
                 value={expectedDeliveryDays}
                 onChange={(val) => setExpectedDeliveryDays(val)}
@@ -973,24 +978,23 @@ export default function QuotationCreationPage() {
                 suffix="วัน"
                 className="text-white font-semibold"
               />
-            </div>
-            <div className="space-y-0.5 col-span-5">
-              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">คาดว่าปิดจบ</label>
+            </FormField>
+            <FormField
+              label="คาดว่าปิดจบ"
+              error={!dateValidation.isValid ? dateValidation.error : undefined}
+              className="col-span-5"
+            >
               <NexusDatePicker
                 value={expectedCloseDate}
                 onChange={(e) => setExpectedCloseDate(e.target.value)}
                 data-invalid={!dateValidation.isValid ? "true" : undefined}
                 className={cn(
-                  "w-full h-8 px-2 text-[15px] font-semibold font-mono text-center",
+                  "w-full h-8 px-2 font-mono text-center",
                   !dateValidation.isValid ? "text-danger" : "text-white"
                 )}
               />
-              {!dateValidation.isValid && (
-                <p className="text-[11px] font-bold text-danger mt-0.5 pl-2.5">{dateValidation.error}</p>
-              )}
-            </div>
-            <div className="space-y-0.5 col-span-12">
-              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ชื่อโครงการ</label>
+            </FormField>
+            <FormField label="ชื่อโครงการ" className="col-span-12">
               <ChoiceInput
                 historyKey="quotation.projectName"
                 value={projectName}
@@ -1005,14 +1009,14 @@ export default function QuotationCreationPage() {
                 className="w-full"
                 inputClassName="text-[15px] font-semibold"
               />
-            </div>
-            <div className="space-y-0.5 col-span-12 relative">
-              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">เงื่อนไขการส่ง</label>
+            </FormField>
+            <FormField label="เงื่อนไขการส่ง" className="col-span-12 relative">
               <ChoiceInput historyKey="sales.deliveryTerms" value={incoTerms} onChange={setIncoTerms} options={["จัดส่งฟรี", "คิดค่าจัดส่งตามระยะทาง", "จัดส่งผ่านขนส่งเอกชน", "ลูกค้ารับสินค้าเอง", ...DELIVERY_TERMS]} placeholder="เช่น ส่งถึงหน้างานลูกค้า" className="w-full" />
-            </div>
-            <div className="space-y-0.5 col-span-12">
-              <div data-compact-controls="" className="flex items-center justify-between gap-2">
-                <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight">สถานที่จัดส่ง</label>
+            </FormField>
+            <FormField
+              label="สถานที่จัดส่ง"
+              className="col-span-12"
+              action={
                 <PillButton
                   type="button"
                   variant="ghost"
@@ -1024,45 +1028,43 @@ export default function QuotationCreationPage() {
                 >
                   📍 ใช้ที่อยู่เปิดบิล
                 </PillButton>
-              </div>
+              }
+            >
               <PillInput
                 type="text"
                 value={deliveryAddress}
                 onChange={(e) => setDeliveryAddress(e.target.value)}
                 placeholder="ระบุสถานที่จัดส่ง หรือคลิกปุ่มด้านบน"
-                className="w-full h-8 px-2.5 text-[15px] font-semibold text-white"
+                className="w-full h-8 text-white"
               />
-            </div>
+            </FormField>
           </div>
-        </div>
+        </FormCard>
 
       </div>
 
       {/* แถว 2: ข้อมูลเอกสาร / ข้อกำหนดและการรับประกัน / เงื่อนไขการชำระเงิน */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 items-stretch relative z-[20]">
         {/* 3. Document Info */}
-        <div className="nexus-clean-form min-w-0 bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-3 border-l-4 border-l-nexus-teal hover:border-white/25 transition-colors">
-          <h3 className="text-base font-semibold text-white/85 flex items-center gap-2 border-b border-white/10 pb-2">
-            <Calendar size={16} className="text-nexus-teal drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]" /> ข้อมูลเอกสาร
-          </h3>
-
+        <FormCard
+          title="ข้อมูลเอกสาร"
+          icon={<Calendar size={16} className="text-nexus-teal drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]" />}
+          accent="teal"
+        >
           <div className="space-y-3">
             <div className="grid grid-cols-12 gap-2">
-              <div className="col-span-6 space-y-0.5">
-                <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">วันที่ออก <span className="text-danger">*</span></label>
-                <NexusDatePicker value={docDate} onChange={(e) => setDocDate(e.target.value)} className="w-full h-8 px-2 text-nexus-teal text-[15px] font-semibold font-mono text-center" />
-              </div>
-              <div className="col-span-6 space-y-0.5">
-                <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ใช้งานได้ถึง</label>
-                <div data-readonly-value="" className="w-full px-2.5 flex items-center justify-center text-nexus-teal font-semibold whitespace-nowrap overflow-hidden pointer-events-none select-none cursor-default" title={`อีก ${validDays} วัน`}>
+              <FormField label="วันที่ออก" required className="col-span-6">
+                <NexusDatePicker value={docDate} onChange={(e) => setDocDate(e.target.value)} className="w-full h-8 px-2 text-nexus-teal font-mono text-center" />
+              </FormField>
+              <FormField label="ใช้งานได้ถึง" className="col-span-6">
+                <ReadonlyFieldValue align="center" tone="teal" title={`อีก ${validDays} วัน`}>
                   {validUntil ? new Date(`${validUntil}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "-"}
-                </div>
-              </div>
+                </ReadonlyFieldValue>
+              </FormField>
             </div>
 
             <div className="grid grid-cols-12 gap-2">
-              <div className="col-span-5 space-y-0.5">
-                <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ยืนราคา <span className="text-danger">*</span></label>
+              <FormField label="ยืนราคา" required className="col-span-5">
                 <StepperInput
                   value={validDays}
                   onChange={(val) => setValidDays(val || 0)}
@@ -1070,32 +1072,29 @@ export default function QuotationCreationPage() {
                   suffix="วัน"
                   className="font-semibold text-white"
                 />
-              </div>
-              <div className="col-span-7 space-y-0.5">
-                <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">เงื่อนไขชำระ</label>
+              </FormField>
+              <FormField label="เงื่อนไขชำระ" className="col-span-7">
                 <ChoiceInput historyKey="sales.paymentTerms" value={paymentTerms} onChange={setPaymentTerms} options={PAYMENT_TERMS} placeholder="เลือกหรือพิมพ์เงื่อนไขชำระ" className="w-full" />
-              </div>
+              </FormField>
             </div>
 
-            <div className="space-y-0.5">
-              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">เลขอ้างอิง</label>
+            <FormField label="เลขอ้างอิง">
               <PillInput
                 type="text"
                 value={referenceNo}
                 onChange={(e) => setReferenceNo(e.target.value)}
                 placeholder="เช่น PR-2026-001"
-                className="w-full h-8 px-2.5 text-[15px] font-semibold text-nexus-teal font-mono"
+                className="w-full h-8 text-nexus-teal font-mono"
               />
-            </div>
-            <div className="space-y-1">
-              <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">ลายเซ็น · ตราประทับในเอกสาร</label>
+            </FormField>
+            <FormField label="ลายเซ็น · ตราประทับในเอกสาร" className="space-y-1">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1 min-h-8 pl-2.5" title="ใส่ลายเซ็น/ตราประทับอิเล็กทรอนิกส์ตามที่ตั้งไว้ที่ ตั้งค่า › ลายเซ็น · ตราประทับ — ไม่ติ๊ก = เว้นช่องไว้เซ็น/ประทับด้วยมือ">
                 <PillCheckbox label="ใส่ตราประทับ" checked={useStamp} onChange={(e) => setUseStamp(e.target.checked)} className="text-[12px] text-white/80" />
                 <PillCheckbox label="ใส่ลายเซ็น" checked={useSignature} onChange={(e) => setUseSignature(e.target.checked)} className="text-[12px] text-white/80" />
               </div>
-            </div>
+            </FormField>
           </div>
-        </div>
+        </FormCard>
         {/* ข้อกำหนดและการรับประกัน */}
         <QuotationWarrantyTermsCard
           warrantyTerms={warrantyTerms}
@@ -1116,20 +1115,20 @@ export default function QuotationCreationPage() {
       </div>
 
       {/* แถว 3: รายการสินค้า / บริการ */}
-      <div className="bg-neutral-900/90 border border-white/15 rounded-3xl overflow-visible shadow-2xl p-4 space-y-4 border-l-4 border-l-emerald-500 hover:border-white/25 relative z-[15]">
-        <div className="flex items-center justify-between border-b border-white/10 pb-4 h-[36px]">
-          <h3 className="text-base font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2">
-            รายการสินค้า / บริการ
-          </h3>
-
-          {items.length > 0 && (
+      <FormCard
+        title="รายการสินค้า / บริการ"
+        accent="emerald"
+        cleanForm={false}
+        headerRight={
+          items.length > 0 ? (
             <div className={cn("px-2.5 py-0.5 rounded-full border text-[11px] font-bold uppercase tracking-widest flex items-center gap-1", rainbow.bg, rainbow.border, rainbow.text)}>
               <Info size={12} />
               <span>{rainbow.label} ({summary.profitMargin}%)</span>
             </div>
-          )}
-        </div>
-
+          ) : undefined
+        }
+        className="space-y-4 relative z-[15]"
+      >
         <DocumentItemsTable
           items={items}
           onChange={setItems}
@@ -1139,39 +1138,36 @@ export default function QuotationCreationPage() {
           customerId={selectedCustomerId}
           priceDeviationWarningPercent={priceDeviationWarningPercent}
         />
-      </div>
+      </FormCard>
 
       {/* แถว 4: เงื่อนไขการค้า / หมายเหตุ / หมายเหตุภายใน */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-stretch">
-        <div className="nexus-clean-form bg-neutral-900/90 border border-white/15 rounded-3xl p-4 shadow-2xl space-y-3 border-l-4 border-l-nexus-teal hover:border-white/25 transition-colors">
-          <h3 className="text-base font-semibold text-white/85 flex items-center gap-2 border-b border-white/10 pb-2">
-            เงื่อนไขการค้า
-          </h3>
+        <FormCard title="เงื่อนไขการค้า" accent="teal">
           <FieldHistory k="quotation.terms" value={termsAndConditions} onPick={setTermsAndConditions}>
             <PillTextarea
               value={termsAndConditions}
               onChange={(e) => setTermsAndConditions(e.target.value)}
               placeholder="ระบุเงื่อนไขการค้า..."
-              className="h-32 px-2.5 py-1.5 text-[15px] text-white resize-none"
+              className="h-32 text-white resize-none"
             />
           </FieldHistory>
-        </div>
-        <div className="nexus-clean-form bg-neutral-900/90 border border-white/15 rounded-3xl p-4 shadow-2xl space-y-3 border-l-4 border-l-nexus-blue hover:border-white/25 transition-colors">
-          <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
-            <h3 className="text-base font-semibold text-white/85 flex items-center gap-2">
-              หมายเหตุ
-            </h3>
-            <div className="flex gap-1.5">
+        </FormCard>
+        <FormCard
+          title="หมายเหตุ"
+          accent="blue"
+          headerRight={
+            <>
               <PillButton type="button" variant="ghost" onClick={() => setRemark(prev => prev + (prev ? "\n" : "") + "- เงื่อนไขการรับประกันสินค้า 1 ปี")} className="h-8 px-2.5 text-[11px] text-white/70 normal-case tracking-normal">รับประกัน</PillButton>
               <PillButton type="button" variant="ghost" onClick={() => setRemark(prev => prev + (prev ? "\n" : "") + "- บัญชีโอนเงิน: ธ.กสิกรไทย สาขาxxx เลขที่ 123-4-56789-0 บจก. เน็กซัส")} className="h-8 px-2.5 text-[11px] text-white/70 normal-case tracking-normal">บัญชีโอนเงิน</PillButton>
-            </div>
-          </div>
+            </>
+          }
+        >
           <FieldHistory k="quotation.remark" value={remark} onPick={setRemark}>
             <PillTextarea
               value={remark}
               onChange={(e) => setRemark(e.target.value)}
               placeholder="หมายเหตุเพิ่มเติมที่ต้องการแสดงบนเอกสาร..."
-              className="h-24 px-2.5 py-1.5 text-[15px] text-white resize-none"
+              className="h-24 text-white resize-none"
             />
           </FieldHistory>
           <div className="flex flex-wrap gap-1.5 pt-0.5">
@@ -1186,26 +1182,25 @@ export default function QuotationCreationPage() {
               </button>
             ))}
           </div>
-        </div>
-        <div className="nexus-clean-form bg-neutral-900/90 border border-warning/25 rounded-3xl p-4 shadow-2xl space-y-3 border-l-4 border-l-warning hover:border-warning/40 transition-colors">
-          <h3 className="text-base font-semibold text-warning flex items-center gap-2 border-b border-warning/20 pb-2">
-            หมายเหตุภายใน (ไม่พิมพ์)
-          </h3>
+        </FormCard>
+        <FormCard title="หมายเหตุภายใน (ไม่พิมพ์)" accent="warning">
           <FieldHistory k="quotation.internal" value={internalNotes} onPick={setInternalNotes}>
             <PillTextarea
               value={internalNotes}
               onChange={(e) => setInternalNotes(e.target.value)}
               placeholder="ระบุเหตุผลการให้ส่วนลด หรือข้อความสำหรับผู้อนุมัติ (ลูกค้าจะไม่เห็นข้อความนี้)..."
-              className="h-32 px-2.5 py-1.5 text-[15px] text-warning/90 resize-none"
+              className="h-32 text-warning/90 resize-none"
             />
           </FieldHistory>
-        </div>
+        </FormCard>
       </div>
 
       {/* แถว 5: เอกสารแนบ */}
       <DocumentAttachmentsCard
-        attachments={attachments}
-        onChange={setAttachments}
+        ownerId={savedQuotationId || undefined}
+        pending={pendingFiles}
+        onPending={setPendingFiles}
+        readOnly={!!savedQuotationId && !["DRAFT", "PENDING_APPROVAL", "REJECTED"].includes(status)}
       />
     </div>
   );

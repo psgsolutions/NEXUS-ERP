@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { Link2, Package, Star, Trash2 } from "lucide-react";
-import { GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillCheckbox, PillInput, cn } from "@/components/ui/Base";
+import { FormCard, FormField, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillCheckbox, PillInput, cn } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
@@ -72,11 +72,11 @@ export function SupplierProductsCard({ supplierId }: { supplierId: string }) {
   };
 
   return (
-    <GlassCard className="p-5 space-y-4">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2 text-[15px] font-bold text-white"><Package size={17} className="text-nexus-teal" /> สินค้าที่ขาย ({linked.length})</h2>
-        <p className="text-[11px] text-white/50">สินค้าหนึ่งตัวมีผู้ขายได้หลายราย · ผู้ขายหลักใช้ตั้งต้นตอนสั่งซื้อ</p>
-      </div>
+    <FormCard
+      title={`สินค้าที่ขาย (${linked.length})`}
+      icon={<Package size={15} />}
+      headerRight={<span className="text-[11px] text-white/50">สินค้าหนึ่งตัวมีผู้ขายได้หลายราย · ผู้ขายหลักใช้ตั้งต้นตอนสั่งซื้อ</span>}
+    >
 
       {canEdit && (
         <div className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-3">
@@ -95,9 +95,9 @@ export function SupplierProductsCard({ supplierId }: { supplierId: string }) {
           </div>
           {pick && (
             <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
-              <label className="space-y-1 block"><span className="text-[12px] font-bold text-white/70">รหัสสินค้าของผู้ขาย</span><PillInput value={form.supplierSku} onChange={(e) => setForm({ ...form, supplierSku: e.target.value })} className="w-full h-9 text-sm font-mono" /></label>
-              <label className="space-y-1 block"><span className="text-[12px] font-bold text-white/70">ราคาทุนล่าสุด (บาท)</span><PillInput inputMode="decimal" value={form.latestCost} onChange={(e) => setForm({ ...form, latestCost: e.target.value.replace(/[^\d.]/g, "") })} className="w-full h-9 text-sm font-mono text-right" /></label>
-              <label className="space-y-1 block"><span className="text-[12px] font-bold text-white/70">รอสินค้า (วัน)</span><PillInput inputMode="numeric" value={form.leadTimeDays} onChange={(e) => setForm({ ...form, leadTimeDays: e.target.value.replace(/\D/g, "") })} className="w-full h-9 text-sm font-mono text-right" /></label>
+              <FormField label="รหัสสินค้าของผู้ขาย"><PillInput value={form.supplierSku} onChange={(e) => setForm({ ...form, supplierSku: e.target.value })} className="w-full h-9 text-sm font-mono" /></FormField>
+              <FormField label="ราคาทุนล่าสุด (บาท)"><PillInput inputMode="decimal" value={form.latestCost} onChange={(e) => setForm({ ...form, latestCost: e.target.value.replace(/[^\d.]/g, "") })} className="w-full h-9 text-sm font-mono text-right" /></FormField>
+              <FormField label="รอสินค้า (วัน)"><PillInput inputMode="numeric" value={form.leadTimeDays} onChange={(e) => setForm({ ...form, leadTimeDays: e.target.value.replace(/\D/g, "") })} className="w-full h-9 text-sm font-mono text-right" /></FormField>
               <PillCheckbox label="เป็นผู้ขายหลัก" checked={form.isPrimary} onChange={(e) => setForm({ ...form, isPrimary: e.target.checked })} />
               <PillButton variant="confirm" onClick={add} disabled={busy} className="h-9 px-4 text-xs"><Link2 size={13} /> เชื่อมสินค้า</PillButton>
             </div>
@@ -129,6 +129,6 @@ export function SupplierProductsCard({ supplierId }: { supplierId: string }) {
       ) : (
         <p className="text-[12px] text-white/50 py-4 text-center">ยังไม่ได้เชื่อมสินค้ากับผู้ขายรายนี้{canEdit ? " — ค้นหาสินค้าด้านบนเพื่อเชื่อม" : ""}</p>
       )}
-    </GlassCard>
+    </FormCard>
   );
 }

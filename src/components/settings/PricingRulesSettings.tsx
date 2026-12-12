@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { Plus, Save, Tags, Trash2 } from "lucide-react";
-import { GlassCard, PillButton, PillInput, PillSelect } from "@/components/ui/Base";
+import { FormCard, FormField, PillButton, PillInput, PillSelect } from "@/components/ui/Base";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
@@ -49,24 +49,24 @@ export function PricingRulesSettings() {
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-4" data-pricing-settings>
-      <GlassCard className="p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <Tags size={16} className="text-nexus-teal" />
-          <h3 className="text-[14px] font-bold text-white flex-1">กฎราคาขาย</h3>
-          {canEdit && <PillButton variant="primary" className="h-9 px-4 text-xs" disabled={busy || JSON.stringify(p) === saved} onClick={save}><Save size={14} /> บันทึกกฎราคา</PillButton>}
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <label className="space-y-1 block"><span className="text-[12px] text-white/60">markup ตั้งต้น (%)</span>
+      <FormCard
+        title="กฎราคาขาย"
+        icon={<Tags size={15} />}
+        headerRight={canEdit ? <PillButton variant="primary" className="h-9 px-4 text-xs" disabled={busy || JSON.stringify(p) === saved} onClick={save}><Save size={14} /> บันทึกกฎราคา</PillButton> : undefined}
+        className="space-y-4"
+      >
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+          <FormField label="markup ตั้งต้น (%)">
             <PillInput inputMode="decimal" value={String(p.defaultMarkupPct)} disabled={!canEdit} onChange={(e) => setP({ ...p, defaultMarkupPct: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 })} className="h-9 w-full text-right font-mono" />
-          </label>
-          <label className="space-y-1 block"><span className="text-[12px] text-white/60">GP% เป้าหมาย</span>
+          </FormField>
+          <FormField label="GP% เป้าหมาย">
             <PillInput inputMode="decimal" value={String(p.targetGpPct)} disabled={!canEdit} onChange={(e) => setP({ ...p, targetGpPct: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 })} className="h-9 w-full text-right font-mono" />
-          </label>
-          <label className="space-y-1 block"><span className="text-[12px] text-white/60">ฐานราคาตั้งต้น</span>
+          </FormField>
+          <FormField label="ฐานราคาตั้งต้น">
             <PillSelect value={p.defaultBase} disabled={!canEdit} onChange={(e) => setP({ ...p, defaultBase: e.target.value as any })} className="h-9 w-full text-[12px]">
               {PRICE_BASES.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
             </PillSelect>
-          </label>
+          </FormField>
         </div>
         <div className="space-y-2">
           <p className="text-[12px] font-bold text-white/70">markup ตามหมวด / ยี่ห้อ (ยี่ห้อมาก่อนหมวด)</p>
@@ -93,9 +93,9 @@ export function PricingRulesSettings() {
           ))}
           {canEdit && <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={() => setP({ ...p, rules: [...p.rules, { type: "category", key: "", markupPct: p.defaultMarkupPct }] })}><Plus size={14} /> เพิ่มกฎ</PillButton>}
         </div>
-      </GlassCard>
-      <GlassCard className="p-5 space-y-2">
-        <p className="text-[12px] font-bold text-white/80">ตัวอย่าง: ขาย 5 ชิ้น = Lot A 3 × 1,000 + Lot B 2 × 1,200 (ทุนจริง 5,400)</p>
+      </FormCard>
+      <FormCard title="ตัวอย่างการคำนวณ" accent="blue" cleanForm={false}>
+        <p className="text-[12px] font-bold text-white/80">ขาย 5 ชิ้น = Lot A 3 × 1,000 + Lot B 2 × 1,200 (ทุนจริง 5,400)</p>
         {example.map((s) => (
           <div key={s.key} className="flex items-center gap-2 text-[12px]">
             <span className="flex-1 text-white/70 truncate" title={s.hint}>{s.label}</span>
@@ -105,7 +105,7 @@ export function PricingRulesSettings() {
           </div>
         ))}
         <p className="text-[11px] text-white/45 leading-relaxed">ในใบเสนอราคา กดขยายบรรทัดสินค้าจะเห็นราคาแนะนำทุกฐาน คลิกเพื่อใช้ ราคาที่พิมพ์เองไม่ถูกเขียนทับ</p>
-      </GlassCard>
+      </FormCard>
     </div>
   );
 }

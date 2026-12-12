@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Plus, Trash2, Truck, Star, ShieldCheck } from "lucide-react";
-import { PillButton, PillInput, cn } from "@/components/ui/Base";
+import { FormField, PillButton, PillInput, cn } from "@/components/ui/Base";
 import { SmartSelect, StepperInput } from "@/components/ui/SmartComponents";
 import { ProductSupplierInfo } from "@/types/inventory";
 
@@ -57,11 +57,11 @@ export function SupplierMatrix({
   };
 
   return (
-    <div className="space-y-4 bg-black/40 p-5 rounded-2xl border border-white/5">
+    <div className="space-y-4 bg-black/40 p-5 rounded-2xl border border-white/5 nexus-clean-form">
       <div className="flex items-center justify-between border-b border-white/5 pb-3">
         <div className="flex items-center gap-2 text-nexus-teal">
           <Truck size={16} />
-          <h6 className="text-xs font-semibold uppercase tracking-widest text-white">ตารางบริหารซัพพลายเออร์หลายรายและเปรียบเทียบราคา</h6>
+          <h6 className="text-[12px] font-semibold text-white">ตารางบริหารซัพพลายเออร์หลายรายและเปรียบเทียบราคา</h6>
         </div>
         <PillButton
           variant="glass"
@@ -77,7 +77,7 @@ export function SupplierMatrix({
       {supplierConfig.length === 0 ? (
         <div className="p-6 text-center border border-dashed border-white/10 rounded-xl space-y-1">
           <p className="text-xs text-white/40 font-bold">ยังไม่มีข้อมูลผู้จำหน่าย</p>
-          <p className="text-[11px] text-white/30">กดปุ่ม "เพิ่มผู้จำหน่ายสำรอง" เพื่อเปรียบเทียบราคาและระยะเวลารอคอยสินค้าจากซัพพลายเออร์หลายราย</p>
+          <p className="text-[11px] text-white/30">กดปุ่ม &quot;เพิ่มผู้จำหน่ายสำรอง&quot; เพื่อเปรียบเทียบราคาและระยะเวลารอคอยสินค้าจากซัพพลายเออร์หลายราย</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -90,70 +90,64 @@ export function SupplierMatrix({
               )}
             >
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-                <div>
-                  <label className="text-[11px] font-bold text-white/60 mb-1 flex items-center justify-between">
-                    <span>ผู้จำหน่าย</span>
-                    {supplier.isPrimary && (
-                      <span className="text-[11px] font-black text-nexus-teal flex items-center gap-0.5">
-                        <Star size={10} className="fill-nexus-teal" /> หลัก
-                      </span>
-                    )}
-                  </label>
+                <FormField
+                  label="ผู้จำหน่าย"
+                  action={supplier.isPrimary ? (
+                    <span className="text-[11px] font-black text-nexus-teal flex items-center gap-0.5">
+                      <Star size={10} className="fill-nexus-teal" /> หลัก
+                    </span>
+                  ) : undefined}
+                >
                   <SmartSelect
                     options={suppliersList}
                     value={supplier.supplierId}
                     onChange={(val) => handleUpdateSupplier(idx, "supplierId", val)}
                     placeholder="เลือกผู้จำหน่าย..."
                   />
-                </div>
+                </FormField>
 
-                <div>
-                  <label className="text-[11px] font-bold text-white/60 mb-1 block">รหัสสินค้าซัพพลายเออร์</label>
+                <FormField label="รหัสสินค้าซัพพลายเออร์">
                   <PillInput
                     value={supplier.supplierSku || ""}
                     onChange={(e) => handleUpdateSupplier(idx, "supplierSku", e.target.value)}
-                    placeholder="Supplier SKU..."
-                    className="w-full h-9 px-4 rounded-full font-mono text-right"
+                    placeholder="รหัสสินค้าผู้จำหน่าย..."
+                    className="w-full h-9 font-mono text-right"
                   />
-                </div>
+                </FormField>
 
-                <div>
-                  <label className="text-[11px] font-bold text-white/60 mb-1 block">ราคาทุนล่าสุด (฿)</label>
+                <FormField label="ราคาทุนล่าสุด (฿)">
                   <StepperInput
                     value={supplier.latestCost || 0}
                     onChange={(val) => handleUpdateSupplier(idx, "latestCost", val)}
                     className="text-right font-bold text-danger font-mono"
                   />
-                </div>
+                </FormField>
 
-                <div>
-                  <label className="text-[11px] font-bold text-white/60 mb-1 block">ระยะเวลารอคอย (วัน)</label>
+                <FormField label="ระยะเวลารอคอย (วัน)">
                   <StepperInput
                     value={supplier.leadTimeDays || 7}
                     onChange={(val) => handleUpdateSupplier(idx, "leadTimeDays", val)}
                     className="text-center font-bold"
                   />
-                </div>
+                </FormField>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end pt-1">
-                <div>
-                  <label className="text-[11px] font-bold text-white/60 mb-1 block">จำนวนสั่งซื้อขั้นต่ำ (MOQ)</label>
+                <FormField label="จำนวนสั่งซื้อขั้นต่ำ (MOQ)">
                   <StepperInput
                     value={supplier.moq || 1}
                     onChange={(val) => handleUpdateSupplier(idx, "moq", val)}
                     className="text-center font-bold"
                   />
-                </div>
+                </FormField>
 
-                <div>
-                  <label className="text-[11px] font-bold text-white/60 mb-1 block">ระยะเวลารับประกัน (เดือน)</label>
+                <FormField label="ระยะเวลารับประกัน (เดือน)">
                   <StepperInput
                     value={supplier.supplierWarrantyPeriod || 12}
                     onChange={(val) => handleUpdateSupplier(idx, "supplierWarrantyPeriod", val)}
                     className="text-center font-bold text-nexus-teal"
                   />
-                </div>
+                </FormField>
               </div>
 
               <div className="flex items-center justify-between pt-2 border-t border-white/5">

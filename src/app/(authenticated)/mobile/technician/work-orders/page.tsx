@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { MapPin, Camera, CheckCircle, Navigation, X, Upload, ChevronLeft, ClipboardList, Loader2, Printer } from 'lucide-react';
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
-import { cn, PillButton, PillInput, PillSelect } from '@/components/ui/Base';
+import { cn, FormCard, FormField, PillButton, PillInput, PillSelect } from '@/components/ui/Base';
 import { apiFetch } from "@/lib/api-client";
 import { useAuth } from '@/context/AuthContext';
 import { useRealtimeCollection } from '@/hooks/useRealtimeCollection';
@@ -509,42 +509,39 @@ export default function FieldTechnicianApp() {
                         ใบงานนี้ไม่ได้ผูกกับโครงการ จึงบันทึกค่าใช้จ่ายเข้างานระหว่างทำไม่ได้ (ใช้เมนูเบิกค่าใช้จ่ายแทน)
                       </p>
                     ) : (
-                      <div className="bg-white/[0.03] border border-white/10 rounded-2xl p-4 space-y-4">
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-bold text-white/70">จำนวนเงินตามใบเสร็จ (บาท)</label>
+                      <FormCard>
+                        <FormField label="จำนวนเงินตามใบเสร็จ (บาท)">
                           <PillInput
                             type="number"
                             placeholder="0.00"
                             value={expenseAmount}
                             onChange={(e) => setExpenseAmount(e.target.value)}
-                            className="w-full h-9 px-4 rounded-xl bg-black/40 border-white/15 text-nexus-teal font-mono font-bold text-sm"
+                            className="w-full h-9 text-nexus-teal font-mono font-bold text-sm"
                           />
-                        </div>
+                        </FormField>
 
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-bold text-white/70">วิธีชำระเงิน</label>
+                        <FormField label="วิธีชำระเงิน">
                           <PillSelect
                             value={paymentMethod}
                             onChange={(e) => setPaymentMethod(e.target.value)}
-                            className="h-12 text-xs"
+                            className="h-9 text-xs"
                             aria-label="วิธีจ่าย"
                           >
                             <option value="cash">เงินสด (1111-00)</option>
                             <option value="ap">สำรองจ่าย / เจ้าหนี้ (2111-00)</option>
                             <option value="bank">เงินฝากธนาคาร (1112-00)</option>
                           </PillSelect>
-                        </div>
+                        </FormField>
 
-                        <div className="space-y-1">
-                          <label className="text-[11px] font-bold text-white/70">รายละเอียดค่าใช้จ่าย</label>
+                        <FormField label="รายละเอียดค่าใช้จ่าย">
                           <PillInput
                             type="text"
                             placeholder="เช่น ค่าพัสดุฉุกเฉินหน้างาน / ค่าเดินทาง"
                             value={expenseNote}
                             onChange={(e) => setExpenseNote(e.target.value)}
-                            className="w-full h-9 px-4 rounded-xl bg-black/40 border-white/15 text-white text-xs"
+                            className="w-full h-9 text-white text-xs"
                           />
-                        </div>
+                        </FormField>
 
                         <PillButton
                           type="button"
@@ -562,7 +559,7 @@ export default function FieldTechnicianApp() {
                               ? `✓ ส่งบันทึกบัญชีแล้ว (รออนุมัติ)`
                               : "บันทึกค่าใช้จ่ายเข้าโครงการ"}
                         </PillButton>
-                      </div>
+                      </FormCard>
                     )}
                   </div>
                 </>

@@ -29,6 +29,11 @@ import {
   PillButton, 
   PillInput, 
   PillTabs,
+  PillTextarea,
+  PillCheckbox,
+  FormCard,
+  FormField,
+  DocumentPageHeader,
   NexusDataField,
   GlassCard,
   cn,
@@ -786,71 +791,58 @@ export default function NewProductPage() {
   };
 
   const headerContent = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4 min-w-0">
-        <PillButton variant="glass" onClick={handleCancel} className="w-9 h-9 p-0 flex items-center justify-center">
-          <ArrowLeft size={20} />
-        </PillButton>
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold text-white uppercase tracking-tight">
-              เพิ่มข้อมูลสินค้าใหม่
-            </h1>
-            <span className="px-3 py-1 rounded-full bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal text-sm font-mono font-bold select-none cursor-default pointer-events-none">
-              PROD-NEW
-            </span>
-          </div>
-          <p className="text-sm text-white/60 font-medium mt-1">
-            ลงทะเบียนข้อมูลสินค้า กำหนดรหัสสินค้า SKU บาร์โค้ด หมวดหมู่ และการควบคุมสต็อก
-          </p>
-        </div>
-      </div>
-      <div className="flex flex-col items-end gap-2.5 w-full sm:w-auto shrink-0">
-        {/* ปุ่มคำสั่งอยู่บนขวา (มาตรฐานโมดูล) */}
-        <div className="flex items-center gap-2 flex-wrap justify-end">
-          <PillButton variant="glass" onClick={handleCancel} disabled={submitting} className="h-9 px-5">
-            ยกเลิก
-          </PillButton>
-          {sourceMode === "manual" && (
-            <PillButton
-              variant="primary"
-              onClick={() => handleSubmit(true)}
-              disabled={submitting}
-              className="h-9 px-5"
-              title="บันทึกแล้วเริ่มสินค้าตัวถัดไป โดยคงหมวด ยี่ห้อ หน่วย ภาษี ผู้ขาย และคลังไว้"
-            >
-              {submitting ? "กำลังบันทึก..." : "บันทึกและเพิ่มตัวถัดไป"}
+    <DocumentPageHeader
+      title="เพิ่มข้อมูลสินค้าใหม่"
+      docNumber="PROD-NEW"
+      subtitle="ลงทะเบียนข้อมูลสินค้า กำหนดรหัสสินค้า SKU บาร์โค้ด หมวดหมู่ และการควบคุมสต็อก"
+      onBack={handleCancel}
+      actions={
+        <div className="flex flex-col items-end gap-2 w-full sm:w-auto">
+          <div className="flex items-center gap-2 flex-wrap justify-end">
+            <PillButton variant="glass" onClick={handleCancel} disabled={submitting} className="h-9 px-5">
+              ยกเลิก
             </PillButton>
-          )}
-          <PillButton variant="save" onClick={() => handleSubmit(false)} disabled={submitting} className="h-9 px-6 shadow-neon-teal">
-            <CheckCircle2 size={14} /> {submitting ? "กำลังบันทึก..." : "บันทึก"}
-          </PillButton>
-        </div>
-        <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap xl:flex-nowrap">
-        {sourceMode === "manual" && (
-          <div className="flex items-center gap-1.5 w-full sm:w-[230px] shrink-0" title="คัดลอกหมวด ยี่ห้อ หน่วย ราคา ผู้ขาย และการตั้งค่าจากสินค้าเดิม (ไม่คัดลอกรหัส บาร์โค้ด รูป และยอดยกมา)">
-            <Copy size={14} className="text-nexus-teal shrink-0" />
-            <SmartSelect
-              options={cloneOptions}
-              value={cloneSourceId}
-              onChange={(val) => { if (val) applyClone(val); }}
-              allowCustom={false}
-              placeholder="สร้างจากสินค้าเดิม..."
-              className="flex-1"
+            {sourceMode === "manual" && (
+              <PillButton
+                variant="primary"
+                onClick={() => handleSubmit(true)}
+                disabled={submitting}
+                className="h-9 px-5"
+                title="บันทึกแล้วเริ่มสินค้าตัวถัดไป โดยคงหมวด ยี่ห้อ หน่วย ภาษี ผู้ขาย และคลังไว้"
+              >
+                {submitting ? "กำลังบันทึก..." : "บันทึกและเพิ่มตัวถัดไป"}
+              </PillButton>
+            )}
+            <PillButton variant="save" onClick={() => handleSubmit(false)} disabled={submitting} className="h-9 px-6 shadow-neon-teal">
+              <CheckCircle2 size={14} /> {submitting ? "กำลังบันทึก..." : "บันทึก"}
+            </PillButton>
+          </div>
+          <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap xl:flex-nowrap">
+            {sourceMode === "manual" && (
+              <div className="flex items-center gap-1.5 w-full sm:w-[230px] shrink-0" title="คัดลอกหมวด ยี่ห้อ หน่วย ราคา ผู้ขาย และการตั้งค่าจากสินค้าเดิม (ไม่คัดลอกรหัส บาร์โค้ด รูป และยอดยกมา)">
+                <Copy size={14} className="text-nexus-teal shrink-0" />
+                <SmartSelect
+                  options={cloneOptions}
+                  value={cloneSourceId}
+                  onChange={(val) => { if (val) applyClone(val); }}
+                  allowCustom={false}
+                  placeholder="สร้างจากสินค้าเดิม..."
+                  className="flex-1"
+                />
+              </div>
+            )}
+            <PillTabs
+              tabs={[
+                { id: "manual", label: "คีย์สินค้าเข้าระบบ", icon: <Package size={14} /> },
+                { id: "po", label: "รับจากคำสั่งซื้อ", icon: <Truck size={14} /> }
+              ]} 
+              activeTab={sourceMode} 
+              onTabChange={(tab: string) => tab === "po" ? router.push("/inventory/in/new") : setSourceMode(tab)}
             />
           </div>
-        )}
-        <PillTabs
-          tabs={[
-            { id: "manual", label: "คีย์สินค้าเข้าระบบ", icon: <Package size={14} /> },
-            { id: "po", label: "รับจากคำสั่งซื้อ", icon: <Truck size={14} /> }
-          ]} 
-          activeTab={sourceMode} 
-          onTabChange={(tab: string) => tab === "po" ? router.push("/inventory/in/new") : setSourceMode(tab)}
-        />
         </div>
-      </div>
-    </div>
+      }
+    />
   );
 
   const warehouseOptions = warehouses?.map(wh => ({ value: wh.id, label: wh.name })) || [
@@ -895,16 +887,13 @@ export default function NewProductPage() {
           {/* ROW 1: Card 1 (ซ้าย) & Card 2 (ขวา) */}
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5 items-start">
             {/* CARD 1: ข้อมูลหลัก หมวดหมู่ และผังบัญชี */}
-            <GlassCard id="sec-main" accentColor="teal" className="p-4 space-y-3.5 animate-in fade-in duration-300 relative overflow-visible scroll-mt-14">
-              <div className="flex items-center justify-between border-b border-white/5 pb-2.5">
-                <div className="flex items-center gap-2">
-                  <div className="w-6 h-6 rounded-lg bg-nexus-teal/10 flex items-center justify-center text-nexus-teal border border-nexus-teal/20">
-                    <Package size={14} />
-                  </div>
-                  <div>
-                    <h3 className="text-[12px] font-bold text-white uppercase tracking-wider">1. ข้อมูลหลัก หมวดหมู่ และผังบัญชี</h3>
-                  </div>
-                </div>
+            <FormCard
+              id="sec-main"
+              title="1. ข้อมูลหลัก หมวดหมู่ และผังบัญชี"
+              icon={<Package size={15} />}
+              accent="teal"
+              className="scroll-mt-14"
+              headerRight={
                 <SmartScanner 
                   type="product_label"
                   buttonLabel="สแกนฉลาก"
@@ -916,7 +905,8 @@ export default function NewProductPage() {
                     }));
                   }}
                 />
-              </div>
+              }
+            >
 
               {/* BROW 1 & 2: รูปภาพสินค้า (สี่เหลี่ยมด้านเท่า สูงเท่ากับ 2 บรรทัด) | (รหัสสินค้า-ชื่อสินค้ามาตรฐาน) | (บาร์โค้ด-หมวดหมู่หลัก-หมวดหมู่ย่อย) */}
               <div className="flex gap-3 items-stretch">
@@ -1182,16 +1172,10 @@ export default function NewProductPage() {
                   </div>
                 </div>
               </div>}
-            </GlassCard>
+            </FormCard>
 
             {/* CARD 2: ราคาและอัตรากำไร */}
-            <GlassCard id="sec-price" accentColor="blue" className="p-4 space-y-3 animate-in fade-in duration-300 relative overflow-visible scroll-mt-14">
-              <div className="flex items-center gap-2 border-b border-white/5 pb-2">
-                <div className="w-6 h-6 rounded-lg bg-nexus-teal/10 flex items-center justify-center text-nexus-teal border border-nexus-teal/20">
-                  <DollarSign size={14} />
-                </div>
-                <h3 className="text-[12px] font-bold text-white uppercase tracking-wider">2. ราคาและอัตรากำไร</h3>
-              </div>
+            <FormCard id="sec-price" title="2. ราคาและอัตรากำไร" icon={<DollarSign size={15} />} accent="blue" className="scroll-mt-14">
 
               <div className="space-y-2.5">
                 {/* บรรทัดที่ 1: ราคาต้นทุนเฉลี่ย - ราคาขายหน้าร้าน - ราคาขายโครงการ */}
@@ -1273,19 +1257,13 @@ export default function NewProductPage() {
                   </div>
                 </div>
               </div>
-            </GlassCard>
+            </FormCard>
           </div>
 
           {/* ROW 2: Card 3 (ซ้าย) & Card 4 (ขวา) */}
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5 items-start">
             {/* CARD 3: คลังจัดเก็บ และหน่วยนับ */}
-            <GlassCard id="sec-stock" accentColor="purple" className="p-4 space-y-3 animate-in fade-in duration-300 relative overflow-visible scroll-mt-14">
-              <div className="flex items-center gap-2 border-b border-white/5 pb-2">
-                <div className="w-6 h-6 rounded-lg bg-nexus-teal/10 flex items-center justify-center text-nexus-teal border border-nexus-teal/20">
-                  <Boxes size={14} />
-                </div>
-                <h3 className="text-[12px] font-bold text-white uppercase tracking-wider">3. คลังจัดเก็บ และหน่วยนับ</h3>
-              </div>
+            <FormCard id="sec-stock" title="3. คลังจัดเก็บ และหน่วยนับ" icon={<Boxes size={15} />} accent="purple" className="scroll-mt-14">
 
               <div className="space-y-2.5">
                 <div className="flex flex-wrap gap-2.5 items-end">
@@ -1423,16 +1401,10 @@ export default function NewProductPage() {
                   </div>
                 </div>}
               </div>
-            </GlassCard>
+            </FormCard>
 
             {/* CARD 4: การจัดซื้อ และการควบคุมสต๊อก */}
-            <GlassCard id="sec-purchase" accentColor="amber" className="p-4 space-y-3 animate-in fade-in duration-300 relative overflow-visible scroll-mt-14">
-              <div className="flex items-center gap-2 border-b border-white/5 pb-2">
-                <div className="w-6 h-6 rounded-lg bg-nexus-teal/10 flex items-center justify-center text-nexus-teal border border-nexus-teal/20">
-                  <Truck size={14} />
-                </div>
-                <h3 className="text-[12px] font-bold text-white uppercase tracking-wider">4. การจัดซื้อ และควบคุมสต๊อก</h3>
-              </div>
+            <FormCard id="sec-purchase" title="4. การจัดซื้อ และควบคุมสต๊อก" icon={<Truck size={15} />} accent="amber" className="scroll-mt-14">
 
               <div className="space-y-2.5">
                 <div className="w-full">
@@ -1547,68 +1519,49 @@ export default function NewProductPage() {
                   </div>
                 </div>
               </div>
-            </GlassCard>
+            </FormCard>
           </div>
 
           {/* ROW 3: Card 5 (แถวล่างสุด - เต็มความกว้าง) — ช่องขั้นสูง */}
           {showAdvanced && (
-          <GlassCard id="sec-advanced" accentColor="emerald" className="p-4 space-y-3 animate-in fade-in duration-300 relative overflow-visible scroll-mt-14">
-            <div className="flex items-center gap-2 border-b border-white/5 pb-2">
-              <div className="w-6 h-6 rounded-lg bg-nexus-teal/10 flex items-center justify-center text-nexus-teal border border-nexus-teal/20">
-                <Sliders size={14} />
-              </div>
-              <h3 className="text-[12px] font-bold text-white uppercase tracking-wider">5. การติดตาม สเปก และเอกสาร</h3>
-            </div>
-
+          <FormCard id="sec-advanced" title="5. การติดตาม สเปก และเอกสาร" icon={<Sliders size={15} />} accent="emerald" className="scroll-mt-14">
             <div className="space-y-2.5">
               <div className="flex flex-wrap gap-4 bg-black/40 p-2.5 rounded-xl border border-white/5 justify-between">
-                <label className="flex items-center gap-2 cursor-pointer p-1 rounded-lg hover:bg-white/5 transition-colors">
-                  <input 
-                    type="checkbox" 
-                    checked={formData.isSerialized} 
-                    onChange={(e) => setFormData(prev => ({ ...prev, isSerialized: e.target.checked }))} 
-                    className="w-3.5 h-3.5 rounded text-nexus-teal focus:ring-nexus-teal bg-white/10 border-white/20" 
-                  />
-                  <span className="text-[11px] font-bold text-white">คุม S/N</span>
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer p-1 rounded-lg hover:bg-white/5 transition-colors">
-                  <input 
-                    type="checkbox" 
-                    checked={formData.isBatchTracked} 
-                    onChange={(e) => setFormData(prev => ({ ...prev, isBatchTracked: e.target.checked }))} 
-                    className="w-3.5 h-3.5 rounded text-nexus-teal focus:ring-nexus-teal bg-white/10 border-white/20" 
-                  />
-                  <span className="text-[11px] font-bold text-white">คุมล็อต</span>
-                </label>
-
-                <label className="flex items-center gap-2 cursor-pointer p-1 rounded-lg hover:bg-white/5 transition-colors">
-                  <input 
-                    type="checkbox" 
-                    checked={formData.isExpiryTracked} 
-                    onChange={(e) => setFormData(prev => ({ ...prev, isExpiryTracked: e.target.checked }))} 
-                    className="w-3.5 h-3.5 rounded text-nexus-teal focus:ring-nexus-teal bg-white/10 border-white/20" 
-                  />
-                  <span className="text-[11px] font-bold text-white">คุมหมดอายุ</span>
-                </label>
+                <PillCheckbox
+                  label="คุม S/N"
+                  checked={formData.isSerialized}
+                  onChange={(e) => setFormData(prev => ({ ...prev, isSerialized: e.target.checked }))}
+                />
+                <PillCheckbox
+                  label="คุมล็อต"
+                  checked={formData.isBatchTracked}
+                  onChange={(e) => setFormData(prev => ({ ...prev, isBatchTracked: e.target.checked }))}
+                />
+                <PillCheckbox
+                  label="คุมหมดอายุ"
+                  checked={formData.isExpiryTracked}
+                  onChange={(e) => setFormData(prev => ({ ...prev, isExpiryTracked: e.target.checked }))}
+                />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 <Field label={`หมายเลขซีเรียล${serialList.length ? ` (${serialList.length}/${formData.qty || 0})` : ""}`} error={errors.sns || (!formData.isSerialized && serialList.length ? "เลือก คุม S/N ก่อน หมายเลขจึงจะถูกบันทึก" : undefined)}>
-                  <textarea 
+                  <PillTextarea 
                     value={formData.sns} 
                     onChange={(e) => setFormData(prev => ({ ...prev, sns: e.target.value }))} 
                     placeholder="สแกนหรือพิมพ์หมายเลขเครื่องของยอดรับเริ่มต้น บรรทัดละ 1 เครื่อง..." 
-                    className="w-full h-16 rounded-xl bg-black/40 border border-white/10 text-white text-[12px] font-mono p-2.5 focus:outline-none focus:ring-1 focus:ring-nexus-teal/50 custom-scrollbar" 
+                    rows={3}
+                    className="font-mono text-[12px]" 
                   />
                 </Field>
 
                 <Field label="รายละเอียดเชิงเทคนิคและสเปก">
-                  <textarea 
+                  <PillTextarea 
                     value={formData.technicalSpecs} 
                     onChange={(e) => setFormData(prev => ({ ...prev, technicalSpecs: e.target.value }))} 
                     placeholder="รายละเอียดทางเทคนิค เช่น แรงดันไฟฟ้า สเปก TOR..." 
-                    className="w-full h-16 rounded-xl bg-black/40 border border-white/10 text-white text-[12px] p-2.5 focus:outline-none focus:ring-1 focus:ring-nexus-teal/50 custom-scrollbar" 
+                    rows={3}
+                    className="text-[12px]" 
                   />
                 </Field>
               </div>
@@ -1620,7 +1573,7 @@ export default function NewProductPage() {
                       value={formData.aliases} 
                       onChange={(e) => setFormData(prev => ({ ...prev, aliases: e.target.value }))} 
                       placeholder="ชื่อลูกค้า/TOR..." 
-                      className="w-full h-8 px-4 rounded-full text-[12px]"
+                      className="w-full h-8 text-[12px]"
                     />
                   </Field>
                 </div>
@@ -1631,7 +1584,7 @@ export default function NewProductPage() {
                       value={formData.accessories} 
                       onChange={(e) => setFormData(prev => ({ ...prev, accessories: e.target.value }))} 
                       placeholder="น็อต พุก..." 
-                      className="w-full h-8 px-4 rounded-full text-[12px]"
+                      className="w-full h-8 text-[12px]"
                     />
                   </Field>
                 </div>
@@ -1642,12 +1595,12 @@ export default function NewProductPage() {
                 onChange={(documents) => setFormData(prev => ({ ...prev, documents }))}
               />
             </div>
-          </GlassCard>
+          </FormCard>
           )}
         </div>
       ) : (
         /* PO Import Mode */
-        <GlassCard className="p-6 space-y-6 animate-in fade-in duration-300 relative overflow-visible">
+        <FormCard title="รับสินค้าจากใบสั่งซื้อ" icon={<Truck size={15} />} className="p-6 space-y-6">
           <div className="flex items-end gap-3 bg-white/[0.02] p-4 rounded-xl border border-white/5">
             <div className="flex-1">
               <Field label="ค้นหาเลขที่คำสั่งซื้อ">
@@ -1713,7 +1666,7 @@ export default function NewProductPage() {
               </div>
             )}
           </div>
-        </GlassCard>
+        </FormCard>
       )}
     </div>
   );
@@ -1893,17 +1846,8 @@ function Field({ label, children, required, error }: { label: string, children: 
   const hasAsterisk = required || label.includes('*');
 
   return (
-    <div className="w-full flex flex-col justify-start space-y-1.5">
-      <label className="text-[12px] font-bold text-white/60 uppercase tracking-wide flex items-center gap-1 pl-1 whitespace-nowrap">
-        <span>{cleanLabel}</span>
-        {hasAsterisk && <span className="text-danger font-semibold">*</span>}
-      </label>
-      <div className="w-full relative">{children}</div>
-      {error && (
-        <span className="text-[11px] font-medium text-danger flex items-center gap-1 pl-1">
-          <AlertCircle size={10} /> {error}
-        </span>
-      )}
-    </div>
+    <FormField label={cleanLabel} required={hasAsterisk} error={error}>
+      {children}
+    </FormField>
   );
 }

@@ -113,7 +113,7 @@ export default function SettingsPage() {
       {activeTab === "regional" && <RegionalSettings />}
 
       {activeTab === "sequence" && (
-        <div className="space-y-6 animate-in slide-in-from-bottom duration-500">
+        <div className="space-y-6 animate-in slide-in-from-bottom duration-500 nexus-clean-form">
           <div className="bg-nexus-teal/10 border border-nexus-teal/20 rounded-xl p-4 space-y-2">
             <h3 className="text-nexus-teal font-medium text-sm">ตัวแปรที่ใช้ได้</h3>
             <div className="flex flex-wrap gap-2 text-[12px] font-mono">

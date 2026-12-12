@@ -2,7 +2,7 @@
 
 import React, { useMemo } from "react";
 import { Layers, Plus, Trash2 } from "lucide-react";
-import { PillButton, PillInput, PillTextarea, cn } from "@/components/ui/Base";
+import { FormCard, FormField, PillButton, PillInput, PillTextarea, cn } from "@/components/ui/Base";
 import { formatCurrency } from "@/lib/erp-logic";
 import { FieldHistory } from "@/components/ui/FieldHistory";
 import { useBom } from "@/hooks/useBom";
@@ -63,15 +63,18 @@ export function QuotationPaymentSchedulesCard({
     onSchedules([...schedules, { id: Date.now().toString(), name: `งวดที่ ${schedules.length + 1}`, percent: 0, amount: 0 }]);
 
   return (
-    <div className={cn("nexus-clean-form min-w-0 bg-neutral-900/90 border border-white/15 rounded-3xl p-4 shadow-2xl space-y-3 border-l-4 border-l-nexus-blue hover:border-white/25 transition-colors flex flex-col", className)}>
-      <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
-        <h3 className="text-base font-semibold text-white/85 truncate">เงื่อนไขการชำระเงิน (งวดชำระ)</h3>
-        {!readOnly && (
+    <FormCard
+      title="เงื่อนไขการชำระเงิน (งวดชำระ)"
+      accent="blue"
+      headerRight={
+        !readOnly ? (
           <PillButton variant="ghost" onClick={addSchedule} className="h-8 px-2.5 text-[11px] text-nexus-teal normal-case tracking-normal shrink-0">
             <Plus size={12} /> เพิ่มงวดชำระ
           </PillButton>
-        )}
-      </div>
+        ) : undefined
+      }
+      className={cn("flex flex-col", className)}
+    >
       <div data-schedule-table="" className="rounded-2xl border border-white/10 bg-black/20 overflow-hidden flex-1 flex flex-col justify-between">
         <div>
           <div className="grid grid-cols-[minmax(0,1fr)_66px_88px_28px] items-center gap-x-1 px-2 py-1.5 bg-white/[0.03] border-b border-white/10 text-[12px] font-semibold text-white/55">
@@ -134,7 +137,7 @@ export function QuotationPaymentSchedulesCard({
           <span className={cn("font-mono font-black", Math.abs(total - 100) < 0.01 || !schedules.length ? "text-nexus-teal" : "text-danger")}>{total}%</span>
         </div>
       </div>
-    </div>
+    </FormCard>
   );
 }
 
@@ -172,8 +175,7 @@ export function QuotationWarrantyTermsCard({
   };
   const HK: Record<string, string> = { "การรับประกัน": "quotation.warranty", "ขอบเขตงาน": "quotation.scope", "ข้อยกเว้น": "quotation.exclusions" };
   const field = (label: string, value: string, onChange: (v: string) => void, placeholder: string, multi = false) => (
-    <div className="space-y-0.5">
-      <label className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight block">{label}</label>
+    <FormField label={label}>
       <FieldHistory k={HK[label] || "quotation.term"} value={value} onPick={readOnly ? () => undefined : onChange}>
         {multi ? (
           // หลายบรรทัด (ขอบเขตงานจาก BOM เป็นรายข้อ) — พิมพ์ลงใบเสนอราคาตามบรรทัด
@@ -183,7 +185,6 @@ export function QuotationWarrantyTermsCard({
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
             rows={Math.min(12, Math.max(2, value.split(/\r?\n/).length + (value ? 1 : 0)))}
-            className="px-2.5 py-1.5 text-[15px]"
           />
         ) : (
           <PillInput
@@ -191,29 +192,32 @@ export function QuotationWarrantyTermsCard({
             disabled={readOnly}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
-            className="w-full h-8 px-2.5 text-[15px] font-semibold"
+            className="w-full h-8"
           />
         )}
       </FieldHistory>
-    </div>
+    </FormField>
   );
 
   return (
-    <div className={cn("nexus-clean-form min-w-0 bg-neutral-900/90 border border-white/15 rounded-3xl p-4 shadow-2xl space-y-3 border-l-4 border-l-purple-500 hover:border-white/25 transition-colors", className)}>
-      <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2">
-        <h3 className="text-base font-semibold text-white/85 truncate">ข้อกำหนดและการรับประกัน</h3>
-        {!readOnly && sow.kinds.length > 0 && (
+    <FormCard
+      title="ข้อกำหนดและการรับประกัน"
+      accent="purple"
+      headerRight={
+        !readOnly && sow.kinds.length > 0 ? (
           <PillButton variant="ghost" onClick={fillSow} className="h-8 px-2.5 text-[11px] text-nexus-teal normal-case tracking-normal shrink-0" data-fill-sow title={`ขอบเขตงานมาตรฐานของงาน${sow.kinds.join(", ")} ตามรูปแบบที่ใช้ในใบนี้`}>
             <Layers size={12} /> เติมขอบเขตงานจาก BOM
           </PillButton>
-        )}
-      </div>
+        ) : undefined
+      }
+      className={className}
+    >
       <div className="space-y-2.5">
         {field("การรับประกัน", warrantyTerms, onWarranty, "การรับประกันสินค้า 1 ปี...")}
         {field("ขอบเขตงาน", scopeOfWork, onScope, "ขอบเขตการติดตั้งและทดสอบ...", true)}
         {field("ข้อยกเว้น", exclusions, onExclusions, "ไม่รวมงานเดินสายระบบไฟฟ้าหลัก...", true)}
       </div>
-    </div>
+    </FormCard>
   );
 }
 

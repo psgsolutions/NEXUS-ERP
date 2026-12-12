@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, ImagePlus, Loader2, Save, Trash2 } from "lucide-react";
-import { GlassCard, PillButton, PillInput, cn } from "@/components/ui/Base";
+import { FormCard, FormField, PillButton, PillInput, cn } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
@@ -67,11 +67,9 @@ async function logoInfo(data: string): Promise<{ w: number; h: number; transpare
 }
 
 const Field = ({ label, hint, children, wide }: { label: string; hint?: string; children: React.ReactNode; wide?: boolean }) => (
-  <div className={cn("space-y-1", wide && "md:col-span-2")}>
-    <label className="block text-[12px] font-semibold text-white/60 ml-1">{label}</label>
+  <FormField label={label} hint={hint} className={cn(wide && "md:col-span-2")}>
     {children}
-    {hint && <p className="text-[11px] text-white/35 ml-1">{hint}</p>}
-  </div>
+  </FormField>
 );
 
 export function DocumentProfileSettings() {
@@ -124,14 +122,13 @@ export function DocumentProfileSettings() {
 
   return (
     <div className="flex flex-col 2xl:flex-row gap-4">
-      <GlassCard accentColor="teal" className="p-5 space-y-5 2xl:w-[560px] flex-shrink-0 self-start">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-[18px] font-bold text-white">ข้อมูลนิติบุคคล</h2>
-            <p className="text-[12px] text-white/50">ใช้พิมพ์บนทุกเอกสาร — ใบกำกับภาษีต้องมีชื่อ ที่อยู่ เลขผู้เสียภาษี และสาขาครบ · สีและรูปแบบเอกสาร ตั้งที่แท็บ &quot;ออกแบบเอกสาร&quot;</p>
-          </div>
-          {canEdit && <PillButton variant="confirm" className="h-9 px-5 text-xs font-bold flex-shrink-0" disabled={!dirty || saving} onClick={save}>{saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} บันทึก</PillButton>}
-        </div>
+      <FormCard
+        title="ข้อมูลนิติบุคคล"
+        accent="teal"
+        headerRight={canEdit ? <PillButton variant="confirm" className="h-9 px-5 text-xs font-bold flex-shrink-0" disabled={!dirty || saving} onClick={save}>{saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} บันทึก</PillButton> : undefined}
+        className="space-y-4 2xl:w-[560px] flex-shrink-0 self-start"
+      >
+        <p className="text-[12px] text-white/50">ใช้พิมพ์บนทุกเอกสาร — ใบกำกับภาษีต้องมีชื่อ ที่อยู่ เลขผู้เสียภาษี และสาขาครบ · สีและรูปแบบเอกสาร ตั้งที่แท็บ &quot;ออกแบบเอกสาร&quot;</p>
         {missing.length > 0 && (
           <div className="flex items-start gap-2 rounded-xl border border-warning/30 bg-warning/10 px-3 py-2 text-[12px] text-warning">
             <AlertTriangle size={15} className="mt-0.5 flex-shrink-0" /> ยังขาด: {missing.join(", ")} — ออกใบกำกับภาษีไม่ครบตามกฎหมาย
@@ -170,7 +167,7 @@ export function DocumentProfileSettings() {
           <Field label="ข้อมูลการชำระเงิน" hint="เช่น ธนาคาร เลขที่บัญชี ชื่อบัญชี (แสดงท้ายเอกสารขาย)" wide><PillInput value={form.paymentInfo || ""} onChange={(e) => set({ paymentInfo: e.target.value })} className="h-9" /></Field>
           <Field label="ข้อความท้ายกระดาษ" wide><PillInput value={form.footerNote || ""} onChange={(e) => set({ footerNote: e.target.value })} placeholder="เช่น ขอบคุณที่ใช้บริการ" className="h-9" /></Field>
         </fieldset>
-      </GlassCard>
+      </FormCard>
 
       <div className="flex-1 min-w-0 h-[860px] rounded-2xl border border-white/10 overflow-hidden flex flex-col bg-white/[0.02]">
         <div className="px-4 pt-3 text-[12px] text-white/60">ตัวอย่างเอกสาร (อัปเดตตามที่แก้ ยังไม่บันทึก)</div>

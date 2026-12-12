@@ -2,7 +2,7 @@
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Banknote, FileText, HandCoins, Landmark, Loader2, Wallet } from "lucide-react";
+import { Banknote, FileText, HandCoins, Landmark, Loader2, Smartphone, Wallet } from "lucide-react";
 import {
   DocumentPageHeader, FormCard, FormField, GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, cn,
 } from "@/components/ui/Base";
@@ -19,9 +19,10 @@ import { BankPaymentFields, bankError, bankPayload, emptyBank } from "@/componen
 import { todayIn } from "@/lib/datetime";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 
-type Method = "CASH" | "TRANSFER" | "CHEQUE";
+type Method = "CASH" | "TRANSFER" | "CHEQUE" | "EWALLET";
 const METHODS: { id: Method; label: string; icon: React.ReactNode; account: string }[] = [
   { id: "TRANSFER", label: "โอนเงิน", icon: <Landmark size={14} />, account: "1112-00 เงินฝากธนาคาร" },
+  { id: "EWALLET", label: "e-Wallet", icon: <Smartphone size={14} />, account: "1114-00 เงินใน e-Wallet" },
   { id: "CHEQUE", label: "เช็ค", icon: <FileText size={14} />, account: "1112-00 เงินฝากธนาคาร" },
   { id: "CASH", label: "เงินสด", icon: <Banknote size={14} />, account: "1111-00 เงินสด" },
 ];
@@ -314,7 +315,7 @@ function PaymentForm() {
         "ออกใบสำคัญจ่าย เลขที่ออกอัตโนมัติ",
         `ตัดยอดค้างจ่าย${chosen.length ? ` ${chosen.length} รายการ` : "ที่เลือก"} — จ่ายไม่ครบ ยอดที่เหลือยังค้างอยู่`,
         totalWht > 0 && `ออกหนังสือรับรองหัก ณ ที่จ่าย (50 ทวิ) ให้ผู้รับเงินอัตโนมัติ ยอด ฿${baht(totalWht)} ต้องนำส่งสรรพากรเดือนถัดไป`,
-        method !== "CASH" && `บันทึกในสมุดบัญชีธนาคาร${method === "CHEQUE" ? " และทะเบียนเช็คจ่าย" : ""}`,
+        method !== "CASH" && `บันทึกในสมุดบัญชี${method === "EWALLET" ? " e-Wallet" : "ธนาคาร"}${method === "CHEQUE" ? " และทะเบียนเช็คจ่าย" : ""}`,
         "ส่งรายการบัญชีให้ฝ่ายบัญชีอนุมัติ (ยอดเข้างบหลังอนุมัติ)",
       ]} />
       <GlassCard className="p-4">

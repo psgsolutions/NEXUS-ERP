@@ -2,7 +2,7 @@
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Banknote, FileText, Landmark, Loader2, ReceiptText, Wallet } from "lucide-react";
+import { Banknote, FileText, Landmark, Loader2, ReceiptText, Smartphone, Wallet } from "lucide-react";
 import {
   DocumentPageHeader, FormCard, FormField, GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, cn,
 } from "@/components/ui/Base";
@@ -20,9 +20,10 @@ import { BankPaymentFields, bankError, bankPayload, emptyBank } from "@/componen
 import { todayIn } from "@/lib/datetime";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 
-type Method = "CASH" | "TRANSFER" | "CHEQUE";
+type Method = "CASH" | "TRANSFER" | "CHEQUE" | "EWALLET";
 const METHODS: { id: Method; label: string; icon: React.ReactNode; account: string }[] = [
   { id: "TRANSFER", label: "โอนเงิน", icon: <Landmark size={14} />, account: "1112-00 เงินฝากธนาคาร" },
+  { id: "EWALLET", label: "e-Wallet", icon: <Smartphone size={14} />, account: "1114-00 เงินใน e-Wallet" },
   { id: "CHEQUE", label: "เช็ค", icon: <FileText size={14} />, account: "1112-00 เงินฝากธนาคาร" },
   { id: "CASH", label: "เงินสด", icon: <Banknote size={14} />, account: "1111-00 เงินสด" },
 ];
@@ -233,7 +234,7 @@ function ReceiptForm() {
           </FormField>
         </div>
         <div className="grid grid-cols-1 xl:grid-cols-2 gap-3.5">
-          <FormField label="วิธีรับชำระ" tip={<InfoTip text="เงินสด = เข้าบัญชีเงินสด · โอน/เช็ค = เข้าบัญชีธนาคารที่เลือก และใช้กระทบยอดกับรายการเดินบัญชีธนาคารภายหลัง" />}>
+          <FormField label="วิธีรับชำระ" tip={<InfoTip text="เงินสด = เข้าบัญชีเงินสด · โอน/เช็ค = เข้าบัญชีธนาคารที่เลือก · e-Wallet = เข้าบัญชี 1114-00 เงินใน e-Wallet" />}>
             <div className="flex gap-2 flex-wrap">
               {METHODS.map((m) => (
                 <button key={m.id} type="button" onClick={() => setMethod(m.id)}
@@ -308,7 +309,7 @@ function ReceiptForm() {
           : "ออกใบเสร็จรับเงิน เลขที่ออกอัตโนมัติ พิมพ์หรือส่งลิงก์ให้ลูกค้าได้ทันที",
         `ตัดยอดค้างของใบแจ้งหนี้${chosen.length ? ` ${chosen.length} ใบ` : "ที่เลือก"} — รับไม่ครบ ยอดที่เหลือยังค้างอยู่ในใบแจ้งหนี้`,
         totalWht > 0 && `บันทึกภาษีที่ลูกค้าหักไว้ ฿${baht(totalWht)} — ขอหนังสือรับรอง (50 ทวิ) จากลูกค้า`,
-        method !== "CASH" && `บันทึกเข้าสมุดบัญชีธนาคาร${method === "CHEQUE" ? " และทะเบียนเช็ครับ" : ""}`,
+        method !== "CASH" && `บันทึกเข้าสมุดบัญชี${method === "EWALLET" ? " e-Wallet" : "ธนาคาร"}${method === "CHEQUE" ? " และทะเบียนเช็ครับ" : ""}`,
         "ส่งรายการบัญชีให้ฝ่ายบัญชีอนุมัติ (ยอดเข้างบหลังอนุมัติ)",
       ]} />
       <GlassCard className="p-4">

@@ -4,7 +4,8 @@
  * ไฟล์นี้ไม่แตะฐานข้อมูล ใช้ได้ทั้งฝั่งหน้าจอและ server
  */
 import { calculateERPDocument, type CalcResult, type LineItem, type VatTypeV3 } from "@/lib/erp-logic";
-import { DEFAULT_VAT_RATE, fromSatang, percentOfSatang, toSatang } from "@/lib/money";
+import { DEFAULT_VAT_RATE } from "@/lib/money";
+import { lineAmounts, lineDiscountTypeOf } from "@/lib/line-amounts";
 
 export type DiscountType = "PERCENT" | "AMOUNT";
 
@@ -43,23 +44,11 @@ export interface QuotationLineInput {
 
 const isHeaderLine = (l: QuotationLineInput) => !!l.isGroupHeader || l.itemType === "GROUP_HEADER";
 const priceOf = (l: QuotationLineInput) => n(l.price ?? l.unitPrice);
-const lineDiscountTypeOf = (v: unknown): DiscountType | undefined => (v === "PERCENT" || v === "AMOUNT" ? v : undefined);
 
-/**
- * ยอดของบรรทัดเดียว (บาท) สำหรับแสดงในตาราง: ก่อนส่วนลด ส่วนลด และยอดสุทธิ
- * คิดเป็นสตางค์แบบเดียวกับ calculateERPDocument · ส่วนลดไม่เกินยอดบรรทัด · หัวข้อกลุ่ม = 0
- */
-export function quotationLineAmounts(l: QuotationLineInput): { gross: number; discount: number; net: number } {
-  if (isHeaderLine(l)) return { gross: 0, discount: 0, net: 0 };
-  const grossS = toSatang(priceOf(l) * n(l.qty));
-  const type = lineDiscountTypeOf(l.discountType);
-  const value = Math.max(0, n(l.discountValue));
-  const discS = type === "PERCENT" ? percentOfSatang(grossS, value) : type === "AMOUNT" ? toSatang(value) : 0;
-  const capped = Math.max(0, Math.min(grossS, discS));
-  return { gross: fromSatang(grossS), discount: fromSatang(capped), net: fromSatang(grossS - capped) };
-}
+/** ยอดของบรรทัดเดียว (บาท) สำหรับแสดงในตาราง: ใช้ lineAmounts() กลาง (src/lib/line-amounts.ts) */
+export const quotationLineAmounts = (l: QuotationLineInput) => lineAmounts(l);
 
-/** แปลงบรรทัดจากหน้าจอหรือฐานข้อมูลเป็นบรรทัดของเครื่องคิดเงิน (ใช้ discountType/discountValue เท่านั้น ไม่อ่าน discountString เก่า) */
+/** แปลงบรรทัดจากหน้าจอหรือฐานข้อมูลเป็นบรรทัดของเครื่องคิดเงิน (ใช้ discountType/discountValue เท่านั้น ไม่อ่าน discountString เก่า · ประเภทว่าง = % ตาม lineDiscountTypeOf) */
 export function toQuotationCalcLines(lines: QuotationLineInput[], opts: { ignoreLineWht?: boolean } = {}): LineItem[] {
   return lines.map((l, i) => {
     const price = priceOf(l);

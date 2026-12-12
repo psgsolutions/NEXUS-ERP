@@ -81,6 +81,10 @@ describe("quotation-calc: สูตรยอดใบเสนอราคาช
 });
 
 describe("quotationLineAmounts: ยอดบรรทัดในตาราง", () => {
+  it("ประเภทส่วนลดว่าง = % (ผู้ใช้ตัดสิน 2026-12-12 ตรงกับ server/PDF/doc-totals)", () => {
+    expect(quotationLineAmounts({ qty: 1, price: 1000, discountValue: 10 }).net).toBe(900);
+    expect(quotationSummary({ lines: [{ qty: 1, price: 1000, discountValue: 10 }], taxType: "NON_VAT" }).subTotal).toBe(900);
+  });
   it("ส่วนลด % คิดเป็นสตางค์", () => {
     expect(quotationLineAmounts({ qty: 3, price: 1234.57, discountType: "PERCENT", discountValue: 7.5 })).toEqual({ gross: 3703.71, discount: 277.78, net: 3425.93 });
   });

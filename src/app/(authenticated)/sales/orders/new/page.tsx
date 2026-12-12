@@ -62,29 +62,10 @@ export default function SalesOrderPage() {
   const customer = customers.find((c: any) => c.id === selectedCustomerId);
   const billingAddress = customerAddress(customer);
 
-  // คำนวณยอดจากรายการ (ฟิลด์ qty / price / discountType / discountValue ของ DocumentItemsTable)
+  // ยอดจากสูตรเดียวกับ server (computeDocTotals) · หัก ณ ที่จ่ายรายบรรทัด
   const { vatRate } = useCompanySettings();
-  const summary = useMemo(() => {
-    const lines = items.filter((it) => it.itemType !== "GROUP_HEADER");
-    const subtotal = lines.reduce((acc, it) => acc + (Number(it.qty) || 0) * (Number(it.price) || 0), 0);
-    const discount = lines.reduce((acc, it) => {
-      const lineSub = (Number(it.qty) || 0) * (Number(it.price) || 0);
-      const val = Number(it.discountValue) || 0;
-      return acc + (it.discountType === "PERCENT" ? lineSub * (val / 100) : val);
-    }, 0);
-    const afterDiscount = Math.max(0, subtotal - discount);
-    let vat = 0;
-    let preVat = afterDiscount;
-    let grandTotal = afterDiscount;
-    if (taxType === "exclusive") {
-      vat = vatOf(afterDiscount, vatRate);
-      grandTotal = afterDiscount + vat;
-    } else if (taxType === "inclusive") {
-      ({ subTotal: preVat, vatAmount: vat } = splitVatInclusive(afterDiscount, vatRate));
-    }
-    const round = (n: number) => Math.round(n * 100) / 100;
-    return { subtotal: round(subtotal), discount: round(discount), preVat: round(preVat), vat: round(vat), grandTotal: round(grandTotal) };
-  }, [items, taxType, vatRate]);
+  const wht = useMemo(() => computeDocTotals(items.filter((it) => it.itemType !== "GROUP_HEADER"), taxType, "lines", 0, vatRate), [items, taxType, vatRate]);
+  const summary = { subtotal: wht.gross, discount: wht.discount, preVat: wht.subTotal, vat: wht.vatAmount, grandTotal: wht.grandTotal };
 
   // วงเงินเครดิต: วงเงินจากข้อมูลลูกค้า, ยอดค้าง = ใบแจ้งหนี้ที่ยังไม่ชำระของลูกค้ารายนี้
   const creditLimit = Number(customer?.creditLimit ?? customer?.credit_limit ?? 0);
@@ -96,8 +77,6 @@ export default function SalesOrderPage() {
       .reduce((sum: number, inv: any) => sum + Number(inv.grandTotal || inv.totalAmount || 0), 0);
   }, [invoices, customer]);
   const creditRemaining = creditLimit - currentBalance;
-  // หัก ณ ที่จ่ายรายบรรทัด (สูตรเดียวกับ server)
-  const wht = useMemo(() => computeDocTotals(items.filter((it) => it.itemType !== "GROUP_HEADER"), taxType, "lines", 0, vatRate), [items, taxType, vatRate]);
   const isCreditExceeded = hasCreditLimit && summary.grandTotal > creditRemaining;
 
   const saveOrder = async (status: "Draft" | "Confirmed") => {

@@ -4,7 +4,8 @@ import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from "re
 import { createPortal } from "react-dom";
 import { FloatingLayer } from "./FloatingLayer";
 import { OverflowTip, useOverflowTip } from "./OverflowTip";
-import { cn, controlSize, PillButton, PillInput, PillSelect, SignatureGlow } from "@/components/ui/Base";
+import { cn, controlSize, inputSize, PillButton, PillInput, PillSelect, SignatureGlow } from "@/components/ui/Base";
+import { useNumberText } from "@/hooks/useNumberText";
 import { Search, Plus, ChevronDown, Minus, ChevronUp } from "lucide-react";
 
 export { PillSelect, SignatureGlow };
@@ -16,6 +17,8 @@ interface SmartSelectOption {
   value: string;
   label: string;
   description?: string;
+  /** ป้ายกำกับสั้นท้ายแถว (เช่น "เคยบันทึก") */
+  badge?: string;
 }
 
 interface SmartSelectProps {
@@ -32,6 +35,12 @@ interface SmartSelectProps {
   className?: string;
   /** คลาสของช่องกรอก (เช่น "h-9" ให้สูงเท่าช่องข้างเคียง) */
   inputClassName?: string;
+  /** คลาสของเมนูลอย (เช่น ขยายกว้างกว่าช่องเมื่อรายการมีรายละเอียดหลายส่วน) */
+  dropdownClassName?: string;
+  /** ข้อความป้ายสั้นในช่องเมื่อพิมพ์ค่าใหม่ที่ไม่อยู่ในรายการ */
+  customBadgeLabel?: string;
+  /** ข้อความแถบแจ้งด้านบนดรอปดาวน์เมื่อพิมพ์ค่าใหม่ */
+  customBannerMessage?: (typed: string) => string;
 }
 
 /** แสดงตัวเลือกครั้งละไม่เกินเท่านี้ (รายการยาว เช่น สินค้า ให้พิมพ์ค้นต่อ) */
@@ -49,7 +58,10 @@ export function SmartSelect({
   addNewLabel = "เพิ่มข้อมูลใหม่",
   disabled = false,
   className,
-  inputClassName
+  inputClassName,
+  dropdownClassName,
+  customBadgeLabel = "รายการใหม่",
+  customBannerMessage,
 }: SmartSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isFocused, setIsFocused] = useState(false);
@@ -191,17 +203,25 @@ export function SmartSelect({
 
   const tip = useOverflowTip(inputRef as React.RefObject<HTMLElement | null>);
   const shownText = isFocused ? searchQuery : (selectedOption ? selectedOption.label : (value || searchQuery || ""));
+  const hasClearable = !!(value || searchQuery) && !disabled;
   return (
-    <div className={cn("relative w-full", className)} ref={dropdownRef}>
+    <div className={cn("relative w-full", inputSize(className))} ref={dropdownRef}>
       {/* ชี้ช่องที่ข้อความยาวเกินช่อง → แสดงข้อความเต็ม */}
-      <div data-has-tooltip className="relative w-full flex items-center" onMouseEnter={tip.onMouseEnter} onMouseLeave={tip.onMouseLeave}>
-        <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-nexus-teal/60 pointer-events-none z-10" />
+      <div
+        data-has-tooltip
+        data-smart-select=""
+        data-filled={shownText ? "true" : "false"}
+        data-open={isOpen ? "true" : "false"}
+        className="relative w-full flex items-center group/select"
+        onMouseEnter={tip.onMouseEnter}
+        onMouseLeave={tip.onMouseLeave}
+      >
         <PillInput
           ref={inputRef}
           type="text"
           disabled={disabled}
           placeholder={placeholder}
-          value={isFocused ? searchQuery : (selectedOption ? selectedOption.label : (value || searchQuery || ""))}
+          value={shownText}
           onFocus={() => {
             setIsFocused(true);
             setIsOpen(true);
@@ -278,25 +298,28 @@ export function SmartSelect({
             }
           }}
           className={cn(
-            "w-full h-8 pl-9 pr-14 rounded-full bg-white/5 border border-white/10",
+            "w-full h-8 pl-3 pr-7 rounded-full bg-white/5 border border-white/10",
             "text-[14px] font-medium transition-all duration-200",
             !value && !isFocused && "text-white/30 font-normal",
             (value || isFocused) && "text-white font-semibold",
+            isCustomTyped
+              ? (hasClearable ? "pr-[132px]" : "pr-[108px]")
+              : ((isFocused || isOpen) && hasClearable && "pr-12"),
             isOpen && "border-nexus-teal ring-1 ring-nexus-teal/50 shadow-neon-teal bg-black/40",
             disabled && "opacity-50 cursor-not-allowed pointer-events-none",
             inputClassName
           )}
         />
-        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1.5 z-10">
+        <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 z-10">
           {isCustomTyped && (
-            <span 
-              title={`จะสร้าง "${(isFocused ? searchQuery : (selectedOption ? selectedOption.label : (value || searchQuery || ""))).trim()}" เป็นรายการใหม่เมื่อกดบันทึก`}
-              className="text-[11px] px-2.5 py-0.5 rounded-full bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/40 backdrop-blur-md font-semibold flex items-center gap-1 shrink-0"
+            <span
+              title={customBannerMessage ? customBannerMessage(shownText.trim()) : `จะสร้าง "${shownText.trim()}" เป็นรายการใหม่เมื่อกดบันทึก`}
+              className="text-[11px] leading-none px-2 py-0.5 rounded-full bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/40 font-semibold whitespace-nowrap shrink-0"
             >
-              🆕 รายการใหม่
+              {customBadgeLabel}
             </span>
           )}
-          {(value || searchQuery) && !disabled && (
+          {hasClearable && (
             <button
               type="button"
               tabIndex={-1}
@@ -308,8 +331,14 @@ export function SmartSelect({
                 setIsOpen(false);
                 setIsFocused(false);
               }}
-              className="text-white/40 hover:text-white transition-colors p-0.5"
+              className={cn(
+                "text-white/50 hover:text-white transition-opacity p-0.5 rounded-full bg-surface-2/85",
+                isFocused || isOpen
+                  ? "opacity-100 pointer-events-auto"
+                  : "opacity-0 pointer-events-none group-hover/select:opacity-100 group-hover/select:pointer-events-auto"
+              )}
               title="ล้างข้อมูล"
+              aria-label="ล้างข้อมูล"
             >
               <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
             </button>
@@ -318,6 +347,7 @@ export function SmartSelect({
             type="button"
             tabIndex={-1}
             disabled={disabled}
+            data-select-chevron=""
             onClick={() => {
               if (isOpen) {
                 commitValue(searchQuery);
@@ -327,7 +357,8 @@ export function SmartSelect({
                 inputRef.current?.focus();
               }
             }}
-            className="text-white/40 hover:text-white transition-colors p-0.5"
+            className="text-white/40 hover:text-white transition-all p-0.5"
+            aria-label="เปิดรายการตัวเลือก"
           >
             <ChevronDown size={14} className={cn("transition-transform duration-200", isOpen && "rotate-180 text-nexus-teal")} />
           </button>
@@ -341,16 +372,23 @@ export function SmartSelect({
         fit
         gap={4}
         maxHeight={360}
-        className="bg-surface-2/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.9)] flex flex-col p-1.5"
+        className={cn(
+          "bg-surface-2/95 backdrop-blur-xl border border-white/10 rounded-2xl shadow-[0_30px_60px_-15px_rgba(0,0,0,0.9)] flex flex-col p-1.5",
+          dropdownClassName
+        )}
       >
           {isCustomTyped && (
-            <div className="px-3 py-2 text-[12px] font-semibold text-nexus-teal bg-nexus-teal/20 border border-nexus-teal/40 backdrop-blur-md rounded-xl flex items-center justify-between mb-1">
-              <span>🆕 จะสร้าง &quot;{(isFocused ? searchQuery : (selectedOption ? selectedOption.label : (value || searchQuery || ""))).trim()}&quot; เป็นรายการใหม่เมื่อกดบันทึก</span>
+            <div className="px-3 py-2 text-[12px] font-semibold text-nexus-teal bg-nexus-teal/15 border border-nexus-teal/35 backdrop-blur-md rounded-xl flex items-center justify-between mb-1">
+              <span>
+                {customBannerMessage
+                  ? customBannerMessage((isFocused ? searchQuery : (selectedOption ? selectedOption.label : (value || searchQuery || ""))).trim())
+                  : `จะสร้าง "${(isFocused ? searchQuery : (selectedOption ? selectedOption.label : (value || searchQuery || ""))).trim()}" เป็นรายการใหม่เมื่อกดบันทึก`}
+              </span>
             </div>
           )}
-          <div className="max-h-[240px] overflow-y-auto custom-scrollbar space-y-1 p-0.5">
+          <div className="max-h-[260px] overflow-y-auto custom-scrollbar divide-y divide-white/10 p-0.5">
             {filteredOptions.length === 0 ? (
-              // พิมพ์ชื่อใหม่: แสดงแค่แถบ "จะสร้าง..." ด้านบนแถบเดียว (ไม่ซ้ำ)
+              // พิมพ์ชื่อใหม่: แสดงแค่แถบแจ้งด้านบนแถบเดียว (ไม่ซ้ำ)
               isCustomTyped ? null : <div className="p-3 text-center text-xs text-white/40 font-semibold">ไม่พบข้อมูลที่ค้นหา</div>
             ) : (
               filteredOptions.slice(0, MAX_SHOWN).map((opt: SmartSelectOption, index: number) => (
@@ -363,20 +401,27 @@ export function SmartSelect({
                     handleSelect(opt.value);
                   }}
                   className={cn(
-                    "w-full text-left px-3 py-2 rounded-xl text-[12px] transition-colors flex flex-col gap-0.5 border",
+                    "w-full text-left px-3 py-2 rounded-xl text-[12px] transition-colors flex flex-col gap-0.5 border my-0.5 first:mt-0 last:mb-0",
                     highlightedIndex === index
                       ? "bg-white/15 border-nexus-teal/60 text-white font-bold ring-1 ring-nexus-teal/40 shadow-neon-teal"
                       : value === opt.value
                         ? "bg-nexus-teal/20 border-nexus-teal/30 text-nexus-teal font-bold"
-                        : "border-transparent text-white/80 hover:bg-white/10"
+                        : "border-transparent text-white/85 hover:bg-nexus-teal/15"
                   )}
                 >
-                  <span className="font-bold flex items-center justify-between">
-                    <span>{opt.label}</span>
-                    {value === opt.value && <span className="text-[11px] uppercase font-mono px-2 py-0.5 rounded-full bg-nexus-teal/20 text-nexus-teal">เลือกอยู่</span>}
+                  <span className="font-bold flex items-start justify-between gap-2 w-full min-w-0">
+                    <span className="flex-1 min-w-0 break-words leading-snug">{opt.label}</span>
+                    <span className="flex items-center gap-1 shrink-0">
+                      {opt.badge && (
+                        <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/[0.06] text-white/60 border border-white/10 whitespace-nowrap">
+                          {opt.badge}
+                        </span>
+                      )}
+                      {value === opt.value && <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-nexus-teal/20 text-nexus-teal whitespace-nowrap">เลือกอยู่</span>}
+                    </span>
                   </span>
                   {opt.description && (
-                    <span className="text-[11px] text-white/50 font-normal truncate font-mono">{opt.description}</span>
+                    <span className="text-[11px] text-white/55 font-normal line-clamp-1 leading-snug font-mono" title={opt.description}>{opt.description}</span>
                   )}
                 </button>
               ))
@@ -567,7 +612,7 @@ export function NumberInput({
 }
 
 /** =========================================================================
- * 2.5 StepperInput: Reusable Capsule Stepper from Product Form
+ * 2.5 StepperInput: ช่องตัวเลขพร้อมปุ่มเพิ่ม/ลดแนวตั้งแบบกะทัดรัด (มาตรฐานเดียวกับตารางสินค้า)
  * ========================================================================== */
 export function StepperInput({ 
   value, 
@@ -579,7 +624,9 @@ export function StepperInput({
   onKeyDown,
   autoFocus,
   suffix,
-  placeholder
+  placeholder,
+  disabled = false,
+  format,
 }: { 
   value?: number | null, 
   onChange: (v: any) => void, 
@@ -590,68 +637,136 @@ export function StepperInput({
   onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void,
   autoFocus?: boolean,
   suffix?: string,
-  placeholder?: string
+  placeholder?: string,
+  disabled?: boolean,
+  format?: (n: number) => string,
 }) {
+  const field = useNumberText({
+    value,
+    min: min ?? 0,
+    max,
+    format,
+    showZero: value !== null && value !== undefined,
+    onType: onChange,
+    onRevert: onChange,
+    // ช่องว่างได้เหมือนเดิม: ลบจนว่างหรือผ่านช่องที่ว่างอยู่ = null ไม่ใช่ 0
+    onEmpty: () => onChange(null),
+  });
   return (
-    <div className="relative flex items-center group/stepper w-full">
+    <div
+      data-stepper-input=""
+      data-filled={value !== null && value !== undefined ? "true" : "false"}
+      className="relative flex items-center group/stepper w-full"
+    >
       <PillInput 
-        type="number" 
-        value={value === null || value === undefined ? "" : value} 
+        {...field}
+        disabled={disabled}
         placeholder={placeholder}
-        step={step}
-        onChange={(e) => {
-          if (e.target.value === "") {
-            onChange(null);
-            return;
-          }
-          let val = Number(e.target.value);
-          if (isNaN(val)) {
-            onChange(null);
-            return;
-          }
-          if (min !== undefined && val < min) val = min;
-          if (max !== undefined && val > max) val = max;
-          onChange(val);
-        }} 
-        onFocus={(e) => e.target.select()}
         onKeyDown={onKeyDown}
         autoFocus={autoFocus}
-        className={cn("w-full h-8 px-4 rounded-full font-mono text-center text-[12px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none", suffix ? "pr-14" : "pr-8", className)} 
+        className={cn(
+          "w-full h-8 pl-2.5 rounded-full font-mono text-center text-[12px]",
+          suffix ? "pr-11" : "pr-6",
+          className
+        )} 
       />
       {suffix && (
-        <span className="absolute right-7 text-[12px] font-bold text-white/40 pointer-events-none font-sans">
+        <span className="absolute right-6 text-[11px] font-bold text-white/45 pointer-events-none font-sans select-none">
           {suffix}
         </span>
       )}
-      <div className="absolute right-1 top-1 bottom-1 flex flex-col justify-between w-5 rounded-md overflow-hidden bg-white/[0.05] border border-white/10 opacity-70 group-hover/stepper:opacity-100 transition-opacity focus-within:opacity-100">
-        <button 
-          type="button"
-          onClick={() => {
-            const current = value ?? 0;
-            const inc = step ?? 1;
-            const next = Math.min(Number((current + inc).toFixed(4)), max ?? Infinity);
-            onChange(next);
-          }} 
-          className="flex-1 flex items-center justify-center hover:bg-nexus-teal hover:text-black text-white/60 transition-colors"
-          tabIndex={-1}
-        >
-          <ChevronUp size={12} />
-        </button>
-        <div className="h-[1px] w-full bg-white/10" />
-        <button 
-          type="button"
-          onClick={() => {
-            const current = value ?? 0;
-            const dec = step ?? 1;
-            const next = Math.max(min ?? 0, Number((current - dec).toFixed(4)));
-            onChange(next);
-          }} 
-          className="flex-1 flex items-center justify-center hover:bg-danger hover:text-white text-white/60 transition-colors"
-          tabIndex={-1}
-        >
-          <ChevronDown size={12} />
-        </button>
-      </div>
+      {!disabled && (
+        <div className="absolute right-1 top-1 bottom-1 flex flex-col items-center justify-between w-4 opacity-0 group-hover/stepper:opacity-100 group-focus-within/stepper:opacity-100 transition-opacity bg-black/40 rounded-full overflow-hidden border border-white/10">
+          <button 
+            type="button"
+            onClick={() => {
+              const current = Number(value) || 0;
+              const inc = step ?? 1;
+              const next = Math.min(Number((current + inc).toFixed(4)), max ?? Infinity);
+              onChange(next);
+            }} 
+            className="w-full h-1/2 flex items-center justify-center text-nexus-teal hover:text-white hover:bg-nexus-teal/20 transition-all"
+            tabIndex={-1}
+            aria-label="เพิ่มค่า"
+          >
+            <ChevronUp size={9} strokeWidth={3} />
+          </button>
+          <button 
+            type="button"
+            onClick={() => {
+              const current = Number(value) || 0;
+              const dec = step ?? 1;
+              const next = Math.max(min ?? 0, Number((current - dec).toFixed(4)));
+              onChange(next);
+            }} 
+            className="w-full h-1/2 flex items-center justify-center text-nexus-teal hover:text-white hover:bg-nexus-teal/20 transition-all"
+            tabIndex={-1}
+            aria-label="ลดค่า"
+          >
+            <ChevronDown size={9} strokeWidth={3} />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** =========================================================================
+ * 2.6 DiscountInput: ช่องส่วนลดรวมปุ่มสลับ % / ฿ ในแคปซูลเดียว (เหมือนคอลัมน์ส่วนลดในตารางสินค้า)
+ * ========================================================================== */
+export function DiscountInput({
+  type,
+  value,
+  onTypeChange,
+  onValueChange,
+  disabled = false,
+  className,
+}: {
+  type: "PERCENT" | "AMOUNT";
+  value: number;
+  onTypeChange: (next: "PERCENT" | "AMOUNT") => void;
+  onValueChange: (next: number) => void;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const money = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const field = useNumberText({
+    value,
+    min: 0,
+    max: type === "PERCENT" ? 100 : undefined,
+    format: type === "AMOUNT" ? money : undefined,
+    onType: onValueChange,
+    onRevert: () => onValueChange(0),
+  });
+  return (
+    <div
+      data-discount-input=""
+      data-filled={value > 0 ? "true" : "false"}
+      className={cn(
+        "flex items-center w-full h-[max(var(--control-h-sm),30px)] border border-white/15 bg-black/20 rounded-full p-0.5 transition-colors hover:border-white/30 focus-within:border-nexus-teal focus-within:bg-white/[0.04] group/discount",
+        disabled && "opacity-50 pointer-events-none",
+        className
+      )}
+    >
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => onTypeChange(type === "AMOUNT" ? "PERCENT" : "AMOUNT")}
+        className={cn(
+          "w-6 h-6 rounded-full text-[12px] font-black flex items-center justify-center transition-colors shrink-0",
+          "bg-nexus-teal/15 hover:bg-nexus-teal/30 text-nexus-teal"
+        )}
+        title="สลับประเภทส่วนลด (% หรือ บาท)"
+        aria-label="สลับประเภทส่วนลด"
+      >
+        {type === "AMOUNT" ? "฿" : "%"}
+      </button>
+      <input
+        {...field}
+        disabled={disabled}
+        placeholder={type === "AMOUNT" ? "0.00" : "0"}
+        className="w-full min-w-0 bg-transparent text-right font-mono text-[12px] font-bold text-nexus-teal px-2.5 focus:outline-none"
+      />
     </div>
   );
 }

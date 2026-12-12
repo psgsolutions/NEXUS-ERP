@@ -3,10 +3,10 @@
 import { useSystemDialog } from "@/context/DialogContext";
 import React, { useMemo, useState } from 'react';
 import { useRealtimeCollection } from '@/hooks/useRealtimeCollection';
-import { PillInput, PillButton, PillSelect, PillTextarea } from '@/components/ui/Base';
+import { DocumentPageHeader, FormCard, FormField, PillInput, PillButton, PillSelect, PillTextarea } from '@/components/ui/Base';
 import { DocumentItemsTable } from '@/components/commerce/DocumentItemsTable';
 import { DocumentItem } from '@/types/shared';
-import { Save, Wrench, Search, FileText, UserCircle, ArrowLeft } from 'lucide-react';
+import { Save, Wrench, FileText, UserCircle } from 'lucide-react';
 import { db } from '@/lib/firebase-client';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth } from '@/context/AuthContext';
@@ -121,72 +121,56 @@ export default function CreateWorkOrderPage() {
   };
 
   const headerContent = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={() => router.back()} className="w-9 h-9 p-0 flex items-center justify-center">
-          <ArrowLeft size={20} />
-        </PillButton>
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold text-white uppercase tracking-tight flex items-center gap-2">
-              <Wrench className="text-nexus-teal" size={24} /> สร้างใบสั่งงานช่าง
-            </h1>
-            <span className="px-3 py-1 rounded-full bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal text-sm font-mono font-bold select-none cursor-default pointer-events-none">
-              WORK-ORDER
-            </span>
-          </div>
-          <p className="text-sm text-white/60 font-medium mt-1">เปิดใบสั่งงานบริการ มอบหมายงานช่าง และติดตามการปฏิบัติงานหน้างาน</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
-        <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-white/50" onClick={() => router.back()}>
-          ยกเลิก
-        </PillButton>
-        <PillButton variant="confirm" onClick={handleSave} disabled={loading} className="h-8 px-5 font-bold text-xs">
-          <Save size={14} className="mr-1.5" /> {loading ? 'กำลังบันทึก...' : 'สร้าง Work Order'}
-        </PillButton>
-      </div>
-    </div>
+    <DocumentPageHeader
+      title={
+        <span className="inline-flex items-center gap-2">
+          <Wrench className="text-nexus-teal" size={22} /> สร้างใบสั่งงานช่าง
+        </span>
+      }
+      docNumber="ใบสั่งงานใหม่"
+      subtitle="เปิดใบสั่งงานบริการ มอบหมายงานช่าง และติดตามการปฏิบัติงานหน้างาน"
+      actions={
+        <>
+          <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-white/50" onClick={() => router.back()}>
+            ยกเลิก
+          </PillButton>
+          <PillButton variant="confirm" onClick={handleSave} disabled={loading} className="h-8 px-5 font-bold text-xs">
+            <Save size={14} className="mr-1.5" /> {loading ? 'กำลังบันทึก...' : 'สร้างใบสั่งงาน'}
+          </PillButton>
+        </>
+      }
+    />
   );
 
   const leftContent = (
-    <div className="flex flex-col gap-6 pr-2 pb-10">
-      
+    <div className="flex flex-col gap-4 pr-2 pb-10">
       {/* Header Form */}
-      <div className="bg-white/[0.02] border border-white/5 rounded-3xl p-6 shadow-2xl grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="space-y-4">
-          <h3 className="text-[12px] font-semibold text-nexus-teal uppercase tracking-widest border-b border-white/5 pb-2">
-            อ้างอิงเอกสาร
-          </h3>
-          
-          <Field label="อ้างอิงใบสั่งขาย *">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <FormCard title="อ้างอิงเอกสาร" icon={<FileText size={15} />}>
+          <FormField label="อ้างอิงใบสั่งขาย" required>
             <SmartSelect allowCustom={false} inputClassName="h-9" value={formData.soId} onChange={(v) => handleSoChange({ target: { value: v } } as React.ChangeEvent<HTMLSelectElement>)} placeholder="พิมพ์เลขใบสั่งขายหรือชื่อลูกค้า" options={salesOrders.map((so: any) => ({ value: so.id, label: `${so.soCode} : ${so.customerName}` }))} />
-          </Field>
+          </FormField>
 
-          <Field label="ลูกค้า">
-            <PillInput 
+          <FormField label="ลูกค้า">
+            <PillInput
               type="text"
               value={formData.customerName}
               disabled
-              className="opacity-50 h-9 px-6 rounded-full w-full"
+              className="h-9 w-full"
               placeholder="ดึงจากใบสั่งขายอัตโนมัติ"
             />
-          </Field>
-        </div>
+          </FormField>
+        </FormCard>
 
-        <div className="space-y-4">
-          <h3 className="text-[12px] font-semibold text-nexus-teal uppercase tracking-widest border-b border-white/5 pb-2">
-            มอบหมายงาน
-          </h3>
-          
-          <Field label="ทีมช่างรับผิดชอบ *">
+        <FormCard title="มอบหมายงาน" icon={<Wrench size={15} />} accent="blue">
+          <FormField label="ทีมช่างรับผิดชอบ" required>
             <PillSelect
               value={formData.technicianUid}
               onChange={e => {
                 const a = assignees.find(x => x.uid === e.target.value);
                 setFormData({ ...formData, technicianUid: a?.uid || '', technicianName: a?.name || '' });
               }}
-              className="h-9 px-5 bg-white/[0.03] border-white/10 text-[12px] w-full"
+              className="h-9 text-[12px] w-full"
             >
               <option value="">-- เลือกผู้รับผิดชอบ --</option>
               {assignees.map(a => (
@@ -195,63 +179,58 @@ export default function CreateWorkOrderPage() {
                 </option>
               ))}
             </PillSelect>
-          </Field>
+          </FormField>
 
-          <Field label="กำหนดการเข้างาน">
-            <PillInput 
+          <FormField label="กำหนดการเข้างาน">
+            <PillInput
               type="date"
               value={formData.scheduleDate}
               onChange={e => setFormData({...formData, scheduleDate: e.target.value})}
-              className="h-9 px-6 rounded-full w-full"
+              className="h-9 w-full"
             />
-          </Field>
-        </div>
+          </FormField>
+        </FormCard>
       </div>
 
       {/* Line Items */}
-      <div className="flex-1 flex flex-col gap-4 bg-white/[0.02] border border-white/5 rounded-3xl p-6 shadow-2xl">
-        <h3 className="text-[12px] font-semibold text-nexus-teal uppercase tracking-widest flex items-center gap-2">
-          รายการสินค้าและค่าแรง
-        </h3>
-        <p className="text-[11px] text-white/40 not-italic mb-2 -mt-2 font-bold">ดึงรายการจากใบสั่งขายโดยอัตโนมัติ สามารถลบรายการที่ไม่เกี่ยวข้องกับงานช่างออกได้</p>
+      <FormCard
+        title="รายการสินค้าและค่าแรง"
+        cleanForm={false}
+        headerRight={<span className="text-[11px] text-white/40">ดึงรายการจากใบสั่งขายโดยอัตโนมัติ สามารถลบรายการที่ไม่เกี่ยวข้องออกได้</span>}
+      >
         <DocumentItemsTable items={items} onChange={setItems} />
-      </div>
+      </FormCard>
     </div>
   );
 
   const rightSidebar = (
     <div className="space-y-4 h-fit pb-10">
-      <div className="bg-surface-1 border border-white/5 rounded-3xl p-6 shadow-2xl space-y-4 w-full">
-        <h3 className="text-[12px] font-semibold text-white/80 uppercase tracking-widest flex items-center gap-2 border-b border-white/5 pb-4">
-          <UserCircle size={16} className="text-nexus-teal" /> สถานะการจ่ายงาน
-        </h3>
-        
-        <div className="space-y-3">
+      <FormCard title="สถานะการจ่ายงาน" icon={<UserCircle size={15} />}>
+        <div className="space-y-2.5">
           <div className="flex flex-col gap-1 p-3 bg-white/[0.02] border border-white/5 rounded-xl">
-            <span className="text-[11px] font-semibold text-white/40 uppercase tracking-widest">สถานะปัจจุบัน</span>
-            <span className="text-[12px] font-bold text-warning">รอสั่งงาน (DRAFT)</span>
+            <span className="text-[11px] font-semibold text-white/40">สถานะปัจจุบัน</span>
+            <span className="text-[12px] font-bold text-warning">รอสั่งงาน (ฉบับร่าง)</span>
           </div>
-          
+
           <div className="flex flex-col gap-1 p-3 bg-white/[0.02] border border-white/5 rounded-xl">
-            <span className="text-[11px] font-semibold text-white/40 uppercase tracking-widest">จำนวนรายการที่ต้องทำ</span>
+            <span className="text-[11px] font-semibold text-white/40">จำนวนรายการที่ต้องทำ</span>
             <span className="text-xl font-mono text-white font-bold">{items.length} <span className="text-[11px] font-normal font-sans">รายการ</span></span>
           </div>
         </div>
-        
-        <div className="pt-4 border-t border-white/5">
-          <label className="block text-[12px] font-bold text-white/70 mb-2 not-italic">
-            หมายเหตุถึงทีมช่าง <span className="text-white/40 ml-1 font-normal uppercase tracking-widest text-[11px]">(Remarks)</span>
-          </label>
-          <FieldHistory k="wo.remarks" value={formData.remarks} onPick={(v) => setFormData({ ...formData, remarks: v })}>
-            <PillTextarea
-              value={formData.remarks}
-              onChange={e => setFormData({...formData, remarks: e.target.value})}
-              className="h-24 p-4 rounded-2xl text-[12px] font-bold resize-none"
-              placeholder="ข้อควรระวัง หรือ รายละเอียดเพิ่มเติมสำหรับหน้างาน..."
-            />
-          </FieldHistory>
+
+        <div className="pt-3 border-t border-white/5">
+          <FormField label="หมายเหตุถึงทีมช่าง">
+            <FieldHistory k="wo.remarks" value={formData.remarks} onPick={(v) => setFormData({ ...formData, remarks: v })}>
+              <PillTextarea
+                value={formData.remarks}
+                onChange={e => setFormData({...formData, remarks: e.target.value})}
+                className="h-24 p-3 rounded-2xl text-[12px] resize-none"
+                placeholder="ข้อควรระวัง หรือ รายละเอียดเพิ่มเติมสำหรับหน้างาน..."
+              />
+            </FieldHistory>
+          </FormField>
         </div>
-      </div>
+      </FormCard>
     </div>
   );
 
@@ -261,26 +240,5 @@ export default function CreateWorkOrderPage() {
       leftContent={leftContent}
       rightSidebar={rightSidebar}
     />
-  );
-}
-
-function Field({ label, children, required }: { label: string, children: React.ReactNode, required?: boolean }) {
-  const cleanLabel = label.replace('*', '').trim();
-  const hasAsterisk = required || label.includes('*');
-  const parts = cleanLabel.split(' (');
-  const thaiText = parts[0];
-  const engText = parts.length > 1 ? '(' + parts[1] : '';
-
-  return (
-    <div className="space-y-2 w-full flex flex-col items-start justify-center">
-      <label className="text-[12px] font-bold text-white/70 flex flex-wrap items-center gap-1 ml-1">
-        <span className="flex items-center">
-          {thaiText}
-          {hasAsterisk && <span className="text-danger ml-1 font-bold">*</span>}
-        </span>
-        {engText && <span className="text-white/40 font-normal uppercase tracking-widest text-[11px]">{engText}</span>}
-      </label>
-      {children}
-    </div>
   );
 }

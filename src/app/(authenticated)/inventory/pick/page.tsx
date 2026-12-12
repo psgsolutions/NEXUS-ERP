@@ -4,7 +4,7 @@ import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ScanLine, MapPin, PackageCheck, Trash2, CheckCircle2, AlertTriangle, ClipboardList, Printer } from "lucide-react";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
-import { PillButton, PillInput, GlassCard, cn } from "@/components/ui/Base";
+import { PillButton, PillInput, FormCard, FormField, DocumentPageHeader, cn } from "@/components/ui/Base";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
@@ -138,27 +138,18 @@ function PickingScreen() {
   };
 
   const header = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={() => (so ? router.push("/inventory/pick") : router.back())} className="w-9 h-9 p-0 flex items-center justify-center">
-          <ArrowLeft size={20} />
-        </PillButton>
-        <div>
-          <h1 className="text-2xl font-semibold text-white uppercase tracking-tight">เบิกสินค้า / จัดของ</h1>
-          <p className="text-sm text-white/60 font-medium mt-1">
-            {so ? `ใบสั่งขาย ${soNo(so)} • ${so.customerName || so.customerSnapshot?.name || "-"}` : "เลือกใบสั่งขายที่จะจัดของ"}
-          </p>
-        </div>
-      </div>
-    </div>
+    <DocumentPageHeader
+      title="เบิกสินค้า / จัดของ"
+      subtitle={so ? `ใบสั่งขาย ${soNo(so)} • ${so.customerName || so.customerSnapshot?.name || "-"}` : "เลือกใบสั่งขายที่จะจัดของ"}
+      onBack={() => (so ? router.push("/inventory/pick") : router.back())}
+    />
   );
 
   // หน้าเลือกใบสั่งขาย
   if (!so) {
     return (
       <NexusPageLayout header={header} leftContent={
-        <GlassCard className="p-5 border-white/10 rounded-3xl space-y-2">
-          <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2"><ClipboardList size={16} className="text-nexus-teal" /> ใบสั่งขายที่รอเบิกสินค้า ({pickable.length})</h3>
+        <FormCard title={`ใบสั่งขายที่รอเบิกสินค้า (${pickable.length})`} icon={<ClipboardList size={15} />} cleanForm={false}>
           {pickable.length === 0 && <p className="text-[12px] text-white/40">ไม่มีใบสั่งขายที่อนุมัติแล้วและรอเบิกสินค้า</p>}
           {pickable.map((o: any) => (
             <button key={o.id} onClick={() => router.push(`/inventory/pick?so=${encodeURIComponent(o.id)}`)} className="w-full text-left p-3 rounded-xl bg-white/[0.03] border border-white/5 hover:border-nexus-teal/40 transition-all">
@@ -166,7 +157,7 @@ function PickingScreen() {
               <p className="text-[12px] text-white/50">{o.customerName || o.customerSnapshot?.name || "-"} • ค้างเบิก {soPickRemaining(o).size} รายการ</p>
             </button>
           ))}
-        </GlassCard>
+        </FormCard>
       } />
     );
   }
@@ -175,25 +166,29 @@ function PickingScreen() {
 
   const left = (
     <div className="space-y-4 pb-10">
-      <GlassCard className="p-5 space-y-3 border-white/10 rounded-3xl">
-        <div className="flex items-center justify-between gap-3 flex-wrap">
-          <label className="text-[12px] font-bold text-white/70 flex items-center gap-2"><ScanLine size={14} className="text-nexus-teal" /> ยิงชั้นวางที่หยิบ แล้วยิงสินค้า (ยิงซ้ำ = +1)</label>
+      <FormCard
+        title="ยิงชั้นวางที่หยิบ แล้วยิงสินค้า (ยิงซ้ำ = +1)"
+        icon={<ScanLine size={15} />}
+        headerRight={
           <div className="flex items-center gap-2">
             <span className={cn("text-[12px] font-mono font-bold px-3 py-1 rounded-full", location ? "bg-nexus-teal/15 text-nexus-teal" : "bg-white/5 text-white/40")}>
               <MapPin size={12} className="inline mr-1" />{location ? (location === UNASSIGNED ? "สต็อกไม่ระบุตำแหน่ง" : location) : "ยังไม่ระบุตำแหน่ง"}
             </span>
             <button onClick={() => { setLocation(UNASSIGNED); focusScan(); }} className="text-[11px] text-white/50 hover:text-white underline">ใช้สต็อกที่ยังไม่จัดเก็บ</button>
           </div>
-        </div>
-        <PillInput
-          ref={scanRef as any}
-          value={scan}
-          onChange={(e) => setScan(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleScan(scan); setScan(""); } }}
-          placeholder={location ? "ยิงสินค้า (บาร์โค้ด / SKU)" : "ยิงบาร์โค้ดชั้นวาง เช่น WH-01-A1-L2"}
-          className="w-full h-9 rounded-full px-5 text-[14px] font-mono"
-          autoComplete="off"
-        />
+        }
+      >
+        <FormField label="ช่องยิงบาร์โค้ด / รหัสสินค้า">
+          <PillInput
+            ref={scanRef as any}
+            value={scan}
+            onChange={(e) => setScan(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); handleScan(scan); setScan(""); } }}
+            placeholder={location ? "ยิงสินค้า (บาร์โค้ด / SKU)" : "ยิงบาร์โค้ดชั้นวาง เช่น WH-01-A1-L2"}
+            className="w-full h-9 text-[14px] font-mono"
+            autoComplete="off"
+          />
+        </FormField>
         {feedback && (
           <div className={cn("p-3 rounded-xl text-[12px] font-bold flex items-center gap-2",
             feedback.type === "ok" && "bg-emerald-500/10 border border-emerald-500/30 text-emerald-400",
@@ -206,10 +201,9 @@ function PickingScreen() {
           </div>
         )}
         <DocumentPdfModal open={dnOpen && !!lastDn} onClose={() => setDnOpen(false)} source={lastDn ? { type: "delivery_note", id: lastDn } : undefined} title={`ใบส่งของ ${lastDn}`} />
-      </GlassCard>
+      </FormCard>
 
-      <GlassCard className="p-5 space-y-3 border-white/10 rounded-3xl">
-        <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2"><PackageCheck size={16} className="text-nexus-teal" /> หยิบแล้ว (ยังไม่บันทึก)</h3>
+      <FormCard title="หยิบแล้ว (ยังไม่บันทึก)" icon={<PackageCheck size={15} />} accent="blue" cleanForm={false}>
         {lines.length === 0 ? <p className="text-[12px] text-white/40">ยังไม่มีรายการ</p> : lines.map((l) => (
           <div key={`${l.location}|${l.productId}`} className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/5">
             <div className="flex-1 min-w-0">
@@ -238,13 +232,12 @@ function PickingScreen() {
             <CheckCircle2 size={14} className="mr-1.5" /> {saving ? "กำลังบันทึก..." : "ยืนยันเบิก (ตัดสต็อก + ลงต้นทุนขาย)"}
           </PillButton>
         </div>
-      </GlassCard>
+      </FormCard>
     </div>
   );
 
   const right = (
-    <GlassCard className="p-5 border-white/10 rounded-3xl space-y-3 h-fit">
-      <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/60">ค้างเบิกตามใบสั่งขาย</h3>
+    <FormCard title="ค้างเบิกตามใบสั่งขาย" cleanForm={false} className="h-fit">
       {remaining.size === 0 && <p className="text-[12px] text-white/40">เบิกครบแล้ว</p>}
       {Array.from(remaining.entries()).map(([productId, qty]) => {
         const p = productById.get(productId);
@@ -273,7 +266,7 @@ function PickingScreen() {
           </div>
         );
       })}
-    </GlassCard>
+    </FormCard>
   );
 
   return <NexusPageLayout header={header} leftContent={left} rightSidebar={right} />;

@@ -13,11 +13,13 @@ import {
   ArrowLeft
 } from "lucide-react";
 import {
+  DocumentPageHeader,
+  FormCard,
+  FormField,
   PillButton,
+  PillCheckbox,
   PillInput,
-  PillSelect,
-  GlassCard,
-  cn
+  ReadonlyFieldValue,
 } from "@/components/ui/Base";
 import { formatCurrency } from "@/lib/erp-logic";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
@@ -137,138 +139,113 @@ export default function NewExpenseClaimPage() {
   };
 
   const headerContent = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={handleBack} className="w-9 h-9 p-0 flex items-center justify-center">
-          <ArrowLeft size={20} />
-        </PillButton>
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold text-white uppercase tracking-tight">
-              เบิกเงินสดย่อยและค่าใช้จ่าย
-            </h1>
-            <span className="px-3 py-1 rounded-full bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal text-sm font-mono font-bold select-none cursor-default pointer-events-none">
-              {formData.claimId || "EXP-CLAIM"}
-            </span>
-          </div>
-          <p className="text-sm text-white/60 font-medium mt-1">
-            ยื่นคำขอเบิกเงินสดย่อย ค่าเดินทาง และค่าใช้จ่ายปฏิบัติงานภายในองค์กร
-          </p>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
-        <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-white/50" onClick={handleBack}>
-          ยกเลิก
-        </PillButton>
-        <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" onClick={handleSave} disabled={saving}>
-          <ShieldCheck size={14} className="mr-1.5" /> ส่งคำขอเบิกเงิน
-        </PillButton>
-      </div>
-    </div>
+    <DocumentPageHeader
+      title="เบิกเงินสดย่อยและค่าใช้จ่าย"
+      docNumber={formData.claimId || "ใบเบิกใหม่"}
+      subtitle="ยื่นคำขอเบิกเงินสดย่อย ค่าเดินทาง และค่าใช้จ่ายปฏิบัติงานภายในองค์กร"
+      onBack={handleBack}
+      actions={
+        <>
+          <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-white/50" onClick={handleBack}>
+            ยกเลิก
+          </PillButton>
+          <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" onClick={handleSave} disabled={saving}>
+            <ShieldCheck size={14} className="mr-1.5" /> ส่งคำขอเบิกเงิน
+          </PillButton>
+        </>
+      }
+    />
   );
 
   const leftContent = (
     <div className="space-y-4">
-      <GlassCard className="p-8 space-y-8 animate-in fade-in duration-500 border-white/5 bg-black/20">
-        <div className="grid grid-cols-2 gap-6">
-          <Field label="เลขที่เอกสาร">
-            <PillInput
-              value={formData.claimId}
-              readOnly
-              className="w-full text-white/50 bg-white/5 border-white/5 font-mono cursor-not-allowed"
-            />
-          </Field>
-          <Field label="พนักงานผู้เบิก *">
+      <FormCard title="ข้อมูลการขอเบิก" icon={<FileText size={15} />}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <FormField label="เลขที่เอกสาร">
+            <ReadonlyFieldValue mono tone="muted">{formData.claimId}</ReadonlyFieldValue>
+          </FormField>
+          <FormField label="พนักงานผู้เบิก" required>
             <SmartSelect allowCustom={false} inputClassName="h-9" value={formData.employeeId} onChange={(v) => setFormData({ ...formData, employeeId: v })} placeholder={employees.length === 0 ? "ยังไม่มีข้อมูลพนักงาน" : "พิมพ์รหัสหรือชื่อพนักงาน"} options={employees.map((emp: any) => ({ value: emp.id, label: `${emp.employeeCode || emp.employeeId || emp.id} - ${employeeName(emp)}` }))} />
-          </Field>
+          </FormField>
         </div>
 
-        <Field label="รหัสบัญชีค่าใช้จ่าย *">
+        <FormField
+          label="รหัสบัญชีค่าใช้จ่าย"
+          required
+          hint={accountHint ? <span className="text-nexus-teal/80">{accountHint}{accountTouched.current ? " — คุณเลือกบัญชีเองแล้ว" : ""}</span> : undefined}
+        >
           <SmartSelect allowCustom={false} inputClassName="h-9" value={formData.expenseAccountCode} onChange={(v) => { if (!v) return; accountTouched.current = true; setFormData({ ...formData, expenseAccountCode: v }); }} placeholder="พิมพ์รหัสหรือชื่อบัญชี" options={EXPENSE_ACCOUNTS.map((a) => ({ value: a.code, label: `${a.code} - ${a.name}` }))} />
-          {accountHint && <p className="text-[12px] text-nexus-teal/80 mt-1 ml-1">{accountHint}{accountTouched.current ? " — คุณเลือกบัญชีเองแล้ว" : ""}</p>}
-        </Field>
+        </FormField>
 
-        <Field label="โครงการ (ถ้าเป็นค่าใช้จ่ายของโครงการ)">
+        <FormField label="โครงการ (ถ้าเป็นค่าใช้จ่ายของโครงการ)">
           <SmartSelect allowCustom={false} inputClassName="h-9" value={formData.projectId} onChange={(v) => setFormData({ ...formData, projectId: v })} placeholder="ไม่ระบุโครงการ" options={openProjects.map((p: any) => ({ value: p.id, label: `${p.projectId || p.id} - ${p.projectName || p.title || "-"}` }))} />
-        </Field>
+        </FormField>
 
-        <Field label="รายละเอียดการเบิก *">
+        <FormField label="รายละเอียดการเบิก" required>
           <PillInput
             value={formData.description}
             onChange={e => setFormData({ ...formData, description: e.target.value })}
             placeholder="ระบุรายละเอียดค่าใช้จ่ายที่ต้องการเบิก..."
             className="w-full"
           />
-        </Field>
+        </FormField>
 
-        <div className="grid grid-cols-2 gap-6">
-          <Field label="ยอดเงินเบิกก่อนภาษี *">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
+          <FormField label="ยอดเงินเบิกก่อนภาษี" required>
             <PillInput
               type="number"
               value={formData.subtotal || ''}
               onChange={e => setFormData({ ...formData, subtotal: Number(e.target.value) })}
-              className="w-full font-mono"
+              className="w-full font-mono text-right"
             />
-          </Field>
+          </FormField>
 
-          <div className="flex flex-col justify-center space-y-2 mt-8">
-            <label className="flex items-center gap-2 cursor-pointer text-[12px] font-bold text-white/70 hover:text-white">
-              <input
-                type="checkbox"
-                checked={formData.hasVat}
-                onChange={e => setFormData({ ...formData, hasVat: e.target.checked })}
-                className="w-4 h-4 rounded border-white/20 bg-white/5 text-cyan-500 focus:ring-cyan-500/50"
-              />
-              มีภาษีมูลค่าเพิ่ม 7% (คิดเพิ่มจากยอดก่อนภาษี)
-            </label>
+          <div className="pb-1.5">
+            <PillCheckbox
+              label={`มีภาษีมูลค่าเพิ่ม ${vatRate}% (คิดเพิ่มจากยอดก่อนภาษี)`}
+              checked={formData.hasVat}
+              onChange={e => setFormData({ ...formData, hasVat: e.target.checked })}
+            />
           </div>
         </div>
 
-        <div className="pt-4 border-t border-white/5 space-y-2">
-          <Field label="แนบรูปถ่ายใบเสร็จ">
-            <div />
-          </Field>
-          <AttachmentPicker pending={files} onPending={setFiles} disabled={saving} hint="เลือกได้หลายไฟล์พร้อมกัน (รูป/PDF) หรือกดถ่ายรูปจากมือถือ · ระบบย่อรูปให้เอง · เก็บใบเสร็จตัวจริงไว้ด้วย" />
+        <div className="pt-3 border-t border-white/10">
+          <FormField label="แนบรูปถ่ายใบเสร็จ">
+            <AttachmentPicker pending={files} onPending={setFiles} disabled={saving} hint="เลือกได้หลายไฟล์พร้อมกัน (รูป/PDF) หรือกดถ่ายรูปจากมือถือ · ระบบย่อรูปให้เอง · เก็บใบเสร็จตัวจริงไว้ด้วย" />
+          </FormField>
         </div>
-
-      </GlassCard>
+      </FormCard>
     </div>
   );
 
   const rightSidebar = (
-    <GlassCard className="p-6 bg-surface-1 border-white/5 shadow-2xl flex flex-col min-h-[400px]">
-      <div className="flex items-center gap-2 mb-6 border-b border-white/5 pb-4">
-        <Receipt size={16} className="text-cyan-400" />
-        <h3 className="text-base font-black text-white/80 uppercase tracking-widest mb-0">Summary</h3>
-      </div>
-
-      <div className="space-y-4 flex-1">
+    <FormCard title="สรุปยอดขอเบิก" icon={<Receipt size={15} />} cleanForm={false} className="flex flex-col min-h-[340px]">
+      <div className="space-y-3 flex-1">
         <div className="flex justify-between items-center">
-          <span className="text-[12px] font-semibold text-white/40 uppercase tracking-widest">ยอดก่อนภาษี</span>
-          <span className="text-[12px] font-mono text-white/80">{formatCurrency(formData.subtotal)}</span>
+          <span className="text-[12px] font-semibold text-white/50">ยอดก่อนภาษี</span>
+          <span className="text-[14px] font-mono text-white/85">{formatCurrency(formData.subtotal)}</span>
         </div>
 
         {formData.hasVat && (
           <div className="flex justify-between items-center">
-            <span className="text-[12px] font-semibold text-white/40 uppercase tracking-widest">ภาษีมูลค่าเพิ่ม (7%)</span>
-            <span className="text-[12px] font-mono text-cyan-400">{formatCurrency(vatAmount)}</span>
+            <span className="text-[12px] font-semibold text-white/50">ภาษีมูลค่าเพิ่ม ({vatRate}%)</span>
+            <span className="text-[14px] font-mono text-cyan-400">{formatCurrency(vatAmount)}</span>
           </div>
         )}
       </div>
 
-      <div className="mt-6 pt-6 border-t border-white/5 space-y-4">
+      <div className="mt-6 pt-4 border-t border-white/10 space-y-2">
         <div className="flex justify-between items-end">
           <div>
-            <span className="block text-[11px] font-semibold text-white/40 uppercase tracking-widest mb-1">ยอดสุทธิที่ขอเบิก</span>
-            <span className="block text-2xl font-mono text-cyan-400">
+            <span className="block text-[11px] font-semibold text-white/45 mb-1">ยอดสุทธิที่ขอเบิก</span>
+            <span className="block text-2xl font-mono text-cyan-400 font-bold">
               {formatCurrency(grandTotal)}
             </span>
           </div>
-          <span className="text-[12px] font-semibold text-white/40 uppercase tracking-widest pb-1">THB</span>
+          <span className="text-[12px] font-semibold text-white/45 pb-1">บาท</span>
         </div>
       </div>
-    </GlassCard>
+    </FormCard>
   );
 
   return (
@@ -277,26 +254,5 @@ export default function NewExpenseClaimPage() {
       leftContent={leftContent}
       rightSidebar={rightSidebar}
     />
-  );
-}
-
-function Field({ label, children, required }: { label: string, children: React.ReactNode, required?: boolean }) {
-  const cleanLabel = label.replace('*', '').trim();
-  const hasAsterisk = required || label.includes('*');
-  const parts = cleanLabel.split(' (');
-  const thaiText = parts[0];
-  const engText = parts.length > 1 ? '(' + parts[1] : '';
-
-  return (
-    <div className="space-y-2 w-full flex flex-col items-start justify-center">
-      <label className="text-[12px] font-bold text-white/70 flex flex-wrap items-center gap-1 ml-1">
-        <span className="flex items-center">
-          {thaiText}
-          {hasAsterisk && <span className="text-danger ml-1 font-bold">*</span>}
-        </span>
-        {engText && <span className="text-white/40 font-normal uppercase tracking-widest text-[11px]">{engText}</span>}
-      </label>
-      {children}
-    </div>
   );
 }

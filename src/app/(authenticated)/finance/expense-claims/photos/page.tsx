@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Camera, Check, FileText, ImagePlus, Loader2, MessageCircle, Plus, RefreshCw, Sparkles, Trash2, X } from "lucide-react";
-import { GlassCard, PillButton, PillCheckbox, PillInput, PillSelect, PillTabs, cn } from "@/components/ui/Base";
+import { FormCard, GlassCard, PillButton, PillCheckbox, PillInput, PillSelect, PillTabs, cn } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
@@ -187,7 +187,7 @@ function InboxCard({ item, canConfirm, mine, employees, projects, post, onDone, 
   const reread = () => run("AI กำลังอ่านบิลใหม่…", async () => { const r = await post("/api/expense-inbox", { action: "analyze", id: item.id }); setD(normalizeInboxData(r.data)); if (r.error) showAlert(r.error, "อ่านรูปไม่ได้", "warning"); onDone(); });
 
   return (
-    <GlassCard className={cn("p-4 space-y-3", item.status === "CONFIRMED" && "opacity-90")}>
+    <FormCard className={cn(item.status === "CONFIRMED" && "opacity-90")}>
       <div className="flex flex-wrap items-center gap-2">
         <span className={cn("text-[12px] px-2 py-0.5 rounded-full font-bold", item.status === "CONFIRMED" ? "bg-nexus-teal/15 text-nexus-teal" : item.status === "REJECTED" ? "bg-danger/15 text-danger" : "bg-warning/15 text-warning")}>{INBOX_STATUS[item.status as InboxStatus] || "กำลังยืนยัน"}</span>
         {item.source === "line" && <span className="text-[12px] px-2 py-0.5 rounded-full bg-green-500/15 text-green-300">ส่งทาง LINE</span>}
@@ -257,6 +257,6 @@ function InboxCard({ item, canConfirm, mine, employees, projects, post, onDone, 
         {open && !canConfirm && <span className="text-[12px] text-white/45 ml-auto">รอฝ่ายบัญชียืนยัน{d.date ? ` · ${thaiDate(d.date)}` : ""}</span>}
       </div>
       <DocumentPdfModal open={doc} onClose={() => setDoc(false)} title="ใบรับรองแทนใบเสร็จรับเงิน" source={{ type: "substitute_receipt", id: item.id }} />
-    </GlassCard>
+    </FormCard>
   );
 }

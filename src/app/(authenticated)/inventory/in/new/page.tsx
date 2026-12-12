@@ -17,7 +17,9 @@ import {
   PillSelect,
   PillTextarea,
   PillTabs,
-  GlassCard,
+  FormCard,
+  FormField,
+  DocumentPageHeader,
   NexusDatePicker
 } from "@/components/ui/Base";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
@@ -204,170 +206,143 @@ function NewInventoryInScreen() {
   const landed = spreadOtherCosts(receivableItems().map((l) => ({ qty: l.qtyReceived, unitCost: l.unitPrice })), otherCosts);
 
   const headerContent = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={handleBack} className="w-9 h-9 p-0 flex items-center justify-center">
-          <ArrowLeft size={20} />
-        </PillButton>
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold text-white uppercase tracking-tight">
-              บันทึกรับสินค้าเข้าคลัง
-            </h1>
-            <span className="px-3 py-1 rounded-full bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal text-sm font-mono font-bold select-none cursor-default pointer-events-none">
-              GR-NEW
-            </span>
-          </div>
-          <p className="text-sm text-white/60 font-medium mt-1">
-            รับสินค้าเข้าคลังสินค้า อ้างอิงใบสั่งซื้อหรือรับเข้าโดยตรง (ปรับสต็อก ต้นทุนเฉลี่ย และลงบัญชีสินค้าคงเหลือ/เจ้าหนี้)
-          </p>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
-        <PillTabs
-          tabs={[
-            { id: "manual", label: "รับเข้าด้วยตนเอง", icon: <Package size={14} /> },
-            { id: "po", label: "รับจากใบสั่งซื้อ (PO)", icon: <FileText size={14} /> }
-          ]}
-          activeTab={activeTab}
-          onTabChange={(tab) => {
-            setActiveTab(tab);
-            setItems([]);
-            setHeader(prev => ({ ...prev, poRef: "", poDocPath: "", supplierId: "" }));
-          }}
-        />
-        <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-white/50" onClick={handleBack}>
-          ยกเลิก
-        </PillButton>
-        <PillButton variant="save" className="h-8 px-5 font-bold text-xs" onClick={handleSave} disabled={saving}>
-          <ShieldCheck size={14} className="mr-1.5" /> {saving ? "กำลังบันทึก..." : "บันทึกรับเข้าคลัง"}
-        </PillButton>
-      </div>
-    </div>
+    <DocumentPageHeader
+      title="บันทึกรับสินค้าเข้าคลัง"
+      docNumber="GR-NEW"
+      subtitle="รับสินค้าเข้าคลังสินค้า อ้างอิงใบสั่งซื้อหรือรับเข้าโดยตรง (ปรับสต็อก ต้นทุนเฉลี่ย และลงบัญชีสินค้าคงเหลือ/เจ้าหนี้)"
+      onBack={handleBack}
+      actions={
+        <>
+          <PillTabs
+            tabs={[
+              { id: "manual", label: "รับเข้าด้วยตนเอง", icon: <Package size={14} /> },
+              { id: "po", label: "รับจากใบสั่งซื้อ (PO)", icon: <FileText size={14} /> }
+            ]}
+            activeTab={activeTab}
+            onTabChange={(tab) => {
+              setActiveTab(tab);
+              setItems([]);
+              setHeader(prev => ({ ...prev, poRef: "", poDocPath: "", supplierId: "" }));
+            }}
+          />
+          <PillButton variant="glass" className="h-9 px-4 text-xs font-bold text-white/60" onClick={handleBack}>
+            ยกเลิก
+          </PillButton>
+          <PillButton variant="save" className="h-9 px-5 font-bold text-xs" onClick={handleSave} disabled={saving}>
+            <ShieldCheck size={14} className="mr-1.5" /> {saving ? "กำลังบันทึก..." : "บันทึกรับเข้าคลัง"}
+          </PillButton>
+        </>
+      }
+    />
   );
 
   const leftContent = (
     <div className="space-y-4">
-      <GlassCard className="p-8 space-y-8 animate-in fade-in duration-500 min-h-[60vh] border-white/5 bg-black/20">
+      <FormCard title="ข้อมูลการรับสินค้า" icon={<Package size={15} />}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <FormField label="วันที่ทำรายการ" required>
+            <NexusDatePicker value={header.date}
+              onChange={(e) => setHeader({...header, date: e.target.value})}
+              className="w-full h-9"
+            />
+          </FormField>
+          <FormField label="ตำแหน่งรับเข้า">
+            <PillSelect
+              value={warehouseId}
+              onChange={(e) => setHeader({...header, warehouseId: e.target.value})}
+              className="w-full text-cyan-400 font-bold h-9"
+            >
+              {warehouseOptions.map((w) => (
+                <option key={w.value} value={w.value}>{w.label}</option>
+              ))}
+            </PillSelect>
+          </FormField>
+        </div>
 
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-6">
-            <Field label="วันที่ทำรายการ *">
-              <NexusDatePicker value={header.date}
-                onChange={(e) => setHeader({...header, date: e.target.value})}
-                className="w-full h-9 rounded-full px-6"
-              />
-            </Field>
-            <Field label="ตำแหน่งรับเข้า">
+        {activeTab === "po" ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField label="อ้างอิงใบสั่งซื้อ" required>
               <PillSelect
-                value={warehouseId}
-                onChange={(e) => setHeader({...header, warehouseId: e.target.value})}
-                className="w-full text-cyan-400 border-cyan-500/30 font-bold h-9 rounded-full px-6"
+                value={header.poDocPath}
+                onChange={(e) => selectPO(e.target.value)}
+                className="w-full text-amber-400 h-9 font-mono text-[12px]"
               >
-                {warehouseOptions.map((w) => (
-                  <option key={w.value} value={w.value}>{w.label}</option>
+                <option value="">{openPOs.length === 0 ? "-- ไม่มีใบสั่งซื้อที่รอรับสินค้า --" : "-- เลือกใบสั่งซื้อ --"}</option>
+                {openPOs.map((po: any) => (
+                  <option key={po._path} value={po._path}>{poLabel(po)} • {po.supplierName || supplierName(po.supplierId) || "-"}</option>
                 ))}
               </PillSelect>
-            </Field>
+            </FormField>
+            <FormField label="ผู้จัดจำหน่าย">
+              <PillInput
+                value={supplierName(header.supplierId) || "-- อ้างอิงจาก PO --"}
+                readOnly
+                className="w-full h-9 opacity-60"
+              />
+            </FormField>
           </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <FormField label="ผู้จัดจำหน่าย" required>
+              <SmartSelect allowCustom={false} inputClassName="h-9" value={header.supplierId} onChange={(v) => setHeader({...header, supplierId: v})} placeholder={suppliers.length === 0 ? "ยังไม่มีข้อมูลผู้จัดจำหน่าย" : "พิมพ์ชื่อหรือรหัสคู่ค้า"} options={suppliers.map((s: any) => ({ value: s.id, label: s.name || s.supplierName || s.companyName || s.id, description: [s.code || s.supplierCode, s.taxId].filter(Boolean).join(" • ") }))} />
+            </FormField>
+            <FormField label="เอกสารอ้างอิง">
+              <PillInput
+                value={header.reference}
+                onChange={(e) => setHeader({...header, reference: e.target.value})}
+                placeholder="เช่น เลขที่ใบส่งของของผู้จำหน่าย"
+                className="w-full h-9 font-mono text-[12px]"
+              />
+            </FormField>
+          </div>
+        )}
+      </FormCard>
 
-          {activeTab === "po" ? (
-            <div className="grid grid-cols-2 gap-6">
-              <Field label="อ้างอิงใบสั่งซื้อ *">
-                <PillSelect
-                  value={header.poDocPath}
-                  onChange={(e) => selectPO(e.target.value)}
-                  className="w-full text-amber-400 border-amber-500/30 h-9 rounded-full px-6 font-mono text-[12px]"
-                >
-                  <option value="">{openPOs.length === 0 ? "-- ไม่มีใบสั่งซื้อที่รอรับสินค้า --" : "-- เลือกใบสั่งซื้อ --"}</option>
-                  {openPOs.map((po: any) => (
-                    <option key={po._path} value={po._path}>{poLabel(po)} • {po.supplierName || supplierName(po.supplierId) || "-"}</option>
-                  ))}
-                </PillSelect>
-              </Field>
-              <Field label="ผู้จัดจำหน่าย">
-                <PillInput
-                  value={supplierName(header.supplierId) || "-- อ้างอิงจาก PO --"}
-                  readOnly
-                  className="w-full h-9 rounded-full px-6 opacity-60"
-                />
-              </Field>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-6">
-              <Field label="ผู้จัดจำหน่าย *">
-                <SmartSelect allowCustom={false} inputClassName="h-9" value={header.supplierId} onChange={(v) => setHeader({...header, supplierId: v})} placeholder={suppliers.length === 0 ? "ยังไม่มีข้อมูลผู้จัดจำหน่าย" : "พิมพ์ชื่อหรือรหัสคู่ค้า"} options={suppliers.map((s: any) => ({ value: s.id, label: s.name || s.supplierName || s.companyName || s.id, description: [s.code || s.supplierCode, s.taxId].filter(Boolean).join(" • ") }))} />
-              </Field>
-              <Field label="เอกสารอ้างอิง">
-                <PillInput
-                  value={header.reference}
-                  onChange={(e) => setHeader({...header, reference: e.target.value})}
-                  placeholder="เช่น เลขที่ใบส่งของของผู้จำหน่าย"
-                  className="w-full h-9 rounded-full px-6 font-mono text-[12px]"
-                />
-              </Field>
-            </div>
-          )}
+      <FormCard title="รายการสินค้า" icon={<Truck size={15} />} accent="blue" cleanForm={false}>
+        <p className="text-[11px] text-white/45">
+          ช่อง &quot;ราคา&quot; ในตาราง = ต้นทุนต่อหน่วยที่รับเข้า (ค่าเริ่มต้นคือต้นทุนเฉลี่ยปัจจุบัน หรือราคาในใบสั่งซื้อ) ใช้คำนวณต้นทุนเฉลี่ยใหม่และลงบัญชีสินค้าคงเหลือ
+        </p>
+        <DocumentItemsTable
+          items={items}
+          onChange={handleItemsChange}
+        />
+      </FormCard>
+
+      <FormCard title="ต้นทุนเพิ่มเติมและหมายเหตุ" accent="amber">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <FormField label="ต้นทุนอื่นๆ ของบิล (บาท ก่อน VAT)">
+            <PillInput inputMode="decimal" value={header.otherCosts} onChange={(e) => setHeader({ ...header, otherCosts: e.target.value.replace(/[^\d.]/g, "") })}
+              placeholder="ค่าส่ง ค่าขนย้าย ค่าภาษีนำเข้า" className="w-full h-9 text-right font-mono" />
+          </FormField>
+          <p className="text-[11px] text-white/45 self-end pb-1.5">กระจายเข้าต้นทุนต่อชิ้นของสินค้าในบิลนี้ตามสัดส่วนมูลค่า แล้วเก็บเป็นต้นทุนของ Lot (ใช้คิดต้นทุนขายตอนขาย)</p>
         </div>
-
-        <div className="space-y-4 pt-6 border-t border-white/5">
-          <div className="flex items-center gap-2 mb-2">
-            <Truck size={16} className="text-white/40" />
-            <h4 className="text-[12px] font-semibold text-white/60 uppercase tracking-widest">รายการสินค้า</h4>
+        {otherCosts > 0 && receivableItems().length > 0 && (
+          <div className="rounded-2xl border border-white/10 p-3 space-y-1" data-landed-preview>
+            <p className="text-[12px] font-bold text-white/70">ต้นทุนต่อชิ้นหลังกระจาย</p>
+            {receivableItems().map((l, i) => (
+              <div key={`${l.productId}-${i}`} className="flex items-center gap-3 text-[12px]">
+                <span className="flex-1 min-w-0 truncate text-white/80">{l.name || l.sku}</span>
+                <span className="font-mono text-white/50">{formatCurrency(l.unitPrice)}</span>
+                <span className="text-white/40">→</span>
+                <span className="font-mono text-white font-bold w-[110px] text-right">{formatCurrency(landed[i] ?? l.unitPrice)}</span>
+              </div>
+            ))}
           </div>
-          <p className="text-[11px] text-white/40">
-            ช่อง &quot;ราคา&quot; ในตาราง = ต้นทุนต่อหน่วยที่รับเข้า (ค่าเริ่มต้นคือต้นทุนเฉลี่ยปัจจุบัน หรือราคาในใบสั่งซื้อ) ใช้คำนวณต้นทุนเฉลี่ยใหม่และลงบัญชีสินค้าคงเหลือ
-          </p>
-          <DocumentItemsTable
-            items={items}
-            onChange={handleItemsChange}
+        )}
+        <FormField label="หมายเหตุ">
+          <PillTextarea
+            rows={3}
+            value={header.note}
+            onChange={(e) => setHeader({...header, note: e.target.value})}
+            placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)..."
           />
-        </div>
-
-        <div className="space-y-3 pt-6 border-t border-white/5">
-          <div className="grid grid-cols-2 gap-6">
-            <Field label="ต้นทุนอื่นๆ ของบิล (บาท ก่อน VAT)">
-              <PillInput inputMode="decimal" value={header.otherCosts} onChange={(e) => setHeader({ ...header, otherCosts: e.target.value.replace(/[^\d.]/g, "") })}
-                placeholder="ค่าส่ง ค่าขนย้าย ค่าภาษีนำเข้า" className="w-full h-9 rounded-full px-6 text-right font-mono" />
-            </Field>
-            <p className="text-[11px] text-white/45 self-end pb-2">กระจายเข้าต้นทุนต่อชิ้นของสินค้าในบิลนี้ตามสัดส่วนมูลค่า แล้วเก็บเป็นต้นทุนของ Lot (ใช้คิดต้นทุนขายตอนขาย)</p>
-          </div>
-          {otherCosts > 0 && receivableItems().length > 0 && (
-            <div className="rounded-2xl border border-white/10 p-3 space-y-1" data-landed-preview>
-              <p className="text-[12px] font-bold text-white/70">ต้นทุนต่อชิ้นหลังกระจาย</p>
-              {receivableItems().map((l, i) => (
-                <div key={`${l.productId}-${i}`} className="flex items-center gap-3 text-[12px]">
-                  <span className="flex-1 min-w-0 truncate text-white/80">{l.name || l.sku}</span>
-                  <span className="font-mono text-white/50">{formatCurrency(l.unitPrice)}</span>
-                  <span className="text-white/40">→</span>
-                  <span className="font-mono text-white font-bold w-[110px] text-right">{formatCurrency(landed[i] ?? l.unitPrice)}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="space-y-6 pt-6 border-t border-white/5">
-          <Field label="หมายเหตุ">
-            <PillTextarea
-              className="h-24 rounded-2xl text-[14px] p-4 focus:border-cyan-400/40 custom-scrollbar"
-              value={header.note}
-              onChange={(e) => setHeader({...header, note: e.target.value})}
-              placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)..."
-            />
-          </Field>
-        </div>
-
-      </GlassCard>
+        </FormField>
+      </FormCard>
     </div>
   );
 
   const rightSidebar = (
-    <div className="bg-white/[0.02] border border-white/5 rounded-3xl p-5 shadow-2xl space-y-6 sticky top-0">
-      <div className="space-y-1 border-b border-white/5 pb-4">
-        <h5 className="text-[14px] font-bold text-white/80">สรุปการรับเข้า</h5>
-      </div>
+    <FormCard title="สรุปการรับเข้า" accent="emerald" cleanForm={false} className="sticky top-0 space-y-5">
       <WhatHappens items={[
         "สร้าง Lot ใหม่ต่อรายการ (เลข LOT-) เก็บผู้ขาย ใบรับ และต้นทุนต่อชิ้นจริง ใช้ตัดแบบเข้าก่อนออกก่อนตอนขาย",
         otherCosts > 0 && `กระจายต้นทุนอื่นๆ ${formatCurrency(otherCosts)} เข้าต้นทุนต่อชิ้นตามสัดส่วนมูลค่า`,
@@ -376,30 +351,27 @@ function NewInventoryInScreen() {
         "จ่ายเงินผู้ขายภายหลังที่ จัดซื้อ › บันทึกรายจ่าย แล้วไปที่ การเงินและบัญชี › จ่ายชำระ",
       ]} />
 
-      <div className="relative z-10 space-y-4">
-        <div className="flex justify-between items-center pb-4 border-b border-white/5">
-          <span className="text-[11px] text-white/60 font-semibold uppercase tracking-widest">จำนวนรายการ</span>
+      <div className="space-y-3">
+        <div className="flex justify-between items-center pb-3 border-b border-white/5">
+          <span className="text-[12px] text-white/55 font-semibold">จำนวนรายการ</span>
           <span className="text-[14px] font-mono font-bold text-white">{items.length} รายการ</span>
         </div>
-        <div className="flex justify-between items-center pb-4 border-b border-white/5">
-          <span className="text-[11px] text-white/60 font-semibold uppercase tracking-widest">จำนวนชิ้นรวม</span>
+        <div className="flex justify-between items-center pb-3 border-b border-white/5">
+          <span className="text-[12px] text-white/55 font-semibold">จำนวนชิ้นรวม</span>
           <span className="text-[14px] font-mono font-bold text-white">{items.reduce((acc, i) => acc + (Number(i.qty) || 0), 0)} ชิ้น</span>
         </div>
         {otherCosts > 0 && (
-          <div className="flex justify-between items-center pb-4 border-b border-white/5">
-            <span className="text-[11px] text-white/60 font-semibold uppercase tracking-widest">ค่าสินค้า + ต้นทุนอื่น</span>
+          <div className="flex justify-between items-center pb-3 border-b border-white/5">
+            <span className="text-[12px] text-white/55 font-semibold">ค่าสินค้า + ต้นทุนอื่น</span>
             <span className="text-[12px] font-mono text-white/80">{formatCurrency(goodsCost)} + {formatCurrency(otherCosts)}</span>
           </div>
         )}
-        <div className="flex justify-between items-end pt-2">
-          <span className="text-[12px] text-white/80 font-semibold uppercase tracking-widest">มูลค่าต้นทุนรวม</span>
-          <span className="text-xl font-mono font-black text-emerald-400 drop-shadow-neon text-right">{formatCurrency(totalCost)}</span>
+        <div className="flex justify-between items-end pt-1">
+          <span className="text-[12px] text-white/80 font-semibold">มูลค่าต้นทุนรวม</span>
+          <span className="text-xl font-mono font-black text-emerald-400 text-right">{formatCurrency(totalCost)}</span>
         </div>
       </div>
-
-      {/* Background glow */}
-      <div className="absolute bottom-0 right-0 w-48 h-48 bg-emerald-500/10 blur-[60px] translate-x-1/4 translate-y-1/4 rounded-full pointer-events-none" />
-    </div>
+    </FormCard>
   );
 
   return (
@@ -408,27 +380,6 @@ function NewInventoryInScreen() {
       leftContent={leftContent}
       rightSidebar={rightSidebar}
     />
-  );
-}
-
-function Field({ label, children, required }: { label: string, children: React.ReactNode, required?: boolean }) {
-  const cleanLabel = label.replace('*', '').trim();
-  const hasAsterisk = required || label.includes('*');
-  const parts = cleanLabel.split(' (');
-  const thaiText = parts[0];
-  const engText = parts.length > 1 ? '(' + parts[1] : '';
-
-  return (
-    <div className="space-y-2 w-full flex flex-col items-start justify-center">
-      <label className="text-[12px] font-bold text-white/70 flex flex-wrap items-center gap-1 ml-1">
-        <span className="flex items-center">
-          {thaiText}
-          {hasAsterisk && <span className="text-danger ml-1 font-bold">*</span>}
-        </span>
-        {engText && <span className="text-white/40 font-normal uppercase tracking-widest text-[11px]">{engText}</span>}
-      </label>
-      {children}
-    </div>
   );
 }
 

@@ -13,6 +13,10 @@ import {
   Trash2
 } from "lucide-react";
 import { 
+  DocumentPageHeader,
+  FormCard,
+  FormField,
+  ReadonlyFieldValue,
   PillButton, 
   PillInput, 
   PillSelect, 
@@ -38,16 +42,6 @@ import { takePrDraft } from "@/lib/pr-draft";
 import { splitVatInclusive, vatOf } from "@/lib/money";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 
-function Field({ label, children, required }: { label: string; children: React.ReactNode; required?: boolean }) {
-  return (
-    <div className="space-y-2">
-      <label className="text-[12px] font-bold text-white/60 flex items-center gap-1">
-        {label} {required && <span className="text-danger">*</span>}
-      </label>
-      {children}
-    </div>
-  );
-}
 
 export default function NewPurchaseRequestPage() {
   const router = useRouter();
@@ -201,158 +195,129 @@ export default function NewPurchaseRequestPage() {
   const grandTotal = (vatMode === "include" ? subtotal : subtotal + vatAmount) - whtAmount;
 
   const headerContent = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={handleBack} className="w-9 h-9 p-0 flex items-center justify-center">
-          <ArrowLeft size={20} />
-        </PillButton>
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold text-white uppercase tracking-tight">
-              บันทึกใบขอซื้อสินค้า
-            </h1>
-            <span className="px-3 py-1 rounded-full bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal text-sm font-mono font-bold select-none cursor-default pointer-events-none">
-              PR-NEW
-            </span>
-          </div>
-          <p className="text-sm text-white/60 font-medium mt-1">
-            สร้างคำขอซื้อพัสดุ อุปกรณ์ และบริการเพื่อเสนอขออนุมัติจัดซื้อ
-          </p>
-        </div>
-      </div>
-      
-      <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
-        <PillTabs 
-          tabs={tabs}
-          activeTab={activeTab}
-          onTabChange={setActiveTab}
-        />
-        <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-white/50" onClick={handleBack}>
-          ยกเลิก
-        </PillButton>
-        <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" onClick={handleSave} disabled={saving}>
-          <ShieldCheck size={14} className="mr-1.5" /> ส่งขออนุมัติซื้อ
-        </PillButton>
-      </div>
-    </div>
+    <DocumentPageHeader
+      title="บันทึกใบขอซื้อสินค้า"
+      docNumber="PR-NEW"
+      subtitle="สร้างคำขอซื้อพัสดุ อุปกรณ์ และบริการเพื่อเสนอขออนุมัติจัดซื้อ"
+      onBack={handleBack}
+      actions={
+        <>
+          <PillTabs
+            tabs={tabs}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+          />
+          <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-white/50" onClick={handleBack}>
+            ยกเลิก
+          </PillButton>
+          <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" onClick={handleSave} disabled={saving}>
+            <ShieldCheck size={14} className="mr-1.5" /> ส่งขออนุมัติซื้อ
+          </PillButton>
+        </>
+      }
+    />
   );
 
   const leftContent = (
-    <div className="space-y-7">
+    <div className="space-y-4 pb-10">
       {draftNote && (
         <div data-pr-draft-note className="p-3 rounded-xl text-[12px] font-bold flex items-center gap-2 bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal">
           <CheckCircle2 size={14} className="shrink-0" /> <span>{draftNote}{items.length > 0 ? " · ระบุวันที่ต้องการใช้งานแล้วกดส่งขออนุมัติซื้อ" : ""}</span>
         </div>
       )}
       {activeTab === "header" && (
-        <GlassCard accentColor="teal" className="p-6 space-y-10">
-          {/* User & Request Info */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <Field label="ผู้ยื่นคำขอซื้อ">
-              <PillInput value={header.requester} disabled className="w-full bg-white/[0.01] text-white/40 h-9 rounded-full px-6 text-[12px] font-bold border-white/5 cursor-not-allowed" />
-            </Field>
-            <Field label="หน่วยงาน / แผนก">
-              <ChoiceInput value={header.department} onChange={(v) => setHeader({ ...header, department: v })} options={DEPARTMENTS} placeholder="เลือกหรือพิมพ์แผนก" className="w-full" />
-            </Field>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <Field label="วันที่ยื่นคำขอ">
-              <NexusDatePicker value={header.requestDate} disabled className="w-full opacity-50 h-11 rounded-full px-6 text-[12px] font-bold border-white/5" />
-            </Field>
-            <Field label="วันที่ต้องการใช้งาน *" required>
-              <NexusDatePicker value={header.requiredDate}
-                onChange={(e) => setHeader({...header, requiredDate: e.target.value})}
-                className="w-full text-cyan-400 h-11 rounded-full px-6 text-[12px] font-bold bg-white/[0.02]" 
-              />
-            </Field>
-            <Field label="ลำดับความสำคัญ">
-              <PillSelect 
-                value={header.priority}
-                onChange={(e) => setHeader({...header, priority: e.target.value})}
-                className={cn(
-                  "w-full px-6 h-9 rounded-full text-[12px] font-black",
-                  header.priority === "urgent" ? "text-danger" : "text-cyan-400"
-                )}
-              >
-                    <option value="low">LOW (ทั่วไป)</option>
-                    <option value="medium">MEDIUM (ปกติ)</option>
-                    <option value="high">HIGH (ด่วน)</option>
-                    <option value="urgent">URGENT (ด่วนที่สุด)</option>
-              </PillSelect>
-            </Field>
-          </div>
-
-          {/* 2. Auto-Inference Pipeline (0-Click Data) */}
-          <div className="p-8 rounded-3xl bg-white/[0.02] border border-white/5 space-y-6">
-            <h3 className="text-sm font-bold text-cyan-400 flex items-center gap-2 mb-4"><UploadCloud size={16} /> แนะนำผู้จำหน่าย</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Field label="ชื่อผู้จำหน่าย / คู่ค้า">
-                <SmartSelect 
-                  options={vendorOptions} 
-                  value={vendorId} 
-                  onChange={setVendorId} 
-                  placeholder="ค้นหาผู้จำหน่าย..."
-                  className="h-11 rounded-full text-[12px] font-bold px-4"
-                />
-              </Field>
-              
-              {/* Auto-filled fields */}
-              {vendorData && (
-                <div className="grid grid-cols-2 gap-4 animate-in fade-in duration-300">
-                  <Field label="เลขประจำตัวผู้เสียภาษี">
-                    <PillInput value={vendorData.taxId} disabled className="w-full bg-white/[0.02] h-9 rounded-full px-6 text-[12px] font-mono font-bold text-white/60" />
-                  </Field>
-                  <Field label="เครดิตเทอม">
-                    <PillInput value={vendorData.creditTerms} disabled className="w-full bg-white/[0.02] h-9 rounded-full px-6 text-[12px] font-bold text-cyan-400" />
-                  </Field>
-                </div>
-              )}
-            </div>
-            {vendorData && (
-              <div className="animate-in fade-in slide-in-from-top-2 duration-300">
-                <Field label="ที่อยู่ / ข้อมูลติดต่อ">
-                    <PillInput value={`${vendorData.address} (ติดต่อ: ${vendorData.contact})`} disabled className="w-full bg-white/[0.02] h-9 rounded-full px-6 text-[12px] font-bold text-white/60" />
-                </Field>
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch relative z-[30]">
+            <FormCard title="ข้อมูลผู้ขอซื้อและกำหนดการ" accent="teal">
+              <div className="grid grid-cols-12 gap-x-2.5 gap-y-3">
+                <FormField label="ผู้ยื่นคำขอซื้อ" className="col-span-6">
+                  <ReadonlyFieldValue tone="muted">{header.requester || "-"}</ReadonlyFieldValue>
+                </FormField>
+                <FormField label="หน่วยงาน / แผนก" className="col-span-6">
+                  <ChoiceInput historyKey="org.department" value={header.department} onChange={(v) => setHeader({ ...header, department: v })} options={DEPARTMENTS} placeholder="เลือกหรือพิมพ์แผนก" className="w-full" />
+                </FormField>
+                <FormField label="วันที่ยื่นคำขอ" className="col-span-4">
+                  <ReadonlyFieldValue align="center" mono tone="muted">{header.requestDate || "-"}</ReadonlyFieldValue>
+                </FormField>
+                <FormField label="วันที่ต้องการใช้งาน" required className="col-span-4">
+                  <NexusDatePicker value={header.requiredDate} onChange={(e) => setHeader({...header, requiredDate: e.target.value})} className="w-full h-8 px-2 font-mono text-center text-nexus-teal" />
+                </FormField>
+                <FormField label="ลำดับความสำคัญ" className="col-span-4">
+                  <PillSelect
+                    value={header.priority}
+                    onChange={(e) => setHeader({...header, priority: e.target.value})}
+                    className={cn("w-full h-8", header.priority === "urgent" ? "text-danger" : "text-nexus-teal")}
+                  >
+                    <option value="low">ทั่วไป</option>
+                    <option value="medium">ปกติ</option>
+                    <option value="high">ด่วน</option>
+                    <option value="urgent">ด่วนที่สุด</option>
+                  </PillSelect>
+                </FormField>
+                <FormField label="โครงการที่อ้างอิง" className="col-span-12">
+                  <SmartSelect allowCustom={false} value={header.projectRef} onChange={(v) => setHeader({...header, projectRef: v})} placeholder={projects.length === 0 ? "ยังไม่มีโครงการ" : "ไม่ระบุโครงการ"} options={projects.map((p: any) => ({ value: p.id, label: `${p.projectId || p.id} - ${p.projectName || p.title || p.name || "-"}` }))} inputClassName="text-[15px] font-semibold" />
+                </FormField>
               </div>
-            )}
+            </FormCard>
+
+            <FormCard title="แนะนำผู้จำหน่าย" icon={<UploadCloud size={16} className="text-nexus-blue" />} accent="blue">
+              <div className="space-y-3">
+                <FormField label="ชื่อผู้จำหน่าย / คู่ค้า">
+                  <SmartSelect
+                    options={vendorOptions}
+                    value={vendorId}
+                    onChange={setVendorId}
+                    placeholder="ค้นหาผู้จำหน่าย..."
+                    inputClassName="text-[15px] font-semibold"
+                  />
+                </FormField>
+                {vendorData && (
+                  <div className="grid grid-cols-2 gap-3 animate-in fade-in duration-300">
+                    <FormField label="เลขประจำตัวผู้เสียภาษี">
+                      <ReadonlyFieldValue mono tone="muted">{vendorData.taxId || "-"}</ReadonlyFieldValue>
+                    </FormField>
+                    <FormField label="เครดิตเทอม">
+                      <ReadonlyFieldValue tone="teal">{vendorData.creditTerms || "-"}</ReadonlyFieldValue>
+                    </FormField>
+                    <FormField label="ที่อยู่ / ข้อมูลติดต่อ" className="col-span-2">
+                      <ReadonlyFieldValue tone="muted">{`${vendorData.address} (ติดต่อ: ${vendorData.contact})`}</ReadonlyFieldValue>
+                    </FormField>
+                  </div>
+                )}
+              </div>
+            </FormCard>
           </div>
 
-          <div className="space-y-6">
-            <Field label="โครงการที่อ้างอิง">
-              <SmartSelect allowCustom={false} inputClassName="h-9" value={header.projectRef} onChange={(v) => setHeader({...header, projectRef: v})} placeholder={projects.length === 0 ? "ยังไม่มีโครงการ" : "ไม่ระบุโครงการ"} options={projects.map((p: any) => ({ value: p.id, label: `${p.projectId || p.id} - ${p.projectName || p.title || p.name || "-"}` }))} />
-            </Field>
-            <Field label="วัตถุประสงค์ / ความจำเป็น *" required>
+          <FormCard title="วัตถุประสงค์และเอกสารแนบ" accent="purple">
+            <FormField label="วัตถุประสงค์ / ความจำเป็น" required>
               <FieldHistory k="pr.reason" value={header.reason} onPick={(v) => setHeader({ ...header, reason: v })}>
                 <PillTextarea
-                  className="h-32 rounded-3xl bg-white/[0.02] border-white/5 text-[12px] font-bold p-6 focus:border-cyan-400/40 custom-scrollbar"
+                  className="h-28 resize-none"
                   value={header.reason}
                   onChange={(e) => setHeader({...header, reason: e.target.value})}
                   placeholder="ระบุเหตุผลความจำเป็นในการจัดซื้อครั้งนี้..."
                 />
               </FieldHistory>
-            </Field>
-          </div>
-
-          {/* 3. Attachments: ยังไม่มี Firebase Storage จึงยังแนบไฟล์จริงไม่ได้ */}
-          <div className="space-y-2 pt-6">
-            <h4 className="text-[12px] font-semibold text-white/60 uppercase tracking-widest flex items-center gap-2">
-              <FileUp size={16} /> คลังเอกสารแนบอ้างอิง
-            </h4>
-            <div className="border border-dashed border-white/10 bg-white/[0.01] rounded-3xl h-20 flex items-center justify-center text-[12px] text-white/40 font-bold">
-              ยังไม่รองรับการแนบไฟล์ (รอตั้งค่าพื้นที่เก็บไฟล์ Firebase Storage)
+            </FormField>
+            <div className="space-y-2 pt-2">
+              <h4 className="text-[11px] font-medium text-white/45 pl-2.5 flex items-center gap-1.5">
+                <FileUp size={13} /> คลังเอกสารแนบอ้างอิง
+              </h4>
+              <div className="border border-dashed border-white/10 bg-white/[0.01] rounded-2xl h-16 flex items-center justify-center text-[12px] text-white/40 font-bold">
+                ยังไม่รองรับการแนบไฟล์ (รอตั้งค่าพื้นที่เก็บไฟล์ Firebase Storage)
+              </div>
             </div>
-          </div>
-        </GlassCard>
+          </FormCard>
+        </div>
       )}
 
       {activeTab === "items" && (
-        <GlassCard accentColor="blue" className="p-6 space-y-6">
-          <DocumentItemsTable 
+        <FormCard title="รายการสินค้า / บริการที่ขอซื้อ" accent="emerald" cleanForm={false} className="space-y-4">
+          <DocumentItemsTable
             items={items}
             onChange={setItems}
           />
-        </GlassCard>
+        </FormCard>
       )}
     </div>
   );

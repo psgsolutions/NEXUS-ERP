@@ -1,12 +1,13 @@
 import * as admin from "firebase-admin";
 import { normalizeRecipe } from "@/lib/service-recipe";
 import { adminDb } from "@/lib/firebase-admin";
-import { DEFAULT_VAT_RATE, vatOf } from "@/lib/money";
+import { DEFAULT_VAT_RATE, fromSatang, roundBaht, toSatang, vatOf, whtOf } from "@/lib/money";
 import { calculateERPDocument, canWriteBackToProductMaster, type VatTypeV3 } from "@/lib/erp-logic";
 import { notifyInTx } from "@/lib/notifications.server";
 import { ENGINEER_QUOTATION_LIMIT, quotationApprovalLimit } from "@/lib/permissions";
 import { normalizeAccountCode } from "./chart-of-accounts";
 import { exVat } from "@/lib/vat-markup";
+import { ApiAuthError } from "@/lib/api-auth";
 
 /**
  * ส่วนกลางของการบันทึกใบเสนอราคาฝั่งเซิร์ฟเวอร์ (ใช้ทั้งสร้างใหม่และแก้ไข)
@@ -21,7 +22,7 @@ export const QUOTATION_PROTECTED_FIELDS = [
   "isDeleted", "isSample", "approvedAt", "approvedBy", "sentAt", "sentBy", "updatedAt", "updatedBy", "auditLogs",
 ];
 
-const r2 = (n: number) => Math.round(n * 100) / 100;
+const r2 = (n: number) => roundBaht(n);
 export const num = (v: any) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 export const str = (v: any, max = 500) => String(v ?? "").slice(0, max);
 
@@ -97,6 +98,7 @@ export function submitStatus(gp: number, threshold: number, requiresApproval: bo
 /**
  * ยอดเงินหัวเอกสารคำนวณใหม่จากรายการที่ server ด้วยสูตรเดียวกับหน้าจอ (calculateERPDocument) — ไม่เชื่อยอดที่หน้าจอส่งมา
  * ยอดใน PDF/ใบสั่งขาย/รายงานจึงตรงกับรายการเสมอ แม้หน้าจอคำนวณผิดหรือถูกแก้ค่า
+ * ส่วนลดรวมเกินมูลค่ารายการ = ไม่รับ (400)
  * หัก ณ ที่จ่าย: อัตรารายบรรทัดอยู่ที่หน้าจอ — ใช้ยอดที่ส่งมาแต่ไม่เกิน 15% ของยอดก่อนภาษี แล้วคิดยอดชำระสุทธิใหม่
  */
 export function quotationTotals(header: Record<string, any>, lines: Record<string, any>[], vatRate: number = DEFAULT_VAT_RATE) {
@@ -109,10 +111,12 @@ export function quotationTotals(header: Record<string, any>, lines: Record<strin
       itemType: l.itemType, discountType: l.discountType, discountValue: num(l.discountValue), isGroupHeader: l.itemType === "GROUP_HEADER" })),
     vatType, true, 0, vatRate, docDiscountType, docDiscountValue,
   );
-  const wht = r2(Math.min(Math.max(0, num(header.whtAmount)), r.subTotal * 0.15));
+  // ส่วนลดรวมเกินมูลค่ารายการ: calculateERPDocument คืนยอด 0 พร้อม error — ไม่รับบันทึกใบเสนอราคา 0 บาทโดยไม่รู้ตัว
+  if (r.error) throw new ApiAuthError(400, r.error);
+  const wht = r2(Math.min(Math.max(0, num(header.whtAmount)), whtOf(r.subTotal, 15)));
   return {
     subTotal: r2(r.subTotal), netTotal: r2(r.subTotal), docDiscountAmount: r2(r.docDiscountAmount), discountTotal: r2(r.docDiscountAmount),
-    vatAmount: r2(r.vatAmount), grandTotal: r2(r.grandTotal), whtAmount: wht, netPayable: r2(r.grandTotal - wht),
+    vatAmount: r2(r.vatAmount), grandTotal: r2(r.grandTotal), whtAmount: wht, netPayable: fromSatang(toSatang(r.grandTotal) - toSatang(wht)),
   };
 }
 

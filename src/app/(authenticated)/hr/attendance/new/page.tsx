@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { where } from "firebase/firestore";
 import { ArrowLeft, Loader2, LogIn, LogOut, MapPin } from "lucide-react";
-import { GlassCard, PillButton, PillInput, cn } from "@/components/ui/Base";
+import { DocumentPageHeader, FormCard, FormField, PillButton, PillInput, cn } from "@/components/ui/Base";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
@@ -83,31 +83,28 @@ export default function AttendancePage() {
   const ready = mode === "self" ? !!me : !!employeeDocId;
 
   const header = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-5 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={() => router.back()} className="w-9 h-9 p-0 flex items-center justify-center"><ArrowLeft size={20} /></PillButton>
-        <div>
-          <h1 className="text-2xl font-semibold text-white tracking-tight">ลงเวลาทำงาน</h1>
-          <p className="text-sm text-white/60 mt-1">เวลาเข้างานปกติ {WORK_START} น. · ลงเวลาเองใช้เวลาของระบบ</p>
-        </div>
-      </div>
-      {isHr && (
-        <div className="flex rounded-full border border-white/10 p-0.5 gap-0.5">
-          {(["self", "manual"] as const).map((m) => (
-            <PillButton key={m} type="button" variant={mode === m ? "primary" : "ghost"} onClick={() => setMode(m)} className="h-8 px-4 text-xs font-bold">
-              {m === "self" ? "ลงเวลาตัวเอง" : "ลงแทนพนักงาน"}
-            </PillButton>
-          ))}
-        </div>
-      )}
-    </div>
+    <DocumentPageHeader
+      title="ลงเวลาทำงาน"
+      subtitle={`เวลาเข้างานปกติ ${WORK_START} น. · ลงเวลาเองใช้เวลาของระบบ`}
+      actions={
+        isHr ? (
+          <div className="flex rounded-full border border-white/10 p-0.5 gap-0.5">
+            {(["self", "manual"] as const).map((m) => (
+              <PillButton key={m} type="button" variant={mode === m ? "primary" : "ghost"} onClick={() => setMode(m)} className="h-8 px-4 text-xs font-bold">
+                {m === "self" ? "ลงเวลาตัวเอง" : "ลงแทนพนักงาน"}
+              </PillButton>
+            ))}
+          </div>
+        ) : undefined
+      }
+    />
   );
 
   const left = (
     <div className="space-y-4 pb-10 max-w-3xl">
       {message && <div className={cn("p-3 rounded-xl text-xs font-bold border", message.error ? "bg-danger/10 border-danger/20 text-danger" : "bg-nexus-teal/10 border-nexus-teal/20 text-nexus-teal")}>{message.text}</div>}
 
-      <GlassCard className="p-6 space-y-4">
+      <FormCard title={mode === "self" ? "ลงเวลาเข้า-ออกงาน" : "ลงเวลาแทนพนักงาน"} className="p-6 space-y-4">
         {mode === "self" ? (
           <div className="text-center space-y-1">
             <p className="text-5xl font-bold font-mono text-white tracking-tight">{clock.time}<span className="text-2xl text-white/40">:{new Date(now).toISOString().slice(17, 19)}</span></p>
@@ -115,31 +112,26 @@ export default function AttendancePage() {
             <p className="text-sm text-white pt-2">{me ? `${employeeName(me)} · ${me.position || ""}` : <span className="text-warning">ไม่พบข้อมูลพนักงานที่ผูกกับอีเมล {user?.email} กรุณาติดต่อฝ่ายบุคคล</span>}</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_150px_110px] gap-3">
-            <div className="space-y-1 min-w-0">
-              <label className="text-[12px] font-bold text-white/70 ml-1">พนักงาน <span className="text-danger">*</span></label>
+          <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_150px_110px] gap-3.5">
+            <FormField label="พนักงาน" required>
               <SmartSelect options={options} value={employeeDocId} onChange={setEmployeeDocId} allowCustom={false} placeholder="ค้นหารหัส / ชื่อพนักงาน" />
-            </div>
-            <div className="space-y-1">
-              <label className="text-[12px] font-bold text-white/70 ml-1">วันที่</label>
+            </FormField>
+            <FormField label="วันที่">
               <PillInput type="date" value={date} max={clock.date} onChange={(e) => setDate(e.target.value)} className="w-full h-9 text-sm font-mono" />
-            </div>
-            <div className="space-y-1">
-              <label className="text-[12px] font-bold text-white/70 ml-1">เวลา</label>
+            </FormField>
+            <FormField label="เวลา">
               <PillInput type="time" value={time} onChange={(e) => setTime(e.target.value)} className="w-full h-9 text-sm font-mono" />
-            </div>
+            </FormField>
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="space-y-1">
-            <label className="text-[12px] font-bold text-white/70 ml-1">สถานที่ / ไซต์งาน</label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <FormField label="สถานที่ / ไซต์งาน">
             <PillInput value={location} onChange={(e) => setLocation(e.target.value)} placeholder={target?.workLocation || "เช่น สำนักงานใหญ่, หน้างานลูกค้า"} className="w-full h-9 text-sm" />
-          </div>
-          <div className="space-y-1">
-            <label className="text-[12px] font-bold text-white/70 ml-1">หมายเหตุ</label>
+          </FormField>
+          <FormField label="หมายเหตุ">
             <PillInput value={note} onChange={(e) => setNote(e.target.value)} placeholder="(ถ้ามี)" className="w-full h-9 text-sm" />
-          </div>
+          </FormField>
         </div>
 
         {mode === "self" && (
@@ -165,7 +157,7 @@ export default function AttendancePage() {
             วันนี้: เข้างาน {inRec ? `${inRec.time} น.${inRec.status === "late" ? " (สาย)" : ""}` : "-"} · ออกงาน {outRec ? `${outRec.time} น.` : "-"}
           </p>
         )}
-      </GlassCard>
+      </FormCard>
     </div>
   );
 

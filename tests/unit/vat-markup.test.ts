@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { priceWithVatRoundedUp, repriceForTaxType, withAutoPrice } from "@/lib/vat-markup";
+import { convertAmountForTaxType, priceWithVatRoundedUp, repriceForTaxType, withAutoPrice } from "@/lib/vat-markup";
 import { splitVatInclusive } from "@/lib/money";
 import { quoteLimitAmount, quotationTotals, normalizeLines } from "@/lib/quotation.server";
 
@@ -31,13 +31,60 @@ describe("ราคารวม VAT แบบบวกเพิ่ม", () => {
     const [marked] = repriceForTaxType([{ price: 100 }], "EXCLUSIVE", "INCLUSIVE_AUTO", 7);
     const [edited] = repriceForTaxType([{ ...marked, price: 200 }], "INCLUSIVE_AUTO", "EXCLUSIVE", 7);
     expect(edited).toEqual({ price: 186.92 });
-    expect(repriceForTaxType([{ price: 108 }], "INCLUSIVE_AUTO", "INCLUSIVE", 7)).toEqual([{ price: 100.93 }]);
   });
 
-  it("สลับระหว่างโหมดอื่นไม่เปลี่ยนราคา", () => {
-    const lines = [{ price: 123.45 }];
-    expect(repriceForTaxType(lines, "EXCLUSIVE", "INCLUSIVE", 7)).toBe(lines);
+  it("ไม่รวม VAT ↔ ไม่มี VAT และโหมดเดิม ไม่เปลี่ยนราคา", () => {
+    const lines = [{ price: 123.45, discountType: "AMOUNT", discountValue: 10 }];
+    expect(repriceForTaxType(lines, "EXCLUSIVE", "NON_VAT", 7)).toBe(lines);
     expect(repriceForTaxType(lines, "INCLUSIVE_AUTO", "INCLUSIVE_AUTO", 7)).toBe(lines);
+  });
+});
+
+describe("เปลี่ยนรูปแบบภาษี: ยอดก่อน VAT คงเดิม", () => {
+  it("ไม่รวม VAT → รวม VAT: บวก VAT ให้ราคาและส่วนลดแบบจำนวนเงิน · ส่วนลด % คงเดิม", () => {
+    const [a, b] = repriceForTaxType([
+      { price: 100, discountType: "AMOUNT", discountValue: 10 },
+      { price: 50, discountType: "PERCENT", discountValue: 5 },
+    ], "EXCLUSIVE", "INCLUSIVE", 7);
+    expect(a).toEqual({ price: 107, discountType: "AMOUNT", discountValue: 10.7 });
+    expect(b).toEqual({ price: 53.5, discountType: "PERCENT", discountValue: 5 });
+  });
+
+  it("รวม VAT ปกติ → บวกเพิ่ม: ไม่บวก VAT ซ้ำ", () => {
+    expect(repriceForTaxType([{ price: 107 }], "INCLUSIVE", "INCLUSIVE_AUTO", 7)).toEqual([{ price: 107, vatMarkup: { before: 100, after: 107 } }]);
+    expect(repriceForTaxType([{ price: 107.5 }], "INCLUSIVE", "INCLUSIVE_AUTO", 7)[0].price).toBe(108); // ก่อน VAT 100.47 → ปัดขึ้น
+  });
+
+  it("บวกเพิ่ม → รวม VAT ปกติ: ราคายังรวม VAT (ไม่ถอด VAT ออก)", () => {
+    const [marked] = repriceForTaxType([{ price: 100 }], "EXCLUSIVE", "INCLUSIVE_AUTO", 7);
+    expect(repriceForTaxType([marked], "INCLUSIVE_AUTO", "INCLUSIVE", 7)).toEqual([{ price: 107 }]);
+    expect(repriceForTaxType([{ price: 108 }], "INCLUSIVE_AUTO", "INCLUSIVE", 7)).toEqual([{ price: 108 }]);
+  });
+
+  it("บวกเพิ่ม: ส่วนลดแบบจำนวนเงินถูกแปลงด้วย (เดิมไม่แปลง)", () => {
+    const [line] = repriceForTaxType([{ price: 100, discountType: "AMOUNT", discountValue: 10 }], "EXCLUSIVE", "INCLUSIVE_AUTO", 7);
+    expect(line.discountValue).toBe(10.7);
+    expect(repriceForTaxType([line], "INCLUSIVE_AUTO", "EXCLUSIVE", 7)[0]).toEqual({ price: 100, discountType: "AMOUNT", discountValue: 10 });
+  });
+
+  it("วนเปลี่ยนทุกโหมดแล้วกลับมาได้ราคาและส่วนลดเดิมตรงทุกสตางค์", () => {
+    const start = [
+      { price: 99.99, discountType: "AMOUNT", discountValue: 3.33 },
+      { price: 1234.56, discountType: "AMOUNT", discountValue: 0.01 },
+      { price: 0.5, discountType: "PERCENT", discountValue: 12.5 },
+    ];
+    const path = ["INCLUSIVE", "INCLUSIVE_AUTO", "NON_VAT", "INCLUSIVE_AUTO", "INCLUSIVE", "EXCLUSIVE"];
+    let lines = start, from = "EXCLUSIVE";
+    for (const to of path) { lines = repriceForTaxType(lines, from, to, 7); from = to; }
+    expect(lines).toEqual(start);
+  });
+
+  it("ส่วนลดท้ายบิลแบบจำนวนเงิน", () => {
+    expect(convertAmountForTaxType(1000, "EXCLUSIVE", "INCLUSIVE", 7)).toBe(1070);
+    expect(convertAmountForTaxType(1070, "INCLUSIVE_AUTO", "EXCLUSIVE", 7)).toBe(1000);
+    expect(convertAmountForTaxType(1070, "INCLUSIVE", "INCLUSIVE_AUTO", 7)).toBe(1070);
+    expect(convertAmountForTaxType(500, "EXCLUSIVE", "NON_VAT", 7)).toBe(500);
+    expect(convertAmountForTaxType(0, "EXCLUSIVE", "INCLUSIVE", 7)).toBe(0);
   });
 });
 

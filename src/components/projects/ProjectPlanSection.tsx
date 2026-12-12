@@ -9,7 +9,7 @@
 
 import React, { useMemo, useState } from "react";
 import { AlertTriangle, CalendarRange, FileText, HelpCircle, ListChecks, MapPin, OctagonX, Plus, RotateCcw, Settings2, Trash2 } from "lucide-react";
-import { GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillCheckbox, PillInput, PillSelect, cn } from "@/components/ui/Base";
+import { FormCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillCheckbox, PillInput, PillSelect, cn } from "@/components/ui/Base";
 import { GanttChart } from "@/components/projects/GanttChart";
 import { AttachmentPicker } from "@/components/shared/AttachmentPicker";
 import { Field, NumCell, FIELD_W } from "@/components/projects/ProjectPlanEditors";
@@ -20,9 +20,6 @@ import {
 
 const baht = (n: number) => `฿${(Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const thDate = (d: string) => (d ? new Date(`${d}T00:00:00Z`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit", timeZone: "UTC" }) : "-");
-const title = (icon: React.ReactNode, text: string, extra?: React.ReactNode) => (
-  <div className="flex items-center gap-2 flex-wrap">{icon}<h3 className="text-[14px] font-bold text-white">{text}</h3><span className="flex-1" />{extra}</div>
-);
 const chip = (on: boolean) => cn("h-8 px-3 text-[12px] normal-case tracking-normal", on ? "" : "text-white/60");
 
 export function ProjectPlanSection({ profile, onProfile, overrides, onOverrides, ctx, inputs, contractValue, installments, onInstallments, template = EMPTY_TEMPLATE, projectDocId = "" }: {
@@ -65,8 +62,11 @@ export function ProjectPlanSection({ profile, onProfile, overrides, onOverrides,
   return (
     <div className="space-y-4" data-plan-section>
       {/* ---------- ระบบและหน้างาน ---------- */}
-      <GlassCard className="p-5 space-y-4">
-        {title(<MapPin size={16} className="text-nexus-teal" />, "ระบบและหน้างาน", <span className="text-[11px] text-white/40">ระบบใช้ข้อมูลนี้สร้างรายการงานให้อัตโนมัติ</span>)}
+      <FormCard
+        title="ระบบและหน้างาน"
+        icon={<MapPin size={15} />}
+        headerRight={<span className="text-[11px] text-white/40">ระบบใช้ข้อมูลนี้สร้างรายการงานให้อัตโนมัติ</span>}
+      >
         <div className="space-y-1.5">
           <p className="text-[12px] font-bold text-white/70">ระบบที่ทำ (เลือกได้หลายระบบ)</p>
           <div className="flex flex-wrap gap-1.5" data-plan-systems>
@@ -151,12 +151,11 @@ export function ProjectPlanSection({ profile, onProfile, overrides, onOverrides,
           ))}
           <PillButton variant="ghost" className="h-8 px-3 text-[12px] text-nexus-teal normal-case tracking-normal" onClick={() => set({ openQuestions: [...profile.openQuestions, { text: "", neededByTask: "" }] })}><Plus size={12} /> เพิ่มคำถาม</PillButton>
         </div>
-      </GlassCard>
+      </FormCard>
 
       {/* ---------- ข้อมูลอ้างอิง: ประเภทลูกค้า ค่าปรับ TOR ที่เกี่ยวข้อง ไฟล์อ้างอิง ---------- */}
-      <GlassCard className="p-5 space-y-3">
+      <FormCard title="ข้อมูลอ้างอิง" icon={<FileText size={15} />}>
         <div data-plan-refs className="space-y-3">
-        {title(<FileText size={16} className="text-nexus-teal" />, "ข้อมูลอ้างอิง")}
         <div className="flex flex-wrap gap-3 items-end">
           <Field label="ประเภทลูกค้า" w={220}>
             <PillSelect value={profile.clientKind} onChange={(e) => set({ clientKind: e.target.value as any })} className="w-full h-9 text-sm">
@@ -186,12 +185,15 @@ export function ProjectPlanSection({ profile, onProfile, overrides, onOverrides,
             : <p className="text-[12px] text-white/45">บันทึกฉบับร่างก่อน แล้วจึงแนบไฟล์อ้างอิงได้</p>}
         </div>
         </div>
-      </GlassCard>
+      </FormCard>
 
       {/* ---------- งวดงาน ---------- */}
-      <GlassCard className="p-5 space-y-3" >
+      <FormCard
+        title="งวดงาน"
+        icon={<CalendarRange size={15} />}
+        headerRight={<span className={cn("text-[12px] font-mono", instPct === 100 || (profile.procurement === "rent" && profile.rent.months > 0 && instPct < 100) ? "text-white/50" : "text-warning")}>รวม {instPct}% · {instPts} จุด</span>}
+      >
         <div data-plan-installments className="space-y-3">
-        {title(<CalendarRange size={16} className="text-nexus-teal" />, "งวดงาน", <span className={cn("text-[12px] font-mono", instPct === 100 || (profile.procurement === "rent" && profile.rent.months > 0 && instPct < 100) ? "text-white/50" : "text-warning")}>รวม {instPct}% · {instPts} จุด</span>)}
         <p className="text-[12px] text-white/45 -mt-1">ครบกำหนด = จำนวนวันนับจากวันเริ่มสัญญา ({thDate(ctx.contractStart)}) · งวดเงินคิดจากมูลค่ารวม VAT {baht(contractValue)}</p>
         {profile.procurement === "rent" && profile.rent.months > 0 && (
           <p className="text-[12px] text-nexus-teal" data-rent-summary>
@@ -216,18 +218,21 @@ export function ProjectPlanSection({ profile, onProfile, overrides, onOverrides,
           <Plus size={12} /> เพิ่มงวด
         </PillButton>
         </div>
-      </GlassCard>
+      </FormCard>
 
       {/* ---------- แผนงาน ---------- */}
-      <GlassCard className="p-5 space-y-3">
-        <div data-plan-tasks className="space-y-3">
-        {title(<ListChecks size={16} className="text-nexus-teal" />, "แผนงาน (สร้างจากแม่แบบ)", (
-          <div className="flex items-center gap-2">
+      <FormCard
+        title="แผนงาน (สร้างจากแม่แบบ)"
+        icon={<ListChecks size={15} />}
+        headerRight={
+          <div className="flex items-center gap-2 flex-wrap">
             <span className="text-[11px] text-white/45">{profile.dayMode === "working" ? "นับวันทำงาน (จ.–ศ.)" : "นับวันปฏิทิน"} · เริ่มประกัน {thDate(plan.warrantyStart)}</span>
             <PillButton variant="ghost" className="h-8 px-3 text-[12px] normal-case tracking-normal" onClick={() => setShowSettings((v) => !v)}><Settings2 size={13} /> ตั้งค่าการคำนวณ</PillButton>
             {(Object.keys(overrides.tasks).length > 0 || overrides.custom.length > 0) && <PillButton variant="ghost" className="h-8 px-3 text-[12px] normal-case tracking-normal" onClick={() => onOverrides({ tasks: {}, custom: [] })} title="ล้างการปรับแผนเองทั้งหมด"><RotateCcw size={13} /> กลับเป็นแผนมาตรฐาน</PillButton>}
           </div>
-        ))}
+        }
+      >
+        <div data-plan-tasks className="space-y-3">
         {showSettings && (
           <div className="flex flex-wrap gap-3 items-end rounded-xl border border-white/10 p-3" data-plan-settings>
             <Field label="การนับวัน" w={200}>
@@ -322,7 +327,7 @@ export function ProjectPlanSection({ profile, onProfile, overrides, onOverrides,
             }}><Plus size={13} /> เพิ่มงาน</PillButton>
         </div>
         </div>
-      </GlassCard>
+      </FormCard>
     </div>
   );
 }

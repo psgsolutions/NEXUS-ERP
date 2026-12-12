@@ -5,6 +5,8 @@
  * ตัดสินใจ 2026-11-20: คิด BOM ด้วยราคากลางก่อน (ไม่มี → ต้นทุนเฉลี่ยจริง) · จับคู่กับสินค้าเดิมให้คนตรวจก่อนบันทึก
  */
 
+import { productBaseUnit, productUnitChain, unitCostFactor, unitsEnabled, type UnitLevel } from "@/lib/product-units";
+
 export type RefStatus = "" | "WEB" | "Y";
 export const REF_STATUS_TH: Record<RefStatus, string> = { "": "ไฟล์บริษัท", WEB: "ราคาเว็บ", Y: "ประมาณการ (ต้องยืนยัน)" };
 export interface RefPriceRow { code: string; name: string; nameEn: string; category: string; unit: string; cost: number; source: string; status: RefStatus }
@@ -73,24 +75,63 @@ export function followRefCost(refCost: number, buyCost: number, s: { refFollow?:
   return next > n(refCost) ? next : null;
 }
 
+// ---------------------------------------------------------------------------
+// สินค้าหลายหน่วย (unitPricing): สต็อก/ต้นทุนเฉลี่ยนับเป็นหน่วยเล็กสุด
+//  refCost ÷ refCostPer = ราคาต่อ 1 refCostUnit เสมอ ไม่ว่าสินค้าจะเปลี่ยนหน่วยทีหลังหรือไม่ จึงแปลงเข้าสายหน่วยได้โดยไม่ต้องแก้ข้อมูลเดิม
+// ---------------------------------------------------------------------------
+/** ขั้นของหน่วยในสายหน่วยของสินค้า (ม. = เมตร) */
+export const unitLevel = (p: any, unit: unknown): UnitLevel | null => productUnitChain(p).find((l) => sameUnit(l.unit, s(unit))) || null;
+const refUnitOf = (p: any) => s(p?.refCostUnit) || s(p?.unit) || productBaseUnit(p);
+
+/**
+ * refCost 1 หน่วย = กี่หน่วยสต็อกของสินค้า (หน่วยเดียว = 1 · สายขดละ 305 ม. ที่นับเป็นเมตร = 305)
+ * หน่วยราคากลางไม่อยู่ในสายหน่วย = null (เทียบไม่ได้ ห้ามเดา)
+ */
+export function refCostStockUnits(p: any): number | null {
+  if (!unitsEnabled(p)) return 1;
+  const l = unitLevel(p, refUnitOf(p));
+  return l ? Number((l.rateToBase * (n(p.refCostPer) > 0 ? n(p.refCostPer) : 1)).toPrecision(12)) : null;
+}
+
+/** หน่วยที่ refCost คิดอยู่ (แสดงข้างราคา): หน่วยสินค้า หรือขั้นในสายหน่วยที่ตรงกับ refCostPer */
+export function refCostUnitLabel(p: any): string {
+  if (!unitsEnabled(p)) return s(p?.unit);
+  const per = n(p.refCostPer) > 0 ? n(p.refCostPer) : 1, k = refCostStockUnits(p);
+  const l = k === null ? null : productUnitChain(p).find((x) => Math.abs(x.rateToBase - k) < 1e-9);
+  return l?.unit || (per === 1 ? refUnitOf(p) : `${per} ${refUnitOf(p)}`);
+}
+
+/** ต้นทุนวัสดุ 1 หน่วยที่ระบุในสูตร (สินค้าหลายหน่วย: ต้นทุนต่อหน่วยเล็กสุด × อัตรา) */
+export const materialUnitCost = (p: any, unit?: string) => bomUnitCost(p).cost * (unitCostFactor(p, unit) ?? 1);
+
 /**
  * จำนวนหน่วยราคากลางใน 1 หน่วยหลักของสินค้า (เช่น สายผูกกับกล่อง 305 ม. = 305) · หน่วยเดียวกัน = 1
+ * สินค้าหลายหน่วย: ต่อ 1 หน่วยเล็กสุด จึงน้อยกว่า 1 ได้ (ราคากลางต่อกล่อง สต็อกเป็นเมตร = 1/305)
  * สูตร BOM นับจำนวนเป็นหน่วยราคากลาง (ม.) ส่วนสต็อก/สูตรงานบริการ/ใบขอซื้อ นับเป็นหน่วยหลักของสินค้า (กล่อง)
  */
 export function refPerOf(p: any): number {
+  if (unitsEnabled(p)) { const l = unitLevel(p, refUnitOf(p)); return l ? 1 / l.rateToBase : 1; }
   const per = n(p?.refCostPer);
   return per > 1 && s(p?.refCostUnit) && !sameUnit(p.refCostUnit, p.unit) ? per : 1;
 }
 
 /** ต้นทุนต่อหน่วยราคากลาง (หน่วยที่สูตร BOM ใช้) — refCost เก็บต่อหน่วยหลัก จึงหารด้วยจำนวนต่อหน่วย */
-export function bomRefUnitCost(p: any): { cost: number; basis: "ref" | "wac" | "none"; status?: RefStatus; unit: string; per: number } {
+export function bomRefUnitCost(p: any): { cost: number; basis: "ref" | "wac" | "none"; status?: RefStatus; unit: string; per: number; baseUnit: string } {
   const c = bomUnitCost(p), per = refPerOf(p);
-  return { ...c, cost: per > 1 ? Math.round((c.cost / per) * 10000) / 10000 : c.cost, unit: per > 1 ? s(p.refCostUnit) : s(p?.unit), per };
+  if (unitsEnabled(p)) {
+    const l = unitLevel(p, refUnitOf(p)), baseUnit = productBaseUnit(p);
+    if (l) return { ...c, cost: Math.round(c.cost * l.rateToBase * 10000) / 10000, unit: l.unit, per, baseUnit };
+    // หน่วยในชีตไม่อยู่ในสายหน่วย: สูตรยังนับตามหน่วยในชีต ใช้ราคาในชีตตรง ๆ
+    const ref = n(p.refCost) / (n(p.refCostPer) > 0 ? n(p.refCostPer) : 1);
+    return ref > 0 ? { cost: Math.round(ref * 10000) / 10000, basis: "ref", status: (p.refCostStatus || "") as RefStatus, unit: refUnitOf(p), per: 1, baseUnit } : { ...c, unit: baseUnit, per: 1, baseUnit };
+  }
+  return { ...c, cost: per > 1 ? Math.round((c.cost / per) * 10000) / 10000 : c.cost, unit: per > 1 ? s(p.refCostUnit) : s(p?.unit), per, baseUnit: s(p?.unit) };
 }
 
-/** ต้นทุนต่อหน่วยหลักของสินค้า: ราคากลาง (ถ้ามี) ไม่งั้นต้นทุนเฉลี่ยจริง (สูตรงานบริการ/เอกสาร — ไม่ใช่ตัวคำนวณ BOM ใช้ bomRefUnitCost) */
+/** ต้นทุนต่อหน่วยหลักของสินค้า (สินค้าหลายหน่วย = ต่อหน่วยเล็กสุด): ราคากลาง (ถ้ามี) ไม่งั้นต้นทุนเฉลี่ยจริง (สูตรงานบริการ/เอกสาร — ไม่ใช่ตัวคำนวณ BOM ใช้ bomRefUnitCost) */
 export function bomUnitCost(p: any): { cost: number; basis: "ref" | "wac" | "none"; status?: RefStatus } {
-  if (p && Number(p.refCost) > 0) return { cost: Number(p.refCost), basis: "ref", status: (p.refCostStatus || "") as RefStatus };
+  const k = refCostStockUnits(p);
+  if (p && Number(p.refCost) > 0 && k) return { cost: k === 1 ? Number(p.refCost) : Math.round((Number(p.refCost) / k) * 1e6) / 1e6, basis: "ref", status: (p.refCostStatus || "") as RefStatus };
   const wac = n(p?.pricing?.costWAC ?? p?.costPrice ?? p?.cost);
   return wac > 0 ? { cost: wac, basis: "wac" } : { cost: 0, basis: "none" };
 }

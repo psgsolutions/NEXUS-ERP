@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ImagePlus, Loader2, PenLine, Save, Stamp, Trash2 } from "lucide-react";
-import { GlassCard, PillButton, PillCheckbox, PillInput, PillSelect, cn } from "@/components/ui/Base";
+import { FormCard, GlassCard, PillButton, PillCheckbox, PillInput, PillSelect, cn } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
@@ -102,14 +102,12 @@ export function ESignSettings() {
   return (
     <div className="flex flex-col xl:flex-row gap-4 xl:items-start">
       <div className="space-y-4 xl:w-[540px] 2xl:w-[620px] flex-shrink-0">
-        <GlassCard accentColor="teal" className="p-5 space-y-4">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="text-[18px] font-bold text-white">ตราประทับและช่องลงนาม</h2>
-              <p className="text-[12px] text-white/50">ใส่ให้อัตโนมัติเฉพาะเอกสารที่ออกจริง — ฉบับร่าง รออนุมัติ และเอกสารยกเลิกไม่มีลายเซ็น/ตรา</p>
-            </div>
-            <PillButton variant="confirm" className="h-9 px-5 text-xs font-bold flex-shrink-0" disabled={!dirty || saving} onClick={save}>{saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} บันทึก</PillButton>
-          </div>
+        <FormCard
+          title="ตราประทับและช่องลงนาม"
+          accent="teal"
+          headerRight={<PillButton variant="confirm" className="h-9 px-5 text-xs font-bold flex-shrink-0" disabled={!dirty || saving} onClick={save}>{saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} บันทึก</PillButton>}
+        >
+          <p className="text-[12px] text-white/50">ใส่ให้อัตโนมัติเฉพาะเอกสารที่ออกจริง — ฉบับร่าง รออนุมัติ และเอกสารยกเลิกไม่มีลายเซ็น/ตรา</p>
 
           {/* ตราประทับบริษัท (ผู้ดูแลบริษัท) */}
           <div className="flex items-center gap-4">
@@ -127,14 +125,11 @@ export function ESignSettings() {
               <input ref={stampRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={onStamp} />
             </div>
           </div>
-        </GlassCard>
+        </FormCard>
 
         {/* ขนาดจริงบนกระดาษ (พิมพ์ 100% ไม่ย่อ/ขยาย) */}
-        <GlassCard className="p-5 space-y-3">
-          <div>
-            <p className="text-[14px] font-bold text-white">ขนาดจริงบนกระดาษ</p>
-            <p className="text-[12px] text-white/45">ตั้งเป็นมิลลิเมตร — ลายเซ็นและตราพิมพ์ขนาดนี้ทุกเอกสาร (เมื่อพิมพ์ที่ 100% ไม่ย่อ/ขยายตามหน้ากระดาษ) · กรอบด้านล่างแสดงขนาดโดยประมาณบนจอ</p>
-          </div>
+        <FormCard title="ขนาดจริงบนกระดาษ" accent="blue">
+          <p className="text-[12px] text-white/45">ตั้งเป็นมิลลิเมตร — ลายเซ็นและตราพิมพ์ขนาดนี้ทุกเอกสาร (เมื่อพิมพ์ที่ 100% ไม่ย่อ/ขยายตามหน้ากระดาษ) · กรอบด้านล่างแสดงขนาดโดยประมาณบนจอ</p>
           <MmSize label="ความกว้างลายเซ็น" value={ptToMm(cfg.signWidth)} lim={SIGN_MM} onChange={(mm) => set({ signWidth: mmToPt(mm) })} />
           <div className="flex items-end gap-4 flex-wrap rounded-xl bg-white p-3">
             <div className="flex flex-col items-center gap-1">
@@ -150,14 +145,14 @@ export function ESignSettings() {
               <span className="text-[11px] text-slate-500">ตรา {ptToMm(cfg.stampSize)} มม.</span>
             </div>
           </div>
-        </GlassCard>
+        </FormCard>
 
         {/* ลายเซ็นที่มีในบริษัท (อ่านอย่างเดียว — จัดการที่หน้าลายเซ็น) */}
-        <GlassCard className="p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-[14px] font-bold text-white">ลายเซ็นในบริษัท ({cfg.signers.length})</p>
-            <Link href="/my-signature" className="text-[12px] text-nexus-teal hover:underline flex items-center gap-1"><PenLine size={12} /> จัดการลายเซ็น</Link>
-          </div>
+        <FormCard
+          title={`ลายเซ็นในบริษัท (${cfg.signers.length})`}
+          headerRight={<Link href="/my-signature" className="text-[12px] text-nexus-teal hover:underline flex items-center gap-1"><PenLine size={12} /> จัดการลายเซ็น</Link>}
+          cleanForm={false}
+        >
           <p className="text-[12px] text-white/45">ลายเซ็นผูกกับบัญชีผู้ใช้ — เจ้าของตั้งเองที่ &quot;ลายเซ็นของฉัน&quot; หรือฝ่ายบุคคลตั้งให้</p>
           {cfg.signers.length === 0 && <p className="text-[12px] text-white/45">ยังไม่มีลายเซ็นในบริษัท</p>}
           <div className="grid grid-cols-2 gap-2">
@@ -171,14 +166,11 @@ export function ESignSettings() {
               </div>
             ))}
           </div>
-        </GlassCard>
+        </FormCard>
 
         {/* ใส่ในเอกสารไหน ช่องไหน */}
-        <GlassCard className="p-5 space-y-3">
-          <div>
-            <p className="text-[14px] font-bold text-white">ใส่ในเอกสารและช่องลงนาม</p>
-            <p className="text-[12px] text-white/45">เลือกลายเซ็นของแต่ละช่อง และช่องที่ประทับตรา · ช่องที่ต้องเซ็นจริง (เช่น ลูกค้า ผู้รับของ) ปล่อยว่างไว้ · คลิกชื่อเอกสารเพื่อดูตัวอย่าง</p>
-          </div>
+        <FormCard title="ใส่ในเอกสารและช่องลงนาม" accent="purple">
+          <p className="text-[12px] text-white/45">เลือกลายเซ็นของแต่ละช่อง และช่องที่ประทับตรา · ช่องที่ต้องเซ็นจริง (เช่น ลูกค้า ผู้รับของ) ปล่อยว่างไว้ · คลิกชื่อเอกสารเพื่อดูตัวอย่าง</p>
           {DESIGNABLE_DOCS.map((d) => (
             <div key={d.type} className={cn("rounded-xl border p-2.5 space-y-1.5", previewType === d.type ? "border-nexus-teal/40 bg-nexus-teal/[0.04]" : "border-white/10")}>
               <button type="button" onClick={() => setPreviewType(d.type)} className="text-[12px] font-semibold text-white hover:text-nexus-teal">{d.title}</button>
@@ -196,7 +188,7 @@ export function ESignSettings() {
               ))}
             </div>
           ))}
-        </GlassCard>
+        </FormCard>
       </div>
 
       <div className="flex-1 min-w-0 h-[880px] xl:h-[calc(100vh-120px)] rounded-2xl border border-white/10 overflow-hidden flex flex-col bg-white/[0.02] xl:sticky xl:top-20">

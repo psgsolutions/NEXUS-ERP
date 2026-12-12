@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { AlertTriangle, Check, Clock, FileText, Headset, Image as ImageIcon, Inbox, Link as LinkIcon, Loader2, Phone, Plus, RefreshCw, Search, ShieldCheck, Wrench, X } from "lucide-react";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
-import { GlassCard, NexusSearchInput, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, StatusBadge, cn } from "@/components/ui/Base";
+import { FormCard, FormField, GlassCard, NexusSearchInput, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, PillTextarea, StatusBadge, cn } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
@@ -176,7 +176,7 @@ function Drawer({ title, onClose, children, footer }: { title: string; onClose: 
       <div className="absolute inset-0 bg-black/70" onClick={onClose} />
       <div className="relative w-full max-w-[640px] h-full bg-surface-0 border-l border-white/10 flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10"><h3 className="text-[17px] font-semibold text-white">{title}</h3><button type="button" onClick={onClose} className="text-white/50 hover:text-white" aria-label="ปิด"><X size={20} /></button></div>
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">{children}</div>
+        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 nexus-clean-form">{children}</div>
         {footer && <div className="px-6 py-4 border-t border-white/10 flex justify-end gap-2 flex-wrap">{footer}</div>}
       </div>
     </div>,
@@ -184,7 +184,7 @@ function Drawer({ title, onClose, children, footer }: { title: string; onClose: 
   );
 }
 const Field = ({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) => (
-  <div className={cn("space-y-1", className)}><label className="block text-[12px] font-bold text-white/70 ml-1">{label}</label>{children}</div>
+  <FormField label={label} className={className}>{children}</FormField>
 );
 const Chips = ({ options, value, onChange }: { options: readonly { value: string; label: string }[]; value: string; onChange: (v: string) => void }) => (
   <div className="flex gap-1.5 flex-wrap">{options.map((o) => <button key={o.value} type="button" onClick={() => onChange(o.value)} className={cn("h-9 px-3 rounded-full border text-[12px]", value === o.value ? "bg-nexus-teal/15 border-nexus-teal/40 text-nexus-teal" : "border-white/10 text-white/60 hover:text-white")}>{o.label}</button>)}</div>
@@ -211,7 +211,7 @@ function TicketForm({ initial, busy, call, onClose, onSave }: { initial: any; bu
         <Field label="เบอร์โทร"><PillInput value={f.phone || ""} onChange={(e) => set({ phone: e.target.value })} className="w-full h-9 text-sm font-mono" /></Field>
         <Field label="ที่อยู่/สถานที่ซ่อม" className="sm:col-span-2"><PillInput value={f.address || ""} onChange={(e) => set({ address: e.target.value })} className="w-full h-9 text-sm" /></Field>
       </div>
-      <Field label="อาการ/เรื่องที่แจ้ง *"><textarea value={f.symptom || ""} onChange={(e) => set({ symptom: e.target.value })} rows={3} placeholder="เช่น กล้องตัวที่ 3 ภาพไม่ขึ้นตั้งแต่เมื่อวาน" className="w-full rounded-2xl bg-white/[0.03] border border-white/10 p-3 text-sm text-white leading-relaxed outline-none focus:border-nexus-teal/50" /></Field>
+      <Field label="อาการ/เรื่องที่แจ้ง *"><PillTextarea value={f.symptom || ""} onChange={(e) => set({ symptom: e.target.value })} rows={3} placeholder="เช่น กล้องตัวที่ 3 ภาพไม่ขึ้นตั้งแต่เมื่อวาน" /></Field>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="หมายเลขเครื่อง">
           <div className="flex gap-2">
@@ -264,8 +264,7 @@ function TicketDrawer({ ticket: t, people, canEdit, busy, onClose, onAction }: {
       </div>
 
       {mode === "dispatch" && (
-        <GlassCard className="p-4 space-y-3 border-nexus-teal/30">
-          <p className="text-[14px] font-semibold text-white">ส่งให้ช่าง (สร้างงานในศูนย์จ่ายงาน)</p>
+        <FormCard title="ส่งให้ช่าง (สร้างงานในศูนย์จ่ายงาน)" accent="teal">
           <div className="grid grid-cols-2 gap-3">
             <Field label="วันที่นัด"><PillInput type="date" value={date} onChange={(e) => setDate(e.target.value)} className="w-full h-9 text-sm" /></Field>
             <Field label="เวลา"><PillInput type="time" value={time} onChange={(e) => setTime(e.target.value)} className="w-full h-9 text-sm" /></Field>
@@ -288,16 +287,16 @@ function TicketDrawer({ ticket: t, people, canEdit, busy, onClose, onAction }: {
             <PillButton variant="ghost" className="h-9 px-4 text-xs" onClick={() => setMode("")}>ยกเลิก</PillButton>
             <PillButton variant="confirm" className="h-9 px-5 text-xs font-bold" disabled={busy} onClick={async () => { const d = await onAction("toJob", { assignees, scheduledDate: date, scheduledTime: time, note, msg: "" }); if (d) { setMode(""); setNote(""); } }}>สร้างงาน{assignees.length ? "และจ่ายงาน" : ""}</PillButton>
           </div>
-        </GlassCard>
+        </FormCard>
       )}
       {mode === "cancel" && (
-        <GlassCard className="p-4 space-y-2 border-danger/30">
+        <FormCard title="ยกเลิกเรื่อง" accent="rose">
           <Field label="เหตุผลที่ยกเลิก"><PillInput value={note} onChange={(e) => setNote(e.target.value)} className="w-full h-9 text-sm" /></Field>
           <div className="flex justify-end gap-2">
             <PillButton variant="ghost" className="h-9 px-4 text-xs" onClick={() => setMode("")}>ไม่ยกเลิก</PillButton>
             <PillButton variant="ghost" className="h-9 px-4 text-xs text-danger border border-danger/30" disabled={busy || note.trim().length < 3} onClick={async () => { if (await onAction("cancel", { note })) { setMode(""); setNote(""); } }}>ยืนยันยกเลิก</PillButton>
           </div>
-        </GlassCard>
+        </FormCard>
       )}
 
       {t.jobs?.length > 0 && (

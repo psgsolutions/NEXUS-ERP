@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Link2, Loader2, Mail, MessageCircle, Send, XCircle } from "lucide-react";
-import { PillButton, PillInput, cn } from "@/components/ui/Base";
+import { FormField, PillButton, PillCheckbox, PillInput, PillTextarea, cn } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api-client";
 
@@ -87,9 +87,8 @@ export function DocumentSharePanel({ type, id, title, defaultTo = "" }: { type: 
   if (!status) return <div className="p-5 text-white/50 text-sm flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> กำลังโหลด…</div>;
   if (status.internal) return <div className="p-5 text-white/60 text-[12px]">{title} เป็นเอกสารภายใน ส่งให้บุคคลภายนอกไม่ได้</div>;
 
-  const label = "text-[12px] font-bold text-white/60 ml-1";
   return (
-    <div className="p-4 space-y-5 text-[12px]">
+    <div className="p-4 space-y-5 text-[12px] nexus-clean-form">
       {msg && <div className={cn("rounded-xl px-3 py-2 text-[12px] font-semibold", msg.error ? "bg-danger/10 text-danger border border-danger/25" : "bg-nexus-teal/10 text-nexus-teal border border-nexus-teal/25")}>{msg.text}</div>}
 
       <section className="space-y-2">
@@ -112,15 +111,14 @@ export function DocumentSharePanel({ type, id, title, defaultTo = "" }: { type: 
           <p className="text-[12px] text-warning">ยังไม่ได้ตั้งค่าอีเมลของระบบ (ผู้ดูแลระบบต้องตั้ง Gmail App Password ก่อน) ระหว่างนี้ใช้ "คัดลอกลิงก์" แล้วส่งจากอีเมลของคุณได้</p>
         ) : (
           <>
-            <div className="space-y-1"><label className={label}>ถึง (คั่นหลายอีเมลด้วย ,)</label><PillInput value={to} onChange={(e) => setTo(e.target.value)} placeholder="customer@example.com" className="h-9" inputMode="email" /></div>
-            <div className="space-y-1"><label className={label}>สำเนา (CC)</label><PillInput value={cc} onChange={(e) => setCc(e.target.value)} placeholder="ไม่บังคับ" className="h-9" inputMode="email" /></div>
-            <div className="space-y-1"><label className={label}>หัวเรื่อง</label><PillInput value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={`${title} (ค่าเริ่มต้น)`} className="h-9" /></div>
-            <div className="space-y-1">
-              <label className={label}>ข้อความ</label>
-              <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} placeholder="เรียน ลูกค้า ขอส่งเอกสารตามลิงก์ด้านล่าง (ค่าเริ่มต้น)"
-                className="w-full px-4 py-2 leading-[1.9] rounded-2xl bg-white/[0.03] border border-white/10 text-white text-[14px] focus:outline-none focus:border-nexus-teal/40 resize-none" />
-            </div>
-            <label className="flex items-center gap-2 text-[12px] text-white/70 cursor-pointer"><input type="checkbox" checked={attach} onChange={(e) => setAttach(e.target.checked)} /> แนบไฟล์ PDF ไปด้วย</label>
+            <FormField label="ถึง (คั่นหลายอีเมลด้วย ,)"><PillInput value={to} onChange={(e) => setTo(e.target.value)} placeholder="customer@example.com" className="h-9" inputMode="email" /></FormField>
+            <FormField label="สำเนา (CC)"><PillInput value={cc} onChange={(e) => setCc(e.target.value)} placeholder="ไม่บังคับ" className="h-9" inputMode="email" /></FormField>
+            <FormField label="หัวเรื่อง"><PillInput value={subject} onChange={(e) => setSubject(e.target.value)} placeholder={`${title} (ค่าเริ่มต้น)`} className="h-9" /></FormField>
+            <FormField label="ข้อความ">
+              <PillTextarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} placeholder="เรียน ลูกค้า ขอส่งเอกสารตามลิงก์ด้านล่าง (ค่าเริ่มต้น)"
+                className="leading-[1.9] rounded-2xl text-[14px] resize-none" />
+            </FormField>
+            <PillCheckbox label="แนบไฟล์ PDF ไปด้วย" checked={attach} onChange={(e) => setAttach(e.target.checked)} />
             <PillButton variant="confirm" className="h-9 w-full text-xs font-bold" disabled={!!busy || !to.trim()} onClick={sendEmail}>
               {busy === "email" ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} ส่งอีเมล
             </PillButton>

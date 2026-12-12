@@ -11,6 +11,7 @@
  */
 
 import { partyUnitKey } from "@/lib/party-identity";
+import { unitsEnabled } from "@/lib/product-units";
 
 export type MasterEntity ="products" | "customers" | "suppliers" | "contractors";
 export const MASTER_ENTITIES: MasterEntity[] = ["products", "customers", "suppliers", "contractors"];
@@ -76,6 +77,8 @@ export function mergeRecord<T extends Record<string, any>>(entity: MasterEntity,
     if (master && schema.identity.includes(k)) continue;
     if (!isEmpty(v)) out[k] = v;
   }
+  // สินค้าที่บริษัทนี้เปิดใช้หลายหน่วย: สต็อก/ต้นทุนของบริษัทนับเป็นหน่วยเล็กสุด ส่วนหน่วยกลางของเครือยังเป็นหน่วยเดิม (บริษัทอื่นอาจยังไม่แปลง)
+  if (master && entity === "products" && unitsEnabled(local) && !isEmpty(local?.baseUnit)) out.unit = local!.baseUnit;
   // บอกที่มาให้หน้าจอรู้ว่าฟิลด์ไหนเป็นค่าของบริษัท (ใช้แสดง "ใช้ค่ากลาง" / "ค่าของบริษัท")
   out._localFields = Object.keys(local || {}).filter((k) => schema.shared.includes(k) && !isEmpty((local as any)[k]));
   out._hasMaster = !!master;

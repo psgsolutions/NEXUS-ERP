@@ -7,7 +7,7 @@ import { formatCurrency, calculateLineGP } from "@/lib/erp-logic";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { useProducts } from "@/hooks/useProducts";
 import { normalizeRecipe, recipeCost, recipeDetails } from "@/lib/service-recipe";
-import { bomUnitCost } from "@/lib/ref-prices";
+import { materialUnitCost } from "@/lib/ref-prices";
 import { PriceBasePanel } from "@/components/commerce/PriceBasePanel";
 import { useAuth } from "@/context/AuthContext";
 import { CatalogMatches } from "@/components/commerce/CatalogMatches";
@@ -900,9 +900,9 @@ export function DocumentItemsTable({
       const r = String(p.itemType || "").toUpperCase() === "SERVICE" ? normalizeRecipe(p.serviceRecipe) : null;
       if (!r) return null;
       // วัสดุในสูตรงานบริการ (BOM): ราคากลางก่อน ไม่มี → ต้นทุนเฉลี่ยจริง
-      const matCost = (id: string) => { const p = productById.get(id); return p ? bomUnitCost(p).cost : costById.get(id) || 0; };
+      const matCost = (id: string, unit?: string) => { const p = productById.get(id); return p ? materialUnitCost(p, unit) : costById.get(id) || 0; };
       const c = recipeCost(r, matCost);
-      return { recipe: { ...r, materials: r.materials.map((m) => ({ ...m, cost: matCost(m.productId) })) }, cost: c.total, details: recipeDetails(r) };
+      return { recipe: { ...r, materials: r.materials.map((m) => ({ ...m, cost: matCost(m.productId, m.unit) })) }, cost: c.total, details: recipeDetails(r) };
     };
     companyProducts.forEach((p) => {
       if (p && p.id && !map.has(p.id)) {

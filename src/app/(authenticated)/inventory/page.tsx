@@ -830,7 +830,7 @@ export default function InventoryPage() {
                               <NexusTableCell>
                                 <StatusBadge 
                                   status={move.type === "IN" ? "active" : move.type === "OUT" ? "danger" : "pending"} 
-                                  label={move.type} 
+                                  label={move.type === "CONVERT" ? "แปลงหน่วย" : move.type} 
                                 />
                               </NexusTableCell>
                               <NexusTableCell className="w-full font-bold text-white group-hover:text-nexus-teal transition-colors text-sm">{name}</NexusTableCell>

@@ -114,7 +114,7 @@ export async function POST(request: Request) {
       const own = soItemOf(so, productId);
       const mat = own.productId ? null : (so.items || []).flatMap((i: any) => i.recipe?.materials || []).find((m: any) => m.productId === productId);
       // จำนวนที่เบิกเป็นหน่วยเล็กสุดเสมอ: บรรทัดที่ขายเป็นหน่วยใหญ่ (ขด, ลัง) แสดงหน่วยเล็กสุดในใบส่งของ
-      const it = own.productId ? own : mat ? { sku: mat.sku, name: mat.name, unit: mat.unit } : own;
+      const it = own.productId ? own : mat ? { sku: mat.sku, name: mat.name, unit: mat.unit, uomConversionFactor: mat.uomConversionFactor, baseUom: mat.baseUom } : own;
       return { productId, sku: String(it.sku || ""), name: String(it.name || it.productName || productId), unit: String((Number(it.uomConversionFactor) > 0 && Number(it.uomConversionFactor) !== 1 && it.baseUom) || it.unit || it.uom || ""), qty, ...(location === UNASSIGNED ? {} : { location }) };
     });
 

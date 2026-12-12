@@ -4,7 +4,7 @@ import React from "react";
 import { createPortal } from "react-dom";
 import { Paperclip, FileText, Trash2, UploadCloud, Download, Image as ImageIcon, Loader2 } from "lucide-react";
 import { FormCard, PillButton } from "@/components/ui/Base";
-import { ATTACHMENT_MAX, type PendingFile } from "@/lib/attachments";
+import { ATTACHMENT_PDF_MAX_KB, type PendingFile } from "@/lib/attachments";
 import { uploadAttachments } from "@/components/shared/AttachmentPicker";
 import { useAttachments } from "@/hooks/useAttachments";
 
@@ -24,8 +24,6 @@ interface DocumentAttachmentsCardProps {
   readOnly?: boolean;
 }
 
-const PDF_MAX_KB = Math.round(ATTACHMENT_MAX / 1370);
-
 function downloadDataUrl(data: string, name: string) {
   const a = document.createElement("a");
   a.href = data;
@@ -34,7 +32,7 @@ function downloadDataUrl(data: string, name: string) {
 }
 
 export function DocumentAttachmentsCard({ ownerId, pending = [], onPending, readOnly = false }: DocumentAttachmentsCardProps) {
-  const { rows, busy, error: errorMsg, addFiles, open, remove, view, closeView } = useAttachments("quotation", ownerId, pending, onPending);
+  const { rows, busy, error: errorMsg, addFiles, open, openingKey, remove, view, closeView } = useAttachments("quotation", ownerId, pending, onPending);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const list = e.target.files ? Array.from(e.target.files) : [];
@@ -75,7 +73,7 @@ export function DocumentAttachmentsCard({ ownerId, pending = [], onPending, read
             </span>
           </span>
           <span className="text-[11px] text-white/50 whitespace-nowrap">
-            รองรับ <strong className="text-nexus-teal">.PDF, .JPG, .PNG</strong> (PDF ไม่เกิน {PDF_MAX_KB} KB · รูปย่อให้อัตโนมัติ)
+            รองรับ <strong className="text-nexus-teal">.PDF, .JPG, .PNG</strong> (PDF ไม่เกิน {ATTACHMENT_PDF_MAX_KB} KB · รูปย่อให้อัตโนมัติ)
           </span>
           <input
             type="file"
@@ -115,7 +113,7 @@ export function DocumentAttachmentsCard({ ownerId, pending = [], onPending, read
                   title="เปิดดูและดาวน์โหลด"
                   aria-label={`เปิด ${file.name}`}
                 >
-                  <Download size={13} />
+                  {openingKey === file.key ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
                 </PillButton>
                 {!readOnly && (
                   <PillButton

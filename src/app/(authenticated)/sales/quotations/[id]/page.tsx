@@ -1355,7 +1355,9 @@ export default function QuotationEditPage() {
         )}
       </div>
 
-      {/* แถว 5: เอกสารแนบ */}
+      </fieldset>
+
+      {/* แถว 5: เอกสารแนบ (อยู่นอก fieldset: ใบที่ล็อกแล้วยังเปิดดูไฟล์ได้ · การ์ดปิดการแนบ/ลบเองด้วย readOnly) */}
       <DocumentAttachmentsCard
         ownerId={params.id || undefined}
         readOnly={isLocked}
@@ -1389,7 +1391,6 @@ export default function QuotationEditPage() {
           </div>
         </FormCard>
       )}
-      </fieldset>
 
       {/* ใบที่ล็อกแล้ว: หมายเหตุภายในยังแก้ได้ (ลูกค้าไม่เห็น) บันทึกแยกเฉพาะฟิลด์นี้ */}
       {isLocked && (

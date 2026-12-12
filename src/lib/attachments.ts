@@ -3,6 +3,8 @@
  * ขนาดสูงสุดต่อไฟล์หลังย่อ ~550 KB (เก็บเป็น data URL ในฐานข้อมูล ไม่เกินขนาดเอกสาร)
  */
 export const ATTACHMENT_MAX = 760_000; // ความยาว data URL (base64)
+/** ขนาดไฟล์ PDF สูงสุด (KB) ที่ใส่ใน ATTACHMENT_MAX ได้ (base64 ใหญ่กว่าไฟล์จริง ~1.37 เท่า) */
+export const ATTACHMENT_PDF_MAX_KB = Math.round(ATTACHMENT_MAX / 1370);
 export const ATTACHMENT_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 /** รายการที่แนบไฟล์ได้: ค่าใช้จ่าย/ใบเบิก · รูปในกล่องรอยืนยัน · เงินทดรอง · ใบกำกับภาษีซื้อ · สินค้า (datasheet คู่มือ ใบรับรอง) · โครงการ (ไฟล์อ้างอิง TOR แบบ) · ใบเสนอราคา (แบบ สเปก ใบเสนอราคาผู้ขาย) */
 export const ATTACHMENT_OWNERS = ["expense", "photo_inbox", "cash_advance", "purchase_tax", "product", "project", "quotation"] as const;

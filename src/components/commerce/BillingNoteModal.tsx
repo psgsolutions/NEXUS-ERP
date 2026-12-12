@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { FileText, CheckCircle2, ShieldCheck, RefreshCw, CalendarDays, Wallet } from "lucide-react";
-import { Modal, PillButton, PillInput, PillSelect, NexusDatePicker } from "@/components/ui/Base";
+import { FormCard, FormField, ReadonlyFieldValue, Modal, PillButton, NexusDatePicker } from "@/components/ui/Base";
 import { useSystemDialog } from "@/context/DialogContext";
 import { cn } from "@/lib/utils";
 
@@ -55,39 +55,30 @@ export function BillingNoteModal({ isOpen, onClose, onSave, initialData }: Billi
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-[11px] font-medium text-white/50 uppercase tracking-widest">เลขที่เอกสาร</label>
-              <PillInput value={form.id || "-"} disabled className="w-full font-mono text-nexus-blue border-nexus-blue/30" />
-            </div>
-            <div className="space-y-2">
-              <label className="text-[11px] font-medium text-white/50 uppercase tracking-widest">รหัสลูกค้า</label>
-              <PillInput value={form.customerId || "-"} disabled className="w-full font-mono text-white/70" />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-[11px] font-medium text-white/50 uppercase tracking-widest">วันที่ออกเอกสาร</label>
-              <div className="relative">
-                <CalendarDays className="absolute left-3 top-1/2 -translate-y-1/2 text-white/40" size={16} />
-                <NexusDatePicker value={form.issueDate} 
+          <FormCard title="รายละเอียดใบวางบิล" icon={<FileText size={16} className="text-nexus-blue" />} accent="blue">
+            <div className="grid grid-cols-2 gap-3">
+              <FormField label="เลขที่เอกสาร">
+                <ReadonlyFieldValue mono tone="teal">{form.id || "-"}</ReadonlyFieldValue>
+              </FormField>
+              <FormField label="รหัสลูกค้า">
+                <ReadonlyFieldValue mono>{form.customerId || "-"}</ReadonlyFieldValue>
+              </FormField>
+              <FormField label="วันที่ออกเอกสาร">
+                <NexusDatePicker
+                  value={form.issueDate}
                   onChange={(e) => setForm({...form, issueDate: e.target.value})}
-                  className="w-full pl-10" 
+                  className="w-full h-8 font-mono text-center"
                 />
-              </div>
-            </div>
-            <div className="space-y-2">
-              <label className="text-[11px] font-medium text-white/50 uppercase tracking-widest">วันนัดชำระ</label>
-              <div className="relative">
-                <CalendarDays className="absolute left-3 top-1/2 -translate-y-1/2 text-warning" size={16} />
-                <NexusDatePicker value={form.dueDate} 
+              </FormField>
+              <FormField label="วันนัดชำระ">
+                <NexusDatePicker
+                  value={form.dueDate}
                   onChange={(e) => setForm({...form, dueDate: e.target.value})}
-                  className="w-full pl-10" 
+                  className="w-full h-8 font-mono text-center text-warning"
                 />
-              </div>
+              </FormField>
             </div>
-          </div>
+          </FormCard>
           
           <div className="p-6 rounded-2xl bg-nexus-blue/5 border border-nexus-blue/20 flex flex-col items-center shadow-inner">
              <span className="text-[11px] text-nexus-blue/70 uppercase tracking-widest mb-2 font-bold">ยอดเรียกเก็บสุทธิ</span>

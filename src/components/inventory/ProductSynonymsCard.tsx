@@ -34,7 +34,7 @@ export function ProductSynonymsCard() {
         <BookA size={14} className="text-nexus-teal" /> คำพ้องสินค้า (ใช้ตรวจสินค้าซ้ำ)
         <span className="font-normal text-[12px] text-white/50">ของบริษัท {loaded ? `${synonyms.length} กลุ่ม` : "…"} · มีให้แล้ว {DEFAULT_SYNONYMS.length} กลุ่ม</span>
       </summary>
-      <div className="mt-3 space-y-2">
+      <div className="mt-3 space-y-2 nexus-clean-form">
         <p className="text-[12px] text-white/60 leading-relaxed">
           ชื่อที่ใช้เรียกของชิ้นเดียวกันต่างกัน — 1 บรรทัด = 1 กลุ่ม คำแรกเป็นคำกลาง คั่นด้วยจุลภาค เช่น <span className="font-mono text-white/80">wireway, รางวายเวย์, ไวร์เวย์</span>
           · สเปกต่างกัน (CAT6/CAT5e, 12/24 core, ถุง 50/100 ตัว) ระบบไม่นับเป็นตัวเดียวกันเสมอ

@@ -10,7 +10,7 @@
 
 import React, { useState } from "react";
 import { Bot, Lock, Plus, RotateCcw, Sparkles, Trash2 } from "lucide-react";
-import { PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
+import { FormField, PillButton, PillInput, PillSelect, PillTextarea, cn } from "@/components/ui/Base";
 import { GanttChart } from "@/components/projects/GanttChart";
 import type { SpecChoice, SpecTemplate } from "@/lib/spec-library";
 import {
@@ -44,13 +44,15 @@ export function Field({ label, required, extra, w, grow, children, className }: 
   label: string; required?: boolean; extra?: React.ReactNode; w: number; grow?: boolean; children: React.ReactNode; className?: string;
 }) {
   return (
-    <div className={cn("space-y-1 min-w-0", className)} style={{ flex: grow ? `1 1 ${w}px` : `0 0 ${w}px`, maxWidth: "100%" }}>
-      <label className="text-[12px] font-bold text-white/70 ml-1 flex items-center gap-1.5 min-h-[18px] whitespace-nowrap">
-        <span>{label}{required && <span className="text-danger ml-0.5">*</span>}</span>
-        {extra}
-      </label>
+    <FormField
+      label={label}
+      required={required}
+      action={extra}
+      className={cn("min-w-0", className)}
+      style={{ flex: grow ? `1 1 ${w}px` : `0 0 ${w}px`, maxWidth: "100%" }}
+    >
       {children}
-    </div>
+    </FormField>
   );
 }
 
@@ -253,7 +255,7 @@ const SOURCE_CHIP: Record<DocSource, { label: string; cls: string }> = {
   ai: { label: "AI เรียบเรียง", cls: "text-nexus-blue border-nexus-blue/30 bg-nexus-blue/10" },
 };
 
-const textareaCls = "w-full bg-black/20 border border-white/10 focus:border-nexus-teal/50 rounded-xl p-3 text-[12px] text-white focus:outline-none resize-y leading-relaxed";
+const textareaCls = "rounded-xl p-3 text-[12px] resize-y leading-relaxed";
 const autoRows = (v: string, min = 2) => Math.min(40, Math.max(min, (v || "").split("\n").length + 1));
 
 export function DocSectionsEditor({ defs, sections, source, onChange, onRegenerate, aiNotes, onAiNotes, onAi, aiBusy }: {
@@ -276,7 +278,7 @@ export function DocSectionsEditor({ defs, sections, source, onChange, onRegenera
             <Sparkles size={13} className="mr-1" /> {aiBusy ? "AI กำลังเรียบเรียง..." : "ให้ AI เรียบเรียง"}
           </PillButton>
         </div>
-        <textarea
+        <PillTextarea
           value={aiNotes}
           onChange={(e) => onAiNotes(e.target.value)}
           rows={autoRows(aiNotes, 3)}
@@ -312,7 +314,7 @@ export function DocSectionsEditor({ defs, sections, source, onChange, onRegenera
             {s.locked ? (
               <div className="whitespace-pre-wrap rounded-xl border border-white/5 bg-white/[0.02] p-3 text-[12px] text-white/60 leading-relaxed">{sections[s.key]}</div>
             ) : (
-              <textarea
+              <PillTextarea
                 value={sections[s.key] || ""}
                 onChange={(e) => onChange(s.key, e.target.value)}
                 rows={autoRows(sections[s.key])}

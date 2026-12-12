@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { HandCoins, Plus, Trash2 } from "lucide-react";
-import { GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, PillTabs, cn } from "@/components/ui/Base";
+import { FormCard, FormField, GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillTabs, cn } from "@/components/ui/Base";
 import { EmptyGuide, InfoTip, WhatHappens } from "@/components/guide/Guidance";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
@@ -92,25 +92,26 @@ export default function CashAdvancesPage() {
         <div className="p-5 max-w-[1600px] mx-auto space-y-4">
           {msg && <div className={cn("p-3 rounded-xl text-xs font-bold border", msg.error ? "bg-danger/10 border-danger/20 text-danger" : "bg-nexus-teal/10 border-nexus-teal/20 text-nexus-teal")}>{msg.text}</div>}
 
-          <GlassCard className="p-5 space-y-3">
-            <h2 className="flex items-center gap-2 text-[15px] font-bold text-white"><Plus size={16} className="text-nexus-teal" /> ขอเบิกเงินทดรอง</h2>
+          <FormCard title="ขอเบิกเงินทดรอง" icon={<Plus size={15} />}>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
-              <div className="space-y-1"><label className="text-[12px] font-bold text-white/70 ml-1">จำนวนเงิน (บาท)</label><PillInput inputMode="decimal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value.replace(/[^\d.]/g, "") })} className="w-full h-9 text-sm text-right font-mono" /></div>
-              <div className="space-y-1 xl:col-span-2"><label className="text-[12px] font-bold text-white/70 ml-1">ใช้ทำอะไร</label><PillInput value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} placeholder="เช่น ซื้อสายไฟและอุปกรณ์ยึดหน้างาน" className="w-full h-9 text-sm" /></div>
-              <div className="space-y-1"><label className="text-[12px] font-bold text-white/70 ml-1 flex items-center">โครงการ<InfoTip text="เลือกโครงการ ค่าใช้จ่ายที่เคลียร์จะเข้าต้นทุนจริงของโครงการให้อัตโนมัติ" /></label>
+              <FormField label="จำนวนเงิน (บาท)"><PillInput inputMode="decimal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value.replace(/[^\d.]/g, "") })} className="w-full h-9 text-sm text-right font-mono" /></FormField>
+              <FormField label="ใช้ทำอะไร" className="xl:col-span-2"><PillInput value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} placeholder="เช่น ซื้อสายไฟและอุปกรณ์ยึดหน้างาน" className="w-full h-9 text-sm" /></FormField>
+              <FormField label="โครงการ" tip={<InfoTip text="เลือกโครงการ ค่าใช้จ่ายที่เคลียร์จะเข้าต้นทุนจริงของโครงการให้อัตโนมัติ" />}>
                 <SmartSelect allowCustom={false} inputClassName="h-9" value={form.projectId} onChange={(v) => setForm({ ...form, projectId: v })} placeholder="ไม่ระบุ (ค่าใช้จ่ายทั่วไป)" options={openProjects.map((p: any) => ({ value: p.id, label: `${p.projectCode || p.projectNo || ""} ${p.projectName || p.name || ""}`.trim() }))} />
-              </div>
-              <div className="space-y-1"><label className="text-[12px] font-bold text-white/70 ml-1">ต้องการวันที่</label><PillInput type="date" value={form.neededDate} onChange={(e) => setForm({ ...form, neededDate: e.target.value })} className="w-full h-9 text-sm font-mono" /></div>
+              </FormField>
+              <FormField label="ต้องการวันที่"><PillInput type="date" value={form.neededDate} onChange={(e) => setForm({ ...form, neededDate: e.target.value })} className="w-full h-9 text-sm font-mono" /></FormField>
             </div>
             <div className="flex justify-end"><PillButton variant="primary" disabled={busy || !(Number(form.amount) > 0) || !form.purpose.trim()} onClick={request} className="h-9 px-5 text-xs">ส่งขอเบิก</PillButton></div>
-          </GlassCard>
+          </FormCard>
 
           {clearing && preview && (
-            <GlassCard accentColor="blue" className="p-5 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[15px] font-bold text-white">เคลียร์ {clearing.advanceNo} · รับไป {money(clearing.paidAmount ?? clearing.amount)} บาท</h2>
+            <FormCard
+              title={`เคลียร์ ${clearing.advanceNo} · รับไป ${money(clearing.paidAmount ?? clearing.amount)} บาท`}
+              accent="blue"
+              headerRight={
                 <button type="button" onClick={() => { setClearing(null); setItems([]); }} className="text-[12px] text-white/50 hover:text-white">ปิด</button>
-              </div>
+              }
+            >
               {items.map((it, i) => (
                 <div key={i} className="grid grid-cols-1 md:grid-cols-[1fr_140px_120px_160px_36px] gap-2 items-center">
                   <PillInput placeholder="รายการตามใบเสร็จ" value={it.description} onChange={(e) => setItems(items.map((x, k) => (k === i ? { ...x, description: e.target.value } : x)))} className="h-9 text-sm" />
@@ -128,7 +129,7 @@ export default function CashAdvancesPage() {
                 "ส่งรายการบัญชีให้ฝ่ายบัญชีอนุมัติ",
               ]} />
               <div className="flex justify-end"><PillButton variant="confirm" disabled={busy || !clearItems.length} onClick={submitClear} className="h-9 px-5 text-xs">บันทึกเคลียร์เงินทดรอง</PillButton></div>
-            </GlassCard>
+            </FormCard>
           )}
 
           <PillTabs tabs={[...(finance ? [{ id: "todo", label: "รอจ่าย / รอเคลียร์" }] : []), { id: "mine", label: "ของฉัน" }, ...(finance ? [{ id: "all", label: "ทั้งหมด" }] : [])]} activeTab={tab} onTabChange={setTab} />

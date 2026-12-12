@@ -6,7 +6,7 @@ import { apiFetch } from "@/lib/api-client";
 import { useRouter, useParams } from "next/navigation";
 import { ArrowLeft, Building2, Calendar, CheckCircle2, FileText, MapPin, Truck, XCircle, AlertTriangle, Printer } from "lucide-react";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
-import { PillButton, GlassCard, StatusBadge, NexusTable, NexusTableRow, NexusTableCell } from "@/components/ui/Base";
+import { DocumentPageHeader, FormCard, PillButton, GlassCard, StatusBadge, NexusTable, NexusTableRow, NexusTableCell } from "@/components/ui/Base";
 import { formatCurrency } from "@/lib/erp-logic";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { DocumentStepper } from "@/components/ui/DocumentStepper";
@@ -141,77 +141,71 @@ export default function SalesOrderDetailPage() {
   const customerName = so.customerName || so.customerSnapshot?.name || so.customerId || "-";
 
   const headerContent = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={() => router.push("/sales/orders")} className="w-9 h-9 p-0 flex items-center justify-center">
-          <ArrowLeft size={20} />
-        </PillButton>
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold text-white uppercase tracking-tight">ใบสั่งขาย</h1>
-            <span className="px-3 py-1 rounded-full bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal text-sm font-mono font-bold">
-              {docNo}
-            </span>
-            <StatusBadge status={view.badge} label={view.label} />
-          </div>
-          <p className="text-sm text-white/60 font-medium mt-1">{customerName}</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
-        {status !== "CANCELLED" && <DocumentStepper steps={STEPS} currentStep={view.step} />}
-        {/* พิมพ์: ใบสั่งขาย + ใบส่งของทุกใบ รวมในเมนูเดียว (ส่งของหลายรอบปุ่มไม่ล้น) */}
-        {(Array.isArray(so.deliveryNotes) ? so.deliveryNotes : []).length > 0 ? (
-          <ModuleActionMenu g={{ label: "พิมพ์", icon: <Printer size={14} />, items: [
-            { label: `ใบสั่งขาย ${docNo}`, icon: <Printer size={14} />, onClick: () => setPrintDoc({ type: "sales_order", id: soDocId, title: `ใบสั่งขาย ${docNo}` }) },
-            ...(so.deliveryNotes as string[]).map((dn) => ({ key: dn, label: `ใบส่งของ ${dn}`, icon: <Truck size={14} />, onClick: () => setPrintDoc({ type: "delivery_note", id: dn, title: `ใบส่งของ ${dn}` }) })),
-          ] }} />
-        ) : (
-          <PillButton variant="glass" className="h-8 px-4 text-xs font-bold" onClick={() => setPrintDoc({ type: "sales_order", id: soDocId, title: `ใบสั่งขาย ${docNo}` })}>
-            <Printer size={14} className="mr-1.5" /> พิมพ์
-          </PillButton>
-        )}
-        <DocumentPdfModal open={!!printDoc} onClose={() => setPrintDoc(null)} source={printDoc ? { type: printDoc.type, id: printDoc.id } : undefined} title={printDoc?.title || ""} />
-        {status === "DRAFT" && (
-          <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" disabled={busy} onClick={() => setStatus("confirm")}>
-            <CheckCircle2 size={14} className="mr-1.5" /> อนุมัติใบสั่งขาย
-          </PillButton>
-        )}
-        {status === "CONFIRMED" && needsPicking && (
-          <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" disabled={busy} onClick={() => router.push(`/inventory/pick?so=${encodeURIComponent(soDocId)}`)}>
-            <Truck size={14} className="mr-1.5" /> จัดของ / เบิกสินค้า{so.picked ? " (เบิกต่อ)" : ""}
-          </PillButton>
-        )}
-        {status === "CONFIRMED" && !needsPicking && (
-          <PillButton variant={canBill ? "glass" : "confirm"} className="h-8 px-5 font-bold text-xs" disabled={busy} onClick={() => setStatus("deliver")}>
-            <Truck size={14} className="mr-1.5" /> บันทึกส่งมอบแล้ว
-          </PillButton>
-        )}
-        {status === "CONFIRMED" && !needsPicking && canBill && (
-          <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" disabled={busy} onClick={deliverAndInvoice} title="บันทึกส่งมอบ (ใบส่งของ) แล้วออกใบกำกับภาษี + ใบวางบิลต่อทันที">
-            <FileText size={14} className="mr-1.5" /> ส่งมอบ + ออกใบกำกับ
-          </PillButton>
-        )}
-        {status === "DELIVERED" && !canBill && (
-          <span className="text-[12px] text-white/60">ส่งมอบแล้ว — รอแอดมินการเงินออกใบกำกับภาษี/วางบิล</span>
-        )}
-        {status === "DELIVERED" && canBill && (
-          <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" disabled={busy} onClick={issueTaxInvoice}>
-            <FileText size={14} className="mr-1.5" /> ออกใบกำกับภาษี + ใบวางบิล
-          </PillButton>
-        )}
-        {(status === "DRAFT" || status === "CONFIRMED") && (
-          <PillButton
-            variant="glass"
-            className="h-8 px-4 text-xs font-bold text-red-400"
-            disabled={busy}
-            onClick={async () => { if (await showConfirm("ยืนยันยกเลิกใบสั่งขายนี้?")) setStatus("cancel"); }}
-          >
-            <XCircle size={14} className="mr-1.5" /> ยกเลิก
-          </PillButton>
-        )}
-      </div>
+    <div className="space-y-3">
+      <DocumentPageHeader
+        title="ใบสั่งขาย"
+        docNumber={docNo}
+        badges={<StatusBadge status={view.badge} label={view.label} />}
+        subtitle={customerName}
+        onBack={() => router.push("/sales/orders")}
+        stepper={status !== "CANCELLED" ? <DocumentStepper steps={STEPS} currentStep={view.step} /> : undefined}
+        actions={
+          <>
+            {/* พิมพ์: ใบสั่งขาย + ใบส่งของทุกใบ รวมในเมนูเดียว (ส่งของหลายรอบปุ่มไม่ล้น) */}
+            {(Array.isArray(so.deliveryNotes) ? so.deliveryNotes : []).length > 0 ? (
+              <ModuleActionMenu g={{ label: "พิมพ์", icon: <Printer size={14} />, items: [
+                { label: `ใบสั่งขาย ${docNo}`, icon: <Printer size={14} />, onClick: () => setPrintDoc({ type: "sales_order", id: soDocId, title: `ใบสั่งขาย ${docNo}` }) },
+                ...(so.deliveryNotes as string[]).map((dn) => ({ key: dn, label: `ใบส่งของ ${dn}`, icon: <Truck size={14} />, onClick: () => setPrintDoc({ type: "delivery_note", id: dn, title: `ใบส่งของ ${dn}` }) })),
+              ] }} />
+            ) : (
+              <PillButton variant="glass" className="h-8 px-4 text-xs font-bold" onClick={() => setPrintDoc({ type: "sales_order", id: soDocId, title: `ใบสั่งขาย ${docNo}` })}>
+                <Printer size={14} className="mr-1.5" /> พิมพ์
+              </PillButton>
+            )}
+            <DocumentPdfModal open={!!printDoc} onClose={() => setPrintDoc(null)} source={printDoc ? { type: printDoc.type, id: printDoc.id } : undefined} title={printDoc?.title || ""} />
+            {status === "DRAFT" && (
+              <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" disabled={busy} onClick={() => setStatus("confirm")}>
+                <CheckCircle2 size={14} className="mr-1.5" /> อนุมัติใบสั่งขาย
+              </PillButton>
+            )}
+            {status === "CONFIRMED" && needsPicking && (
+              <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" disabled={busy} onClick={() => router.push(`/inventory/pick?so=${encodeURIComponent(soDocId)}`)}>
+                <Truck size={14} className="mr-1.5" /> จัดของ / เบิกสินค้า{so.picked ? " (เบิกต่อ)" : ""}
+              </PillButton>
+            )}
+            {status === "CONFIRMED" && !needsPicking && (
+              <PillButton variant={canBill ? "glass" : "confirm"} className="h-8 px-5 font-bold text-xs" disabled={busy} onClick={() => setStatus("deliver")}>
+                <Truck size={14} className="mr-1.5" /> บันทึกส่งมอบแล้ว
+              </PillButton>
+            )}
+            {status === "CONFIRMED" && !needsPicking && canBill && (
+              <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" disabled={busy} onClick={deliverAndInvoice} title="บันทึกส่งมอบ (ใบส่งของ) แล้วออกใบกำกับภาษี + ใบวางบิลต่อทันที">
+                <FileText size={14} className="mr-1.5" /> ส่งมอบ + ออกใบกำกับ
+              </PillButton>
+            )}
+            {status === "DELIVERED" && !canBill && (
+              <span className="text-[12px] text-white/60">ส่งมอบแล้ว — รอแอดมินการเงินออกใบกำกับภาษี/วางบิล</span>
+            )}
+            {status === "DELIVERED" && canBill && (
+              <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" disabled={busy} onClick={issueTaxInvoice}>
+                <FileText size={14} className="mr-1.5" /> ออกใบกำกับภาษี + ใบวางบิล
+              </PillButton>
+            )}
+            {(status === "DRAFT" || status === "CONFIRMED") && (
+              <PillButton
+                variant="glass"
+                className="h-8 px-4 text-xs font-bold text-red-400"
+                disabled={busy}
+                onClick={async () => { if (await showConfirm("ยืนยันยกเลิกใบสั่งขายนี้?")) setStatus("cancel"); }}
+              >
+                <XCircle size={14} className="mr-1.5" /> ยกเลิก
+              </PillButton>
+            )}
+          </>
+        }
+      />
       {message && (
-        <div className={`w-full sm:basis-full p-3 rounded-xl text-[12px] font-bold flex items-center gap-2 ${message.type === "ok" ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-400" : "bg-red-500/10 border border-red-500/30 text-red-400"}`}>
+        <div className={`w-full p-3 rounded-xl text-[12px] font-bold flex items-center gap-2 ${message.type === "ok" ? "bg-emerald-500/10 border border-emerald-500/30 text-emerald-400" : "bg-red-500/10 border border-red-500/30 text-red-400"}`}>
           {message.type === "ok" ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />} {message.text}
         </div>
       )}
@@ -219,23 +213,28 @@ export default function SalesOrderDetailPage() {
   );
 
   const leftContent = (
-    <div className="space-y-6 pr-2 pb-10">
-      <div className="grid grid-cols-2 gap-4">
-        <GlassCard className="p-4 border-white/10 rounded-3xl space-y-3">
-          <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2 border-b border-white/10 pb-3">
-            <Building2 size={16} className="text-nexus-teal" /> ลูกค้า
-          </h3>
-          <p className="text-[14px] font-bold text-white">{customerName}</p>
+    <div className="space-y-4 pr-2 pb-10">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
+        <FormCard
+          title="ลูกค้า"
+          icon={<Building2 size={16} className="text-nexus-teal" />}
+          accent="teal"
+          cleanForm={false}
+        >
+          <p className="text-[15px] font-semibold text-white">{customerName}</p>
           <p className="text-[12px] text-white/50 font-mono">เลขผู้เสียภาษี {so.customerSnapshot?.taxId || so.customerInfo?.taxId || "-"} • สาขา {so.customerSnapshot?.branch || "-"}</p>
           <p className="text-[12px] text-white/60 flex gap-2"><MapPin size={14} className="shrink-0 mt-0.5" /> {so.billingAddress || so.customerSnapshot?.address || "-"}</p>
           {so.deliveryAddress && so.deliveryAddress !== so.billingAddress && (
             <p className="text-[12px] text-cyan-400/80 flex gap-2"><Truck size={14} className="shrink-0 mt-0.5" /> ส่งมอบที่: {so.deliveryAddress}</p>
           )}
-        </GlassCard>
-        <GlassCard className="p-4 border-white/10 rounded-3xl space-y-2 text-[12px]">
-          <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 flex items-center gap-2 border-b border-white/10 pb-3">
-            <Calendar size={16} className="text-nexus-blue" /> เงื่อนไข
-          </h3>
+        </FormCard>
+        <FormCard
+          title="เงื่อนไข"
+          icon={<Calendar size={16} className="text-nexus-blue" />}
+          accent="blue"
+          cleanForm={false}
+          className="space-y-2 text-[12px]"
+        >
           <Row label="วันที่เอกสาร" value={toDateStr(so.docDate || so.date || so.createdAt)} />
           <Row label="เครดิต" value={so.paymentTermDays !== undefined ? `${so.paymentTermDays} วัน` : (so.paymentTerms || "-")} />
           <Row label="โครงการ" value={so.projectName || so.projectId || "-"} />
@@ -247,13 +246,10 @@ export default function SalesOrderDetailPage() {
           {so.remark && <Row label="หมายเหตุ" value={so.remark} />}
           {so.invoiceNo && <Row label="ใบกำกับภาษี" value={so.invoiceNo} />}
           {so.billingNoteNo && <Row label="ใบวางบิล" value={so.billingNoteNo} />}
-        </GlassCard>
+        </FormCard>
       </div>
 
-      <GlassCard className="p-4 border-white/10 rounded-3xl space-y-3">
-        <h3 className="text-[12px] font-semibold uppercase tracking-widest text-white/80 border-b border-white/10 pb-3">
-          รายการสินค้า / บริการ ({items.length})
-        </h3>
+      <FormCard title={`รายการสินค้า / บริการ (${items.length})`} accent="emerald" cleanForm={false}>
         <NexusTable headers={["รายการ", "จำนวน", "ราคา/หน่วย", "ส่วนลด", "รวม"]}>
           {items.map((it: any, idx: number) => {
             const qty = Number(it.qty ?? it.quantity ?? 0);
@@ -275,7 +271,7 @@ export default function SalesOrderDetailPage() {
           })}
         </NexusTable>
         {items.length === 0 && <p className="text-[12px] text-white/40">ไม่มีรายการ</p>}
-      </GlassCard>
+      </FormCard>
     </div>
   );
 

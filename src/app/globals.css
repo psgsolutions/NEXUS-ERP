@@ -420,6 +420,13 @@ input, select, textarea, button, td, th {
 .nexus-clean-form textarea[data-filled] {
   font-size: 15px;
   font-weight: 500;
+  padding: 0.375rem 0.625rem;
+}
+.nexus-clean-form input[data-filled]:not([class*="pl-"]) {
+  padding-left: 0.625rem;
+}
+.nexus-clean-form input[data-filled]:not([data-stepper-input] *):not([data-smart-select] *):not([data-discount-input] *):not([data-schedule-table] *):not([class*="pr-"]) {
+  padding-right: 0.625rem;
 }
 .nexus-clean-form [data-discount-input] > input {
   font-size: 15px;
@@ -461,34 +468,39 @@ input, select, textarea, button, td, th {
   border-color: rgba(255, 255, 255, 0.15);
   backdrop-filter: none;
 }
-.nexus-clean-form input[data-filled]:hover,
-.nexus-clean-form [role="combobox"]:hover,
-.nexus-clean-form [data-smart-select]:hover input[data-filled],
-.nexus-clean-form [data-stepper-input]:hover input[data-filled],
+.nexus-clean-form input[data-filled]:not(:disabled):hover,
+.nexus-clean-form [role="combobox"]:not([aria-disabled="true"]):hover,
+.nexus-clean-form [data-smart-select]:hover input[data-filled]:not(:disabled),
+.nexus-clean-form [data-stepper-input]:hover input[data-filled]:not(:disabled),
 .nexus-clean-form [data-discount-input]:hover {
   background-color: rgba(255, 255, 255, 0.03);
   border-color: rgba(255, 255, 255, 0.3);
   border-radius: 9999px;
 }
-.nexus-clean-form textarea[data-filled]:hover {
+.nexus-clean-form textarea[data-filled]:not(:disabled):hover {
   background-color: rgba(255, 255, 255, 0.03);
   border-color: rgba(255, 255, 255, 0.3);
   border-radius: 0.75rem;
 }
-.nexus-clean-form input[data-filled]:focus,
-.nexus-clean-form [role="combobox"]:focus,
+.nexus-clean-form input[data-filled]:not(:disabled):focus,
+.nexus-clean-form [role="combobox"]:not([aria-disabled="true"]):focus,
 .nexus-clean-form [role="combobox"][aria-expanded="true"],
-.nexus-clean-form [data-smart-select][data-open="true"] input[data-filled],
-.nexus-clean-form [data-stepper-input]:focus-within input[data-filled],
+.nexus-clean-form [data-smart-select][data-open="true"] input[data-filled]:not(:disabled),
+.nexus-clean-form [data-stepper-input]:focus-within input[data-filled]:not(:disabled),
 .nexus-clean-form [data-discount-input]:focus-within {
   background-color: rgba(255, 255, 255, 0.05);
   border-color: var(--nexus-teal);
   border-radius: 9999px;
 }
-.nexus-clean-form textarea[data-filled]:focus {
+.nexus-clean-form textarea[data-filled]:not(:disabled):focus {
   background-color: rgba(255, 255, 255, 0.05);
   border-color: var(--nexus-teal);
   border-radius: 0.75rem;
+}
+.nexus-clean-form input[data-filled]:disabled,
+.nexus-clean-form textarea[data-filled]:disabled,
+.nexus-clean-form [role="combobox"][aria-disabled="true"] {
+  cursor: default;
 }
 .nexus-clean-form input[data-invalid="true"],
 .nexus-clean-form input[data-invalid="true"]:hover {

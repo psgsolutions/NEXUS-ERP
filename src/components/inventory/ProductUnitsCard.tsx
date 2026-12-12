@@ -94,6 +94,8 @@ export interface ProductUnitsDraft {
   baseUnit: string;
   tiers: UnitTierDraft[];
   mainUnit: string;
+  /** ผู้ใช้เลือกบรรจุภัณฑ์หลักเองแล้ว (หรือมีค่าที่บันทึกไว้แล้ว) — ห้ามระบบเปลี่ยนให้อัตโนมัติ */
+  mainUnitPicked?: boolean;
   mainCostText: string;
   mainPriceText: string;
   retailMarkupText: string;
@@ -204,8 +206,36 @@ export function draftToConversions(draft: ProductUnitsDraft): Record<string, any
   return normalizeConversions(base, raw);
 }
 
+/**
+ * เลือกบรรจุภัณฑ์หลักที่ใช้จริงในสายหน่วย:
+ * - ถ้าผู้ใช้เลือกเองแล้ว (`mainUnitPicked`) หรือสินค้าเปิดใช้แล้ว → ยึดหน่วยนั้นถ้ายังอยู่ในสายหน่วย ห้ามเปลี่ยนให้
+ * - ถ้ายังไม่ได้เลือกเอง (สินค้าที่ยังไม่เปิดใช้) → ใช้ `defaultMainUnit` (เช่น `stockUnit`) เมื่ออยู่ในสายหน่วย
+ * - กรณีอื่น → ใช้ `draft.mainUnit` ถ้าอยู่ในสายหน่วย ไม่งั้น fallback เป็นหน่วยใหญ่สุดในสายหน่วย
+ */
+export function resolveDraftMainUnit(
+  draft: ProductUnitsDraft,
+  chain: UnitLevel[],
+  defaultMainUnit?: string
+): string {
+  const inChain = (u: string) => Boolean(u) && chain.some((l) => l.unit === u);
+  const current = cleanText(draft.mainUnit);
+  const preferred = cleanText(defaultMainUnit);
+  if (draft.mainUnitPicked) {
+    if (inChain(current)) return current;
+  } else if (inChain(preferred)) {
+    return preferred;
+  } else if (inChain(current)) {
+    return current;
+  }
+  return chain[chain.length - 1]?.unit || cleanText(draft.baseUnit) || "ชิ้น";
+}
+
 /** แปลง draft เป็นโครง UnitPricingInput (ช่องที่ไม่กรอกส่ง null) */
-export function draftToUnitPricing(draft: ProductUnitsDraft, chain: UnitLevel[]): UnitPricingInput {
+export function draftToUnitPricing(
+  draft: ProductUnitsDraft,
+  chain: UnitLevel[],
+  defaultMainUnit?: string
+): UnitPricingInput {
   const overrides: NonNullable<UnitPricingInput["overrides"]> = {};
   for (const [unit, o] of Object.entries(draft.overrides || {})) {
     const cost = parseNonNegNumber(o?.costText);
@@ -221,7 +251,7 @@ export function draftToUnitPricing(draft: ProductUnitsDraft, chain: UnitLevel[])
   const retailMarkupPct = markupRaw === "" ? null : parseNonNegNumber(markupRaw);
   return normalizeUnitPricing(
     {
-      mainUnit: cleanText(draft.mainUnit),
+      mainUnit: resolveDraftMainUnit(draft, chain, defaultMainUnit),
       mainCost: parseNonNegNumber(draft.mainCostText),
       mainPrice: parseNonNegNumber(draft.mainPriceText),
       retailMarkupPct,
@@ -261,7 +291,6 @@ export function productToUnitsDraft(product: Record<string, any> | null | undefi
     }
   }
 
-  // ตรึงบรรจุภัณฑ์หลักไว้ชัดเจนตั้งแต่เริ่ม (ไม่ปล่อยว่างจนเปลี่ยนหน่วยเองเมื่อเพิ่มขั้นบรรจุภัณฑ์ใหม่)
   const initChain = resolveUnitChain(
     base,
     normalizeConversions(
@@ -270,15 +299,19 @@ export function productToUnitsDraft(product: Record<string, any> | null | undefi
     )
   );
   const pinnedMain = cleanText(up?.mainUnit);
+  const stockUnitInit = cleanText(product?.unit || product?.baseUnit) || base;
   const initialMainUnit =
     pinnedMain && initChain.some((l) => l.unit === pinnedMain)
       ? pinnedMain
-      : initChain[initChain.length - 1]?.unit || base;
+      : !lockExisting && initChain.some((l) => l.unit === stockUnitInit)
+        ? stockUnitInit
+        : initChain[initChain.length - 1]?.unit || base;
 
   return {
     baseUnit: base,
     tiers,
     mainUnit: initialMainUnit,
+    mainUnitPicked: lockExisting || Boolean(pinnedMain),
     mainCostText: up?.mainCost !== null && up?.mainCost !== undefined ? String(up.mainCost) : "",
     mainPriceText: up?.mainPrice !== null && up?.mainPrice !== undefined ? String(up.mainPrice) : "",
     retailMarkupText:
@@ -333,6 +366,8 @@ export interface ProductUnitsEditorProps {
   baseUnitLocked?: boolean;
   /** ปิดการแก้ไขทั้งหมด (ผู้ไม่มีสิทธิ์ inventory:edit) */
   readOnly?: boolean;
+  /** หน่วยเริ่มต้นของบรรจุภัณฑ์หลักเมื่อผู้ใช้ยังไม่ได้เลือกเอง (เช่น stockUnit ของสินค้าที่ยังไม่เปิดใช้) */
+  defaultMainUnit?: string;
   /** ช่องเสริมต่อจากหน่วยเล็กสุด (เช่น หน่วยสต็อกปัจจุบันในโหมดแปลงหน่วย) */
   baseUnitSlot?: React.ReactNode;
   /** คำใบ้ใต้ช่องต้นทุน/ราคาขายหลัก (เช่น เว้นว่างให้ระบบคำนวณจากค่าเดิม) */
@@ -347,6 +382,7 @@ export function ProductUnitsEditor({
   onChange,
   baseUnitLocked = false,
   readOnly = false,
+  defaultMainUnit,
   baseUnitSlot,
   blankMainHint,
 }: ProductUnitsEditorProps) {
@@ -356,7 +392,7 @@ export function ProductUnitsEditor({
   const baseUnit = cleanText(draft.baseUnit) || "ชิ้น";
   const conversions = useMemo(() => draftToConversions(draft), [draft]);
   const chain = useMemo(() => resolveUnitChain(baseUnit, conversions), [baseUnit, conversions]);
-  const pricing = useMemo(() => draftToUnitPricing(draft, chain), [draft, chain]);
+  const pricing = useMemo(() => draftToUnitPricing(draft, chain, defaultMainUnit), [draft, chain, defaultMainUnit]);
   const rows = useMemo(() => unitPriceTable(chain, pricing), [chain, pricing]);
   // ตารางค่าคำนวณล้วน (ไม่ใส่ overrides) เพื่อแสดงค่าที่คำนวณไว้ข้างต้นทุนที่แก้เองโดยไม่หารเอง
   const autoRows = useMemo(() => unitPriceTable(chain, { ...pricing, overrides: {} }), [chain, pricing]);
@@ -367,21 +403,23 @@ export function ProductUnitsEditor({
 
   // แสดงจากหน่วยใหญ่ → หน่วยเล็ก (เช่น ลัง → กล่อง → แพ็ค → หัว)
   const displayRows = useMemo(() => [...rows].reverse(), [rows]);
-  const effectiveMainUnit = pricing.mainUnit || chain[chain.length - 1]?.unit || baseUnit;
+  const effectiveMainUnit = resolveDraftMainUnit(draft, chain, defaultMainUnit);
   const markupDisplay = pricing.retailMarkupPct ?? DEFAULT_RETAIL_MARKUP_PCT;
 
   const fmtMoney = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? "-" : formatAmount(v, settings.locale));
   const fmtRate = (v: number) => Number(v).toLocaleString(settings.locale, { maximumFractionDigits: 4 });
 
   const updateField = <K extends keyof ProductUnitsDraft>(key: K, value: ProductUnitsDraft[K]) => {
-    // ตรึงบรรจุภัณฑ์หลักเมื่อมีการกรอกต้นทุน/ราคาหลัก เพื่อไม่ให้เปลี่ยนหน่วยเองภายหลัง
-    const nextMain =
-      key === "mainUnit"
-        ? (value as string)
-        : !cleanText(draft.mainUnit) && (key === "mainCostText" || key === "mainPriceText")
-          ? effectiveMainUnit
-          : draft.mainUnit;
-    onChange({ ...draft, mainUnit: nextMain, [key]: value });
+    if (key === "mainUnit") {
+      onChange({ ...draft, mainUnit: String(value ?? ""), mainUnitPicked: true });
+      return;
+    }
+    // ตรึงบรรจุภัณฑ์หลักเมื่อผู้ใช้กรอกต้นทุน/ราคาหลักเอง เพื่อไม่ให้หน่วยที่กรอกไว้เปลี่ยนตามภายหลัง
+    if ((key === "mainCostText" || key === "mainPriceText") && cleanText(value) !== "") {
+      onChange({ ...draft, mainUnit: effectiveMainUnit, mainUnitPicked: true, [key]: value });
+      return;
+    }
+    onChange({ ...draft, [key]: value });
   };
 
   const handleBaseUnitChange = (nextBase: string) => {
@@ -392,15 +430,21 @@ export function ProductUnitsEditor({
     const nextTiers = draft.tiers.map((t) =>
       !t.locked && cleanText(t.relativeToUnit) === oldBase ? { ...t, relativeToUnit: nextBaseClean } : t
     );
-    // ถ้าบรรจุภัณฑ์หลักเดิมคือหน่วยเล็กสุด ให้เปลี่ยนชื่อตามหน่วยเล็กสุดใหม่ (ถ้าเป็นขั้นอื่นให้ตรึงไว้เหมือนเดิม)
-    const nextMain = cleanText(draft.mainUnit) === oldBase ? nextBaseClean : draft.mainUnit;
+    // โหมดยังไม่เปิดใช้ที่มี stockUnit (defaultMainUnit): ห้ามเปลี่ยน mainUnit ตามหน่วยเล็กสุดใหม่ถ้าผู้ใช้ยังไม่ได้เลือกเอง
+    const shouldFollowBase =
+      cleanText(draft.mainUnit) === oldBase && (Boolean(draft.mainUnitPicked) || !cleanText(defaultMainUnit));
+    const nextMain = shouldFollowBase ? nextBaseClean : draft.mainUnit;
     onChange({ ...draft, baseUnit: trimmed, tiers: nextTiers, mainUnit: nextMain });
   };
 
   const handleAddTier = () => {
     const largest = chain[chain.length - 1]?.unit || baseUnit;
     const existing = new Set([baseUnit, ...draft.tiers.map((t) => cleanText(t.toUnit)).filter(Boolean)]);
-    const suggested = PACKAGE_UNIT_CHOICES.find((u) => !existing.has(u)) || "";
+    const preferred = cleanText(defaultMainUnit);
+    const suggested =
+      preferred && !existing.has(preferred)
+        ? preferred
+        : PACKAGE_UNIT_CHOICES.find((u) => !existing.has(u)) || "";
     const newTier: UnitTierDraft = {
       id: nextTierId(),
       toUnit: suggested,
@@ -409,9 +453,9 @@ export function ProductUnitsEditor({
       barcode: "",
       locked: false,
     };
-    // ตรึงบรรจุภัณฑ์หลักเดิมไว้เสมอเมื่อเพิ่มขั้นใหม่ ไม่ให้ราคาที่กรอกไว้กระโดดไปหน่วยใหม่เอง
-    const pinnedMain = cleanText(draft.mainUnit) || effectiveMainUnit;
-    onChange({ ...draft, mainUnit: pinnedMain, tiers: [...draft.tiers, newTier] });
+    // ห้ามทำให้หน่วยหลักกระโดดเมื่อเพิ่มขั้นใหม่ (คง mainUnitPicked และปล่อยให้ resolveDraftMainUnit ยึด stockUnit หรือค่าที่เลือกไว้)
+    const nextMain = cleanText(draft.mainUnit) || (!preferred ? effectiveMainUnit : "");
+    onChange({ ...draft, mainUnit: nextMain, tiers: [...draft.tiers, newTier] });
   };
 
   const handleUpdateTier = (id: string, patch: Partial<UnitTierDraft>) => {
@@ -431,7 +475,10 @@ export function ProductUnitsEditor({
       nextOverrides[newName] = nextOverrides[oldName];
       delete nextOverrides[oldName];
     }
-    const nextMain = oldName && newName && oldName !== newName && draft.mainUnit === oldName ? newName : draft.mainUnit;
+    const nextMain =
+      draft.mainUnitPicked && oldName && newName && oldName !== newName && draft.mainUnit === oldName
+        ? newName
+        : draft.mainUnit;
     onChange({ ...draft, tiers: nextTiers, overrides: nextOverrides, mainUnit: nextMain });
   };
 
@@ -443,12 +490,12 @@ export function ProductUnitsEditor({
     if (removedUnit) delete nextOverrides[removedUnit];
     const nextDraft = { ...draft, tiers: nextTiers, overrides: nextOverrides };
     const nextChain = resolveUnitChain(baseUnit, draftToConversions(nextDraft));
-    // ถ้าลบหน่วยที่เป็นบรรจุภัณฑ์หลักออก ให้เลือกหน่วยใหญ่สุดที่เหลือตรึงไว้แทนทันที
-    const nextMain =
-      removedUnit && cleanText(draft.mainUnit) === removedUnit
-        ? nextChain[nextChain.length - 1]?.unit || baseUnit
-        : cleanText(draft.mainUnit) || nextChain[nextChain.length - 1]?.unit || baseUnit;
-    onChange({ ...nextDraft, mainUnit: nextMain });
+    if (draft.mainUnitPicked && removedUnit && cleanText(draft.mainUnit) === removedUnit) {
+      const nextMain = resolveDraftMainUnit({ ...nextDraft, mainUnit: "", mainUnitPicked: false }, nextChain, defaultMainUnit);
+      onChange({ ...nextDraft, mainUnit: nextMain, mainUnitPicked: baseUnitLocked });
+      return;
+    }
+    onChange(nextDraft);
   };
 
   const handleOverrideChange = (unit: string, field: "costText" | "priceText", raw: string) => {
@@ -1082,9 +1129,10 @@ export function ProductUnitsCard({
 
   // คำนวณสายหน่วยและตารางปัจจุบัน (เรียกจาก product-units.ts เท่านั้น)
   const baseUnit = cleanText(draft.baseUnit) || "ชิ้น";
+  const defaultMainUnit = !enabled ? cleanText(stockUnit) || currentStockUnit : undefined;
   const cleanConversions = useMemo(() => draftToConversions(draft), [draft]);
   const chain = useMemo(() => resolveUnitChain(baseUnit, cleanConversions), [baseUnit, cleanConversions]);
-  const cleanPricing = useMemo(() => draftToUnitPricing(draft, chain), [draft, chain]);
+  const cleanPricing = useMemo(() => draftToUnitPricing(draft, chain, defaultMainUnit), [draft, chain, defaultMainUnit]);
   const invalidTiers = useMemo(() => findInvalidTiers(draft, chain), [draft, chain]);
   const invalidNumbers = useMemo(() => findInvalidNumbers(draft), [draft]);
   const hasInvalidNumbers = Object.keys(invalidNumbers).length > 0;
@@ -1372,6 +1420,7 @@ export function ProductUnitsCard({
           onChange={handleDraftChange}
           baseUnitLocked={enabled}
           readOnly={formLocked}
+          defaultMainUnit={defaultMainUnit}
           blankMainHint={blankMainHint}
           baseUnitSlot={
             !enabled ? (

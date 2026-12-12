@@ -19,7 +19,6 @@ import { doc, setDoc, serverTimestamp } from "firebase/firestore";
 import { FieldHistory } from "@/components/ui/FieldHistory";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
-import { splitVatInclusive, vatOf } from "@/lib/money";
 
 type TaxType = "exclusive" | "inclusive" | "none";
 
@@ -375,7 +374,7 @@ export default function SalesOrderPage() {
         )}
         {taxType !== "none" && (
           <div className="flex justify-between items-center text-[12px] pb-4 border-b border-white/5">
-            <span className="text-white/40 font-bold uppercase tracking-widest text-[11px]">ภาษีมูลค่าเพิ่ม 7% (VAT)</span>
+            <span className="text-white/40 font-bold uppercase tracking-widest text-[11px]">ภาษีมูลค่าเพิ่ม {vatRate}% (VAT)</span>
             <span className="text-white font-mono font-bold">{formatCurrency(summary.vat)} บาท</span>
           </div>
         )}

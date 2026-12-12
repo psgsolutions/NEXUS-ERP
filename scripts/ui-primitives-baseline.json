@@ -204,7 +204,7 @@
     "button": 5,
     "input": 0,
     "select": 0,
-    "textarea": 1
+    "textarea": 0
   },
   "src/app/d/[token]/page.tsx": {
     "linkButton": 3

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Globe, Save } from "lucide-react";
-import { GlassCard, PillButton, PillInput, PillSelect } from "@/components/ui/Base";
+import { FormCard, FormField, ReadonlyFieldValue, PillButton, PillInput, PillSelect } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
@@ -79,22 +79,20 @@ export function RegionalSettings() {
   const previewMoney = errors.currency || errors.locale ? "-" : formatCurrency(1234567.5, { locale: form.locale, currency: form.currency });
 
   const field = (label: string, err: string | undefined, child: React.ReactNode) => (
-    <label className="space-y-1 block">
-      <span className="text-[12px] text-white/60">{label}</span>
+    <FormField label={label} error={err}>
       {child}
-      {err && <span className="block text-[12px] text-danger">{err}</span>}
-    </label>
+    </FormField>
   );
 
   return (
     <div className="grid grid-cols-1 xl:grid-cols-[1fr_380px] gap-4" data-regional-settings>
-      <GlassCard className="p-5 space-y-4">
-        <div className="flex items-center gap-2">
-          <Globe size={16} className="text-nexus-teal" />
-          <h3 className="text-[14px] font-bold text-white flex-1">ภาษาและภูมิภาค</h3>
-          {canEdit && <PillButton variant="primary" className="h-9 px-4 text-xs" disabled={busy || !dirty || Object.keys(errors).length > 0} onClick={save}><Save size={14} /> บันทึก</PillButton>}
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <FormCard
+        title="ภาษาและภูมิภาค"
+        icon={<Globe size={15} />}
+        headerRight={canEdit ? <PillButton variant="primary" className="h-9 px-4 text-xs" disabled={busy || !dirty || Object.keys(errors).length > 0} onClick={save}><Save size={14} /> บันทึก</PillButton> : undefined}
+        className="space-y-4"
+      >
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {field("เขตเวลา", errors.timezone, (
             <PillSelect value={form.timezone} disabled={!canEdit} onChange={(e) => set("timezone")(e.target.value)} className="h-9 w-full text-[12px]">
               {(TIMEZONES.some(([v]) => v === form.timezone) ? TIMEZONES : [[form.timezone, form.timezone] as [string, string], ...TIMEZONES]).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -124,13 +122,14 @@ export function RegionalSettings() {
           ))}
         </div>
         <p className="text-[12px] text-white/45 leading-relaxed">ค่าเริ่มต้นเป็นค่าของประเทศไทย บริษัทไทยไม่ต้องแก้ · การเปลี่ยนมีผลกับเอกสารที่ออกหลังบันทึกเท่านั้น เอกสารเดิมไม่เปลี่ยน</p>
-      </GlassCard>
-      <GlassCard className="p-5 space-y-2">
-        <p className="text-[12px] font-bold text-white/80">ตัวอย่างการแสดงผล</p>
-        <div className="flex items-center gap-2 text-[12px]"><span className="flex-1 text-white/60">วันและเวลาขณะนี้</span><span className="font-mono text-white">{previewDate}</span></div>
-        <div className="flex items-center gap-2 text-[12px]"><span className="flex-1 text-white/60">จำนวนเงิน</span><span className="font-mono text-white">{previewMoney}</span></div>
-        <div className="flex items-center gap-2 text-[12px]"><span className="flex-1 text-white/60">VAT ของ 100.00</span><span className="font-mono text-white">{errors.vatRate ? "-" : formatCurrency(vatOf(100, patch.vatRate), { locale: form.locale, currency: errors.currency ? current.currency : form.currency })}</span></div>
-      </GlassCard>
+      </FormCard>
+      <FormCard title="ตัวอย่างการแสดงผล" accent="blue" cleanForm={false}>
+        <div className="space-y-2.5">
+          <FormField label="วันและเวลาขณะนี้"><ReadonlyFieldValue mono>{previewDate}</ReadonlyFieldValue></FormField>
+          <FormField label="จำนวนเงิน"><ReadonlyFieldValue mono>{previewMoney}</ReadonlyFieldValue></FormField>
+          <FormField label="VAT ของ 100.00"><ReadonlyFieldValue mono>{errors.vatRate ? "-" : formatCurrency(vatOf(100, patch.vatRate), { locale: form.locale, currency: errors.currency ? current.currency : form.currency })}</ReadonlyFieldValue></FormField>
+        </div>
+      </FormCard>
     </div>
   );
 }

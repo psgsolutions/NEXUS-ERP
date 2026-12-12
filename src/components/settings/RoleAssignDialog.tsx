@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ShieldCheck, X } from "lucide-react";
-import { PillButton, PillInput, cn } from "@/components/ui/Base";
+import { FormField, PillButton, PillInput, cn } from "@/components/ui/Base";
 import { ASSIGNABLE_ROLES } from "@/lib/permissions";
 
 /**
@@ -76,17 +76,15 @@ export function RoleAssignDialog({
           </button>
         </div>
 
-        <div className="px-6 py-4 overflow-y-auto">
+        <div className="px-6 py-4 overflow-y-auto nexus-clean-form">
           {account && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-4 mb-4 border-b border-white/10">
-              <label className="space-y-1.5">
-                <span className="block text-[12px] font-bold text-white/60">ชื่อ-นามสกุล</span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pb-4 mb-4 border-b border-white/10">
+              <FormField label="ชื่อ-นามสกุล">
                 <PillInput value={account.name} onChange={(e) => account.onChange({ ...account, name: e.target.value })} placeholder="ชื่อพนักงาน" className="h-9" />
-              </label>
-              <label className="space-y-1.5">
-                <span className="block text-[12px] font-bold text-white/60">อีเมล (ใช้เข้าระบบ)</span>
+              </FormField>
+              <FormField label="อีเมล (ใช้เข้าระบบ)">
                 <PillInput type="email" value={account.email} onChange={(e) => account.onChange({ ...account, email: e.target.value })} placeholder="name@company.com" className="h-9 font-mono" />
-              </label>
+              </FormField>
             </div>
           )}
           <p className="text-[12px] text-white/50 pb-2">เลือกได้หลายตำแหน่ง สิทธิ์จะรวมกันตามทุกตำแหน่งที่เลือก · หรือเลือกชุดสำเร็จรูปสำหรับคนที่ทำหลายหน้าที่</p>

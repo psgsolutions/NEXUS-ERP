@@ -13,7 +13,7 @@ import {
   AlertTriangle,
   X
 } from "lucide-react";
-import { PillButton, PillInput, PillSelect, Modal, PillTabs, NexusDataField, cn, NexusDatePicker } from "@/components/ui/Base";
+import { FormCard, FormField, ReadonlyFieldValue, PillButton, PillInput, PillSelect, PillTextarea, Modal, PillTabs, NexusDataField, cn, NexusDatePicker } from "@/components/ui/Base";
 
 interface PurchaseRequestModalProps {
   isOpen: boolean;
@@ -94,71 +94,67 @@ export function PurchaseRequestModal({ isOpen, onClose, onSave }: PurchaseReques
 
             <div className="space-y-10 animate-in fade-in slide-in-from-left-4 duration-500">
               {activeTab === "header" && (
-                <div className="space-y-10">
-                  <div className="grid grid-cols-2 gap-8">
-                    <Field label="ผู้ยื่นคำขอซื้อ">
-                      <PillInput value={header.requester} disabled className="w-full bg-white/[0.02] text-white/40" />
-                    </Field>
-                    <Field label="หน่วยงาน / แผนก">
-                      <PillSelect 
+                <FormCard title="ข้อมูลพื้นฐานการขอซื้อ" accent="teal">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <FormField label="ผู้ยื่นคำขอซื้อ">
+                      <ReadonlyFieldValue tone="muted">{header.requester}</ReadonlyFieldValue>
+                    </FormField>
+                    <FormField label="หน่วยงาน / แผนก">
+                      <PillSelect
                         value={header.department}
                         onChange={(e) => setHeader({...header, department: e.target.value})}
-                        className="w-full px-6"
+                        className="w-full h-8"
                       >
                         <option>Engineering</option>
                         <option>Sales & Marketing</option>
                         <option>HR & Admin</option>
                         <option>Finance</option>
                       </PillSelect>
-                    </Field>
+                    </FormField>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-8">
-                    <Field label="วันที่ยื่นคำขอ">
-                      <NexusDatePicker value={header.requestDate} disabled className="w-full opacity-50" />
-                    </Field>
-                    <Field label="วันที่ต้องการใช้งาน *">
-                      <NexusDatePicker value={header.requiredDate}
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <FormField label="วันที่ยื่นคำขอ">
+                      <ReadonlyFieldValue align="center" mono tone="muted">{header.requestDate}</ReadonlyFieldValue>
+                    </FormField>
+                    <FormField label="วันที่ต้องการใช้งาน" required>
+                      <NexusDatePicker
+                        value={header.requiredDate}
                         onChange={(e) => setHeader({...header, requiredDate: e.target.value})}
-                        className="w-full text-nexus-teal" 
+                        className="w-full h-8 font-mono text-center text-nexus-teal"
                       />
-                    </Field>
-                    <Field label="ลำดับความสำคัญ">
-                      <PillSelect 
+                    </FormField>
+                    <FormField label="ลำดับความสำคัญ">
+                      <PillSelect
                         value={header.priority}
                         onChange={(e) => setHeader({...header, priority: e.target.value})}
-                        className={cn(
-                          "w-full px-6 font-black",
-                          header.priority === "urgent" ? "text-danger" : "text-nexus-teal"
-                        )}
+                        className={cn("w-full h-8", header.priority === "urgent" ? "text-danger" : "text-nexus-teal")}
                       >
-                        <option value="low">LOW (ทั่วไป)</option>
-                        <option value="medium">MEDIUM (ปกติ)</option>
-                        <option value="high">HIGH (ด่วน)</option>
-                        <option value="urgent">URGENT (ด่วนที่สุด)</option>
+                        <option value="low">ทั่วไป</option>
+                        <option value="medium">ปกติ</option>
+                        <option value="high">ด่วน</option>
+                        <option value="urgent">ด่วนที่สุด</option>
                       </PillSelect>
-                    </Field>
+                    </FormField>
                   </div>
 
-                  <div className="space-y-6">
-                    <Field label="โครงการที่อ้างอิง">
-                      <PillInput 
-                        value={header.projectRef}
-                        onChange={(e) => setHeader({...header, projectRef: e.target.value})}
-                        placeholder="เช่น PRJ-26-001 (ถ้ามี)..." 
-                        className="w-full" 
-                      />
-                    </Field>
-                    <Field label="วัตถุประสงค์ / ความจำเป็น *">
-                      <textarea 
-                        className="w-full h-32 rounded-xl bg-white/[0.03] border border-white/10 text-white text-[14px] font-bold p-6 focus:outline-none focus:border-nexus-teal/40 transition-all"
-                        value={header.reason}
-                        onChange={(e) => setHeader({...header, reason: e.target.value})}
-                        placeholder="ระบุเหตุผลความจำเป็นในการจัดซื้อครั้งนี้..."
-                      />
-                    </Field>
-                  </div>
-                </div>
+                  <FormField label="โครงการที่อ้างอิง">
+                    <PillInput
+                      value={header.projectRef}
+                      onChange={(e) => setHeader({...header, projectRef: e.target.value})}
+                      placeholder="เช่น PRJ-26-001 (ถ้ามี)..."
+                      className="w-full h-8 font-mono"
+                    />
+                  </FormField>
+                  <FormField label="วัตถุประสงค์ / ความจำเป็น" required>
+                    <PillTextarea
+                      className="h-32 resize-none"
+                      value={header.reason}
+                      onChange={(e) => setHeader({...header, reason: e.target.value})}
+                      placeholder="ระบุเหตุผลความจำเป็นในการจัดซื้อครั้งนี้..."
+                    />
+                  </FormField>
+                </FormCard>
               )}
 
               {activeTab === "items" && (
@@ -262,11 +258,3 @@ export function PurchaseRequestModal({ isOpen, onClose, onSave }: PurchaseReques
   );
 }
 
-function Field({ label, children }: { label: string, children: React.ReactNode }) {
-  return (
-    <div className="space-y-3">
-      <label className="text-[12px] font-semibold text-white/30 uppercase tracking-widest ml-1">{label}</label>
-      {children}
-    </div>
-  );
-}

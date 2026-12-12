@@ -2,7 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { ImagePlus, Link2, Loader2, PenLine, Save, ShieldCheck, Trash2, UserPlus } from "lucide-react";
-import { GlassCard, PillButton, PillCheckbox, PillInput, PillSelect } from "@/components/ui/Base";
+import { FormCard, FormField, PillButton, PillCheckbox, PillInput, PillSelect } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
@@ -45,7 +45,9 @@ function SignatureEditor({ name, signer, requireConsent, onSave, onRemove }: {
         </div>
         <div className="flex-1 min-w-0 space-y-2">
           <p className="text-[14px] font-semibold text-white truncate" title="ชื่อตามบัญชีผู้ใช้ (พิมพ์ใต้ลายเซ็น)">{name}</p>
-          <PillInput value={position} onChange={(e) => setPosition(e.target.value.slice(0, 80))} placeholder="ตำแหน่ง เช่น กรรมการผู้จัดการ" className="h-9 w-full text-sm" />
+          <FormField label="ตำแหน่ง">
+            <PillInput value={position} onChange={(e) => setPosition(e.target.value.slice(0, 80))} placeholder="ตำแหน่ง เช่น กรรมการผู้จัดการ" className="h-9 w-full text-sm" />
+          </FormField>
         </div>
       </div>
       {drawing ? (
@@ -90,22 +92,16 @@ export function SignatureManager() {
 
   return (
     <div className="space-y-4 max-w-3xl">
-      <GlassCard accentColor="teal" className="p-5 space-y-3">
-        <div>
-          <h2 className="text-[18px] font-bold text-white">ลายเซ็นของฉัน</h2>
-          <p className="text-[12px] text-white/50">ลายเซ็นนี้ผูกกับบัญชีของคุณ ใช้บนเอกสารที่ผู้ดูแลบริษัทกำหนดให้ช่องลงนามใช้ลายเซ็นของคุณ — เฉพาะเอกสารที่ออกจริง</p>
-        </div>
+      <FormCard title="ลายเซ็นของฉัน" accent="teal">
+        <p className="text-[12px] text-white/50">ลายเซ็นนี้ผูกกับบัญชีของคุณ ใช้บนเอกสารที่ผู้ดูแลบริษัทกำหนดให้ช่องลงนามใช้ลายเซ็นของคุณ — เฉพาะเอกสารที่ออกจริง</p>
         <SignatureEditor name={myName} signer={data.mine || null} requireConsent={false}
           onSave={async (image, position) => { setData({ ...data, ...(await call({ action: "saveSigner", image, position })) }); showAlert("บันทึกลายเซ็นของคุณแล้ว"); }}
           onRemove={async () => { if (!(await showConfirm("ลบลายเซ็นของคุณ? ช่องลงนามที่ใช้ลายเซ็นนี้จะว่าง (เซ็นจริง)"))) return; setData({ ...data, ...(await call({ action: "removeSigner" })) }); }} />
-      </GlassCard>
+      </FormCard>
 
       {data.canManageSigners && (
-        <GlassCard className="p-5 space-y-4">
-          <div>
-            <p className="text-[15px] font-bold text-white">ลายเซ็นของพนักงาน (ฝ่ายบุคคล)</p>
-            <p className="text-[12px] text-white/45">ตั้งลายเซ็นให้ผู้ใช้ในบริษัท — ทุกลายเซ็นผูกกับบัญชีผู้ใช้คนนั้น และต้องยืนยันความยินยอมจากเจ้าของ</p>
-          </div>
+        <FormCard title="ลายเซ็นของพนักงาน (ฝ่ายบุคคล)" accent="blue" className="space-y-4">
+          <p className="text-[12px] text-white/45">ตั้งลายเซ็นให้ผู้ใช้ในบริษัท — ทุกลายเซ็นผูกกับบัญชีผู้ใช้คนนั้น และต้องยืนยันความยินยอมจากเจ้าของ</p>
           <div className="flex items-center gap-2">
             <div className="flex-1 min-w-0">
               <PillSelect value={addFor} onChange={(e) => setAddFor(String(e.target.value))} className="h-9 w-full text-sm">
@@ -142,7 +138,7 @@ export function SignatureManager() {
                 onRemove={async () => { if (!(await showConfirm(`ลบลายเซ็นของ "${s.name}"? ช่องลงนามที่ใช้ลายเซ็นนี้จะว่าง (เซ็นจริง)`))) return; setData({ ...data, ...(await call({ action: "removeSigner", signerId: s.id })) }); }} />
             </div>
           ))}
-        </GlassCard>
+        </FormCard>
       )}
     </div>
   );

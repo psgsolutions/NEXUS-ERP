@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { FileText, CheckCircle2, ShieldCheck, RefreshCw } from "lucide-react";
-import { Modal, PillButton, PillInput, PillSelect } from "@/components/ui/Base";
+import { FormCard, FormField, ReadonlyFieldValue, Modal, PillButton } from "@/components/ui/Base";
 import { useSystemDialog } from "@/context/DialogContext";
 
 interface WHTModalProps {
@@ -55,27 +55,22 @@ export function WHTModal({ isOpen, onClose, onSave, initialData }: WHTModalProps
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-[11px] font-medium text-white/50 uppercase tracking-widest">เลขที่เอกสาร 50 ทวิ</label>
-              <PillInput value={form.id || "-"} disabled className="w-full font-mono text-amber-500 border-amber-500/30" />
+          <FormCard title="รายละเอียดหนังสือรับรอง 50 ทวิ" icon={<ShieldCheck size={16} className="text-amber-500" />} accent="amber">
+            <div className="grid grid-cols-2 gap-3">
+              <FormField label="เลขที่เอกสาร 50 ทวิ">
+                <ReadonlyFieldValue mono tone="teal">{form.id || "-"}</ReadonlyFieldValue>
+              </FormField>
+              <FormField label="อ้างอิงใบสำคัญจ่าย">
+                <ReadonlyFieldValue mono>{form.expenseId || "-"}</ReadonlyFieldValue>
+              </FormField>
+              <FormField label="จำนวนเงินได้">
+                <ReadonlyFieldValue mono>{`฿${(form.baseAmount || 0).toLocaleString()}`}</ReadonlyFieldValue>
+              </FormField>
+              <FormField label="อัตราภาษี (%)">
+                <ReadonlyFieldValue mono>{`${form.whtRate || 0}%`}</ReadonlyFieldValue>
+              </FormField>
             </div>
-            <div className="space-y-2">
-              <label className="text-[11px] font-medium text-white/50 uppercase tracking-widest">อ้างอิงใบสำคัญจ่าย</label>
-              <PillInput value={form.expenseId || "-"} disabled className="w-full font-mono text-white/70" />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-[11px] font-medium text-white/50 uppercase tracking-widest">จำนวนเงินได้</label>
-              <PillInput value={`฿${(form.baseAmount || 0).toLocaleString()}`} disabled className="w-full font-mono border-white/5" />
-            </div>
-            <div className="space-y-2">
-              <label className="text-[11px] font-medium text-white/50 uppercase tracking-widest">อัตราภาษี (%)</label>
-              <PillInput value={`${form.whtRate || 0}%`} disabled className="w-full font-mono border-white/5 text-warning" />
-            </div>
-          </div>
+          </FormCard>
           
           <div className="p-6 rounded-2xl bg-amber-500/5 border border-amber-500/20 flex flex-col items-center shadow-inner">
              <span className="text-[11px] text-amber-500/70 uppercase tracking-widest mb-2 font-bold">ภาษีที่หักและนำส่ง</span>

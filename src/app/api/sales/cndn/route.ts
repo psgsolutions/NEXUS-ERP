@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { applyUnitFactors } from "@/lib/product-units.server";
+import { toBaseMovement } from "@/lib/product-units";
 import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
@@ -70,6 +72,8 @@ export async function POST(request: Request) {
     const stockLines = returnToStock ? preLines.lines.filter((l) => l.productId && isStockItem({ itemType: l.itemType })) : [];
     if (returnToStock && !stockLines.length) throw new ApiAuthError(400, "ไม่มีรายการสินค้าที่คุมสต็อกให้รับคืน");
     const returnCost = r2(stockLines.reduce((s, l) => s + l.qty * l.unitCost, 0));
+    // หน่วยหลายขนาด: รับคืนเข้าคลังเป็นหน่วยเล็กสุด · เก็บตัวแปลงในรายการ ให้การยกเลิกตัดออกเท่ากัน
+    const factorByLine = new Map((await applyUnitFactors(companyId, stockLines, "unit")).map((l) => [l.lineNo, l.uomConversionFactor]));
     const cogsRef = adminDb.collection(`companies/${companyId}/journal_entries`).doc();
 
     let result: any;
@@ -123,7 +127,7 @@ export async function POST(request: Request) {
         sellerSnapshot: seller,
         issueDate, reason, reasonDetail,
         originalAmount: valueBefore, correctAmount: valueAfter, amount, vatRate, vatAmount, totalAmount,
-        items: byLines?.lines || [],
+        items: (byLines?.lines || []).map((l: CnDnLine) => (factorByLine.get(l.lineNo) || 1) !== 1 ? { ...l, uomConversionFactor: factorByLine.get(l.lineNo) } : l),
         ...(returnToStock ? { stockReturned: true, returnCost, cogsJournalId: returnCost > 0 ? cogsRef.id : "" } : {}),
         journalId: journalRef.id, status: "issued", refundCreated,
         createdBy: apiUser.uid, createdAt: now, updatedAt: now, isDeleted: false,
@@ -173,7 +177,8 @@ export async function POST(request: Request) {
     };
     if (stockLines.length) {
       await processStockMovements(stockLines.map((l) => ({
-        companyId, productId: l.productId!, type: "IN" as const, quantity: l.qty, unitCost: l.unitCost,
+        companyId, productId: l.productId!, type: "IN" as const,
+        quantity: toBaseMovement(l.qty, l.unitCost, factorByLine.get(l.lineNo)).quantity, unitCost: toBaseMovement(l.qty, l.unitCost, factorByLine.get(l.lineNo)).unitCost,
         referenceId: `CN:${docRef.id}`, userId: apiUser.email || apiUser.uid,
       })), writes, reads);
     } else {

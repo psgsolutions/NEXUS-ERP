@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { X, FileText, CheckCircle2, AlertCircle, DollarSign, RefreshCw } from "lucide-react";
-import { Modal, PillButton, PillInput, NexusDataField, PillSelect, cn, CreatableCombobox } from "@/components/ui/Base";
+import { FormCard, FormField, ReadonlyFieldValue, Modal, PillButton, CreatableCombobox } from "@/components/ui/Base";
 import { useSystemDialog } from "@/context/DialogContext";
 
 interface ExpenseModalProps {
@@ -54,38 +54,33 @@ export function ExpenseModal({ isOpen, onClose, onSave, initialData }: ExpenseMo
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-[11px] font-medium text-white/50 uppercase tracking-widest">เลขที่ใบสำคัญจ่าย</label>
-              <PillInput value={form.id || "-"} disabled className="w-full font-mono text-nexus-blue border-nexus-blue/30" />
+          <FormCard title="รายละเอียดใบสำคัญจ่าย" icon={<FileText size={16} className="text-nexus-blue" />} accent="blue">
+            <div className="grid grid-cols-2 gap-3">
+              <FormField label="เลขที่ใบสำคัญจ่าย">
+                <ReadonlyFieldValue mono tone="teal">{form.id || "-"}</ReadonlyFieldValue>
+              </FormField>
+              <FormField label="อ้างอิงใบสั่งซื้อ">
+                <ReadonlyFieldValue mono>{form.poId || "-"}</ReadonlyFieldValue>
+              </FormField>
+              <FormField label="จำนวนเงิน (ก่อนหัก ณ ที่จ่าย)">
+                <ReadonlyFieldValue mono>{`฿${(form.amount || 0).toLocaleString()}`}</ReadonlyFieldValue>
+              </FormField>
+              <FormField label="อัตราหัก ณ ที่จ่าย (%)">
+                <CreatableCombobox
+                  value={form.whtRate?.toString() || "0"}
+                  onChange={(val) => setForm({...form, whtRate: Number(val)})}
+                  options={[
+                    { value: "0", label: "0% (ยกเว้น)" },
+                    { value: "1", label: "1% (ค่าขนส่ง)" },
+                    { value: "2", label: "2% (ค่าโฆษณา)" },
+                    { value: "3", label: "3% (ค่าบริการ)" },
+                    { value: "5", label: "5% (ค่าเช่า)" }
+                  ]}
+                  allowCustom={true}
+                />
+              </FormField>
             </div>
-            <div className="space-y-2">
-              <label className="text-[11px] font-medium text-white/50 uppercase tracking-widest">อ้างอิง PO</label>
-              <PillInput value={form.poId || "-"} disabled className="w-full font-mono text-white/70" />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <label className="text-[11px] font-medium text-white/50 uppercase tracking-widest">จำนวนเงิน (ก่อนหัก ณ ที่จ่าย)</label>
-              <PillInput value={`฿${(form.amount || 0).toLocaleString()}`} disabled className="w-full font-mono text-emerald-400 border-emerald-500/30" />
-            </div>
-            <div className="space-y-2">
-              <label className="text-[11px] font-medium text-white/50 uppercase tracking-widest">อัตราหัก ณ ที่จ่าย (%)</label>
-              <CreatableCombobox 
-                value={form.whtRate?.toString() || "0"} 
-                onChange={(val) => setForm({...form, whtRate: Number(val)})}
-                options={[
-                  { value: "0", label: "0% (ยกเว้น)" },
-                  { value: "1", label: "1% (ค่าขนส่ง)" },
-                  { value: "2", label: "2% (ค่าโฆษณา)" },
-                  { value: "3", label: "3% (ค่าบริการ)" },
-                  { value: "5", label: "5% (ค่าเช่า)" }
-                ]}
-                allowCustom={true}
-              />
-            </div>
-          </div>
+          </FormCard>
           
           <div className="p-4 rounded-2xl bg-black/40 border border-white/5 flex flex-col items-center">
              <span className="text-[11px] text-white/40 uppercase tracking-widest mb-2">ยอดชำระสุทธิ</span>

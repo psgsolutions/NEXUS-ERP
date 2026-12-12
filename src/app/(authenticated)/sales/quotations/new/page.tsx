@@ -5,6 +5,7 @@ import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, Send, Building2, Calendar, Plus, Info, AlertTriangle, Search, Trash2, FileText, Mail, MessageSquare, Download, Edit3, ChevronDown, CheckCircle2, Lock, Share2 } from 'lucide-react';
 import { DocumentPageHeader, FormCard, FormField, ReadonlyFieldValue, PillButton, PillCheckbox, PillSelect, PillTextarea, cn, NexusDatePicker, GlassCard, Modal, PillInput } from "@/components/ui/Base";
+import { QUOTATION_DOC_DISCOUNT_DEFAULT, quotationSummary, type DiscountType } from "@/lib/quotation-calc";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
 import { QuotationPaymentSchedulesCard, QuotationWarrantyTermsCard } from "@/components/commerce/QuotationTermsCards";
 import { DocumentAttachmentsCard, uploadQuotationAttachments } from "@/components/commerce/DocumentAttachmentsCard";
@@ -15,9 +16,7 @@ import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
 import { quotationLines, quotationModel } from "@/lib/documents/build";
 import { documentProfileOf } from "@/lib/documents/profile";
 import {
-  calculateERPDocument,
   VatTypeV3,
-  LineItem,
   formatCurrency,
   getProfitRainbowColor,
   validateQuotationDates,
@@ -281,7 +280,7 @@ export default function QuotationCreationPage() {
   }, [docDate, expectedCloseDate]);
 
   // Document Discount & Terms State (Patch 7 & 10)
-  const [docDiscountType, setDocDiscountType] = useState<'PERCENT' | 'AMOUNT'>('AMOUNT');
+  const [docDiscountType, setDocDiscountType] = useState<DiscountType>(QUOTATION_DOC_DISCOUNT_DEFAULT);
   const [docDiscountValue, setDocDiscountValue] = useState<number>(0);
   const [paymentSchedules, setPaymentSchedules] = useState<Array<{ id: string; name: string; percent: number; amount: number }>>([]);
   const [warrantyTerms, setWarrantyTerms] = useState("รับประกันสินค้า 1 ปี");
@@ -339,24 +338,11 @@ export default function QuotationCreationPage() {
   const [showCreditWarning, setShowCreditWarning] = useState(false);
 
   // Calculation Engine (Patch 4, 7)
-  const summary = useMemo(() => {
-    const calcItems: LineItem[] = items.map(i => {
-      return {
-        id: i.id,
-        qty: Number(i.qty) || 0,
-        costPrice: Number(i.cost ?? i.costPrice) || 0,
-        projectPrice: Number(i.price) || 0,
-        retailPrice: Number(i.price) || 0,
-        whtRate: i.whtRate !== undefined ? Number(i.whtRate) : undefined,
-        itemType: i.itemType,
-        discountType: i.discountType,
-        discountValue: Number(i.discountValue) || 0,
-        isGroupHeader: i.isGroupHeader || i.itemType === 'GROUP_HEADER'
-      };
-    });
-
-    return calculateERPDocument(calcItems, taxType, true, whtRate, vatRate, docDiscountType, docDiscountValue);
-  }, [items, taxType, whtRate, vatRate, docDiscountType, docDiscountValue]);
+  // สูตรกลาง (src/lib/quotation-calc.ts) ตัวเดียวกับหน้าสร้าง/หน้าแก้และ server: ยอดบนจอตรงกับยอดที่บันทึกเสมอ
+  const summary = useMemo(
+    () => quotationSummary({ lines: items, taxType, vatRate, whtRate, docDiscountType, docDiscountValue }),
+    [items, taxType, whtRate, vatRate, docDiscountType, docDiscountValue],
+  );
 
   const rainbow = getProfitRainbowColor(summary.profitMargin);
 

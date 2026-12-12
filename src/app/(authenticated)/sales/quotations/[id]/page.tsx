@@ -6,6 +6,7 @@ import { useRouter, useParams } from "next/navigation";
 import { ArrowLeft, Save, Send, Building2, Calendar, Plus, Info, AlertTriangle, Search, Trash2, FileText, Mail, MessageSquare, Download, Edit3, ChevronDown, CheckCircle2, Lock, GitBranch, Copy, History, XCircle, FileSpreadsheet, ClipboardCheck } from "lucide-react";
 import { DocumentPageHeader, FormCard, FormField, PillButton, PillCheckbox, PillSelect, PillTextarea, cn, NexusDatePicker, GlassCard, Modal, PillInput } from "@/components/ui/Base";
 import Link from "next/link";
+import { QUOTATION_DOC_DISCOUNT_DEFAULT, docDiscountTypeOf, quotationSummary, type DiscountType } from "@/lib/quotation-calc";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
 import { DocumentAttachmentsCard } from "@/components/commerce/DocumentAttachmentsCard";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
@@ -17,9 +18,7 @@ import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
 import { quotationLines, quotationModel } from "@/lib/documents/build";
 import { documentProfileOf } from "@/lib/documents/profile";
 import {
-  calculateERPDocument,
   VatTypeV3,
-  LineItem,
   formatCurrency,
   getProfitRainbowColor,
   validateQuotationDates,
@@ -209,7 +208,7 @@ export default function QuotationEditPage() {
   const [termsAndConditions, setTermsAndConditions] = useState("1. กำหนดยืนราคา 30 วันนับจากวันที่เสนอราคา\n2. การรับประกันสินค้าเป็นไปตามเงื่อนไขของบริษัท");
   const [remark, setRemark] = useState("");
   const [whtRate, setWhtRate] = useState<number>(0);
-  const [docDiscountType, setDocDiscountType] = useState<'PERCENT' | 'AMOUNT'>('PERCENT');
+  const [docDiscountType, setDocDiscountType] = useState<DiscountType>(QUOTATION_DOC_DISCOUNT_DEFAULT);
   const [docDiscountValue, setDocDiscountValue] = useState<number>(0);
 
   // เปลี่ยนรูปแบบภาษี: แปลงราคาและส่วนลดแบบจำนวนเงิน (ทั้งรายบรรทัดและท้ายบิล) ให้ยอดก่อน VAT คงเดิม
@@ -444,7 +443,7 @@ export default function QuotationEditPage() {
           const legacyTax = String(data.taxMode || "").toUpperCase();
           setTaxType(data.taxType || (legacyTax === "INCLUSIVE" ? "INCLUSIVE" : legacyTax === "NON_VAT" || legacyTax === "NONE" ? "NON_VAT" : "EXCLUSIVE"));
           setWhtRate(data.whtRate || 0);
-          setDocDiscountType(data.docDiscountType || 'PERCENT');
+          setDocDiscountType(docDiscountTypeOf(data.docDiscountType));
           setDocDiscountValue(data.docDiscountValue || 0);
           setTermsAndConditions(data.termsAndConditions || "");
           setRemark(data.remark || "");
@@ -536,32 +535,11 @@ export default function QuotationEditPage() {
   }, [params.id, companyId]);
 
   // Calculation Engine
-  const summary = useMemo(() => {
-    const calcItems: LineItem[] = items.map(i => {
-      let dAmt = 0;
-      const p = Number(i.price) || 0;
-      const q = Number(i.qty) || 0;
-      if (i.discount) {
-        const str = String(i.discount).trim();
-        if (str.endsWith('%')) {
-          const pct = parseFloat(str.replace('%','')) || 0;
-          dAmt = p * (pct / 100);
-        } else {
-          dAmt = (parseFloat(str.replace(/,/g, '')) || 0) / (q > 0 ? q : 1);
-        }
-      }
-      return {
-        id: i.id,
-        qty: q,
-        costPrice: Number(i.cost) || 0,
-        projectPrice: Math.max(0, p - dAmt),
-        retailPrice: Math.max(0, p - dAmt),
-        whtRate: i.whtRate !== undefined ? Number(i.whtRate) : undefined
-      };
-    });
-
-    return calculateERPDocument(calcItems, taxType, true, whtRate, vatRate, docDiscountType, docDiscountValue);
-  }, [items, taxType, whtRate, vatRate, docDiscountType, docDiscountValue]);
+  // สูตรกลาง (src/lib/quotation-calc.ts) ตัวเดียวกับหน้าสร้าง/หน้าแก้และ server: ยอดบนจอตรงกับยอดที่บันทึกเสมอ
+  const summary = useMemo(
+    () => quotationSummary({ lines: items, taxType, vatRate, whtRate, docDiscountType, docDiscountValue }),
+    [items, taxType, whtRate, vatRate, docDiscountType, docDiscountValue],
+  );
 
   const rainbow = getProfitRainbowColor(summary.profitMargin);
 

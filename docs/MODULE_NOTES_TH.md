@@ -61,7 +61,7 @@
 - **ราคาขาย:** งาน BOM markup 30% จากต้นทุน · งานบริการแบบเดิม margin 20% (ต้นทุน / 0.8)
 - `priceManual`, `bomRounding` ต้องส่งต่อ ใบเสนอราคา → ใบสั่งขาย → ใบแจ้งหนี้ (`sanitizeLines`)
 - เทสต์ `tests/unit/bom*.test.ts` เทียบค่า Excel จริง แก้สูตรแล้วต้องยังตรง
-- **ยอดใบเสนอราคาสูตรเดียว** (`src/lib/quotation-calc.ts`): `quotationSummary()` ทั้งใบ · `quotationLineAmounts()` รายบรรทัด · server `quotationTotals()` ใช้ตัวเดียวกัน · ส่วนลดบรรทัดอ่าน `discountType`/`discountValue` เท่านั้น (`discountString` เป็นข้อความแสดงผลเก่า) · ส่วนลดท้ายบิลไม่ระบุประเภท = จำนวนเงิน · หน้าจอยังไม่ได้เปลี่ยนมาใช้ (ดู `PROJECT_STATE.md`)
+- **ยอดใบเสนอราคาสูตรเดียว** (`src/lib/quotation-calc.ts`): `quotationSummary()` ทั้งใบ · `quotationLineAmounts()` รายบรรทัด · server `quotationTotals()` ใช้ตัวเดียวกัน · ส่วนลดบรรทัดอ่าน `discountType`/`discountValue` เท่านั้น (`discountString` เป็นข้อความแสดงผลเก่า) · ส่วนลดท้ายบิลไม่ระบุประเภท = จำนวนเงิน · หน้าสร้างและหน้าแก้ใบเสนอราคาใช้แล้ว · ตารางรายการ (`DocumentItemsTable`) ยังไม่ใช้ (ดู `PROJECT_STATE.md`)
 
 ## 6. ราคาผู้ขาย (Supplier Matrix)
 

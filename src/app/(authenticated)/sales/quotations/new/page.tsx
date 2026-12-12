@@ -1,5 +1,6 @@
 "use client";
 
+import { useToday } from "@/hooks/useToday";
 import { useSystemDialog } from "@/context/DialogContext";
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -43,7 +44,7 @@ import { apiFetch } from "@/lib/api-client";
 import { docProfileSummary, effectiveDocProfile, quotationDefaults } from "@/lib/customer-doc-profile";
 import { partyDocName } from "@/lib/party-identity";
 import { FieldHistory } from "@/components/ui/FieldHistory";
-import { addDays, todayIn } from "@/lib/datetime";
+import { addDays } from "@/lib/datetime";
 
 export default function QuotationCreationPage() {
   const { showAlert } = useSystemDialog();
@@ -88,9 +89,10 @@ export default function QuotationCreationPage() {
   // Header State
   const [quotationType, setQuotationType] = useState("SALE");
   const [projectId, setProjectId] = useState("");
-  const [docDate, setDocDate] = useState(new Date().toISOString().split('T')[0]);
+  const today = useToday();
+  const [docDate, setDocDate] = useState(today);
   const [validDays, setValidDays] = useState<number>(30);
-  const [validUntil, setValidUntil] = useState(() => addDays(todayIn(), 30));
+  const [validUntil, setValidUntil] = useState(() => addDays(today, 30));
   const [paymentTerms, setPaymentTerms] = useState("เงินสด");
   const [referenceNo, setReferenceNo] = useState("");
   // ใส่ลายเซ็น/ตราประทับอิเล็กทรอนิกส์ในใบเสนอราคาฉบับนี้หรือไม่ (ค่าเริ่มต้น = ใส่ตามที่ตั้งไว้)
@@ -102,9 +104,7 @@ export default function QuotationCreationPage() {
 
   useEffect(() => {
     if (docDate && validDays !== undefined) {
-      const date = new Date(docDate);
-      date.setDate(date.getDate() + validDays);
-      setValidUntil(date.toISOString().split('T')[0]);
+      setValidUntil(addDays(docDate, Number(validDays) || 0));
     }
   }, [docDate, validDays]);
 
@@ -267,11 +267,7 @@ export default function QuotationCreationPage() {
   // Auto set expectedCloseDate from docDate + expectedDeliveryDays
   useEffect(() => {
     if (docDate && expectedDeliveryDays !== undefined) {
-      const d = new Date(docDate);
-      if (!isNaN(d.getTime())) {
-        d.setDate(d.getDate() + Number(expectedDeliveryDays));
-        setExpectedCloseDate(d.toISOString().split('T')[0]);
-      }
+      if (/^\d{4}-\d{2}-\d{2}$/.test(docDate)) setExpectedCloseDate(addDays(docDate, Number(expectedDeliveryDays) || 0));
     }
   }, [docDate, expectedDeliveryDays]);
 

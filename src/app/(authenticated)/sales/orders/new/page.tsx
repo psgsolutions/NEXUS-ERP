@@ -1,5 +1,6 @@
 "use client";
 
+import { useToday } from "@/hooks/useToday";
 import React, { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, Send, Building2, Calendar, Percent, Plus, MapPin, Paperclip, AlertTriangle, ShieldCheck } from "lucide-react";
@@ -45,7 +46,8 @@ export default function SalesOrderPage() {
   const { data: projects } = useRealtimeCollection<any>(`companies/${companyId}/projects`);
   const { data: invoices } = useRealtimeCollection<any>(`companies/${companyId}/invoices`);
 
-  const [docDate, setDocDate] = useState(new Date().toISOString().split('T')[0]);
+  const today = useToday();
+  const [docDate, setDocDate] = useState(today);
   const [taxType, setTaxType] = useState<TaxType>("exclusive");
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>("");
   const [items, setItems] = useState<any[]>([]);

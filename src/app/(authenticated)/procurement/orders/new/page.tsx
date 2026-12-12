@@ -1,5 +1,7 @@
 "use client";
 
+import { addDays } from "@/lib/datetime";
+import { useToday } from "@/hooks/useToday";
 import React, { Suspense, useState, useMemo, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSystemDialog } from "@/context/DialogContext";
@@ -65,8 +67,8 @@ const INITIAL_FORM = {
   department: "",
   supplier: "",
   reference: "",
-  date: new Date().toISOString().split('T')[0],
-  delivery_date: new Date(Date.now() + 14 * 86400000).toISOString().split('T')[0],
+  date: "",
+  delivery_date: "",
   vat_type: "Exclusive" as VatType,
   currency: "THB",
   exchange_rate: 1.0,
@@ -95,7 +97,9 @@ function NewPurchaseOrderScreen() {
   const { warehouses } = useWarehouses();
 
   const [activeTab, setActiveTab] = useState("general");
-  const [form, setForm] = useState({ ...INITIAL_FORM, id: "ออกเลขเมื่อบันทึก" });
+  // วันที่เริ่มต้นตามเขตเวลาบริษัท · กำหนดส่ง = วันที่ + 14 วัน
+  const today = useToday();
+  const [form, setForm] = useState({ ...INITIAL_FORM, id: "ออกเลขเมื่อบันทึก", date: today, delivery_date: addDays(today, 14) });
   const [items, setItems] = useState<any[]>([]);
   const [saving, setSaving] = useState(false);
 

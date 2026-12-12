@@ -1,4 +1,5 @@
 "use client";
+import { useToday } from "@/hooks/useToday";
 import { spreadOtherCosts } from "@/lib/stock-lots";
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -50,12 +51,13 @@ function NewInventoryInScreen() {
   const [activeTab, setActiveTab] = useState("manual");
   const [items, setItems] = useState<any[]>([]);
   const [saving, setSaving] = useState(false);
+  const today = useToday();
   const [header, setHeader] = useState({
     supplierId: "",
     poRef: "",
     poDocPath: "",
     warehouseId: "",
-    date: new Date().toISOString().split('T')[0],
+    date: today,
     reference: "",
     note: "",
     // ต้นทุนอื่นๆ ของบิล (ค่าส่ง ค่าขนย้าย ก่อน VAT) — กระจายเข้าต้นทุนต่อชิ้นตามสัดส่วนมูลค่า

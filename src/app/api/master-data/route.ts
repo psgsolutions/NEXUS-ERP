@@ -490,7 +490,10 @@ export async function POST(request: Request) {
         const all = { ...master, ...local };
         const hits = [...(await findDuplicates(null, groupId, entity, { ...legacy.data(), ...all }, id)), ...(await legacyDuplicates(entity, companyId, all, id))];
         if (hits.length) throw new ApiAuthError(409, dupMessage(entity, hits));
-        await legacy.ref.set({ ...all, updatedAt: now, updatedBy: apiUser.uid }, { merge: true });
+        const batch = adminDb.batch();
+        batch.set(legacy.ref, { ...all, updatedAt: now, updatedBy: apiUser.uid }, { merge: true });
+        if ("unitPricing" in all) batch.update(legacy.ref, { unitPricing: all.unitPricing });
+        await batch.commit();
         return NextResponse.json({ success: true, id, legacy: true, updated: Object.keys(all), ignored });
       }
       // ตัวตนทางภาษี (เลข สาขา หน่วยงาน ชื่อบนใบกำกับ) ของคู่ค้าที่มีเอกสารภาษีแล้ว แก้ได้เฉพาะฝ่ายบัญชี
@@ -525,6 +528,9 @@ export async function POST(request: Request) {
           const localData = { ...local, companyId, groupId, updatedAt: now, updatedBy: apiUser.uid };
           // docProfile แทนที่ทั้งก้อน (merge ปกติจะเก็บค่าย่อยที่ผู้ใช้ลบออกไว้)
           tx.set(localCol.doc(id), localData, "docProfile" in local ? { mergeFields: Object.keys(localData) } : { merge: true });
+          // unitPricing แทนที่ทั้งก้อนเช่นกัน: ราคาที่แก้เองรายหน่วย (overrides) ที่ผู้ใช้กด "ใช้ค่าคำนวณ" ต้องหายจริง
+          // ใช้ update แยก เพราะฟิลด์อื่นที่ส่งมาพร้อมกัน (เช่น pricing.pricePOS) ยังต้อง merge เพื่อไม่ล้าง costWAC
+          if ("unitPricing" in local) tx.update(localCol.doc(id), { unitPricing: local.unitPricing });
         }
       });
       return NextResponse.json({ success: true, id, updatedMaster: Object.keys(master), updatedLocal: Object.keys(local), ignored });

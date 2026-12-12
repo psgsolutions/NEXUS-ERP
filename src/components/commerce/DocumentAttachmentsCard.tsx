@@ -1,9 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { Paperclip, FileText, Trash2, UploadCloud, Download, Image as ImageIcon, Loader2 } from "lucide-react";
-import { FormCard, PillButton } from "@/components/ui/Base";
+import { AlertTriangle, Download, Eye, FileText, Image as ImageIcon, Loader2, Paperclip, Trash2, UploadCloud, X } from "lucide-react";
+import { FormCard, PillButton, cn } from "@/components/ui/Base";
 import { ATTACHMENT_PDF_MAX_KB, type PendingFile } from "@/lib/attachments";
 import { uploadAttachments } from "@/components/shared/AttachmentPicker";
 import { useAttachments } from "@/hooks/useAttachments";
@@ -34,6 +34,15 @@ function downloadDataUrl(data: string, name: string) {
 export function DocumentAttachmentsCard({ ownerId, pending = [], onPending, readOnly = false }: DocumentAttachmentsCardProps) {
   const { rows, busy, error: errorMsg, addFiles, open, openingKey, remove, view, closeView } = useAttachments("quotation", ownerId, pending, onPending);
 
+  useEffect(() => {
+    if (!view) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeView();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [view, closeView]);
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const list = e.target.files ? Array.from(e.target.files) : [];
     e.target.value = "";
@@ -58,21 +67,29 @@ export function DocumentAttachmentsCard({ ownerId, pending = [], onPending, read
     >
 
       {errorMsg && (
-        <div className="px-3 py-2 bg-danger/10 border border-danger/30 rounded-2xl text-[12px] text-danger font-bold flex items-center gap-2">
-          <span>⚠️ {errorMsg}</span>
+        <div role="alert" className="px-3 py-2 bg-danger/10 border border-danger/30 rounded-2xl text-[12px] text-danger font-bold flex items-start gap-2">
+          <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+          <span className="min-w-0 break-words">{errorMsg}</span>
         </div>
       )}
 
       {/* Upload Zone: แถบเดียวกะทัดรัดรวมคำอธิบายชนิดไฟล์ */}
       {!readOnly && (
-        <label className="min-h-[48px] border border-dashed border-white/20 hover:border-nexus-teal/60 bg-white/[0.01] hover:bg-white/[0.03] rounded-2xl px-4 py-2 flex flex-wrap items-center justify-between gap-2 cursor-pointer transition-all group">
+        <label
+          className={cn(
+            "min-h-[48px] border border-dashed rounded-2xl px-4 py-2 flex flex-wrap items-center justify-between gap-2 transition-all group",
+            busy
+              ? "border-nexus-teal/40 bg-nexus-teal/5 cursor-wait opacity-80"
+              : "border-white/20 hover:border-nexus-teal/60 bg-white/[0.01] hover:bg-white/[0.03] cursor-pointer"
+          )}
+        >
           <span className="flex items-center gap-2.5 min-w-0">
             {busy ? <Loader2 size={18} className="text-nexus-teal animate-spin shrink-0" /> : <UploadCloud size={18} className="text-nexus-teal/70 group-hover:text-nexus-teal transition-colors shrink-0" />}
             <span className="text-[12px] font-bold text-white/85 group-hover:text-white transition-colors">
               {busy || "คลิกเพื่อเลือกไฟล์ (เลือกได้หลายไฟล์)"}
             </span>
           </span>
-          <span className="text-[11px] text-white/50 whitespace-nowrap">
+          <span className="text-[11px] text-white/50">
             รองรับ <strong className="text-nexus-teal">.PDF, .JPG, .PNG</strong> (PDF ไม่เกิน {ATTACHMENT_PDF_MAX_KB} KB · รูปย่อให้อัตโนมัติ)
           </span>
           <input
@@ -89,47 +106,69 @@ export function DocumentAttachmentsCard({ ownerId, pending = [], onPending, read
       {/* Attachments List: แถวละบรรทัดเดียวกะทัดรัด */}
       {rows.length > 0 ? (
         <div className="space-y-1.5 max-h-[200px] overflow-y-auto custom-scrollbar">
-          {rows.map((file) => (
-            <div
-              key={file.key}
-              className="flex items-center justify-between gap-3 px-3 py-1.5 rounded-xl bg-white/[0.02] border border-white/10 hover:border-nexus-teal/40 transition-colors group/file"
-            >
-              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                {getFileIcon(file.mime)}
-                <p className="text-[12px] font-bold text-white truncate group-hover/file:text-nexus-teal transition-colors" title={file.name}>
-                  {file.name}
-                </p>
-                <span className="text-[11px] font-mono text-white/45 whitespace-nowrap shrink-0">
-                  {file.size ? `${Math.max(1, Math.round(file.size / 1024))} KB` : "ไม่ทราบขนาด"}{file.note ? ` • ${file.note}` : ""}
-                </span>
-              </div>
+          {rows.map((file) => {
+            const sizeLabel = file.size ? `${Math.max(1, Math.round(file.size / 1024))} KB` : "ไม่ทราบขนาด";
+            const isOpening = openingKey === file.key;
+            return (
+              <div
+                key={file.key}
+                className={cn(
+                  "flex items-center justify-between gap-3 px-3 py-1.5 rounded-xl border transition-colors group/file",
+                  file.pending
+                    ? "bg-warning/[0.04] border-warning/25 hover:border-warning/50"
+                    : "bg-white/[0.02] border-white/10 hover:border-nexus-teal/40"
+                )}
+              >
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  {getFileIcon(file.mime)}
+                  <p className="text-[12px] font-bold text-white truncate group-hover/file:text-nexus-teal transition-colors min-w-0" title={file.name}>
+                    {file.name}
+                  </p>
+                  {file.pending && (
+                    <span
+                      className="px-2 py-0.5 rounded-full bg-warning/15 border border-warning/30 text-warning text-[11px] font-bold whitespace-nowrap shrink-0"
+                      title={file.note || "รออัปโหลดเมื่อบันทึก"}
+                    >
+                      รออัปโหลด
+                    </span>
+                  )}
+                  <span
+                    className="text-[11px] font-mono text-white/45 truncate max-w-[260px] shrink-0"
+                    title={file.note ? `${sizeLabel} • ${file.note}` : sizeLabel}
+                  >
+                    {file.pending ? sizeLabel : `${sizeLabel}${file.note ? ` • ${file.note}` : ""}`}
+                  </span>
+                </div>
 
-              <div data-compact-controls="" className="flex items-center gap-1.5 shrink-0">
-                <PillButton
-                  type="button"
-                  variant="ghost"
-                  onClick={() => open(file)}
-                  className="h-8 w-8 px-0 text-nexus-teal"
-                  title="เปิดดูและดาวน์โหลด"
-                  aria-label={`เปิด ${file.name}`}
-                >
-                  {openingKey === file.key ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
-                </PillButton>
-                {!readOnly && (
+                <div data-compact-controls="" className="flex items-center gap-1.5 shrink-0">
                   <PillButton
                     type="button"
                     variant="ghost"
-                    onClick={() => remove(file)}
-                    className="h-8 w-8 px-0 text-danger/70 hover:text-danger"
-                    title="ลบไฟล์แนบ"
-                    aria-label={`ลบ ${file.name}`}
+                    disabled={isOpening}
+                    onClick={() => open(file)}
+                    className="h-8 w-8 px-0 text-nexus-teal disabled:opacity-50"
+                    title="เปิดดูไฟล์"
+                    aria-label={`เปิดดู ${file.name}`}
                   >
-                    <Trash2 size={13} />
+                    {isOpening ? <Loader2 size={14} className="animate-spin" /> : <Eye size={14} />}
                   </PillButton>
-                )}
+                  {!readOnly && (
+                    <PillButton
+                      type="button"
+                      variant="ghost"
+                      disabled={!!busy || isOpening}
+                      onClick={() => remove(file)}
+                      className="h-8 w-8 px-0 text-danger/70 hover:text-danger disabled:opacity-40"
+                      title="ลบไฟล์แนบ"
+                      aria-label={`ลบ ${file.name}`}
+                    >
+                      <Trash2 size={13} />
+                    </PillButton>
+                  )}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : readOnly ? (
         <div className="py-2 text-center text-white/35 text-[12px]">
@@ -138,17 +177,50 @@ export function DocumentAttachmentsCard({ ownerId, pending = [], onPending, read
       ) : null}
 
       {view && typeof document !== "undefined" && createPortal(
-        <div className="fixed inset-0 z-[100000] flex items-center justify-center p-4" onClick={closeView}>
-          <div className="absolute inset-0 bg-black/85" />
-          <div className="relative max-w-[95vw] max-h-[92vh] flex flex-col items-center gap-2" onClick={(e) => e.stopPropagation()}>
-            {view.mime === "application/pdf"
-              ? <iframe title={view.name} src={view.data} className="w-[90vw] h-[85vh] rounded-xl bg-white" />
-              // eslint-disable-next-line @next/next/no-img-element -- ไฟล์แนบ (data URL)
-              : <img src={view.data} alt={view.name} className="max-w-[92vw] max-h-[85vh] rounded-xl" />}
-            <div className="flex gap-2">
-              <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={() => downloadDataUrl(view.data, view.name)}>ดาวน์โหลด</PillButton>
-              <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={closeView}>ปิด</PillButton>
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={view.name}
+          className="fixed inset-0 z-[100000] flex items-center justify-center p-4"
+          onClick={closeView}
+        >
+          <div className="absolute inset-0 bg-black/85 backdrop-blur-sm" />
+          <div
+            className="relative w-full max-w-[95vw] max-h-[92vh] flex flex-col items-center gap-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="w-full max-w-[90vw] flex items-center justify-between gap-3 px-4 py-2 rounded-2xl bg-surface-1/95 border border-white/15 shadow-2xl">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                {getFileIcon(view.mime)}
+                <p className="text-[14px] font-bold text-white truncate" title={view.name}>
+                  {view.name}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <PillButton
+                  type="button"
+                  variant="primary"
+                  className="h-8 px-3.5 text-[12px]"
+                  onClick={() => downloadDataUrl(view.data, view.name)}
+                >
+                  <Download size={13} /> ดาวน์โหลด
+                </PillButton>
+                <PillButton
+                  type="button"
+                  variant="glass"
+                  className="h-8 w-8 px-0"
+                  onClick={closeView}
+                  title="ปิด"
+                  aria-label="ปิดหน้าต่างดูไฟล์"
+                >
+                  <X size={15} />
+                </PillButton>
+              </div>
             </div>
+            {view.mime === "application/pdf"
+              ? <iframe title={view.name} src={view.data} className="w-[90vw] h-[78vh] rounded-xl bg-white border border-white/10" />
+              // eslint-disable-next-line @next/next/no-img-element -- ไฟล์แนบ (data URL)
+              : <img src={view.data} alt={view.name} className="max-w-[90vw] max-h-[78vh] rounded-xl border border-white/10 object-contain" />}
           </div>
         </div>,
         document.body,

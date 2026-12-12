@@ -7,8 +7,8 @@ import { grossProfitPercent } from "@/lib/quotation.server";
 import { computeProjectBudget, type ProjectLine } from "@/lib/project-budget";
 import { CLOSED_PROJECT_STATUSES, OPEN_QUOTATION_STATUSES, changePct, isSignificant, repriceLine, type PriceAlertDocType } from "@/lib/price-alerts";
 import { normalizeBomSettings } from "@/lib/bom";
-import { followRefCost } from "@/lib/ref-prices";
-import { normalizeRealModels } from "@/lib/bom-quote";
+import { followRefCost, refCostStockUnits, refCostUnitLabel } from "@/lib/ref-prices";
+import { modelPerStock, normalizeRealModels } from "@/lib/bom-quote";
 import { getCompanySettings } from "@/lib/company-settings.server";
 import { vatIncludedRate } from "@/lib/vat-markup";
 import { unitCostFactor, unitsEnabled } from "@/lib/product-units";
@@ -42,23 +42,30 @@ async function followRefPrice(ctx: GrContext, it: ReceivedItem, bomSet: ReturnTy
   await followOne(ctx, it.productId, it.name, it.unitCost, bomSet, "");
   // รุ่นจริงเก็บเป็นข้อมูลของบริษัท (เหมือนราคากลาง) — ค้นจากดัชนี realModelIds ไม่อ่านสินค้าทั้งหมด
   const parents = await adminDb.collection(`companies/${ctx.companyId}/products`).where("realModelIds", "array-contains", it.productId).limit(10).get();
+  const real = parents.empty ? null : (await getProduct(ctx.companyId, it.productId))?.data || null;
   for (const d of parents.docs) {
     const m = normalizeRealModels(d.get("realModels"), d.id).find((x) => x.productId === it.productId);
     if (!m) continue;
     const gp = await getProduct(ctx.companyId, d.id);
-    await followOne(ctx, d.id, String(gp?.data?.name || d.get("name") || ""), it.unitCost / (m.per || 1), bomSet, ` (รุ่นจริง ${it.name || it.productId}${(m.per || 1) !== 1 ? ` ÷ ${m.per}` : ""})`);
+    // ต้นทุนรุ่นจริงต่อหน่วยสต็อก → ต่อหน่วยสต็อกของสินค้ากลาง
+    const per = modelPerStock(real, gp?.data?.unit, m) * (unitCostFactor(gp?.data, gp?.data?.unit) ?? 1);
+    await followOne(ctx, d.id, String(gp?.data?.name || d.get("name") || ""), it.unitCost / per, bomSet, ` (รุ่นจริง ${it.name || it.productId}${per > 1 ? ` ÷ ${per}` : ""})`);
   }
 }
 
-async function followOne(ctx: GrContext, productId: string, name: string, buyCost: number, bomSet: ReturnType<typeof normalizeBomSettings>, via: string) {
+async function followOne(ctx: GrContext, productId: string, name: string, stockCost: number, bomSet: ReturnType<typeof normalizeBomSettings>, via: string) {
   const p = await getProduct(ctx.companyId, productId);
+  // ราคาซื้อต่อหน่วยสต็อก → หน่วยเดียวกับ refCost (เมตรละ 9.18 → ขดละ 2,800) · หน่วยเทียบไม่ได้ = ไม่ขยับ
+  const k = refCostStockUnits(p?.data);
+  if (!k) return;
+  const buyCost = Math.round(stockCost * k * 10000) / 10000;
   const ref = Number(p?.data?.refCost) || 0;
   const next = followRefCost(ref, buyCost, bomSet);
   if (next === null) return;
   const it = { productId, name, unitCost: Math.round(buyCost * 10000) / 10000 };
   const per = Number(p?.data?.refCostPer) || 1;
   const pct = Math.round((bomSet.refFollowPct || 0) * 1000) / 10;
-  const source = `ปรับอัตโนมัติจากราคาซื้อ ${fmt(it.unitCost)}${via} ใบรับ ${ctx.grNo}${ctx.supplierName ? ` (${ctx.supplierName})` : ""}${pct ? ` + เผื่อ ${pct}%` : ""}`;
+  const source = `ปรับอัตโนมัติจากราคาซื้อ ${fmt(it.unitCost)}${unitsEnabled(p?.data) ? `/${refCostUnitLabel(p?.data)}` : ""}${via} ใบรับ ${ctx.grNo}${ctx.supplierName ? ` (${ctx.supplierName})` : ""}${pct ? ` + เผื่อ ${pct}%` : ""}`;
   await adminDb.doc(`companies/${ctx.companyId}/products/${it.productId}`).set({
     refCost: next, refCostStatus: "", refCostSource: source.slice(0, 500), refCostPrev: ref, refCostAt: new Date().toISOString(), refCostBy: `auto:${ctx.grNo}`.slice(0, 120),
     updatedAt: admin.firestore.FieldValue.serverTimestamp(),

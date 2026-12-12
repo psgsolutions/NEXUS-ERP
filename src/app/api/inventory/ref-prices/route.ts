@@ -5,8 +5,9 @@ import { adminDb } from "@/lib/firebase-admin";
 import { can, canViewCost } from "@/lib/permissions";
 import { groupIdOfCompany } from "@/lib/company-group.server";
 import { auditServer } from "@/services/audit.server";
-import { matchCandidates, refCostPerBase, sameUnit, type RefPriceRow, type RefStatus } from "@/lib/ref-prices";
+import { matchCandidates, refCostPerBase, refCostStockUnits, refCostUnitLabel, sameUnit, type RefPriceRow, type RefStatus } from "@/lib/ref-prices";
 import { normalizeBomSettings } from "@/lib/bom";
+import { unitsEnabled } from "@/lib/product-units";
 
 /**
  * ราคากลาง (BOM) — POST /api/inventory/ref-prices { companyId, action, ... }
@@ -19,6 +20,7 @@ import { normalizeBomSettings } from "@/lib/bom";
  */
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 const num = (v: any) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const r4 = (v: number) => Math.round(v * 10000) / 10000;
 const ST = (v: any): RefStatus => (v === "WEB" || v === "Y" ? v : "");
 
 async function companyProducts(companyId: string) {
@@ -52,10 +54,11 @@ export async function POST(request: Request) {
     }
 
     if (action === "list") {
+      // unit/wac = หน่วยเดียวกับ refCost (สินค้าหลายหน่วย: ต้นทุนเฉลี่ยต่อเมตร × 305 = ต่อขด · เทียบไม่ได้ = 0)
       const items = (await companyProducts(companyId)).filter((p) => str(p.bomCode, 40)).map((p) => ({
-        productId: p.id, sku: str(p.sku, 80), name: str(p.name), unit: str(p.unit, 20), itemType: str(p.itemType || "PRODUCT", 20), bomCode: str(p.bomCode, 40),
+        productId: p.id, sku: str(p.sku, 80), name: str(p.name), unit: str(refCostUnitLabel(p), 40), itemType: str(p.itemType || "PRODUCT", 20), bomCode: str(p.bomCode, 40),
         refCost: num(p.refCost), refCostUnit: str(p.refCostUnit, 20), refCostPer: num(p.refCostPer) || 1, refCostStatus: ST(p.refCostStatus), refCostSource: str(p.refCostSource, 500),
-        refCostCategory: str(p.refCostCategory, 60), wac: num(p.pricing?.costWAC ?? p.costPrice), lifecycleStatus: str(p.lifecycleStatus, 20),
+        refCostCategory: str(p.refCostCategory, 60), wac: r4(num(p.pricing?.costWAC ?? p.costPrice) * (refCostStockUnits(p) || 0)), lifecycleStatus: str(p.lifecycleStatus, 20),
       })).sort((a, b) => a.bomCode.localeCompare(b.bomCode));
       return NextResponse.json({ success: true, items });
     }
@@ -86,7 +89,7 @@ export async function POST(request: Request) {
         codes.add(code);
         const per = num(it?.per) > 0 ? num(it.per) : 1;
         const unit = str(r.unit, 20);
-        const subUnits = per !== 1 && unit && !sameUnit(unit, p.unit)
+        const subUnits = !unitsEnabled(p) && per !== 1 && unit && !sameUnit(unit, p.unit)
           ? [...(Array.isArray(p.subUnits) ? p.subUnits : []).filter((x: any) => x?.unit !== unit), { unit, perBase: per }].slice(0, 10) : undefined;
         batch.set(col.doc(pid), {
           bomCode: code, refCost: refCostPerBase(num(r.cost), per), refCostUnit: unit, refCostPer: per, refCostStatus: ST(r.status),

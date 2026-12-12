@@ -12,14 +12,15 @@ import { useContractors } from "@/hooks/useCustomers";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
 import { createLaborRate } from "@/lib/labor-rate-client";
-import { bomUnitCost } from "@/lib/ref-prices";
+import { materialUnitCost } from "@/lib/ref-prices";
+import { productUnitChain, rateOf, unitsEnabled } from "@/lib/product-units";
 import { addKitMaterials, isLaborItem, matQty, matUnit, setMatQty, setMatUnit, recipeCost, recipeDetails, recipeMargin, suggestServicePrice, SERVICE_MARGIN, type RecipeLabor, type RecipeMaterial, type ServiceRecipe } from "@/lib/service-recipe";
 import { FieldHistory } from "@/components/ui/FieldHistory";
 
 export const SERVICE_UNITS = ["จุด", "งาน", "ระบบ", "ชุด", "ตัว", "เครื่อง", "เมตร", "ครั้ง"];
 const money = (n: number) => Number(n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** ต้นทุนวัสดุในสูตร (BOM): ราคากลางก่อน ไม่มี → ต้นทุนเฉลี่ยจริง (ตัดสินใจ 2026-11-20) */
-export const costOfProduct = (p: any) => bomUnitCost(p).cost;
+export const costOfProduct = (p: any, unit?: string) => materialUnitCost(p, unit);
 const laborRateOf = (p: any) => Number(p?.costPrice ?? p?.pricing?.costWAC ?? p?.cost ?? 0) || 0;
 const num = (v: string) => Number(v.replace(/[^\d.]/g, "")) || 0;
 
@@ -30,6 +31,13 @@ export function materialUnitOptions(p: any, m: RecipeMaterial): { unit: string; 
   const push = (unit: string, perBase: number, label: string) => {
     if (unit && unit !== base && perBase > 0 && !out.some((o) => o.unit === unit)) out.push({ unit, perBase, label });
   };
+  if (unitsEnabled(p)) {
+    // สินค้าหลายหน่วย: ใช้สายหน่วยของสินค้า (subUnits เดิมอาจอ้างหน่วยหลักเก่า) · เสนอเฉพาะหน่วยที่เล็กกว่า
+    const chain = productUnitChain(p), rate = rateOf(base, chain);
+    for (const l of chain) if (rate > l.rateToBase) push(l.unit, rate / l.rateToBase, `${l.unit} (1 ${base} = ${rate / l.rateToBase} ${l.unit})`);
+    if (m.useUnit && m.perBase) push(m.useUnit, m.perBase, `${m.useUnit} (1 ${base} = ${m.perBase} ${m.useUnit})`);
+    return out;
+  }
   for (const su of Array.isArray(p?.subUnits) ? p.subUnits : []) push(String(su?.unit || ""), Number(su?.perBase) || 0, `${su.unit} (1 ${base} = ${su.perBase} ${su.unit})`);
   const rate = Number(p?.conversionRate || p?.conversionFactor) || 0;
   if (p?.packageUnit && rate > 1) push(String(p.packageUnit), 1 / rate, `${p.packageUnit} (1 ${p.packageUnit} = ${rate} ${base})`);
@@ -84,7 +92,7 @@ export function ServiceRecipeEditor({ companyId, draft, onChange, canEdit, exclu
   const [creating, setCreating] = useState(false);
   const set = (patch: Partial<RecipeDraft>) => onChange({ ...draft, ...patch });
 
-  const cost = recipeCost(recipeFromDraft(draft), (id) => costOfProduct(byId.get(id)));
+  const cost = recipeCost(recipeFromDraft(draft), (id, unit) => costOfProduct(byId.get(id), unit));
   const margin = recipeMargin(price, cost.total);
   const standard = suggestServicePrice(cost.total);
 
@@ -229,7 +237,7 @@ export function ServiceRecipeEditor({ companyId, draft, onChange, canEdit, exclu
         {head(<Package size={14} />, `วัสดุต่อ 1 ${draft.unit || "หน่วย"}`)}
         {draft.materials.length ? draft.materials.map((m, i) => {
           const p = byId.get(m.productId);
-          const c = costOfProduct(p);
+          const c = costOfProduct(p, m.unit);
           return (
             <div key={m.productId} className="rounded-lg px-2 py-1.5 bg-white/[0.03] space-y-1">
               <div className="flex items-center gap-2 min-w-0">
@@ -274,7 +282,7 @@ export function ServiceRecipeEditor({ companyId, draft, onChange, canEdit, exclu
               <div className="rounded-xl border border-white/10 bg-surface-1 max-h-56 overflow-y-auto">
                 {hits.map((p: any) => (
                   <PillButton key={p.id} variant="ghost" onClick={() => addMat(p)} className="h-8 w-full justify-start rounded-none px-3 text-[12px] normal-case tracking-normal font-normal">
-                    <Plus size={12} className="text-nexus-teal shrink-0" /><span className="truncate flex-1 text-left">{p.name}</span><span className="font-mono text-white/50">{money(costOfProduct(p))}</span>
+                    <Plus size={12} className="text-nexus-teal shrink-0" /><span className="truncate flex-1 text-left">{p.name}</span><span className="font-mono text-white/50">{money(costOfProduct(p, p.unit))}</span>
                   </PillButton>
                 ))}
                 {q.trim() && (canCreateProducts ? (

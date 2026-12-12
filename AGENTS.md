@@ -28,6 +28,7 @@
 11. **ทำงานเสร็จให้อัปเดต** `PROJECT_STATE.md` (งานค้าง) และ `docs/MODULE_NOTES_TH.md` (นโยบายและรายละเอียดโมดูล)
 12. **Gemini เท่านั้น: เรื่องที่ผู้ใช้ต้องตัดสินใจ ห้ามเลือกแทนเงียบ ๆ** ถามตามรูปแบบใน `docs/AI_WORKFLOW_TH.md` ข้อ 2 (Claude ใช้วิธีถามของตัวเอง)
 13. **ข้อมูลธุรกิจไม่ลบถาวร** ใช้ `isDeleted: true` · ข้อมูลสำคัญและธุรกรรมเงินบันทึก `createdBy`/`updatedBy` และ audit log
+14. **หน้าจอไม่คำนวณและไม่ตัดสินใจเอง** ไฟล์หน้าจอ (`src/app/(authenticated)/**`, `src/components/**`) ห้ามคิดเงิน ภาษี ส่วนลด สต็อก ต้นทุน GP หรือวันที่ ห้ามเขียน Firestore ตรง และห้ามประกาศค่าคงที่ ค่าเริ่มต้น ป้ายสถานะ หรือตัวเลือกของช่องเอง ให้เรียกจาก `src/lib/**` หรือ hook ข้อมูลใน `src/hooks/**` (เช่น ใบเสนอราคาใช้ `src/lib/quotation-calc.ts`) หน้าไหนช่องไหนก็ได้ผลเท่ากัน · ยังไม่มีฟังก์ชันที่ต้องใช้ ให้ส่งงาน `📤 งานให้ Claude` ห้ามเขียนสูตรเองในหน้าจอ · โค้ดเก่าที่ยังคิดในหน้าจอ Claude ทยอยย้ายออก
 
 ## B. เจ้าของไฟล์ (ใครแก้อะไร)
 
@@ -35,8 +36,8 @@
 
 | พื้นที่ | เจ้าของ | อีกตัวแก้ได้เมื่อ |
 |---|---|---|
-| หน้าจอ `src/app/(authenticated)/**`, `src/components/**` (รวม `ui/**`), `src/hooks/**`, `globals.css`, `tailwind.config.ts`, `docs/UI_STANDARD_TH.md`, `scripts/ui-primitives-baseline.json` | **Gemini** | Claude: เปลี่ยนจุดที่คิดเงิน ภาษี สต็อก สิทธิ์ ให้เรียก helper หรือแก้บั๊กไม่เกิน ~20 บรรทัด โดยไม่เปลี่ยนหน้าตา และเขียนใน PR ว่า "ต้องให้ Gemini ตรวจหน้าจอ" |
-| `src/lib/**`, `src/services/**`, `src/types/**`, `src/context/**`, `src/app/api/**`, `firestore*.rules`, `firestore.indexes.json`, `scripts/**`, `tests/**` | **Claude** | Gemini: เพิ่มไฟล์ใหม่ที่จัดรูปแบบการแสดงผลล้วน (ไม่แตะเงิน สต็อก สิทธิ์ ฐานข้อมูล) ได้ · ไฟล์เดิมให้ส่งงานให้ Claude |
+| หน้าจอ `src/app/(authenticated)/**`, `src/components/**` (รวม `ui/**`), hook หน้าตาล้วนใน `src/hooks/**` (เช่น `useUrlTab`), `globals.css`, `tailwind.config.ts`, `docs/UI_STANDARD_TH.md`, `scripts/ui-primitives-baseline.json` | **Gemini** | Claude: เปลี่ยนจุดที่คิดเงิน ภาษี สต็อก สิทธิ์ ให้เรียก helper หรือแก้บั๊กไม่เกิน ~20 บรรทัด โดยไม่เปลี่ยนหน้าตา และเขียนใน PR ว่า "ต้องให้ Gemini ตรวจหน้าจอ" |
+| `src/lib/**`, `src/services/**`, `src/types/**`, `src/context/**`, hook ที่อ่านข้อมูลหรือคำนวณใน `src/hooks/**` (เช่น `useCompanySettings`, `useProducts`), `src/app/api/**`, `firestore*.rules`, `firestore.indexes.json`, `scripts/**`, `tests/**` | **Claude** | Gemini: เพิ่มไฟล์ใหม่ที่จัดรูปแบบการแสดงผลล้วน (ไม่แตะเงิน สต็อก สิทธิ์ ฐานข้อมูล) ได้ · ไฟล์เดิมให้ส่งงานให้ Claude |
 | `AGENTS.md`, `docs/AI_WORKFLOW_TH.md`, `docs/MODULE_NOTES_TH.md` | **Claude** | Gemini: เพิ่มบรรทัดในหัวข้อของหน้าจอ |
 | `package.json`, `package-lock.json`, `next.config.ts` | ใครก็ได้ | ต้องเป็น PR แยกที่เปลี่ยนแค่ dependency/config เรื่องเดียว |
 | `PROJECT_STATE.md` | ทั้งคู่ | แก้เฉพาะแถวของตัวเอง เพิ่มแถวใหม่ท้ายตาราง |

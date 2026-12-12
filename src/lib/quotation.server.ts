@@ -2,7 +2,8 @@ import * as admin from "firebase-admin";
 import { normalizeRecipe } from "@/lib/service-recipe";
 import { adminDb } from "@/lib/firebase-admin";
 import { DEFAULT_VAT_RATE, fromSatang, roundBaht, toSatang, vatOf, whtOf } from "@/lib/money";
-import { calculateERPDocument, canWriteBackToProductMaster, type VatTypeV3 } from "@/lib/erp-logic";
+import { canWriteBackToProductMaster } from "@/lib/erp-logic";
+import { quotationSummary } from "@/lib/quotation-calc";
 import { notifyInTx } from "@/lib/notifications.server";
 import { ENGINEER_QUOTATION_LIMIT, quotationApprovalLimit } from "@/lib/permissions";
 import { normalizeAccountCode } from "./chart-of-accounts";
@@ -102,15 +103,11 @@ export function submitStatus(gp: number, threshold: number, requiresApproval: bo
  * หัก ณ ที่จ่าย: อัตรารายบรรทัดอยู่ที่หน้าจอ — ใช้ยอดที่ส่งมาแต่ไม่เกิน 15% ของยอดก่อนภาษี แล้วคิดยอดชำระสุทธิใหม่
  */
 export function quotationTotals(header: Record<string, any>, lines: Record<string, any>[], vatRate: number = DEFAULT_VAT_RATE) {
-  const tax = String(header.taxType || "EXCLUSIVE").toUpperCase();
-  const vatType: VatTypeV3 = (["INCLUSIVE", "INCLUSIVE_AUTO", "EXCLUSIVE", "NON_VAT"] as const).find((v) => v === tax) || (tax === "NONE" || tax === "EXEMPT" ? "NON_VAT" : "EXCLUSIVE");
-  const docDiscountType = header.docDiscountType === "PERCENT" ? "PERCENT" : "AMOUNT";
-  const docDiscountValue = num(header.docDiscountValue ?? header.docDiscountAmount);
-  const r = calculateERPDocument(
-    lines.map((l, i) => ({ id: String(i), qty: num(l.qty), costPrice: num(l.costPrice), projectPrice: num(l.unitPrice), retailPrice: num(l.unitPrice), whtRate: 0,
-      itemType: l.itemType, discountType: l.discountType, discountValue: num(l.discountValue), isGroupHeader: l.itemType === "GROUP_HEADER" })),
-    vatType, true, 0, vatRate, docDiscountType, docDiscountValue,
-  );
+  // สูตรเดียวกับหน้าจอ (src/lib/quotation-calc.ts) · หัก ณ ที่จ่ายรายบรรทัดไม่ใช้ที่นี่ (ดูด้านล่าง)
+  const r = quotationSummary({
+    lines, taxType: header.taxType, vatRate, whtRate: 0, ignoreLineWht: true,
+    docDiscountType: header.docDiscountType, docDiscountValue: num(header.docDiscountValue ?? header.docDiscountAmount),
+  });
   // ส่วนลดรวมเกินมูลค่ารายการ: calculateERPDocument คืนยอด 0 พร้อม error — ไม่รับบันทึกใบเสนอราคา 0 บาทโดยไม่รู้ตัว
   if (r.error) throw new ApiAuthError(400, r.error);
   const wht = r2(Math.min(Math.max(0, num(header.whtAmount)), whtOf(r.subTotal, 15)));

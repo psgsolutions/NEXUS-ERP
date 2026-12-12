@@ -46,9 +46,7 @@ import {
   NexusSearchInput
 } from "@/components/ui/Base";
 import { DocumentFlowStepper } from "@/components/ui/DocumentFlowStepper";
-import { ReceiptModal } from "@/components/finance/ReceiptModal";
 import { CustomerRefundsPanel } from "@/components/finance/CustomerRefundsPanel";
-import { PaymentModal } from "@/components/finance/PaymentModal";
 import { EmptyGuide } from "@/components/guide/Guidance";
 import { useAuth } from "@/context/AuthContext";
 import { db } from "@/lib/firebase-client";

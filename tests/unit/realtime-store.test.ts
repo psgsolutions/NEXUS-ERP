@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createRealtimeStore, type RealtimeStart } from "@/lib/realtime-store";
+import { createRealtimeStore, currentSnap, LOADING_SNAP, type RealtimeStart } from "@/lib/realtime-store";
 
 /** listener จำลอง: นับจำนวนครั้งที่เริ่ม/หยุด (เริ่มหนึ่งครั้ง = อ่านทั้ง collection หนึ่งรอบ) */
 function fake() {
@@ -101,5 +101,30 @@ describe("ที่เก็บ listener ใช้ร่วมกัน", () => 
     const s = createRealtimeStore(30 * MIN);
     expect(() => s.acquire("p", () => { throw new Error("boom"); }, () => {})).toThrow("boom");
     expect(s.has("p")).toBe(false);
+  });
+});
+
+describe("สถานะของรอบ render ปัจจุบัน (currentSnap)", () => {
+  const done = { data: [{ id: "old" }], loading: false, error: null };
+  const none = () => undefined;
+
+  it("ไม่ได้ขอข้อมูล = ไม่รอโหลด และไม่มีข้อมูลเดิมค้าง", () => {
+    expect(currentSnap({ key: "a", snap: done }, "", false, none)).toMatchObject({ data: [], loading: false });
+  });
+  it("ขอข้อมูลแต่ยังไม่รู้บริษัท = กำลังโหลด", () => {
+    expect(currentSnap({ key: "", snap: done }, "", true, none)).toBe(LOADING_SNAP);
+  });
+  it("เพิ่งรู้ว่าต้องอ่าน collection ไหน = กำลังโหลดทันทีในรอบนั้น (เดิมหลุดเป็นโหลดเสร็จหนึ่งรอบ)", () => {
+    const before = currentSnap({ key: "", snap: LOADING_SNAP }, "", false, none);
+    expect(before.loading).toBe(false);
+    expect(currentSnap({ key: "", snap: before }, "groups/g/products", true, none).loading).toBe(true);
+  });
+  it("สลับบริษัท = ไม่เห็นข้อมูลของบริษัทเดิม", () => {
+    expect(currentSnap({ key: "c1", snap: done }, "c2", true, none)).toMatchObject({ data: [], loading: true });
+  });
+  it("key เดิมใช้ค่าที่ถืออยู่ · key ใหม่ที่มีเก็บไว้แล้วใช้ได้เลย ไม่กะพริบ", () => {
+    const cached = { data: [{ id: "new" }], loading: false, error: null };
+    expect(currentSnap({ key: "c1", snap: done }, "c1", true, none)).toBe(done);
+    expect(currentSnap({ key: "c1", snap: done }, "c2", true, (k) => (k === "c2" ? cached : undefined))).toBe(cached);
   });
 });

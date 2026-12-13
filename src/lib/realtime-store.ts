@@ -21,6 +21,21 @@ interface Entry {
 }
 
 export const LOADING_SNAP: RealtimeSnap = { data: [], loading: true, error: null };
+/** ไม่ได้ขอข้อมูล (ไม่ระบุ collection) = ไม่ต้องรอโหลด */
+export const EMPTY_SNAP: RealtimeSnap = { data: [], loading: false, error: null };
+
+/** สถานะที่คอมโพเนนต์ถืออยู่ พร้อม key ของข้อมูลชุดนั้น */
+export interface HeldSnap { key: string; snap: RealtimeSnap }
+
+/**
+ * สถานะที่ต้องแสดงในรอบ render นี้: ใช้ค่าที่ถืออยู่เฉพาะเมื่อเป็นของ key ปัจจุบัน
+ * key เพิ่งเปลี่ยน (เช่น รู้เครือของบริษัทแล้ว หรือสลับบริษัท) = กำลังโหลดทันที ไม่ปล่อยให้ "โหลดเสร็จ" หรือข้อมูลของชุดเดิมหลุดออกไปหนึ่งรอบ
+ */
+export function currentSnap(held: HeldSnap, key: string, requested: boolean, peek: (key: string) => RealtimeSnap | undefined): RealtimeSnap {
+  if (!requested) return EMPTY_SNAP;
+  if (!key) return LOADING_SNAP;
+  return held.key === key ? held.snap : peek(key) || LOADING_SNAP;
+}
 
 export function createRealtimeStore(ttlMs: number) {
   const entries = new Map<string, Entry>();

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   ArrowLeft,
   Package,
@@ -98,7 +98,7 @@ function formFromProduct(p: any): typeof blankForm {
   return {
     sku: p?.sku || "", barcode: p?.barcode || "", name: p?.name || "", description: p?.description || p?.technicalSpecs || "",
     category: p?.category || "", subCategory: p?.subCategory || "", brand: p?.brand || "", model: p?.model || p?.mainModel || "",
-    partNumber: p?.partNumber || "", unit: p?.unit || "ชิ้น", warrantyMonths: n(p?.warrantyMonths), datasheetUrl: p?.datasheetUrl || "",
+    partNumber: p?.partNumber || "", unit: unitsEnabled(p) ? productBaseUnit(p) : (p?.unit || "ชิ้น"), warrantyMonths: n(p?.warrantyMonths), datasheetUrl: p?.datasheetUrl || "",
     lifecycleStatus: p?.lifecycleStatus || "ACTIVE",
     minStock: n(ic.minStock ?? p?.minStock), reorderPoint: n(ic.reorderPoint ?? p?.reorderPoint), maxStock: n(ic.maxStock ?? p?.maxStock),
     costWAC: n(p?.pricing?.costWAC ?? p?.costPrice), pricePOS: n(p?.pricing?.pricePOS ?? p?.unitPrice), priceProject: n(p?.pricing?.priceProject),
@@ -146,18 +146,29 @@ export default function ProductDetailPage() {
       .then((r) => r.json()).then((d) => d.success && setMasterCtx({ companyCount: d.companyCount, canEditMaster: !!d.canEditMaster?.products }))
       .catch(() => setMasterCtx(null));
   }, [companyId]);
+  const prevUnitsRef = useRef<{ id: string; enabled: boolean } | null>(null);
   useEffect(() => {
     if (!productId) return;
     const found = companyProducts.find((x: any) => x.id === productId);
     if (found) {
       const data = found as Product;
+      const nowEnabled = unitsEnabled(data);
+      const prev = prevUnitsRef.current;
+      // การโหลดครั้งแรกของสินค้าตัวนี้ (รวม ?edit=1) ต้องไม่นับเป็นการเปลี่ยน
+      const justConverted = prev !== null && prev.id === productId && !prev.enabled && nowEnabled;
+      prevUnitsRef.current = { id: productId, enabled: nowEnabled };
       setProduct(data);
-      // คงค่าที่กำลังพิมพ์ในโหมดแก้ไข แต่ซิงก์ unit/pricePOS เมื่อเปิดใช้หลายหน่วย (กันค่าเก่าค้างหลังแปลง/บันทึกราคาใน ProductUnitsCard)
-      if (!isEditMode) {
+      if (isEditMode && justConverted) {
+        // แปลงหน่วยระหว่างโหมดแก้ไข: รีเซ็ตทั้งฟอร์มตามหน่วยใหม่และออกจากโหมดแก้ไข กันส่งราคา/ขั้นต่ำหน่วยเดิมไปทับ
         setForm(formFromProduct(data));
-      } else if (unitsEnabled(data)) {
+        setIsEditMode(false);
+        setToast({ message: "หน่วยสินค้าเปลี่ยนแล้ว กรุณาตรวจและแก้ไขข้อมูลใหม่", isVisible: true, type: "warning" });
+      } else if (!isEditMode) {
+        setForm(formFromProduct(data));
+      } else if (nowEnabled) {
+        // คงค่าที่กำลังพิมพ์ในโหมดแก้ไข แต่ซิงก์ unit/pricePOS ของสินค้าที่เปิดใช้อยู่แล้ว
         const synced = formFromProduct(data);
-        setForm((prev) => ({ ...prev, unit: synced.unit, pricePOS: synced.pricePOS }));
+        setForm((prevForm) => ({ ...prevForm, unit: synced.unit, pricePOS: synced.pricePOS }));
       }
     }
     if (!productsLoading) setLoading(false);
@@ -574,7 +585,7 @@ export default function ProductDetailPage() {
                       className="w-full font-mono mono-numbers"
                     />
                   ) : (
-                    <ReadonlyFieldValue mono data-price-pos-units-locked={isMultiUnit ? "true" : undefined}>
+                    <ReadonlyFieldValue mono>
                       ฿{form.pricePOS.toLocaleString(undefined, { minimumFractionDigits: 2 })}
                     </ReadonlyFieldValue>
                   )}
@@ -629,8 +640,17 @@ export default function ProductDetailPage() {
               </div>
             </FormCard>
 
-            {/* การ์ดสินค้าหลายหน่วย (แสดงเฉพาะสินค้าที่นับสต็อก) */}
-            <ProductUnitsCard product={product} />
+            {/* การ์ดสินค้าหลายหน่วย (ซ่อนระหว่างโหมดแก้ไข กันแปลงหน่วยพร้อมฟอร์มที่ยังไม่ได้บันทึก) */}
+            {isEditMode ? (
+              !isService && (
+                <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/[0.03] border border-white/10 text-white/65">
+                  <Lock size={15} className="text-white/45 shrink-0" />
+                  <p className="text-[12px] font-medium">บันทึกหรือยกเลิกการแก้ไขก่อน จึงตั้งหน่วยสินค้าได้</p>
+                </div>
+              )
+            ) : (
+              <ProductUnitsCard product={product} />
+            )}
           </>
         )}
 
@@ -791,7 +811,7 @@ export default function ProductDetailPage() {
       </FormCard>
 
       {/* ผู้ขายสินค้านี้ (ผูกจากหน้าผู้ขาย › สินค้าที่ขาย) */}
-      <ProductSuppliersBox config={(product as any).supplierConfig} />
+      <ProductSuppliersBox config={(product as any).supplierConfig} unit={isMultiUnit ? unitLabel : undefined} />
 
       {/* ราคาทุนแต่ละล็อตที่รับเข้า เทียบต้นทุนเฉลี่ย */}
       {companyId && String((product as any).itemType || "").toUpperCase() === "SERVICE"

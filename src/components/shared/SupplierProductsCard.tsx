@@ -122,12 +122,16 @@ export function SupplierProductsCard({ supplierId }: { supplierId: string }) {
             )}
           </div>
           {pick && (
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+            <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-start">
               <FormField label="รหัสสินค้าของผู้ขาย"><PillInput value={form.supplierSku} onChange={(e) => setForm({ ...form, supplierSku: e.target.value })} className="w-full h-9 text-sm font-mono" /></FormField>
               <FormField label={pickMultiUnit ? `ราคาทุนล่าสุด (บาท/${pickMainUnit})` : "ราคาทุนล่าสุด (บาท)"}><PillInput inputMode="decimal" value={form.latestCost} onChange={(e) => setForm({ ...form, latestCost: e.target.value.replace(/[^\d.]/g, "") })} className="w-full h-9 text-sm font-mono text-right" /></FormField>
               <FormField label="รอสินค้า (วัน)"><PillInput inputMode="numeric" value={form.leadTimeDays} onChange={(e) => setForm({ ...form, leadTimeDays: e.target.value.replace(/\D/g, "") })} className="w-full h-9 text-sm font-mono text-right" /></FormField>
-              <PillCheckbox label="เป็นผู้ขายหลัก" checked={form.isPrimary} onChange={(e) => setForm({ ...form, isPrimary: e.target.checked })} />
-              <PillButton variant="confirm" onClick={add} disabled={busy} className="h-9 px-4 text-xs"><Link2 size={13} /> เชื่อมสินค้า</PillButton>
+              <div data-field-action-align="" className="pt-[22px] min-h-[54px] flex items-center">
+                <PillCheckbox label="เป็นผู้ขายหลัก" checked={form.isPrimary} onChange={(e) => setForm({ ...form, isPrimary: e.target.checked })} />
+              </div>
+              <div data-field-action-align="" className="pt-[22px] flex items-center">
+                <PillButton variant="confirm" onClick={add} disabled={busy} className="w-full h-9 px-4 text-xs"><Link2 size={13} /> เชื่อมสินค้า</PillButton>
+              </div>
             </div>
           )}
         </div>

@@ -1137,6 +1137,7 @@ export default function QuotationCreationPage() {
           priceVat={taxType === "NON_VAT" ? undefined : { rate: vatRate, included: vatIncludedRate(taxType, vatRate) > 0 }}
           customerId={selectedCustomerId}
           priceDeviationWarningPercent={priceDeviationWarningPercent}
+          unitMode="sale"
         />
       </FormCard>
 

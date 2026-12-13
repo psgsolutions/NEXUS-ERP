@@ -3,7 +3,7 @@
 import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { PillButton, cn } from "./Base";
+import { PillButton, cn, nodeText } from "./Base";
 import { OverflowTip, useOverflowTip } from "./OverflowTip";
 
 export type FormCardAccent = "teal" | "blue" | "purple" | "emerald" | "amber" | "warning" | "rose";
@@ -98,14 +98,16 @@ export function FormCard({
 export interface FormFieldProps {
   /** ป้ายชื่อช่อง (11px สีจาง เยื้องให้ตรงแนวข้อมูล 15px) — รองรับเครื่องหมาย * ท้ายข้อความหรือ prop required */
   label: React.ReactNode;
+  /** หน่วยต่อท้ายป้าย เช่น "(บาท/ขด)" — ไม่ถูกตัดหายเมื่อช่องแคบ (ถ้าไม่ส่ง จะแยกวงเล็บหน่วยท้าย label ให้อัตโนมัติ) */
+  unit?: React.ReactNode;
   required?: boolean;
   /** ไอคอนคำอธิบายเพิ่มเติมข้างลาเบล เช่น <InfoTip text="..." /> */
   tip?: React.ReactNode;
   /** ปุ่มย่อยหรือสถานะขวาบนของลาเบล เช่น "กำลังโหลด..." หรือ "ใช้ที่อยู่เปิดบิล" */
   action?: React.ReactNode;
-  /** ข้อความอธิบายเสริมใต้ช่อง */
+  /** ข้อความอธิบายเสริมใต้ช่อง (ซ่อนอัตโนมัติเมื่อมี error) */
   hint?: React.ReactNode;
-  /** ข้อความผิดพลาดใต้ช่อง */
+  /** ข้อความผิดพลาดใต้ช่อง (แสดงแทน hint) */
   error?: React.ReactNode;
   htmlFor?: string;
   className?: string;
@@ -113,13 +115,23 @@ export interface FormFieldProps {
   children: React.ReactNode;
 }
 
+/** แยกวงเล็บหน่วยท้ายชื่อช่อง เช่น "ราคาขาย (บาท/ขด)" เพื่อให้ชื่อช่องตัดด้วย … แทนที่จะตัดหน่วยหาย */
+export function splitLabelUnit(label: string): { text: string; unit: string | null } {
+  const trimmed = label.trim();
+  const match = trimmed.match(/^(.+?)\s*(\([^(),·]{1,24}\))$/);
+  if (!match) return { text: trimmed, unit: null };
+  return { text: match[1].trimEnd(), unit: match[2] };
+}
+
 /**
- * ช่องกรอกมาตรฐานภายใน FormCard (กฎแยกสายตา 1ก + 2ก)
- * - ลาเบล: 11px font-medium text-white/45 pl-2.5
- * - ข้อมูล: 15px font-semibold (จัดการอัตโนมัติผ่าน .nexus-clean-form ใน FormCard)
+ * ช่องกรอกมาตรฐานภายใน FormCard (กฎแยกสายตา 1ก + 2ก + แนวแถวคงที่)
+ * - แถวหัวช่องสูงคงที่ h-5 (20px) ทั้งแบบมีและไม่มี action/tip เพื่อให้ช่องในแถว items-start ตรงระดับเดียวกันเสมอ
+ * - ลาเบลบรรทัดเดียว ตัดด้วย … พร้อมชี้ดูข้อความเต็มผ่าน OverflowTip และแยกหน่วยท้ายป้ายไม่ให้ถูกตัดหาย
+ * - ใต้ช่องแสดงอย่างเดียว: มี error แสดง error แทน hint ด้วยขนาดและระยะเท่ากัน
  */
 export function FormField({
   label,
+  unit,
   required,
   tip,
   action,
@@ -130,47 +142,89 @@ export function FormField({
   style,
   children,
 }: FormFieldProps) {
+  const labelAnchorRef = useRef<HTMLLabelElement>(null);
+  const labelTextRef = useRef<HTMLSpanElement>(null);
+  const labelTip = useOverflowTip(labelTextRef);
+  const [overflowText, setOverflowText] = useState("");
+
   let renderedLabel: React.ReactNode = label;
+  let renderedUnit: React.ReactNode = unit;
   let showRequired = Boolean(required);
 
   if (typeof label === "string") {
-    const trimmed = label.trim();
-    if (trimmed.endsWith("*")) {
+    let working = label.trim();
+    if (working.endsWith("*")) {
       showRequired = true;
-      renderedLabel = trimmed.slice(0, -1).trimEnd();
+      working = working.slice(0, -1).trimEnd();
+    }
+    if (renderedUnit === undefined) {
+      const split = splitLabelUnit(working);
+      renderedLabel = split.text;
+      renderedUnit = split.unit ?? undefined;
+    } else {
+      renderedLabel = working;
     }
   }
 
-  const labelEl = (
-    <label
-      htmlFor={htmlFor}
-      className="text-[11px] font-medium text-white/45 pl-2.5 leading-tight flex items-center gap-1 min-w-0"
-    >
-      <span className="truncate">
-        {renderedLabel}
-        {showRequired && <span className="text-danger ml-0.5">*</span>}
-      </span>
-      {tip && <span className="shrink-0 inline-flex items-center">{tip}</span>}
-    </label>
-  );
+  const handleLabelEnter = () => {
+    labelTip.onMouseEnter();
+    const el = labelTextRef.current;
+    if (el && el.scrollWidth > el.clientWidth + 1) {
+      const full = [nodeText(renderedLabel).trim(), renderedUnit ? nodeText(renderedUnit).trim() : ""]
+        .filter(Boolean)
+        .join(" ");
+      setOverflowText(full);
+    }
+  };
 
   return (
-    <div className={cn("space-y-0.5 min-w-0", className)} style={style}>
-      {action !== undefined ? (
-        <div data-compact-controls="" className="flex items-center justify-between gap-2">
-          {labelEl}
+    <div data-form-field="" className={cn("flex flex-col gap-0.5 min-w-0", className)} style={style}>
+      <div
+        data-form-field-header=""
+        data-compact-controls=""
+        className="h-5 flex items-center justify-between gap-2 min-w-0"
+      >
+        <label
+          ref={labelAnchorRef}
+          htmlFor={htmlFor}
+          onMouseEnter={handleLabelEnter}
+          onMouseLeave={labelTip.onMouseLeave}
+          className="text-[11px] font-medium text-white/50 pl-2.5 leading-none flex items-center gap-1 min-w-0 flex-1 overflow-hidden"
+        >
+          <span ref={labelTextRef} className="truncate min-w-0">
+            {renderedLabel}
+          </span>
+          {renderedUnit && (
+            <span data-field-unit="" className="shrink-0 whitespace-nowrap text-white/60">
+              {renderedUnit}
+            </span>
+          )}
+          {showRequired && <span className="text-danger shrink-0">*</span>}
+          {tip && <span className="shrink-0 inline-flex items-center">{tip}</span>}
+        </label>
+        {action !== undefined && (
           <div className="shrink-0 flex items-center gap-1.5">{action}</div>
+        )}
+      </div>
+      <div data-field-control="" className="min-w-0">
+        {children}
+      </div>
+      {error ? (
+        <p
+          data-field-message="error"
+          className="text-[11px] font-semibold text-rose-400 px-2.5 pt-1 leading-snug break-words"
+        >
+          {error}
+        </p>
+      ) : hint ? (
+        <div
+          data-field-message="hint"
+          className="text-[11px] font-medium text-white/65 px-2.5 pt-1 leading-snug break-words"
+        >
+          {hint}
         </div>
-      ) : (
-        labelEl
-      )}
-      {children}
-      {error && (
-        <p className="text-[11px] font-bold text-danger mt-0.5 pl-2.5 leading-snug">{error}</p>
-      )}
-      {hint && (
-        <div className="text-[12px] text-white/55 px-2.5 pt-0.5 leading-relaxed">{hint}</div>
-      )}
+      ) : null}
+      <OverflowTip anchorRef={labelAnchorRef} open={labelTip.show} text={overflowText} />
     </div>
   );
 }

@@ -26,6 +26,8 @@ import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { THAI_DEFAULTS } from "@/lib/company-settings";
 import { lineAmounts, lineDiscountTypeOf } from "@/lib/line-amounts";
 import { computeDocTotals } from "@/lib/doc-totals";
+import { lineUnitOptions, saleLineForUnit } from "@/lib/line-units";
+import { productBaseUnit } from "@/lib/product-units";
 
 export interface DocumentItemsTableProps {
   items: any[];
@@ -41,6 +43,8 @@ export interface DocumentItemsTableProps {
   customerId?: string;
   /** เลขเอกสาร (เช่น QT-…) — ส่งต่อเป็นที่มาเมื่อสร้างใบขอซื้อจาก BOM ทั้งใบ */
   docRef?: string;
+  /** โหมดเลือกหน่วยสินค้า ("sale" = เอกสารขายที่เปลี่ยนหน่วยจากตารางหน่วยสินค้าได้) */
+  unitMode?: "sale";
 }
 
 /* ---------------------------------------------------------------------------
@@ -59,7 +63,7 @@ const COL_ALIGN: Partial<Record<ColKey, string>> = { name: "text-left", price: "
 
 // ความกว้างแต่ละคอลัมน์ต่อระดับ (ผลรวม + ช่องว่าง ต้องไม่เกินเกณฑ์ใน pickTier)
 const TIER_COLUMNS: Record<Tier, [ColKey, string][]> = {
-  full: [["seq", "28px"], ["type", "76px"], ["sku", "100px"], ["name", "minmax(160px,1fr)"], ["more", "28px"], ["qty", "60px"], ["unit", "56px"], ["price", "92px"], ["discount", "84px"], ["wht", "56px"], ["amount", "100px"], ["actions", "56px"]],
+  full: [["seq", "28px"], ["type", "76px"], ["sku", "90px"], ["name", "minmax(146px,1fr)"], ["more", "28px"], ["qty", "60px"], ["unit", "80px"], ["price", "92px"], ["discount", "84px"], ["wht", "56px"], ["amount", "100px"], ["actions", "56px"]],
   mid: [["seq", "28px"], ["sku", "88px"], ["name", "minmax(160px,1fr)"], ["more", "28px"], ["qty", "56px"], ["price", "92px"], ["amount", "96px"], ["actions", "56px"]],
   small: [["seq", "28px"], ["name", "minmax(136px,1fr)"], ["more", "28px"], ["qty", "60px"], ["price", "92px"], ["amount", "96px"], ["actions", "56px"]],
   compact: [["seq", "24px"], ["name", "minmax(96px,1fr)"], ["more", "28px"], ["qty", "52px"], ["amount", "88px"]],
@@ -221,7 +225,8 @@ const InlineRow = ({
   bom,
   markupVatRate,
   includedVatRate = 0,
-  whtRates = THAI_DEFAULTS.whtRates
+  whtRates = THAI_DEFAULTS.whtRates,
+  unitMode
 }: any) => {
   const { role, roles, checkPermission } = useAuth();
   const canEditProduct = checkPermission ? checkPermission("inventory:edit") : can(roles, "inventory:edit");
@@ -237,13 +242,52 @@ const InlineRow = ({
     return availableProducts.find((p: any) => p.id === item.productId || (item.sku && (p.sku === item.sku || p.code === item.sku)));
   }, [availableProducts, item.productId, item.sku]);
 
-  const standardPrice = matchedProduct ? Number(matchedProduct.price || 0) : 0;
+  // หน่วยสินค้าหลายขนาด (เฉพาะหน้าเอกสารขายที่ส่ง unitMode="sale" และเป็นสินค้าปกติที่ไม่ใช่ BOM)
+  const rawProduct = matchedProduct?.raw ?? matchedProduct ?? null;
+  const isSaleUnitRow = unitMode === "sale" && item.itemType === "PRODUCT" && !lineSpec(item);
+  const unitOptions = useMemo(
+    () => (isSaleUnitRow && rawProduct ? lineUnitOptions(rawProduct) : []),
+    [isSaleUnitRow, rawProduct]
+  );
+  const isMultiUnit = unitOptions.length > 0;
+  const baseUnit = rawProduct ? productBaseUnit(rawProduct) : (item.unit || "ชิ้น");
+  const stockUnit = unitMode === "sale" ? baseUnit : (item.unit || "ชิ้น");
+  const currentUnit = String(item.unit || "").trim();
+  const unitSale = useMemo(
+    () => (isMultiUnit && rawProduct ? saleLineForUnit(rawProduct, currentUnit) : null),
+    [isMultiUnit, rawProduct, currentUnit]
+  );
+  const isUnitInvalid = isMultiUnit && unitSale === null;
+
+  const standardPrice = isMultiUnit
+    ? (unitSale ? Number(unitSale.price || 0) : 0)
+    : matchedProduct ? Number(matchedProduct.price || 0) : 0;
   const thresholdPrice = standardPrice > 0 ? standardPrice * (1 - (priceDeviationWarningPercent || 10) / 100) : 0;
   // งาน BOM มีตัวแปร: ราคาตามระยะของบรรทัด ไม่เทียบราคามาตรฐาน (ใช้เตือน markup แทน)
   // เทียบราคามาตรฐาน/ต้นทุนด้วยราคาก่อน VAT
   const netPrice = exVat(item.price, includedVatRate);
   const isBelowStandard = !lineSpec(item) && standardPrice > 0 && netPrice > 0 && netPrice < thresholdPrice;
   const deviationPercent = isBelowStandard ? Math.round(((standardPrice - netPrice) / standardPrice) * 100) : 0;
+
+  const handleUnitChange = (nextUnit: string) => {
+    if (isLocked || !rawProduct) return;
+    const next = saleLineForUnit(rawProduct, nextUnit);
+    if (!next) return;
+    updateItemFields(
+      item.id,
+      withAutoPrice(
+        {
+          unit: next.unit,
+          price: next.price,
+          cost: next.cost,
+          costPrice: next.costPrice,
+          priceBase: undefined,
+          vatMarkup: undefined,
+        },
+        markupVatRate
+      )
+    );
+  };
 
   const filteredProducts = useMemo(() => {
     if (!searchTerm || !searchTerm.trim()) return availableProducts;
@@ -262,11 +306,15 @@ const InlineRow = ({
     const pId = product.id;
     const pSku = product.sku || product.productCode || product.code || "";
     const pName = product.name || product.productName || "ไม่ระบุชื่อสินค้า";
-    const pUnit = product.unit || product.productUnit || "ชิ้น";
-    const pPrice = product.price ?? product.unitPrice ?? product.retailPrice ?? product.pricing?.pricePOS ?? product.pricing?.priceProject ?? 0;
-    const pCost = product.cost ?? product.costPrice ?? product.costWAC ?? product.pricing?.costWAC ?? 0;
-    const pStock = product.currentStock ?? product.stock ?? product.quantity ?? 0;
     const pItemType = product.itemType || "PRODUCT";
+    const raw = product.raw ?? product;
+    const baseSale = unitMode === "sale" && pItemType === "PRODUCT" && lineUnitOptions(raw).length > 0
+      ? saleLineForUnit(raw, productBaseUnit(raw))
+      : null;
+    const pUnit = baseSale ? baseSale.unit : (product.unit || product.productUnit || "ชิ้น");
+    const pPrice = baseSale ? baseSale.price : (product.price ?? product.unitPrice ?? product.retailPrice ?? product.pricing?.pricePOS ?? product.pricing?.priceProject ?? 0);
+    const pCost = baseSale ? baseSale.cost : (product.cost ?? product.costPrice ?? product.costWAC ?? product.pricing?.costWAC ?? 0);
+    const pStock = product.currentStock ?? product.stock ?? product.quantity ?? 0;
 
     const selectedObj = {
       productId: pId,
@@ -283,6 +331,8 @@ const InlineRow = ({
       datasheetUrl: product.datasheetUrl || "",
       // สูตรงานบริการ (วัสดุต่อหน่วย + ค่าแรง) — ใช้ตัดวัสดุตอนส่งของ/เบิกงาน · ไม่มีสูตร = ล้างของเดิม
       recipe: product.recipe || null,
+      priceBase: undefined,
+      vatMarkup: undefined,
     };
 
     if (onProductSelected) {
@@ -519,22 +569,58 @@ const InlineRow = ({
     <div className="text-center"><span className="font-mono text-[12px] text-white/80 not-italic">{item.qty}</span></div>
   );
 
-  const renderUnit = (inPanel = false) => !isLocked ? (
-    <PillInput
-      type="text"
-      placeholder="หน่วย"
-      value={item.unit || ""}
-      onChange={(e) => updateItem(item.id, "unit", e.target.value)}
-      onFocus={() => { unitOnFocus.current = item.unit || ""; }}
-      onBlur={() => { if (!String(item.unit || "").trim() && unitOnFocus.current) updateItem(item.id, "unit", unitOnFocus.current); }}
-      className={cn(
-        "w-full h-8 px-1 rounded-full border text-center font-bold text-[12px] text-white/80 focus:outline-none transition-colors not-italic",
-        rowInputSurface(inPanel)
-      )}
-    />
-  ) : (
-    <div className="text-center"><p className="font-bold text-[12px] text-white/60 not-italic">{item.unit || "ชิ้น"}</p></div>
-  );
+  const renderUnit = (inPanel = false) => {
+    if (isLocked) {
+      return (
+        <div className={cn("min-w-0", !inPanel && "text-center")}>
+          <p className="font-bold text-[12px] text-white/60 not-italic truncate" title={item.unit || "ชิ้น"}>
+            {item.unit || "ชิ้น"}
+          </p>
+        </div>
+      );
+    }
+    if (isMultiUnit) {
+      return (
+        <div
+          className="min-w-0 w-full"
+          title={isUnitInvalid ? `หน่วย "${currentUnit || "-"}" ไม่อยู่ในสายหน่วยของสินค้า กรุณาเลือกหน่วยใหม่` : undefined}
+          data-unit-invalid={isUnitInvalid ? "1" : undefined}
+        >
+          {/* ใส่ noUsageSort เมื่อ claude/frequent-choices รวมเข้า main (รักษาลำดับใหญ่ไปเล็กจาก lineUnitOptions) */}
+          <PillSelect
+            value={currentUnit}
+            placeholder={currentUnit || "เลือกหน่วย"}
+            onChange={(e) => handleUnitChange(e.target.value)}
+            aria-label="หน่วยสินค้า"
+            className={cn(
+              inPanel ? "h-8 pl-2.5 pr-6 text-[12px]" : "h-8 pl-2 pr-6 text-[12px]",
+              isUnitInvalid
+                ? "border-warning/60 text-warning bg-warning/[0.06] font-bold hover:border-warning"
+                : "text-white/90 font-bold"
+            )}
+          >
+            {unitOptions.map((u) => (
+              <option key={u} value={u}>{u}</option>
+            ))}
+          </PillSelect>
+        </div>
+      );
+    }
+    return (
+      <PillInput
+        type="text"
+        placeholder="หน่วย"
+        value={item.unit || ""}
+        onChange={(e) => updateItem(item.id, "unit", e.target.value)}
+        onFocus={() => { unitOnFocus.current = item.unit || ""; }}
+        onBlur={() => { if (!String(item.unit || "").trim() && unitOnFocus.current) updateItem(item.id, "unit", unitOnFocus.current); }}
+        className={cn(
+          "w-full h-8 px-1 rounded-full border text-center font-bold text-[12px] text-white/80 focus:outline-none transition-colors not-italic",
+          rowInputSurface(inPanel)
+        )}
+      />
+    );
+  };
 
   const priceText = item.price ? Number(item.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
   const hasPriceWarning = isBelowStandard || (lowMarkup && canSeeCost);
@@ -632,13 +718,14 @@ const InlineRow = ({
     </div>
   ) : null;
 
-  // ปุ่มรายละเอียด: จุดสีบอกว่ามีเรื่องต้องดูในแผง (หมดคลัง > ราคาต่ำกว่ามาตรฐาน > มีรายละเอียด)
+  // ปุ่มรายละเอียด: จุดสีบอกว่ามีเรื่องต้องดูในแผง (หมดคลัง > หน่วยนอกสาย / ราคาต่ำกว่ามาตรฐาน > มีรายละเอียด)
   const alerts = [
     isOutOfStock && "สินค้าหมดคลัง",
+    isUnitInvalid && !isLocked && `หน่วย "${currentUnit || "-"}" ไม่อยู่ในสายหน่วยสินค้า กรุณาเลือกหน่วยใหม่`,
     isBelowStandard && `ต่ำกว่าราคามาตรฐาน ${deviationPercent}%`,
   ].filter(Boolean) as string[];
   const dotClass = isOutOfStock ? "bg-danger shadow-[0_0_8px_rgba(255,59,48,0.9)]"
-    : isBelowStandard ? "bg-warning shadow-[0_0_8px_rgba(255,204,0,0.9)]"
+    : (isUnitInvalid && !isLocked) || isBelowStandard ? "bg-warning shadow-[0_0_8px_rgba(255,204,0,0.9)]"
     : hasDetails ? "bg-nexus-teal shadow-[0_0_8px_rgba(34,211,238,0.9)]" : "";
   const renderMore = () => (
     <div className="flex justify-center items-center">
@@ -667,7 +754,7 @@ const InlineRow = ({
     name: () => <div className="relative min-w-0">{renderName()}</div>,
     more: renderMore,
     qty: () => <div className="flex justify-center items-center">{renderQty()}</div>,
-    unit: () => <div className="flex justify-center items-center">{renderUnit()}</div>,
+    unit: () => <div className="min-w-0">{renderUnit()}</div>,
     price: () => <div className="min-w-0">{renderPrice()}</div>,
     discount: () => <div className="flex justify-center items-center">{renderDiscount()}</div>,
     wht: () => <div className="flex justify-center items-center">{renderWht()}</div>,
@@ -706,6 +793,18 @@ const InlineRow = ({
         {visible.map((k) => <React.Fragment key={k}>{cellFor[k]()}</React.Fragment>)}
       </div>
 
+      {isUnitInvalid && !isLocked && (
+        <div
+          data-unit-invalid-warning=""
+          className="px-3 py-1.5 bg-warning/10 border-b border-warning/30 text-[12px] font-bold text-warning flex items-center gap-1.5"
+        >
+          <AlertTriangle size={13} className="shrink-0" />
+          <span className="min-w-0 break-words">
+            หน่วย &ldquo;{currentUnit || "-"}&rdquo; ไม่อยู่ในสายหน่วยของสินค้านี้ กรุณาเลือกหน่วยใหม่จากรายการ
+          </span>
+        </div>
+      )}
+
       {/* แผงรายละเอียดเพิ่มเติมของรายการ */}
       {isExpanded && (
         <div className={cn("px-4 py-4 bg-black/40 border-b border-white/5 gap-4 relative z-0 shadow-inner grid", narrowPanel ? "grid-cols-1" : "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_240px]")}>
@@ -736,7 +835,7 @@ const InlineRow = ({
               {hiddenFields.map((f) => (
                 <div key={f.key} className="space-y-1 min-w-0">
                   <label className="text-[12px] text-white/60 font-semibold">{f.label}</label>
-                  <div>{f.render()}</div>
+                  <div className="min-w-0">{f.render()}</div>
                 </div>
               ))}
             </div>
@@ -788,8 +887,8 @@ const InlineRow = ({
               </div>
             )}
 
-            {/* ราคาเปรียบเทียบจากผู้จำหน่าย (เดิมซ้อนอยู่ใต้ช่องราคา) */}
-            {!isLocked && (item.productId || item.name) && (
+            {/* ราคาเปรียบเทียบจากผู้จำหน่าย (เดิมซ้อนอยู่ใต้ช่องราคา) · ซ่อนเมื่อสินค้าหลายหน่วยเพราะยังไม่รองรับการแปลงหน่วย */}
+            {!isLocked && !isMultiUnit && (item.productId || item.name) && (
               <div className="pt-2 border-t border-white/10 space-y-1.5">
                 <label className="text-[12px] text-nexus-teal font-semibold tracking-wider">ราคาเปรียบเทียบจากผู้จำหน่าย</label>
                 <SupplierPriceSelector
@@ -809,35 +908,41 @@ const InlineRow = ({
 
             {item.itemType === 'PRODUCT' && (
               <div className="flex justify-between items-center gap-2">
-                <span className="text-[12px] text-white/60">คงเหลือในคลัง:</span>
-                <span className={cn("text-[12px] font-mono font-bold", (item.currentStock || 0) > 0 ? "text-nexus-teal" : "text-danger")}>
-                  {isOutOfStock ? "สินค้าหมดคลัง" : `${item.currentStock || 0} ${item.unit || "ชิ้น"}`}
+                <span className="text-[12px] text-white/60 shrink-0">คงเหลือในคลัง:</span>
+                <span
+                  className={cn("text-[12px] font-mono font-bold text-right truncate min-w-0", (item.currentStock || 0) > 0 ? "text-nexus-teal" : "text-danger")}
+                  title={isOutOfStock ? "สินค้าหมดคลัง" : `${item.currentStock || 0} ${stockUnit}`}
+                >
+                  {isOutOfStock ? "สินค้าหมดคลัง" : `${item.currentStock || 0} ${stockUnit}`}
                 </span>
               </div>
             )}
 
             {standardPrice > 0 && (
               <div className="flex justify-between items-center gap-2">
-                <span className="text-[12px] text-white/60">ราคามาตรฐาน:</span>
-                <span className="text-[12px] font-mono font-bold text-white/80">{formatCurrency(standardPrice)}</span>
+                <span className="text-[12px] text-white/60 shrink-0">ราคามาตรฐาน:</span>
+                <span className="text-[12px] font-mono font-bold text-white/80 text-right truncate min-w-0">{formatCurrency(standardPrice)}</span>
               </div>
             )}
             {isBelowStandard && (
               <div className="text-[12px] font-bold text-warning bg-warning/10 border border-warning/30 rounded-xl px-2 py-1 flex items-center gap-1">
-                <AlertTriangle size={12} /> ต่ำกว่าราคามาตรฐาน {deviationPercent}%
+                <AlertTriangle size={12} className="shrink-0" /> ต่ำกว่าราคามาตรฐาน {deviationPercent}%
               </div>
             )}
 
-            {item.productId && item.itemType === "PRODUCT" && (
+            {item.productId && item.itemType === "PRODUCT" && (!isMultiUnit || currentUnit === baseUnit) && (
               <PriceBasePanel productId={item.productId} qty={Number(item.qty) || 1} customerId={customerId} currentPrice={netPrice} currentBase={item.priceBase}
                 disabled={isLocked} onApply={(v) => updateItemFields(item.id, withAutoPrice({ price: v.price, priceBase: v.priceBase, ...(v.cost !== undefined ? { cost: v.cost, costPrice: v.cost } : {}) }, markupVatRate))} />
             )}
             {canSeeCost && (
               <>
                 <div className="flex justify-between items-center gap-2">
-                  <span className="text-[12px] text-white/60">ต้นทุนเฉลี่ย:</span>
-                  <span className="text-[12px] font-mono font-bold text-white/80">
-                    {formatCurrency(item.cost ?? item.costPrice ?? 0)} บาท
+                  <span className="text-[12px] text-white/60 shrink-0">ต้นทุนเฉลี่ย:</span>
+                  <span
+                    className="text-[12px] font-mono font-bold text-white/80 text-right truncate min-w-0"
+                    title={unitMode === "sale" ? `${formatCurrency(item.cost ?? item.costPrice ?? 0)} บาท/${currentUnit || baseUnit}` : undefined}
+                  >
+                    {formatCurrency(item.cost ?? item.costPrice ?? 0)} {unitMode === "sale" ? `บาท/${currentUnit || baseUnit}` : "บาท"}
                   </span>
                 </div>
                 <div className="flex justify-between items-center gap-2 pt-2 border-t border-white/5 mt-1">
@@ -863,7 +968,8 @@ export function DocumentItemsTable({
   customerId,
   docRef,
   markupVatRate,
-  priceVat
+  priceVat,
+  unitMode
 }: DocumentItemsTableProps) {
   const [isConfirmingClear, setIsConfirmingClear] = useState(false);
   // แถวร่าง: เห็นบนจอแต่ยังไม่อยู่ในเอกสาร จนกว่าจะมีชื่อ/รหัสสินค้า (จึงไม่ถูกบันทึกเป็นแถวว่าง)
@@ -914,6 +1020,7 @@ export function DocumentItemsTable({
           itemType: p.itemType || "PRODUCT",
           details: p.details || p.description || "",
           datasheetUrl: p.datasheetUrl || "",
+          raw: p,
           ...(() => { const r = recipeOf(p); return r ? { cost: r.cost, recipe: r.recipe, details: [r.details, p.details || p.description || ""].filter(Boolean).join("\n"), unit: r.recipe.unit || p.unit || "งาน" } : {}; })(),
         });
       }
@@ -1016,22 +1123,7 @@ export function DocumentItemsTable({
 
   const onProductSelected = (id: number, product: any) => {
     if (isLocked) return;
-    const existingItemIndex = items.findIndex(i => i.productId === product.id && i.id !== id);
-    if (existingItemIndex !== -1) {
-      const newItems = [...items];
-      newItems[existingItemIndex] = {
-        ...newItems[existingItemIndex],
-        qty: (Number(newItems[existingItemIndex].qty) || 0) + 1
-      };
-      const currentRowIndex = newItems.findIndex(i => i.id === id);
-      if (currentRowIndex !== -1) {
-        newItems.splice(currentRowIndex, 1);
-      }
-      if (draft?.id === id) setDraft(newLine());
-      notifyChange(newItems);
-    } else {
-      updateItemFields(id, product);
-    }
+    updateItemFields(id, product);
   };
 
   const updateItemFields = (id: number, fields: any) => {
@@ -1094,6 +1186,7 @@ export function DocumentItemsTable({
             markupVatRate={markupVatRate}
             includedVatRate={priceVat?.included ? priceVat.rate : 0}
             whtRates={whtRates}
+            unitMode={unitMode}
           />
         ))}
         {items.length === 0 && !draftOpen && (

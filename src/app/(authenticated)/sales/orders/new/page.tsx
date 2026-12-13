@@ -287,6 +287,7 @@ export default function SalesOrderPage() {
         <DocumentItemsTable
           items={items}
           onChange={setItems}
+          unitMode="sale"
         />
       </FormCard>
 

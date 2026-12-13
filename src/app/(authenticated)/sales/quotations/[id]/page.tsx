@@ -1293,12 +1293,14 @@ export default function QuotationEditPage() {
         <DocumentItemsTable
           items={items}
           onChange={setItems}
+          isLocked={isLocked}
           taxType={taxType}
           markupVatRate={taxType === "INCLUSIVE_AUTO" ? vatRate : undefined}
           priceVat={taxType === "NON_VAT" ? undefined : { rate: vatRate, included: vatIncludedRate(taxType, vatRate) > 0 }}
           customerId={selectedCustomerId}
           priceDeviationWarningPercent={priceDeviationWarningPercent}
           docRef={quotationNumber}
+          unitMode="sale"
         />
       </FormCard>
 

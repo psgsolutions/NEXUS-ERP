@@ -53,8 +53,9 @@ export interface StockText {
   packs: PackQty[];
 }
 
-/** ข้อความสต็อกของสินค้า · ไม่ได้เปิดหลายหน่วย = จำนวนและหน่วยเดิม */
+/** ข้อความสต็อกของสินค้า · ไม่ได้เปิดหลายหน่วย = นับตาม unit (หน้าสินค้าแก้เฉพาะ unit ค่า baseUnit อาจเป็นของเก่า) */
 export function stockText(product: Doc | null | undefined, baseQty: unknown, locale = "th-TH"): StockText {
+  if (!unitsEnabled(product)) product = { unit: product?.unit || product?.baseUnit };
   const chain = productUnitChain(product), main = productMainUnit(product);
   const text = packsText(baseQty, chain, main.unit, locale), baseText = `${fmt(num(baseQty), locale)} ${main.baseUnit}`;
   return { text, baseText: text === baseText || num(baseQty) === 0 ? null : baseText, packs: splitPacks(baseQty, chain, main.unit) };

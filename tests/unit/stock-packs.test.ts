@@ -18,6 +18,8 @@ describe("แสดงสต็อกเป็นหน่วยหลัก", (
     expect(stockText(cable, -315).text).toBe("-1 ขด 10 เมตร");
     expect(stockText(cable, 305.5).text).toBe("1 ขด 0.5 เมตร");
     expect(stockText({ unit: "ตัว" }, 12)).toMatchObject({ text: "12 ตัว", baseText: null });
+    expect(stockText({ unit: "กล่อง", baseUnit: "ชิ้น" }, 3)).toMatchObject({ text: "3 กล่อง", baseText: null });
+    expect(stockText(undefined, 2).text).toBe("2 ชิ้น");
   });
   it("หลายชั้น และไม่ขึ้นไปใหญ่กว่าหน่วยหลัก", () => {
     expect(packsText(4235, rj45, "ลัง")).toBe("2 ลัง 2 กล่อง 3 แพ็ค 5 หัว");

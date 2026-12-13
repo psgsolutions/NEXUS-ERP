@@ -1,9 +1,10 @@
 "use client";
 
-import React from "react";
+import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { PillButton, cn } from "./Base";
+import { OverflowTip, useOverflowTip } from "./OverflowTip";
 
 export type FormCardAccent = "teal" | "blue" | "purple" | "emerald" | "amber" | "warning" | "rose";
 
@@ -185,6 +186,7 @@ export interface ReadonlyFieldValueProps {
 
 /**
  * ช่องแสดงค่าอ่านอย่างเดียวภายใน FormCard (สูง 32px เส้นใต้บาง ไม่มีกรอบ/ไอคอนที่ดูกดได้)
+ * - ชี้ดูข้อความเต็มได้เมื่อข้อความถูกตัด (…) ผ่าน OverflowTip หรือ title และเลือกคัดลอกข้อความได้ (select-text)
  */
 export function ReadonlyFieldValue({
   children,
@@ -194,24 +196,45 @@ export function ReadonlyFieldValue({
   title,
   className,
 }: ReadonlyFieldValueProps) {
+  const anchorRef = useRef<HTMLDivElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
+  const tip = useOverflowTip(textRef);
+  const [overflowText, setOverflowText] = useState("");
+
+  const handleMouseEnter = () => {
+    tip.onMouseEnter();
+    const el = textRef.current;
+    if (el && el.scrollWidth > el.clientWidth + 1) {
+      setOverflowText((el.textContent || "").trim());
+    }
+  };
+
   return (
-    <div
-      data-readonly-value=""
-      title={title}
-      className={cn(
-        "w-full px-2.5 flex items-center font-semibold whitespace-nowrap overflow-hidden truncate pointer-events-none select-none cursor-default",
-        align === "center" && "justify-center text-center",
-        align === "right" && "justify-end text-right",
-        align === "left" && "justify-start text-left",
-        mono && "font-mono",
-        tone === "teal" && "text-nexus-teal",
-        tone === "muted" && "text-white/55",
-        tone === "default" && "text-white/90",
-        className
-      )}
-    >
-      <span className="truncate">{children}</span>
-    </div>
+    <>
+      <div
+        ref={anchorRef}
+        data-readonly-value=""
+        title={title}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={tip.onMouseLeave}
+        className={cn(
+          "w-full px-2.5 flex items-center font-semibold whitespace-nowrap overflow-hidden select-text cursor-text",
+          align === "center" && "justify-center text-center",
+          align === "right" && "justify-end text-right",
+          align === "left" && "justify-start text-left",
+          mono && "font-mono",
+          tone === "teal" && "text-nexus-teal",
+          tone === "muted" && "text-white/55",
+          tone === "default" && "text-white/90",
+          className
+        )}
+      >
+        <span ref={textRef} className="truncate min-w-0">
+          {children}
+        </span>
+      </div>
+      <OverflowTip anchorRef={anchorRef} open={tip.show && !title} text={overflowText} />
+    </>
   );
 }
 
@@ -271,7 +294,7 @@ export function DocumentPageHeader({
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-2xl font-semibold text-white tracking-tight truncate">{title}</h1>
             {docNumber !== undefined && docNumber !== null && docNumber !== "" && (
-              <span className="font-mono text-sm font-bold text-nexus-teal bg-nexus-teal/10 px-3 py-1 rounded-full border border-nexus-teal/30 whitespace-nowrap select-none cursor-default pointer-events-none">
+              <span className="font-mono text-sm font-bold text-nexus-teal bg-nexus-teal/10 px-3 py-1 rounded-full border border-nexus-teal/30 whitespace-nowrap select-text cursor-text">
                 {docNumber}
               </span>
             )}

@@ -149,6 +149,7 @@ export default function ProductDetailPage() {
   const prevUnitsRef = useRef<{ id: string; enabled: boolean } | null>(null);
   useEffect(() => {
     if (!productId) return;
+    if (productsLoading) return; // รอข้อมูลครบทุกแหล่งก่อน กันข้อมูลบางส่วนถูกนับเป็นการแปลงหน่วย
     const found = companyProducts.find((x: any) => x.id === productId);
     if (found) {
       const data = found as Product;
@@ -171,7 +172,7 @@ export default function ProductDetailPage() {
         setForm((prevForm) => ({ ...prevForm, unit: synced.unit, pricePOS: synced.pricePOS }));
       }
     }
-    if (!productsLoading) setLoading(false);
+    setLoading(false);
   }, [productId, companyProducts, productsLoading, isEditMode]);
 
   useEffect(() => {

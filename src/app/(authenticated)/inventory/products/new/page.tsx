@@ -198,6 +198,7 @@ export default function NewProductPage() {
   const [unitsDraft, setUnitsDraft] = useState<ProductUnitsDraft>(() => productToUnitsDraft({ unit: "ชิ้น" }, false));
   const [openingUnit, setOpeningUnit] = useState("");
   const [openingUnitCostText, setOpeningUnitCostText] = useState("");
+  const [unitResetNotice, setUnitResetNotice] = useState(false);
 
   const { data: suppliers } = useSuppliers();
   const { warehouses } = useWarehouses();
@@ -467,14 +468,16 @@ export default function NewProductPage() {
   );
 
   // ต้นทุนจริงและราคาขายปลีกต่อหน่วยเล็กสุด (ห้ามใช้ต้นทุนที่ปัดขึ้นจากตารางเป็นต้นทุนสต็อก)
+  // ถ้ามี mainCost ให้ใช้ toBaseMovement(1, mainCost, mainRate).unitCost ก่อนเสมอ
+  // ใช้ต้นทุนที่แก้เองของหน่วยเล็กสุดเฉพาะเมื่อไม่มี mainCost
   const baseUnitCostExact = useMemo(() => {
     if (!multiUnitActive || !cleanUnitPricing) return formData.cost || 0;
-    const baseRow = unitRows.find((r) => r.unit === effectiveBaseUnit);
-    if (baseRow?.costManual && baseRow.cost !== null) return baseRow.cost;
     if (cleanUnitPricing.mainCost !== null && cleanUnitPricing.mainCost !== undefined) {
       const mainRate = rateOf(cleanUnitPricing.mainUnit || effectiveBaseUnit, unitChain) || 1;
       return toBaseMovement(1, cleanUnitPricing.mainCost, mainRate).unitCost;
     }
+    const baseRow = unitRows.find((r) => r.unit === effectiveBaseUnit);
+    if (baseRow?.costManual && baseRow.cost !== null) return baseRow.cost;
     return 0;
   }, [multiUnitActive, cleanUnitPricing, unitRows, effectiveBaseUnit, unitChain, formData.cost]);
 
@@ -528,20 +531,64 @@ export default function NewProductPage() {
       : formatAmount(v, settings.locale);
   };
 
-  const handleToggleMultiUnit = (checked: boolean) => {
-    setMultiUnit(checked);
-    if (checked) {
-      if (!isPriceManuallyEdited) {
-        setFormData((prev) => ({ ...prev, priceProject: 0 }));
-      }
-      setUnitsDraft((prev) => {
-        if (prev.tiers.length === 0 && prev.baseUnit === "ชิ้น" && formData.baseUnit.trim()) {
-          return productToUnitsDraft({ unit: formData.baseUnit.trim() }, false);
-        }
-        return prev;
+  // ล้างราคา ระดับสต็อก และราคาผู้ขายเดิมเมื่อหน่วยที่ใช้คิดราคาเปลี่ยน (ห้ามคูณหรือหารเองในหน้าจอ)
+  const resetUnitDependentFields = () => {
+    const hadValues =
+      formData.priceProject > 0 ||
+      formData.priceWholesale > 0 ||
+      formData.minimumFloorPrice > 0 ||
+      (formData.reorderPoint !== null && formData.reorderPoint !== undefined && formData.reorderPoint > 0) ||
+      (formData.minStock !== null && formData.minStock !== undefined && formData.minStock > 0) ||
+      (formData.maxStock !== null && formData.maxStock !== undefined && formData.maxStock > 0) ||
+      formData.supplierConfig.some((s: any) => {
+        const latest = Number(s?.latestCost) || 0;
+        const list = Number(s?.listPrice) || 0;
+        const quoted = Number(s?.quotedCost) || 0;
+        const hasMoq = s?.moq !== undefined && s?.moq !== null && Number(s.moq) > 0;
+        return latest > 0 || list > 0 || quoted > 0 || hasMoq;
       });
+    setFormData((prev) => ({
+      ...prev,
+      priceProject: 0,
+      priceWholesale: 0,
+      minimumFloorPrice: 0,
+      reorderPoint: null,
+      minStock: null,
+      maxStock: null,
+      supplierConfig: prev.supplierConfig.map((s) => {
+        const next: Record<string, any> = { ...s, latestCost: 0 };
+        delete next.listPrice;
+        delete next.quotedCost;
+        delete next.moq;
+        return next as ProductSupplierInfo;
+      }),
+    }));
+    setOpeningUnitCostText("");
+    if (hadValues) {
+      setUnitResetNotice(true);
     }
+  };
+
+  const handleToggleMultiUnit = (checked: boolean) => {
+    if (checked === multiUnit) return;
+    if (checked && unitsDraft.tiers.length === 0 && unitsDraft.baseUnit === "ชิ้น" && formData.baseUnit.trim()) {
+      setUnitsDraft(productToUnitsDraft({ unit: formData.baseUnit.trim() }, false));
+    }
+    setMultiUnit(checked);
+    resetUnitDependentFields();
     setErrors((prev) => ({ ...prev, units: "", openingUnitCost: "", cost: "", price: "" }));
+  };
+
+  const handleUnitsDraftChange = (next: ProductUnitsDraft) => {
+    const prevBase = unitsDraft.baseUnit.trim() || "ชิ้น";
+    const nextBase = next.baseUnit.trim() || "ชิ้น";
+    setUnitsDraft(next);
+    if (nextBase !== prevBase) {
+      resetUnitDependentFields();
+    }
+    if (errors.units || errors.cost || errors.price) {
+      setErrors((prev) => ({ ...prev, units: "", cost: "", price: "" }));
+    }
   };
 
   const isFormDirty = () => {
@@ -638,10 +685,18 @@ export default function NewProductPage() {
     if (ask && isFormDirty() && !(await showConfirm("ข้อมูลที่กรอกไว้จะถูกแทนด้วยข้อมูลจากสินค้าที่เลือก ดำเนินการต่อใช่หรือไม่?", "สร้างจากสินค้าเดิม"))) return;
     setFormData((prev) => ({ ...productToForm(INITIAL_FORM_DATA, src), sku: prev.sku }));
     const srcMulti = unitsEnabled(src);
+    const clonedDraft = srcMulti
+      ? productToUnitsDraft(src, false)
+      : productToUnitsDraft({ unit: productBaseUnit(src) }, false);
+    // สร้างจากสินค้าเดิม: ล้างบาร์โค้ดของทุกขั้นบรรจุภัณฑ์ (ไม่คัดลอกบาร์โค้ดเดิม) และไม่ล้างราคา/สต็อกเพราะเป็นหน่วยเล็กสุดอยู่แล้ว
     setMultiUnit(srcMulti);
-    setUnitsDraft(srcMulti ? productToUnitsDraft(src, false) : productToUnitsDraft({ unit: productBaseUnit(src) }, false));
+    setUnitsDraft({
+      ...clonedDraft,
+      tiers: clonedDraft.tiers.map((t) => ({ ...t, barcode: "" })),
+    });
     setOpeningUnit("");
     setOpeningUnitCostText("");
+    setUnitResetNotice(false);
     setIsPriceManuallyEdited(true);
     setErrors({});
     setCloneSourceId(id);
@@ -1530,16 +1585,34 @@ export default function NewProductPage() {
                     )}
                   </div>
 
+                  {unitResetNotice && (
+                    <div
+                      role="status"
+                      className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 flex items-start justify-between gap-2 text-[12px] text-amber-200"
+                    >
+                      <span className="flex items-start gap-2 min-w-0">
+                        <AlertTriangle size={14} className="text-amber-300 shrink-0 mt-0.5" />
+                        <span className="leading-relaxed break-words">
+                          หน่วยที่ใช้คิดราคาเปลี่ยนเป็น &quot;{effectiveBaseUnit}&quot; แล้ว — ล้างราคา ระดับสต็อก และราคาผู้ขายเดิมออก กรุณากรอกใหม่ตามหน่วยใหม่
+                        </span>
+                      </span>
+                      <PillButton
+                        type="button"
+                        variant="ghost"
+                        onClick={() => setUnitResetNotice(false)}
+                        className="h-8 w-8 p-0 text-amber-200/70 hover:text-amber-100 shrink-0"
+                        aria-label="ปิดข้อความแจ้งเตือน"
+                      >
+                        <X size={13} />
+                      </PillButton>
+                    </div>
+                  )}
+
                   {multiUnitActive ? (
                     <div className="space-y-2" data-new-product-units-editor>
                       <ProductUnitsEditor
                         draft={unitsDraft}
-                        onChange={(next) => {
-                          setUnitsDraft(next);
-                          if (errors.units || errors.cost || errors.price) {
-                            setErrors((prev) => ({ ...prev, units: "", cost: "", price: "" }));
-                          }
-                        }}
+                        onChange={handleUnitsDraftChange}
                         readOnly={submitting}
                       />
                       {errors.units && (
@@ -1746,8 +1819,19 @@ export default function NewProductPage() {
                             if (errors.openingUnitCost) setErrors((prev) => ({ ...prev, openingUnitCost: "" }));
                           }}
                           placeholder={(() => {
+                            if (
+                              cleanUnitPricing?.mainCost !== null &&
+                              cleanUnitPricing?.mainCost !== undefined &&
+                              effectiveOpeningUnit === (cleanUnitPricing.mainUnit || "")
+                            ) {
+                              return fmtCost(cleanUnitPricing.mainCost);
+                            }
+                            if (effectiveOpeningUnit === effectiveBaseUnit) {
+                              return fmtCost(baseUnitCostExact);
+                            }
                             const exact = unitRows.find((r) => r.unit === effectiveOpeningUnit)?.costExact;
-                            return exact != null ? fmtCost(exact) : "0.00";
+                            if (exact != null) return fmtCost(exact);
+                            return "ใช้ต้นทุนต่อหน่วยเล็กสุด";
                           })()}
                           className="w-full h-9 px-3.5 text-right font-mono font-bold text-danger"
                         />

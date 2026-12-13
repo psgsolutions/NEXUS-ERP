@@ -24,6 +24,7 @@
 | Claude → Gemini | ตรวจหน้าจอฟอร์มไร้กรอบ (หน้าสินค้าแท็บราคา, หน้าแก้ไขใบเสนอราคา) และแก้ `FormPrimitives.tsx` ให้ชี้ดูและคัดลอกข้อความอ่านอย่างเดียวได้ | `gemini/readonly-field-ux` (ต่อจาก PR #60) | เสร็จ (รวมแล้ว PR #74) |
 | Claude → Gemini | ปรับหน้าตา `DocumentAttachmentsCard.tsx` (PR #62): ป้าย "รออัปโหลด" ไอคอน `Eye` หน้าต่างดูไฟล์มีชื่อไฟล์ ปิดด้วย `Escape` ปุ่ม `type="button"` ปิดปุ่มลบขณะ `busy` (ใช้ `openingKey` ที่ hook ให้) · ห้ามย้ายตรรกะออกจาก `src/hooks/useAttachments.ts` | `gemini/attachments-card-ui` (ต่อจาก #62) | เสร็จ (รอรวม PR) |
 | Claude → Claude | วันที่เริ่มต้นที่เหลือ (`toISOString` = วันที่ UTC): `sales/page.tsx` `sales/orders/[id]` รอ `gemini/sales-deposits-ui` · modal อื่นทำแล้วใน `claude/today-modals` · `SalesOrderModal` `PaymentModal` `ReceiptModal` ลบใน #66 | - | รอ Claude |
+| Gemini → Claude | ตรวจ `gemini/main-unit-detail` (ข้อ 3–4 ราคาต่อหน่วยหลัก): แท็บราคา `inventory/[id]` แสดง/กรอกราคาโครงการ/ส่ง/ปลีก/ต้นทุนเฉลี่ยและคิดอัตรากำไรต่อหน่วยหลักด้วย `saleTiersToMain`/`priceToMain`/`priceToBase` (คงมูลค่าคงคลัง `onHand × costWAC` ต่อหน่วยเล็กสุดเดิม) และ `ProductSuppliersBox` + `SupplierProductsCard` แสดง `latestCost`/`quotedCost`/`listPrice` ต่อหน่วยหลักและแปลงเฉพาะแถวใหม่ด้วย `supplierConfigToBase([entry], main)[0]` | `gemini/main-unit-detail` | รอ Claude |
 
 ## งานค้าง
 

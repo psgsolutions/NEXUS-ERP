@@ -79,6 +79,7 @@ import { can } from "@/lib/permissions";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { FieldHistory } from "@/components/ui/FieldHistory";
 import { productBaseUnit, unitsEnabled } from "@/lib/product-units";
+import { priceToBase, priceToMain, productMainUnit, saleTiersToMain } from "@/lib/main-unit-price";
 import { refCostUnitLabel } from "@/lib/ref-prices";
 
 /** ช่องที่ฝ่ายขาย/วิศวกร (ไม่มีสิทธิ์คลัง) แก้ได้ — ตรงกับ PRODUCT_SALES_FIELDS ที่ server */
@@ -91,18 +92,26 @@ const blankForm = {
   unit: "ชิ้น", warrantyMonths: 0, datasheetUrl: "", lifecycleStatus: "ACTIVE",
   minStock: 0, reorderPoint: 0, maxStock: 0, costWAC: 0, pricePOS: 0, priceProject: 0, priceWholesale: 0, onHand: 0, reserved: 0,
 };
-/** ข้อมูลสินค้า → ฟอร์ม (อ่านทั้งชื่อฟิลด์ใหม่และรุ่นเก่า) */
+/** ข้อมูลสินค้า → ฟอร์ม (อ่านทั้งชื่อฟิลด์ใหม่และรุ่นเก่า · สินค้าหลายหน่วยแปลงราคาโครงการ/ส่งเป็นต่อหน่วยหลัก ส่วน costWAC คงต่อหน่วยเล็กสุดเพื่อคิดมูลค่าคงคลัง) */
 function formFromProduct(p: any): typeof blankForm {
   const ic = p?.inventoryControl || {};
   const n = (v: any) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  const multi = unitsEnabled(p);
+  const main = productMainUnit(p);
+  const tiers = multi
+    ? saleTiersToMain({ priceProject: p?.pricing?.priceProject, priceWholesale: p?.pricing?.priceWholesale ?? p?.wholesalePrice }, main)
+    : { priceProject: n(p?.pricing?.priceProject), priceWholesale: n(p?.pricing?.priceWholesale ?? p?.wholesalePrice) };
   return {
     sku: p?.sku || "", barcode: p?.barcode || "", name: p?.name || "", description: p?.description || p?.technicalSpecs || "",
     category: p?.category || "", subCategory: p?.subCategory || "", brand: p?.brand || "", model: p?.model || p?.mainModel || "",
-    partNumber: p?.partNumber || "", unit: unitsEnabled(p) ? productBaseUnit(p) : (p?.unit || "ชิ้น"), warrantyMonths: n(p?.warrantyMonths), datasheetUrl: p?.datasheetUrl || "",
+    partNumber: p?.partNumber || "", unit: multi ? productBaseUnit(p) : (p?.unit || "ชิ้น"), warrantyMonths: n(p?.warrantyMonths), datasheetUrl: p?.datasheetUrl || "",
     lifecycleStatus: p?.lifecycleStatus || "ACTIVE",
     minStock: n(ic.minStock ?? p?.minStock), reorderPoint: n(ic.reorderPoint ?? p?.reorderPoint), maxStock: n(ic.maxStock ?? p?.maxStock),
-    costWAC: n(p?.pricing?.costWAC ?? p?.costPrice), pricePOS: n(p?.pricing?.pricePOS ?? p?.unitPrice), priceProject: n(p?.pricing?.priceProject),
-    priceWholesale: n(p?.pricing?.priceWholesale ?? p?.wholesalePrice), onHand: n(p?.stockStatus?.onHand), reserved: n(p?.stockStatus?.reserved),
+    costWAC: n(p?.pricing?.costWAC ?? p?.costPrice),
+    pricePOS: multi ? n(p?.unitPricing?.mainPrice) : n(p?.pricing?.pricePOS ?? p?.unitPrice),
+    priceProject: tiers.priceProject,
+    priceWholesale: tiers.priceWholesale,
+    onHand: n(p?.stockStatus?.onHand), reserved: n(p?.stockStatus?.reserved),
   };
 }
 
@@ -215,12 +224,20 @@ export default function ProductDetailPage() {
     [form.barcode, companyProducts, companyId, productId]
   );
 
+  const mainUnit = useMemo(() => productMainUnit(product), [product]);
+  const costWACDisplay = useMemo(
+    () => (unitsEnabled(product) ? priceToMain(form.costWAC, mainUnit) : form.costWAC),
+    [product, form.costWAC, mainUnit]
+  );
+
+  // อัตรากำไรโครงการเทียบในหน่วยเดียวกัน (สินค้าหลายหน่วย = ต่อหน่วยหลักทั้งคู่)
   const margin = useMemo(() => {
     if (!form.priceProject) return 0;
-    const profit = form.priceProject - form.costWAC;
+    const profit = form.priceProject - costWACDisplay;
     return Math.round((profit / form.priceProject) * 100);
-  }, [form.priceProject, form.costWAC]);
+  }, [form.priceProject, costWACDisplay]);
 
+  // มูลค่าคงคลังคิดจาก onHand × costWAC ต่อหน่วยเล็กสุดเดิมเสมอ
   const totalValue = useMemo(() => form.onHand * form.costWAC, [form.onHand, form.costWAC]);
 
   const handleSave = async () => {
@@ -243,6 +260,9 @@ export default function ProductDetailPage() {
       // สินค้าที่เปิดใช้หลายหน่วยแล้ว: ห้ามส่ง unit, unitPrice, pricing.pricePOS (ไม่งั้นทับราคาจากตารางหน่วย)
       const latestProduct = (companyProducts.find((x: any) => x.id === productId) as Product | undefined) || product;
       const multiUnitNow = unitsEnabled(latestProduct);
+      const saveMain = productMainUnit(latestProduct);
+      const saveProject = multiUnitNow ? priceToBase(form.priceProject, saveMain) : form.priceProject;
+      const saveWholesale = multiUnitNow ? priceToBase(form.priceWholesale, saveMain) : form.priceWholesale;
       const scope = canFull && masterCtx && (masterCtx.companyCount <= 1 || saveToGroup) && masterCtx.canEditMaster ? "group" : "company";
       const res = await apiFetch("/api/master-data", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -256,10 +276,10 @@ export default function ProductDetailPage() {
             barcode: form.barcode.trim(), barcodes: form.barcode.trim() ? [form.barcode.trim()] : [],
             warrantyMonths: Number(form.warrantyMonths) || 0, datasheetUrl: form.datasheetUrl.trim(), lifecycleStatus: form.lifecycleStatus,
             pricing: multiUnitNow
-              ? { priceProject: form.priceProject, priceWholesale: form.priceWholesale }
-              : { pricePOS: form.pricePOS, priceProject: form.priceProject, priceWholesale: form.priceWholesale },
+              ? { priceProject: saveProject, priceWholesale: saveWholesale }
+              : { pricePOS: form.pricePOS, priceProject: saveProject, priceWholesale: saveWholesale },
             ...(!multiUnitNow ? { unitPrice: form.pricePOS } : {}),
-            wholesalePrice: form.priceWholesale,
+            wholesalePrice: saveWholesale,
             inventoryControl: { ...((product as any)?.inventoryControl || {}), minStock: form.minStock, reorderPoint: form.reorderPoint, maxStock: form.maxStock },
           } : { description: form.description, technicalSpecs: form.description, datasheetUrl: form.datasheetUrl.trim(), warrantyMonths: Number(form.warrantyMonths) || 0 },
         }),
@@ -560,8 +580,8 @@ export default function ProductDetailPage() {
         {activeTab === "pricing" && (
           <>
             <FormCard title="โครงสร้างราคาและต้นทุน" icon={<DollarSign size={15} />} accent="warning">
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-                <FormField label={`ราคาเสนอโครงการ (บาท/${unitLabel})`}>
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start">
+                <FormField label={`ราคาเสนอโครงการ (บาท/${isMultiUnit ? mainUnit.unit : unitLabel})`}>
                   {ed("priceProject") ? (
                     <PillInput
                       type="number"
@@ -575,7 +595,7 @@ export default function ProductDetailPage() {
                 </FormField>
 
                 <FormField
-                  label={`ราคาขายปลีก (บาท/${unitLabel})`}
+                  label={`ราคาขายปลีก (บาท/${isMultiUnit ? mainUnit.unit : unitLabel})`}
                   hint={isMultiUnit ? "แก้ราคาที่ตารางหน่วยด้านล่าง" : undefined}
                 >
                   {!isMultiUnit && ed("pricePOS") ? (
@@ -592,7 +612,7 @@ export default function ProductDetailPage() {
                   )}
                 </FormField>
 
-                <FormField label={`ราคาส่ง (บาท/${unitLabel})`}>
+                <FormField label={`ราคาส่ง (บาท/${isMultiUnit ? mainUnit.unit : unitLabel})`}>
                   {ed("priceWholesale") ? (
                     <PillInput inputMode="decimal" value={String(form.priceWholesale || "")} onChange={(e) => setForm({ ...form, priceWholesale: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 })} className="w-full font-mono mono-numbers" />
                   ) : (
@@ -601,8 +621,8 @@ export default function ProductDetailPage() {
                 </FormField>
 
                 {/* ต้นทุนเฉลี่ยคำนวณจากการรับสินค้าเท่านั้น (แก้ตรงจะทำให้มูลค่าสต็อกไม่ตรงบัญชี) */}
-                <FormField label={`ต้นทุนเฉลี่ย (บาท/${unitLabel} · คำนวณอัตโนมัติ)`}>
-                  <ReadonlyFieldValue mono className="text-nexus-teal">฿{form.costWAC.toLocaleString(undefined, { minimumFractionDigits: 2 })}</ReadonlyFieldValue>
+                <FormField label={`ต้นทุนเฉลี่ย (บาท/${isMultiUnit ? mainUnit.unit : unitLabel} · คำนวณอัตโนมัติ)`}>
+                  <ReadonlyFieldValue mono className="text-nexus-teal">฿{costWACDisplay.toLocaleString(undefined, { minimumFractionDigits: 2 })}</ReadonlyFieldValue>
                 </FormField>
                 {/* ราคากลาง (BOM) — ใช้คิดต้นทุนงานบริการแบบ BOM ก่อนต้นทุนเฉลี่ย · แก้ที่ คลัง › ราคากลาง */}
                 {Number((product as any)?.refCost) > 0 && (() => { const rp = product as any; return (
@@ -624,8 +644,8 @@ export default function ProductDetailPage() {
                   <div className={cn("text-3xl font-bold font-mono", margin >= 20 ? "text-nexus-teal" : margin >= 0 ? "text-warning" : "text-danger")}>
                     {margin}%
                   </div>
-                  <span className="text-xs text-white/40 font-bold truncate max-w-full" title={`กำไรต่อ ${unitLabel}: ฿${(form.priceProject - form.costWAC).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}>
-                    กำไรต่อ {unitLabel}: ฿{(form.priceProject - form.costWAC).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  <span className="text-xs text-white/40 font-bold truncate max-w-full" title={`กำไรต่อ ${isMultiUnit ? mainUnit.unit : unitLabel}: ฿${(form.priceProject - costWACDisplay).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}>
+                    กำไรต่อ {isMultiUnit ? mainUnit.unit : unitLabel}: ฿{(form.priceProject - costWACDisplay).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                   </span>
                 </div>
 
@@ -812,7 +832,7 @@ export default function ProductDetailPage() {
       </FormCard>
 
       {/* ผู้ขายสินค้านี้ (ผูกจากหน้าผู้ขาย › สินค้าที่ขาย) */}
-      <ProductSuppliersBox config={(product as any).supplierConfig} unit={isMultiUnit ? unitLabel : undefined} />
+      <ProductSuppliersBox config={(product as any).supplierConfig} product={product} />
 
       {/* ราคาทุนแต่ละล็อตที่รับเข้า เทียบต้นทุนเฉลี่ย */}
       {companyId && String((product as any).itemType || "").toUpperCase() === "SERVICE"
@@ -853,8 +873,8 @@ export default function ProductDetailPage() {
           <div className={cn("text-4xl font-bold font-mono", margin >= 20 ? "text-nexus-teal" : margin >= 0 ? "text-warning" : "text-danger")}>
             {margin}%
           </div>
-          <span className="text-xs text-white/45 font-medium block truncate" title={`กำไรต่อ ${unitLabel}: ฿${(form.priceProject - form.costWAC).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}>
-            กำไรต่อ {unitLabel}: ฿{(form.priceProject - form.costWAC).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+          <span className="text-xs text-white/45 font-medium block truncate" title={`กำไรต่อ ${isMultiUnit ? mainUnit.unit : unitLabel}: ฿${(form.priceProject - costWACDisplay).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}>
+            กำไรต่อ {isMultiUnit ? mainUnit.unit : unitLabel}: ฿{(form.priceProject - costWACDisplay).toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </span>
         </FormCard>
       )}

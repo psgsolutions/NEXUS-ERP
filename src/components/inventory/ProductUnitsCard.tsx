@@ -430,9 +430,13 @@ export function ProductUnitsEditor({
     const nextTiers = draft.tiers.map((t) =>
       !t.locked && cleanText(t.relativeToUnit) === oldBase ? { ...t, relativeToUnit: nextBaseClean } : t
     );
-    // โหมดยังไม่เปิดใช้ที่มี stockUnit (defaultMainUnit): ห้ามเปลี่ยน mainUnit ตามหน่วยเล็กสุดใหม่ถ้าผู้ใช้ยังไม่ได้เลือกเอง
+    // ห้ามเปลี่ยน mainUnit ตามหน่วยเล็กสุดใหม่เมื่อยังไม่ได้เลือกเองในโหมดมี stockUnit (defaultMainUnit)
+    // หรือเมื่อ mainUnit ที่เลือก/ตรึงไว้คือ stockUnit เดิม (เช่น กรอกทุนต่อกล่องก่อนแล้วค่อยเปลี่ยนหน่วยเล็กสุดเป็นเมตร)
     const shouldFollowBase =
-      cleanText(draft.mainUnit) === oldBase && (Boolean(draft.mainUnitPicked) || !cleanText(defaultMainUnit));
+      cleanText(draft.mainUnit) === oldBase &&
+      (draft.mainUnitPicked
+        ? cleanText(draft.mainUnit) !== cleanText(defaultMainUnit)
+        : !cleanText(defaultMainUnit));
     const nextMain = shouldFollowBase ? nextBaseClean : draft.mainUnit;
     onChange({ ...draft, baseUnit: trimmed, tiers: nextTiers, mainUnit: nextMain });
   };

@@ -78,7 +78,7 @@ import { ProductUnitsCard } from "@/components/inventory/ProductUnitsCard";
 import { can } from "@/lib/permissions";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { FieldHistory } from "@/components/ui/FieldHistory";
-import { productBaseUnit, unitsEnabled } from "@/lib/product-units";
+import { productBaseUnit, productUnitChain, unitPrice, unitsEnabled } from "@/lib/product-units";
 import { priceToBase, priceToMain, productMainUnit, saleTiersToMain } from "@/lib/main-unit-price";
 import { refCostUnitLabel } from "@/lib/ref-prices";
 
@@ -101,6 +101,9 @@ function formFromProduct(p: any): typeof blankForm {
   const tiers = multi
     ? saleTiersToMain({ priceProject: p?.pricing?.priceProject, priceWholesale: p?.pricing?.priceWholesale ?? p?.wholesalePrice }, main)
     : { priceProject: n(p?.pricing?.priceProject), priceWholesale: n(p?.pricing?.priceWholesale ?? p?.wholesalePrice) };
+  const posMain = multi
+    ? (unitPrice(productUnitChain(p), p?.unitPricing, main.unit) ?? priceToMain(p?.pricing?.pricePOS ?? p?.unitPrice, main))
+    : n(p?.pricing?.pricePOS ?? p?.unitPrice);
   return {
     sku: p?.sku || "", barcode: p?.barcode || "", name: p?.name || "", description: p?.description || p?.technicalSpecs || "",
     category: p?.category || "", subCategory: p?.subCategory || "", brand: p?.brand || "", model: p?.model || p?.mainModel || "",
@@ -108,7 +111,7 @@ function formFromProduct(p: any): typeof blankForm {
     lifecycleStatus: p?.lifecycleStatus || "ACTIVE",
     minStock: n(ic.minStock ?? p?.minStock), reorderPoint: n(ic.reorderPoint ?? p?.reorderPoint), maxStock: n(ic.maxStock ?? p?.maxStock),
     costWAC: n(p?.pricing?.costWAC ?? p?.costPrice),
-    pricePOS: multi ? n(p?.unitPricing?.mainPrice) : n(p?.pricing?.pricePOS ?? p?.unitPrice),
+    pricePOS: posMain,
     priceProject: tiers.priceProject,
     priceWholesale: tiers.priceWholesale,
     onHand: n(p?.stockStatus?.onHand), reserved: n(p?.stockStatus?.reserved),
@@ -156,6 +159,12 @@ export default function ProductDetailPage() {
       .catch(() => setMasterCtx(null));
   }, [companyId]);
   const prevUnitsRef = useRef<{ id: string; enabled: boolean } | null>(null);
+  // จำชื่อหน่วยหลักตอนเข้าโหมดแก้ไข (รวมเข้าด้วย ?edit=1) เพื่อกันบันทึกตัวเลขคนละหน่วยหากหน่วยหลักเปลี่ยนระหว่างแก้
+  const editMainUnitRef = useRef<string | null>(null);
+  const enterEditMode = (target: Product | null = product) => {
+    editMainUnitRef.current = target && unitsEnabled(target) ? productMainUnit(target).unit : null;
+    setIsEditMode(true);
+  };
   useEffect(() => {
     if (!productId) return;
     if (productsLoading) return; // รอข้อมูลครบทุกแหล่งก่อน กันข้อมูลบางส่วนถูกนับเป็นการแปลงหน่วย
@@ -171,6 +180,7 @@ export default function ProductDetailPage() {
       if (isEditMode && justConverted) {
         // แปลงหน่วยระหว่างโหมดแก้ไข: รีเซ็ตทั้งฟอร์มตามหน่วยใหม่และออกจากโหมดแก้ไข กันส่งราคา/ขั้นต่ำหน่วยเดิมไปทับ
         setForm(formFromProduct(data));
+        editMainUnitRef.current = null;
         setIsEditMode(false);
         setToast({ message: "หน่วยสินค้าเปลี่ยนแล้ว กรุณาตรวจและแก้ไขข้อมูลใหม่", isVisible: true, type: "warning" });
       } else if (!isEditMode) {
@@ -186,7 +196,7 @@ export default function ProductDetailPage() {
 
   useEffect(() => {
     if (!product || typeof window === "undefined") return;
-    if (new URLSearchParams(window.location.search).get("edit") === "1" && (canFull || canSalesInfo)) setIsEditMode(true);
+    if (new URLSearchParams(window.location.search).get("edit") === "1" && (canFull || canSalesInfo)) enterEditMode(product);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product?.id]);
 
@@ -253,14 +263,22 @@ export default function ProductDetailPage() {
       setToast({ message: `บาร์โค้ดซ้ำกับ ${barcodeConflict}`, isVisible: true, type: "warning" });
       return;
     }
+    const latestProduct = (companyProducts.find((x: any) => x.id === productId) as Product | undefined) || product;
+    const multiUnitNow = unitsEnabled(latestProduct);
+    const saveMain = productMainUnit(latestProduct);
+    // หน่วยหลักเปลี่ยนระหว่างแก้ไข (เช่น ขด→ลัง): ห้ามส่ง API กันบันทึกตัวเลขคนละหน่วย · อัตราเปลี่ยนแต่ชื่อหน่วยเดิม = บันทึกได้ปกติ
+    if (canFull && multiUnitNow && saveMain.unit !== editMainUnitRef.current) {
+      if (latestProduct) setForm(formFromProduct(latestProduct));
+      editMainUnitRef.current = null;
+      setIsEditMode(false);
+      setToast({ message: "หน่วยหลักเปลี่ยนแล้ว กรุณาตรวจราคาใหม่", isVisible: true, type: "warning" });
+      return;
+    }
     setIsSaving(true);
     try {
       // เครือบริษัทเดียว: แก้ค่ากลางได้เลย / หลายบริษัท: ชื่อ รายละเอียด หมวด เป็นค่าของบริษัท เว้นแต่ผู้ดูแลเครือเลือกบันทึกเป็นค่ากลาง
       // ไม่บันทึก costWAC / stockStatus จากหน้านี้: เปลี่ยนผ่าน stock engine เท่านั้น
       // สินค้าที่เปิดใช้หลายหน่วยแล้ว: ห้ามส่ง unit, unitPrice, pricing.pricePOS (ไม่งั้นทับราคาจากตารางหน่วย)
-      const latestProduct = (companyProducts.find((x: any) => x.id === productId) as Product | undefined) || product;
-      const multiUnitNow = unitsEnabled(latestProduct);
-      const saveMain = productMainUnit(latestProduct);
       const saveProject = multiUnitNow ? priceToBase(form.priceProject, saveMain) : form.priceProject;
       const saveWholesale = multiUnitNow ? priceToBase(form.priceWholesale, saveMain) : form.priceWholesale;
       const scope = canFull && masterCtx && (masterCtx.companyCount <= 1 || saveToGroup) && masterCtx.canEditMaster ? "group" : "company";
@@ -287,6 +305,7 @@ export default function ProductDetailPage() {
       const d = await res.json();
       if (!res.ok || !d.success) throw new Error(d.error || "บันทึกไม่สำเร็จ");
       setToast({ message: "บันทึกข้อมูลพัสดุเรียบร้อยแล้ว", isVisible: true, type: "success" });
+      editMainUnitRef.current = null;
       setIsEditMode(false);
     } catch (err: any) {
       console.error(err);
@@ -300,6 +319,7 @@ export default function ProductDetailPage() {
     if (product) {
       setForm(formFromProduct(product));
     }
+    editMainUnitRef.current = null;
     setIsEditMode(false);
   };
 
@@ -389,7 +409,7 @@ export default function ProductDetailPage() {
               <PillButton
                 variant="confirm"
                 className="h-9 px-4 text-xs font-bold flex items-center gap-1.5"
-                onClick={() => setIsEditMode(true)}
+                onClick={() => enterEditMode()}
                 data-product-edit
               >
                 <Edit3 size={14} /> {canFull ? "แก้ไขข้อมูล" : "แก้ไขรายละเอียด/สเปก"}
@@ -428,8 +448,8 @@ export default function ProductDetailPage() {
           )}
           <MasterMetricCard
             icon={<TrendingUp size={20} />}
-            label={`ต้นทุนเฉลี่ย (บาท/${unitLabel})`}
-            value={`\u0E3F${form.costWAC.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+            label={`ต้นทุนเฉลี่ย (บาท/${isMultiUnit ? mainUnit.unit : unitLabel})`}
+            value={`\u0E3F${costWACDisplay.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             color="text-nexus-blue"
           />
           <MasterMetricCard
@@ -844,7 +864,7 @@ export default function ProductDetailPage() {
         {(canFull || canSalesInfo) && (
           <PillButton
             className="w-full text-xs shadow-neon-teal"
-            onClick={() => { setActiveTab("overview"); setIsEditMode(true); }}
+            onClick={() => { setActiveTab("overview"); enterEditMode(); }}
             disabled={isEditMode}
           >
             <Edit3 size={14} /> {canFull ? "แก้ไขข้อมูลสินค้า" : "แก้ไขรายละเอียด/สเปก"}

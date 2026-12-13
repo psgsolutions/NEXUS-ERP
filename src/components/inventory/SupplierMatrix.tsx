@@ -98,7 +98,7 @@ export function SupplierMatrix({
                 supplier.isPrimary ? "bg-nexus-teal/5 border-nexus-teal/30" : "bg-white/[0.02] border-white/10 hover:border-white/20"
               )}
             >
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-start">
                 <FormField
                   label="ผู้จำหน่าย"
                   action={supplier.isPrimary ? (
@@ -141,8 +141,8 @@ export function SupplierMatrix({
                 </FormField>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end pt-1">
-                <FormField label={moqLabel}>
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-start pt-1">
+                <FormField label={moqLabel} className="sm:col-span-2">
                   <StepperInput
                     value={supplier.moq || 1}
                     onChange={(val) => handleUpdateSupplier(idx, "moq", val)}
@@ -150,7 +150,7 @@ export function SupplierMatrix({
                   />
                 </FormField>
 
-                <FormField label="ระยะเวลารับประกัน (เดือน)">
+                <FormField label="ระยะเวลารับประกัน (เดือน)" className="sm:col-span-2">
                   <StepperInput
                     value={supplier.supplierWarrantyPeriod || 12}
                     onChange={(val) => handleUpdateSupplier(idx, "supplierWarrantyPeriod", val)}

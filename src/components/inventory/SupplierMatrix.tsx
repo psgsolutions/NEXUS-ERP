@@ -10,13 +10,22 @@ interface SupplierMatrixProps {
   supplierConfig: ProductSupplierInfo[];
   suppliersList: { value: string; label: string }[];
   onChange: (config: ProductSupplierInfo[]) => void;
+  /** เปิดใช้สินค้าหลายหน่วยอยู่หรือไม่ (ถ้าใช่ ป้ายราคาทุนจะแสดง "บาท/<หน่วยเล็กสุด>") */
+  multiUnit?: boolean;
+  /** หน่วยเล็กสุดของสินค้า (ใช้กำกับป้ายราคาทุนเมื่อเปิดใช้หลายหน่วย) */
+  costUnit?: string;
 }
 
 export function SupplierMatrix({
   supplierConfig,
   suppliersList,
-  onChange
+  onChange,
+  multiUnit = false,
+  costUnit,
 }: SupplierMatrixProps) {
+  const baseUnitClean = String(costUnit || "").trim();
+  const costLabel = multiUnit && baseUnitClean ? `ราคาทุนล่าสุด (บาท/${baseUnitClean})` : "ราคาทุนล่าสุด (฿)";
+  const moqLabel = multiUnit && baseUnitClean ? `จำนวนสั่งซื้อขั้นต่ำ (${baseUnitClean})` : "จำนวนสั่งซื้อขั้นต่ำ (MOQ)";
   const handleAddSupplier = () => {
     const newSupplier: ProductSupplierInfo = {
       supplierId: suppliersList[0]?.value || "SUPP-001",
@@ -115,7 +124,7 @@ export function SupplierMatrix({
                   />
                 </FormField>
 
-                <FormField label="ราคาทุนล่าสุด (฿)">
+                <FormField label={costLabel}>
                   <StepperInput
                     value={supplier.latestCost || 0}
                     onChange={(val) => handleUpdateSupplier(idx, "latestCost", val)}
@@ -133,7 +142,7 @@ export function SupplierMatrix({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end pt-1">
-                <FormField label="จำนวนสั่งซื้อขั้นต่ำ (MOQ)">
+                <FormField label={moqLabel}>
                   <StepperInput
                     value={supplier.moq || 1}
                     onChange={(val) => handleUpdateSupplier(idx, "moq", val)}

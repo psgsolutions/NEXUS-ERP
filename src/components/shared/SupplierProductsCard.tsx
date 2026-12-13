@@ -7,27 +7,39 @@ import { FormCard, FormField, NexusTable, NexusTableCell, NexusTableRow, PillBut
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
+import { formatAmount } from "@/lib/company-settings";
 import { can } from "@/lib/permissions";
+import { productBaseUnit, unitsEnabled } from "@/lib/product-units";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { useProducts } from "@/hooks/useProducts";
 
 /**
  * สินค้าที่ผู้ขายรายนี้ขายให้บริษัท (ผูกที่สินค้า: supplierConfig ของบริษัท)
  *  - สินค้าหนึ่งตัวมีผู้ขายได้หลายราย (เทียบราคา/สำรองแหล่งซื้อ) · แต่ละบริษัทในเครือผูกของตัวเอง
  *  - ผู้ขายหลัก (isPrimary) ใช้ตั้งต้นตอนเสนอสั่งซื้อ/จุดสั่งซื้อ
+ *  - สินค้าหลายหน่วย: latestCost เก็บต่อหน่วยเล็กสุดเสมอ ป้ายราคาทุนแสดง "บาท/<หน่วยเล็กสุด>"
  */
 interface Cfg { supplierId: string; supplierSku?: string; mpn?: string; latestCost: number; leadTimeDays: number; moq?: number; isPrimary: boolean }
-
-const money = (n: number) => n.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function SupplierProductsCard({ supplierId }: { supplierId: string }) {
   const { companyId, roles } = useAuth();
   const { showConfirm, showAlert } = useSystemDialog();
+  const settings = useCompanySettings();
   const { data: products, loading } = useProducts<any>();
   const canEdit = can(roles, "inventory:edit");
   const [q, setQ] = useState("");
   const [pick, setPick] = useState<any>(null);
   const [form, setForm] = useState({ supplierSku: "", latestCost: "", leadTimeDays: "7", isPrimary: false });
   const [busy, setBusy] = useState(false);
+
+  const fmtCost = (n: number) => {
+    const hasSubSatang = Math.abs(Math.round(n * 100) - n * 100) > 1e-6;
+    return hasSubSatang
+      ? n.toLocaleString(settings.locale, { minimumFractionDigits: 2, maximumFractionDigits: 6 })
+      : formatAmount(n, settings.locale);
+  };
+  const pickMultiUnit = pick ? unitsEnabled(pick) : false;
+  const pickBaseUnit = pick ? productBaseUnit(pick) : "";
 
   const cfgOf = (p: any): Cfg[] => (Array.isArray(p?.supplierConfig) ? p.supplierConfig.filter((c: any) => c && c.supplierId) : []);
   const linked = useMemo(() => products
@@ -96,7 +108,7 @@ export function SupplierProductsCard({ supplierId }: { supplierId: string }) {
           {pick && (
             <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
               <FormField label="รหัสสินค้าของผู้ขาย"><PillInput value={form.supplierSku} onChange={(e) => setForm({ ...form, supplierSku: e.target.value })} className="w-full h-9 text-sm font-mono" /></FormField>
-              <FormField label="ราคาทุนล่าสุด (บาท)"><PillInput inputMode="decimal" value={form.latestCost} onChange={(e) => setForm({ ...form, latestCost: e.target.value.replace(/[^\d.]/g, "") })} className="w-full h-9 text-sm font-mono text-right" /></FormField>
+              <FormField label={pickMultiUnit ? `ราคาทุนล่าสุด (บาท/${pickBaseUnit})` : "ราคาทุนล่าสุด (บาท)"}><PillInput inputMode="decimal" value={form.latestCost} onChange={(e) => setForm({ ...form, latestCost: e.target.value.replace(/[^\d.]/g, "") })} className="w-full h-9 text-sm font-mono text-right" /></FormField>
               <FormField label="รอสินค้า (วัน)"><PillInput inputMode="numeric" value={form.leadTimeDays} onChange={(e) => setForm({ ...form, leadTimeDays: e.target.value.replace(/\D/g, "") })} className="w-full h-9 text-sm font-mono text-right" /></FormField>
               <PillCheckbox label="เป็นผู้ขายหลัก" checked={form.isPrimary} onChange={(e) => setForm({ ...form, isPrimary: e.target.checked })} />
               <PillButton variant="confirm" onClick={add} disabled={busy} className="h-9 px-4 text-xs"><Link2 size={13} /> เชื่อมสินค้า</PillButton>
@@ -109,12 +121,24 @@ export function SupplierProductsCard({ supplierId }: { supplierId: string }) {
         <p className="text-[12px] text-white/50 py-4 text-center">กำลังโหลด…</p>
       ) : linked.length ? (
         <NexusTable headers={["รหัสสินค้า", "ชื่อสินค้า", "รหัสของผู้ขาย", "ราคาทุนล่าสุด", "รอสินค้า (วัน)", "ผู้ขายหลัก", "ผู้ขายทั้งหมด", ""]} itemCount={linked.length}>
-          {linked.map(({ p, c }) => (
+          {linked.map(({ p, c }) => {
+            const multi = unitsEnabled(p);
+            const baseUnit = multi ? productBaseUnit(p) : "";
+            return (
             <NexusTableRow key={p.id}>
               <NexusTableCell className="font-mono text-[12px]"><Link href={`/inventory/${encodeURIComponent(p.id)}`} className="text-nexus-blue hover:underline">{p.sku || p.id}</Link></NexusTableCell>
               <NexusTableCell className="text-[12px] text-white/85">{p.name}</NexusTableCell>
               <NexusTableCell className="font-mono text-[12px] text-white/70">{c!.supplierSku || "-"}</NexusTableCell>
-              <NexusTableCell className="font-mono text-[12px] text-right">{money(Number(c!.latestCost) || 0)}</NexusTableCell>
+              <NexusTableCell className="font-mono text-[12px] text-right">
+                <span className="inline-flex items-baseline justify-end gap-1 max-w-full">
+                  <span>{fmtCost(Number(c!.latestCost) || 0)}</span>
+                  {multi && (
+                    <span className="text-[11px] font-sans text-white/50 truncate max-w-[110px]" title={`บาท/${baseUnit}`}>
+                      บาท/{baseUnit}
+                    </span>
+                  )}
+                </span>
+              </NexusTableCell>
               <NexusTableCell className="font-mono text-[12px] text-right">{Number(c!.leadTimeDays) || 0}</NexusTableCell>
               <NexusTableCell className="text-[12px]">
                 {c!.isPrimary
@@ -124,7 +148,8 @@ export function SupplierProductsCard({ supplierId }: { supplierId: string }) {
               <NexusTableCell className={cn("font-mono text-[12px] text-right", cfgOf(p).length > 1 ? "text-white" : "text-white/50")}>{cfgOf(p).length}</NexusTableCell>
               <NexusTableCell>{canEdit && <PillButton variant="ghost" onClick={() => remove(p)} disabled={busy} className="h-8 px-3 text-[11px] text-danger normal-case tracking-normal"><Trash2 size={12} /> เลิกเชื่อม</PillButton>}</NexusTableCell>
             </NexusTableRow>
-          ))}
+            );
+          })}
         </NexusTable>
       ) : (
         <p className="text-[12px] text-white/50 py-4 text-center">ยังไม่ได้เชื่อมสินค้ากับผู้ขายรายนี้{canEdit ? " — ค้นหาสินค้าด้านบนเพื่อเชื่อม" : ""}</p>

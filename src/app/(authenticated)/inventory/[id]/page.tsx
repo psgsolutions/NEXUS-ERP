@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import {
   ArrowLeft,
   Package,
@@ -74,9 +74,11 @@ import { ServiceRecipeCard } from "@/components/inventory/ServiceRecipeCard";
 import { SpecItemsCard } from "@/components/inventory/SpecItemsCard";
 import { RealModelsCard } from "@/components/inventory/RealModelsCard";
 import { ProductLotsCard } from "@/components/inventory/ProductLotsCard";
+import { ProductUnitsCard } from "@/components/inventory/ProductUnitsCard";
 import { can } from "@/lib/permissions";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { FieldHistory } from "@/components/ui/FieldHistory";
+import { productBaseUnit, unitsEnabled } from "@/lib/product-units";
 import { refCostUnitLabel } from "@/lib/ref-prices";
 
 /** ช่องที่ฝ่ายขาย/วิศวกร (ไม่มีสิทธิ์คลัง) แก้ได้ — ตรงกับ PRODUCT_SALES_FIELDS ที่ server */
@@ -96,7 +98,7 @@ function formFromProduct(p: any): typeof blankForm {
   return {
     sku: p?.sku || "", barcode: p?.barcode || "", name: p?.name || "", description: p?.description || p?.technicalSpecs || "",
     category: p?.category || "", subCategory: p?.subCategory || "", brand: p?.brand || "", model: p?.model || p?.mainModel || "",
-    partNumber: p?.partNumber || "", unit: p?.unit || "ชิ้น", warrantyMonths: n(p?.warrantyMonths), datasheetUrl: p?.datasheetUrl || "",
+    partNumber: p?.partNumber || "", unit: unitsEnabled(p) ? productBaseUnit(p) : (p?.unit || "ชิ้น"), warrantyMonths: n(p?.warrantyMonths), datasheetUrl: p?.datasheetUrl || "",
     lifecycleStatus: p?.lifecycleStatus || "ACTIVE",
     minStock: n(ic.minStock ?? p?.minStock), reorderPoint: n(ic.reorderPoint ?? p?.reorderPoint), maxStock: n(ic.maxStock ?? p?.maxStock),
     costWAC: n(p?.pricing?.costWAC ?? p?.costPrice), pricePOS: n(p?.pricing?.pricePOS ?? p?.unitPrice), priceProject: n(p?.pricing?.priceProject),
@@ -144,13 +146,30 @@ export default function ProductDetailPage() {
       .then((r) => r.json()).then((d) => d.success && setMasterCtx({ companyCount: d.companyCount, canEditMaster: !!d.canEditMaster?.products }))
       .catch(() => setMasterCtx(null));
   }, [companyId]);
+  const prevUnitsRef = useRef<{ id: string; enabled: boolean } | null>(null);
   useEffect(() => {
     if (!productId) return;
     const found = companyProducts.find((x: any) => x.id === productId);
-    if (found && !isEditMode) {
+    if (found) {
       const data = found as Product;
+      const nowEnabled = unitsEnabled(data);
+      const prev = prevUnitsRef.current;
+      // การโหลดครั้งแรกของสินค้าตัวนี้ (รวม ?edit=1) ต้องไม่นับเป็นการเปลี่ยน
+      const justConverted = prev !== null && prev.id === productId && !prev.enabled && nowEnabled;
+      prevUnitsRef.current = { id: productId, enabled: nowEnabled };
       setProduct(data);
-      setForm(formFromProduct(data));
+      if (isEditMode && justConverted) {
+        // แปลงหน่วยระหว่างโหมดแก้ไข: รีเซ็ตทั้งฟอร์มตามหน่วยใหม่และออกจากโหมดแก้ไข กันส่งราคา/ขั้นต่ำหน่วยเดิมไปทับ
+        setForm(formFromProduct(data));
+        setIsEditMode(false);
+        setToast({ message: "หน่วยสินค้าเปลี่ยนแล้ว กรุณาตรวจและแก้ไขข้อมูลใหม่", isVisible: true, type: "warning" });
+      } else if (!isEditMode) {
+        setForm(formFromProduct(data));
+      } else if (nowEnabled) {
+        // คงค่าที่กำลังพิมพ์ในโหมดแก้ไข แต่ซิงก์ unit/pricePOS ของสินค้าที่เปิดใช้อยู่แล้ว
+        const synced = formFromProduct(data);
+        setForm((prevForm) => ({ ...prevForm, unit: synced.unit, pricePOS: synced.pricePOS }));
+      }
     }
     if (!productsLoading) setLoading(false);
   }, [productId, companyProducts, productsLoading, isEditMode]);
@@ -220,6 +239,9 @@ export default function ProductDetailPage() {
     try {
       // เครือบริษัทเดียว: แก้ค่ากลางได้เลย / หลายบริษัท: ชื่อ รายละเอียด หมวด เป็นค่าของบริษัท เว้นแต่ผู้ดูแลเครือเลือกบันทึกเป็นค่ากลาง
       // ไม่บันทึก costWAC / stockStatus จากหน้านี้: เปลี่ยนผ่าน stock engine เท่านั้น
+      // สินค้าที่เปิดใช้หลายหน่วยแล้ว: ห้ามส่ง unit, unitPrice, pricing.pricePOS (ไม่งั้นทับราคาจากตารางหน่วย)
+      const latestProduct = (companyProducts.find((x: any) => x.id === productId) as Product | undefined) || product;
+      const multiUnitNow = unitsEnabled(latestProduct);
       const scope = canFull && masterCtx && (masterCtx.companyCount <= 1 || saveToGroup) && masterCtx.canEditMaster ? "group" : "company";
       const res = await apiFetch("/api/master-data", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -229,10 +251,14 @@ export default function ProductDetailPage() {
             ...(canSku && form.sku.trim() && form.sku.trim() !== String(product?.sku || "") ? { sku: form.sku.trim(), productCode: form.sku.trim() } : {}),
             name: form.name.trim(), description: form.description, technicalSpecs: form.description,
             category: form.category, subCategory: form.subCategory, brand: form.brand, model: form.model, mainModel: form.model, partNumber: form.partNumber.trim(),
-            unit: form.unit, barcode: form.barcode.trim(), barcodes: form.barcode.trim() ? [form.barcode.trim()] : [],
+            ...(!multiUnitNow ? { unit: form.unit } : {}),
+            barcode: form.barcode.trim(), barcodes: form.barcode.trim() ? [form.barcode.trim()] : [],
             warrantyMonths: Number(form.warrantyMonths) || 0, datasheetUrl: form.datasheetUrl.trim(), lifecycleStatus: form.lifecycleStatus,
-            pricing: { pricePOS: form.pricePOS, priceProject: form.priceProject, priceWholesale: form.priceWholesale },
-            unitPrice: form.pricePOS, wholesalePrice: form.priceWholesale,
+            pricing: multiUnitNow
+              ? { priceProject: form.priceProject, priceWholesale: form.priceWholesale }
+              : { pricePOS: form.pricePOS, priceProject: form.priceProject, priceWholesale: form.priceWholesale },
+            ...(!multiUnitNow ? { unitPrice: form.pricePOS } : {}),
+            wholesalePrice: form.priceWholesale,
             inventoryControl: { ...((product as any)?.inventoryControl || {}), minStock: form.minStock, reorderPoint: form.reorderPoint, maxStock: form.maxStock },
           } : { description: form.description, technicalSpecs: form.description, datasheetUrl: form.datasheetUrl.trim(), warrantyMonths: Number(form.warrantyMonths) || 0 },
         }),
@@ -258,6 +284,8 @@ export default function ProductDetailPage() {
 
   // งานบริการ/งานติดตั้ง: ไม่มีสต็อกของตัวเอง (ใส่จำนวนในใบเสนอราคาได้เลย) — ซ่อนส่วนควบคุมสต็อก แสดงสูตรคำนวณราคาแทน
   const isService = String((product as any)?.itemType || "").toUpperCase() === "SERVICE";
+  const isMultiUnit = unitsEnabled(product);
+  const unitLabel = (isMultiUnit ? productBaseUnit(product) : String(form.unit || (product as any)?.unit || "ชิ้น").trim()) || "ชิ้น";
   const tabs = [
     { id: "overview", label: "ข้อมูลสินค้า", icon: <Info size={14} /> },
     { id: "pricing", label: "ราคาและต้นทุน", icon: <DollarSign size={14} /> },
@@ -372,20 +400,20 @@ export default function ProductDetailPage() {
             <MasterMetricCard
               icon={<Package size={20} />}
               label="คงเหลือในคลัง"
-              value={`${form.onHand.toLocaleString()} ${form.unit}`}
+              value={`${form.onHand.toLocaleString()} ${unitLabel}`}
               color="text-nexus-teal"
               neon="shadow-neon-teal"
             />
           )}
           <MasterMetricCard
             icon={<TrendingUp size={20} />}
-            label="ต้นทุนเฉลี่ย"
+            label={`ต้นทุนเฉลี่ย (บาท/${unitLabel})`}
             value={`\u0E3F${form.costWAC.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
             color="text-nexus-blue"
           />
           <MasterMetricCard
             icon={<BarChart3 size={20} />}
-            label={isService ? `ราคาขาย/${form.unit || "หน่วย"}` : "มูลค่ารวมในคลัง"}
+            label={isService ? `ราคาขาย (บาท/${unitLabel})` : "มูลค่ารวมในคลัง"}
             value={`\u0E3F${(isService ? form.priceProject : totalValue).toLocaleString(undefined, isService ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 })}`}
             color="text-warning"
           />
@@ -465,11 +493,14 @@ export default function ProductDetailPage() {
                 )}
               </FormField>
 
-              <FormField label="หน่วยนับ">
-                {ed("unit") ? (
+              <FormField
+                label={isMultiUnit ? "หน่วยนับ (หน่วยเล็กสุด · แก้ไม่ได้)" : "หน่วยนับ"}
+                hint={isMultiUnit ? "เปิดใช้หลายหน่วยแล้ว · จัดการขั้นบรรจุภัณฑ์ที่แท็บราคาและต้นทุน" : undefined}
+              >
+                {!isMultiUnit && ed("unit") ? (
                   <ChoiceInput historyKey="product.unit" value={form.unit} onChange={(v) => setForm({ ...form, unit: v })} options={choices.unit} placeholder="เลือกหรือพิมพ์หน่วย" className="w-full" />
                 ) : (
-                  <ReadonlyFieldValue>{form.unit || "—"}</ReadonlyFieldValue>
+                  <ReadonlyFieldValue>{unitLabel || "—"}</ReadonlyFieldValue>
                 )}
               </FormField>
 
@@ -526,82 +557,101 @@ export default function ProductDetailPage() {
 
         {/* Tab: Pricing */}
         {activeTab === "pricing" && (
-          <FormCard title="โครงสร้างราคาและต้นทุน" icon={<DollarSign size={15} />} accent="warning">
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-              <FormField label="ราคาเสนอโครงการ">
-                {ed("priceProject") ? (
-                  <PillInput
-                    type="number"
-                    value={form.priceProject}
-                    onChange={(e) => setForm({ ...form, priceProject: Number(e.target.value) })}
-                    className="w-full font-mono mono-numbers"
-                  />
-                ) : (
-                  <ReadonlyFieldValue mono>฿{form.priceProject.toLocaleString(undefined, { minimumFractionDigits: 2 })}</ReadonlyFieldValue>
-                )}
-              </FormField>
-
-              <FormField label="ราคาขายปลีก">
-                {ed("pricePOS") ? (
-                  <PillInput
-                    type="number"
-                    value={form.pricePOS}
-                    onChange={(e) => setForm({ ...form, pricePOS: Number(e.target.value) })}
-                    className="w-full font-mono mono-numbers"
-                  />
-                ) : (
-                  <ReadonlyFieldValue mono>฿{form.pricePOS.toLocaleString(undefined, { minimumFractionDigits: 2 })}</ReadonlyFieldValue>
-                )}
-              </FormField>
-
-              <FormField label="ราคาส่ง">
-                {ed("priceWholesale") ? (
-                  <PillInput inputMode="decimal" value={String(form.priceWholesale || "")} onChange={(e) => setForm({ ...form, priceWholesale: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 })} className="w-full font-mono mono-numbers" />
-                ) : (
-                  <ReadonlyFieldValue mono>฿{form.priceWholesale.toLocaleString(undefined, { minimumFractionDigits: 2 })}</ReadonlyFieldValue>
-                )}
-              </FormField>
-
-              {/* ต้นทุนเฉลี่ยคำนวณจากการรับสินค้าเท่านั้น (แก้ตรงจะทำให้มูลค่าสต็อกไม่ตรงบัญชี) */}
-              <FormField label="ต้นทุนเฉลี่ย (คำนวณอัตโนมัติ)">
-                <ReadonlyFieldValue mono className="text-nexus-teal">฿{form.costWAC.toLocaleString(undefined, { minimumFractionDigits: 2 })}</ReadonlyFieldValue>
-              </FormField>
-              {/* ราคากลาง (BOM) — ใช้คิดต้นทุนงานบริการแบบ BOM ก่อนต้นทุนเฉลี่ย · แก้ที่ คลัง › ราคากลาง */}
-              {Number((product as any)?.refCost) > 0 && (() => { const rp = product as any; return (
-                <FormField label={`ราคากลาง BOM (${rp.bomCode || "-"})`} className="md:col-span-2">
-                  <Link href="/inventory/ref-prices" className={cn("block py-1 font-mono font-semibold text-[15px] border-b border-white/15 hover:border-nexus-teal/40",
-                    rp.refCostStatus === "Y" ? "text-danger" : rp.refCostStatus === "WEB" ? "text-nexus-blue" : "text-white")}
-                    title={String(rp.refCostSource || "")} data-product-refcost>
-                    ฿{Number(rp.refCost).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                    <span className="ml-2 text-[11px] font-normal text-white/50">{rp.refCostStatus === "Y" ? "ประมาณการ ต้องยืนยัน" : rp.refCostStatus === "WEB" ? "ราคาเว็บ" : "ไฟล์บริษัท"}{Number(rp.refCostPer) > 1 ? ` · 1 ${refCostUnitLabel(rp)} = ${rp.refCostPer} ${rp.refCostUnit}` : ""}</span>
-                  </Link>
+          <>
+            <FormCard title="โครงสร้างราคาและต้นทุน" icon={<DollarSign size={15} />} accent="warning">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+                <FormField label={`ราคาเสนอโครงการ (บาท/${unitLabel})`}>
+                  {ed("priceProject") ? (
+                    <PillInput
+                      type="number"
+                      value={form.priceProject}
+                      onChange={(e) => setForm({ ...form, priceProject: Number(e.target.value) })}
+                      className="w-full font-mono mono-numbers"
+                    />
+                  ) : (
+                    <ReadonlyFieldValue mono>฿{form.priceProject.toLocaleString(undefined, { minimumFractionDigits: 2 })}</ReadonlyFieldValue>
+                  )}
                 </FormField>
-              ); })()}
-            </div>
 
-            {/* Margin Indicator */}
-            <div className="flex flex-col md:flex-row gap-4 pt-2">
-              <div className="flex-1 p-5 rounded-2xl bg-nexus-teal/5 border border-nexus-teal/15 flex flex-col items-center justify-center gap-2">
-                <span className="text-[11px] font-semibold text-nexus-teal">อัตรากำไรโครงการ</span>
-                <div className={cn("text-3xl font-bold font-mono", margin >= 20 ? "text-nexus-teal" : margin >= 0 ? "text-warning" : "text-danger")}>
-                  {margin}%
-                </div>
-                <span className="text-xs text-white/40 font-bold">
-                  กำไรต่อหน่วย: ฿{(form.priceProject - form.costWAC).toLocaleString(undefined, { minimumFractionDigits: 2 })}
-                </span>
+                <FormField
+                  label={`ราคาขายปลีก (บาท/${unitLabel})`}
+                  hint={isMultiUnit ? "แก้ราคาที่ตารางหน่วยด้านล่าง" : undefined}
+                >
+                  {!isMultiUnit && ed("pricePOS") ? (
+                    <PillInput
+                      type="number"
+                      value={form.pricePOS}
+                      onChange={(e) => setForm({ ...form, pricePOS: Number(e.target.value) })}
+                      className="w-full font-mono mono-numbers"
+                    />
+                  ) : (
+                    <ReadonlyFieldValue mono>
+                      ฿{form.pricePOS.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                    </ReadonlyFieldValue>
+                  )}
+                </FormField>
+
+                <FormField label={`ราคาส่ง (บาท/${unitLabel})`}>
+                  {ed("priceWholesale") ? (
+                    <PillInput inputMode="decimal" value={String(form.priceWholesale || "")} onChange={(e) => setForm({ ...form, priceWholesale: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 })} className="w-full font-mono mono-numbers" />
+                  ) : (
+                    <ReadonlyFieldValue mono>฿{form.priceWholesale.toLocaleString(undefined, { minimumFractionDigits: 2 })}</ReadonlyFieldValue>
+                  )}
+                </FormField>
+
+                {/* ต้นทุนเฉลี่ยคำนวณจากการรับสินค้าเท่านั้น (แก้ตรงจะทำให้มูลค่าสต็อกไม่ตรงบัญชี) */}
+                <FormField label={`ต้นทุนเฉลี่ย (บาท/${unitLabel} · คำนวณอัตโนมัติ)`}>
+                  <ReadonlyFieldValue mono className="text-nexus-teal">฿{form.costWAC.toLocaleString(undefined, { minimumFractionDigits: 2 })}</ReadonlyFieldValue>
+                </FormField>
+                {/* ราคากลาง (BOM) — ใช้คิดต้นทุนงานบริการแบบ BOM ก่อนต้นทุนเฉลี่ย · แก้ที่ คลัง › ราคากลาง */}
+                {Number((product as any)?.refCost) > 0 && (() => { const rp = product as any; return (
+                  <FormField label={`ราคากลาง BOM (${rp.bomCode || "-"})`} className="md:col-span-2">
+                    <Link href="/inventory/ref-prices" className={cn("block px-2.5 py-1 font-mono font-semibold text-[15px] border-b border-white/15 hover:border-nexus-teal/40",
+                      rp.refCostStatus === "Y" ? "text-danger" : rp.refCostStatus === "WEB" ? "text-nexus-blue" : "text-white")}
+                      title={String(rp.refCostSource || "")} data-product-refcost>
+                      ฿{Number(rp.refCost).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                      <span className="ml-2 text-[11px] font-normal text-white/50">{rp.refCostStatus === "Y" ? "ประมาณการ ต้องยืนยัน" : rp.refCostStatus === "WEB" ? "ราคาเว็บ" : "ไฟล์บริษัท"}{Number(rp.refCostPer) > 1 ? ` · 1 ${refCostUnitLabel(rp)} = ${rp.refCostPer} ${rp.refCostUnit}` : ""}</span>
+                    </Link>
+                  </FormField>
+                ); })()}
               </div>
 
-              {!isService && <div className="flex-1 p-5 rounded-2xl bg-white/[0.02] border border-white/5 flex flex-col items-center justify-center gap-2">
-                <span className="text-[11px] font-semibold text-white/45">มูลค่าคงคลังรวม</span>
-                <div className="text-2xl font-bold font-mono text-nexus-blue">
-                  ฿{totalValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+              {/* Margin Indicator */}
+              <div className="flex flex-col md:flex-row gap-4 pt-2">
+                <div className="flex-1 p-5 rounded-2xl bg-nexus-teal/5 border border-nexus-teal/15 flex flex-col items-center justify-center gap-2">
+                  <span className="text-[11px] font-semibold text-nexus-teal">อัตรากำไรโครงการ</span>
+                  <div className={cn("text-3xl font-bold font-mono", margin >= 20 ? "text-nexus-teal" : margin >= 0 ? "text-warning" : "text-danger")}>
+                    {margin}%
+                  </div>
+                  <span className="text-xs text-white/40 font-bold truncate max-w-full" title={`กำไรต่อ ${unitLabel}: ฿${(form.priceProject - form.costWAC).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}>
+                    กำไรต่อ {unitLabel}: ฿{(form.priceProject - form.costWAC).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  </span>
                 </div>
-                <span className="text-xs text-white/40 font-bold">
-                  {form.onHand} {form.unit} × ฿{form.costWAC.toLocaleString()}
-                </span>
-              </div>}
-            </div>
-          </FormCard>
+
+                {!isService && <div className="flex-1 p-5 rounded-2xl bg-white/[0.02] border border-white/5 flex flex-col items-center justify-center gap-2">
+                  <span className="text-[11px] font-semibold text-white/45">มูลค่าคงคลังรวม</span>
+                  <div className="text-2xl font-bold font-mono text-nexus-blue">
+                    ฿{totalValue.toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                  </div>
+                  <span className="text-xs text-white/40 font-bold truncate max-w-full" title={`${form.onHand.toLocaleString()} ${unitLabel} × ฿${form.costWAC.toLocaleString()}/${unitLabel}`}>
+                    {form.onHand.toLocaleString()} {unitLabel} × ฿{form.costWAC.toLocaleString()}/{unitLabel}
+                  </span>
+                </div>}
+              </div>
+            </FormCard>
+
+            {/* การ์ดสินค้าหลายหน่วย (ซ่อนระหว่างโหมดแก้ไข กันแปลงหน่วยพร้อมฟอร์มที่ยังไม่ได้บันทึก) */}
+            {isEditMode ? (
+              !isService && (
+                <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/[0.03] border border-white/10 text-white/65">
+                  <Lock size={15} className="text-white/45 shrink-0" />
+                  <p className="text-[12px] font-medium">บันทึกหรือยกเลิกการแก้ไขก่อน จึงตั้งหน่วยสินค้าได้</p>
+                </div>
+              )
+            ) : (
+              <ProductUnitsCard product={product} />
+            )}
+          </>
         )}
 
         {/* Tab: Stock Control */}
@@ -610,34 +660,34 @@ export default function ProductDetailPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* ยอดคงเหลือ/ยอดจองเปลี่ยนผ่านการรับสินค้า เบิก หรือจองตามใบสั่งขายเท่านั้น (ไม่ให้แก้ตรง) */}
               <FormField label="ระดับสต็อกปัจจุบัน">
-                <ReadonlyFieldValue mono className="text-nexus-teal">{form.onHand.toLocaleString()} {form.unit}</ReadonlyFieldValue>
+                <ReadonlyFieldValue mono className="text-nexus-teal">{form.onHand.toLocaleString()} {unitLabel}</ReadonlyFieldValue>
               </FormField>
 
               <FormField label="ถูกจองใช้งาน">
-                <ReadonlyFieldValue mono className="text-warning">{form.reserved.toLocaleString()} {form.unit}</ReadonlyFieldValue>
+                <ReadonlyFieldValue mono className="text-warning">{form.reserved.toLocaleString()} {unitLabel}</ReadonlyFieldValue>
               </FormField>
 
               <FormField label="พร้อมใช้งาน">
-                <ReadonlyFieldValue mono className="text-nexus-blue">{Math.max(0, form.onHand - form.reserved).toLocaleString()} {form.unit}</ReadonlyFieldValue>
+                <ReadonlyFieldValue mono className="text-nexus-blue">{Math.max(0, form.onHand - form.reserved).toLocaleString()} {unitLabel}</ReadonlyFieldValue>
               </FormField>
 
-              <FormField label="จุดสั่งซื้อ (ใช้กับหน้าสั่งซื้อตามจุดสั่งซื้อ)">
+              <FormField label={`จุดสั่งซื้อ (${unitLabel} · ใช้กับหน้าสั่งซื้อตามจุดสั่งซื้อ)`}>
                 {ed("reorderPoint") ? (
                   <PillInput inputMode="numeric" value={String(form.reorderPoint || "")} onChange={(e) => setForm({ ...form, reorderPoint: Number(e.target.value.replace(/[^\d]/g, "")) || 0 })} className="w-full font-mono mono-numbers" />
                 ) : (
-                  <ReadonlyFieldValue mono tone={form.reorderPoint ? "default" : "muted"}>{form.reorderPoint ? `${form.reorderPoint} ${form.unit}` : "ยังไม่ตั้ง"}</ReadonlyFieldValue>
+                  <ReadonlyFieldValue mono tone={form.reorderPoint ? "default" : "muted"}>{form.reorderPoint ? `${form.reorderPoint.toLocaleString()} ${unitLabel}` : "ยังไม่ตั้ง"}</ReadonlyFieldValue>
                 )}
               </FormField>
 
-              <FormField label="สต็อกสูงสุด (เติมให้ถึง)">
+              <FormField label={`สต็อกสูงสุด (${unitLabel} · เติมให้ถึง)`}>
                 {ed("maxStock") ? (
                   <PillInput inputMode="numeric" value={String(form.maxStock || "")} onChange={(e) => setForm({ ...form, maxStock: Number(e.target.value.replace(/[^\d]/g, "")) || 0 })} className="w-full font-mono mono-numbers" />
                 ) : (
-                  <ReadonlyFieldValue mono tone={form.maxStock ? "default" : "muted"}>{form.maxStock ? `${form.maxStock} ${form.unit}` : "ยังไม่ตั้ง"}</ReadonlyFieldValue>
+                  <ReadonlyFieldValue mono tone={form.maxStock ? "default" : "muted"}>{form.maxStock ? `${form.maxStock.toLocaleString()} ${unitLabel}` : "ยังไม่ตั้ง"}</ReadonlyFieldValue>
                 )}
               </FormField>
 
-              <FormField label="ระดับแจ้งเตือนขั้นต่ำ">
+              <FormField label={`ระดับแจ้งเตือนขั้นต่ำ (${unitLabel})`}>
                 {ed("minStock") ? (
                   <PillInput
                     type="number"
@@ -646,7 +696,7 @@ export default function ProductDetailPage() {
                     className="w-full font-mono mono-numbers"
                   />
                 ) : (
-                  <ReadonlyFieldValue mono>{form.minStock} {form.unit}</ReadonlyFieldValue>
+                  <ReadonlyFieldValue mono>{form.minStock.toLocaleString()} {unitLabel}</ReadonlyFieldValue>
                 )}
               </FormField>
             </div>
@@ -667,8 +717,8 @@ export default function ProductDetailPage() {
                 </p>
                 <p className="text-[11px] text-white/45 font-medium mt-0.5">
                   {isOut ? "สินค้าหมดคลัง กรุณาดำเนินการสั่งซื้อทันที" :
-                   isLow ? `ต่ำกว่าระดับขั้นต่ำ (${form.minStock} ${form.unit}) แนะนำเติมสต็อก` :
-                   `อยู่ในระดับปลอดภัย (เกินขั้นต่ำ ${form.onHand - form.minStock} ${form.unit})`}
+                   isLow ? `ต่ำกว่าระดับขั้นต่ำ (${form.minStock.toLocaleString()} ${unitLabel}) แนะนำเติมสต็อก` :
+                   `อยู่ในระดับปลอดภัย (เกินขั้นต่ำ ${(form.onHand - form.minStock).toLocaleString()} ${unitLabel})`}
                 </p>
               </div>
             </div>
@@ -736,19 +786,21 @@ export default function ProductDetailPage() {
           <FormField label="รหัส SKU"><ReadonlyFieldValue mono>{form.sku || "—"}</ReadonlyFieldValue></FormField>
           <FormField label="หมวดหมู่"><ReadonlyFieldValue>{form.category || "—"}</ReadonlyFieldValue></FormField>
           <FormField label="แบรนด์"><ReadonlyFieldValue>{form.brand || "—"}</ReadonlyFieldValue></FormField>
-          <FormField label="หน่วยนับ"><ReadonlyFieldValue>{form.unit || "—"}</ReadonlyFieldValue></FormField>
+          <FormField label="หน่วยนับ"><ReadonlyFieldValue>{isMultiUnit ? `${unitLabel} (หลายหน่วย)` : (unitLabel || "—")}</ReadonlyFieldValue></FormField>
         </div>
 
         {isService ? (
           <p className="pt-2 border-t border-white/5 text-[12px] text-white/55" data-service-no-stock>งานบริการไม่ต้องมีสต็อก ใส่จำนวนในใบเสนอราคาได้เลย ระบบคิดต้นทุนและตัดวัสดุตามสูตรด้านล่างให้</p>
         ) : <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/5">
-          <div className="p-3 rounded-xl bg-nexus-teal/5 border border-nexus-teal/10 text-center">
+          <div className="p-3 rounded-xl bg-nexus-teal/5 border border-nexus-teal/10 text-center min-w-0">
             <span className="text-[11px] font-semibold text-white/45 block">คงเหลือในคลัง</span>
-            <span className="text-lg font-bold text-nexus-teal mt-1 block mono-numbers">{form.onHand}</span>
+            <span className="text-lg font-bold text-nexus-teal mt-1 block mono-numbers truncate">{form.onHand.toLocaleString()}</span>
+            <span className="text-[11px] text-white/45 block truncate" title={unitLabel}>{unitLabel}</span>
           </div>
-          <div className="p-3 rounded-xl bg-white/10 border border-white/10 text-center">
+          <div className="p-3 rounded-xl bg-white/10 border border-white/10 text-center min-w-0">
             <span className="text-[11px] font-semibold text-white/45 block">ถูกจองไว้</span>
-            <span className="text-lg font-bold text-warning mt-1 block mono-numbers">{form.reserved}</span>
+            <span className="text-lg font-bold text-warning mt-1 block mono-numbers truncate">{form.reserved.toLocaleString()}</span>
+            <span className="text-[11px] text-white/45 block truncate" title={unitLabel}>{unitLabel}</span>
           </div>
         </div>}
       </FormCard>
@@ -759,12 +811,12 @@ export default function ProductDetailPage() {
       </FormCard>
 
       {/* ผู้ขายสินค้านี้ (ผูกจากหน้าผู้ขาย › สินค้าที่ขาย) */}
-      <ProductSuppliersBox config={(product as any).supplierConfig} />
+      <ProductSuppliersBox config={(product as any).supplierConfig} unit={isMultiUnit ? unitLabel : undefined} />
 
       {/* ราคาทุนแต่ละล็อตที่รับเข้า เทียบต้นทุนเฉลี่ย */}
       {companyId && String((product as any).itemType || "").toUpperCase() === "SERVICE"
         ? <div id="service-recipe" className="scroll-mt-4"><ServiceRecipeCard companyId={companyId} product={product} canEdit={can(roles, "inventory:edit")} /></div>
-        : companyId && <><ProductLotsCard companyId={companyId} productId={productId} unit={(product as any).unit} /><ProductCostHistory companyId={companyId} productId={productId} /></>}
+        : companyId && <><ProductLotsCard companyId={companyId} productId={productId} unit={unitLabel} /><ProductCostHistory companyId={companyId} productId={productId} /></>}
 
       {/* Actions Card */}
       <FormCard title="การดำเนินการด่วน" cleanForm={false}>
@@ -800,8 +852,8 @@ export default function ProductDetailPage() {
           <div className={cn("text-4xl font-bold font-mono", margin >= 20 ? "text-nexus-teal" : margin >= 0 ? "text-warning" : "text-danger")}>
             {margin}%
           </div>
-          <span className="text-xs text-white/45 font-medium block">
-            กำไรต่อหน่วย: ฿{(form.priceProject - form.costWAC).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+          <span className="text-xs text-white/45 font-medium block truncate" title={`กำไรต่อ ${unitLabel}: ฿${(form.priceProject - form.costWAC).toLocaleString(undefined, { minimumFractionDigits: 2 })}`}>
+            กำไรต่อ {unitLabel}: ฿{(form.priceProject - form.costWAC).toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </span>
         </FormCard>
       )}

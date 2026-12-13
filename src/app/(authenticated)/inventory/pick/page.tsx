@@ -10,11 +10,14 @@ import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { useWarehouses } from "@/hooks/useWarehouses";
 import { useProducts } from "@/hooks/useProducts";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { apiFetch } from "@/lib/api-client";
 import { findLocation, findProductByScan, UNASSIGNED } from "@/lib/warehouse-location";
 import { soPickRemaining } from "@/lib/picking";
 import { LotPicker, type OpenLotView } from "@/components/inventory/LotPicker";
 import type { LotPick } from "@/lib/stock-lots";
+import { unitsEnabled } from "@/lib/product-units";
+import { stockText } from "@/lib/stock-packs";
 
 type Line = { productId: string; location: string; qty: number };
 type Feedback = { type: "ok" | "error" | "info"; text: string } | null;
@@ -26,6 +29,7 @@ function PickingScreen() {
   const router = useRouter();
   const params = useSearchParams();
   const { companyId } = useAuth();
+  const settings = useCompanySettings();
 
   const { data: orders } = useRealtimeCollection<any>(`companies/${companyId}/sales_orders`);
   const { data: products } = useProducts<any>();
@@ -204,22 +208,32 @@ function PickingScreen() {
       </FormCard>
 
       <FormCard title="หยิบแล้ว (ยังไม่บันทึก)" icon={<PackageCheck size={15} />} accent="blue" cleanForm={false}>
-        {lines.length === 0 ? <p className="text-[12px] text-white/40">ยังไม่มีรายการ</p> : lines.map((l) => (
-          <div key={`${l.location}|${l.productId}`} className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/5">
-            <div className="flex-1 min-w-0">
-              <p className="text-[12px] font-bold text-white truncate">{productById.get(l.productId)?.name || l.productId}</p>
-              <p className="text-[11px] text-white/40 font-mono">{l.location === UNASSIGNED ? "สต็อกไม่ระบุตำแหน่ง" : l.location}</p>
+        {lines.length === 0 ? <p className="text-[12px] text-white/40">ยังไม่มีรายการ</p> : lines.map((l) => {
+          const prod = productById.get(l.productId);
+          const lineSt = stockText(prod, l.qty, settings.locale);
+          return (
+            <div key={`${l.location}|${l.productId}`} className="flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/5">
+              <div className="flex-1 min-w-0">
+                <p className="text-[12px] font-bold text-white truncate">{prod?.name || l.productId}</p>
+                <p className="text-[11px] text-white/40 font-mono">{l.location === UNASSIGNED ? "สต็อกไม่ระบุตำแหน่ง" : l.location}</p>
+              </div>
+              <span className="font-mono text-white font-bold shrink-0 text-right" title={lineSt.baseText ?? undefined}>
+                {lineSt.text}
+              </span>
+              <button onClick={() => setLines((prev) => prev.filter((x) => x !== l))} className="w-8 h-8 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center shrink-0"><Trash2 size={14} /></button>
             </div>
-            <span className="font-mono text-white font-bold w-12 text-right">{l.qty}</span>
-            <button onClick={() => setLines((prev) => prev.filter((x) => x !== l))} className="w-8 h-8 rounded-full bg-red-500/10 text-red-400 flex items-center justify-center"><Trash2 size={14} /></button>
-          </div>
-        ))}
+          );
+        })}
         {/* Lot ที่จะถูกตัด (ต่อสินค้า): ค่าตั้งต้นเข้าก่อนออกก่อน เลือกเองได้เมื่อหยิบจากตำแหน่งเดียว */}
         {Array.from(new Set(lines.map((l) => l.productId))).map((pid) => {
           const multi = lines.filter((l) => l.productId === pid).length > 1;
+          const prod = productById.get(pid);
+          const lotQtySt = stockText(prod, pickedInLines(pid), settings.locale);
           return (
             <div key={`lots-${pid}`} className="rounded-xl border border-white/10 p-3 space-y-1.5">
-              <p className="text-[12px] font-bold text-white/80 truncate">Lot ที่ตัด: {productById.get(pid)?.name || pid} × {pickedInLines(pid)}</p>
+              <p className="text-[12px] font-bold text-white/80 truncate" title={lotQtySt.baseText ?? undefined}>
+                Lot ที่ตัด: {prod?.name || pid} · {lotQtySt.text}
+              </p>
               <LotPicker lots={lotsByProduct[pid] || []} qty={pickedInLines(pid)} value={multi ? [] : lotPicks[pid] || []} disabled={multi || saving}
                 onChange={(v) => setLotPicks((x) => ({ ...x, [pid]: v }))} />
               {multi && <p className="text-[11px] text-white/45">หยิบจากหลายตำแหน่ง — ระบบตัด Lot แบบเข้าก่อนออกก่อนให้</p>}
@@ -227,7 +241,9 @@ function PickingScreen() {
           );
         })}
         <div className="flex items-center justify-between pt-3 border-t border-white/5">
-          <span className="text-[12px] text-white/60 font-bold">รวม {totalQty} ชิ้น</span>
+          <span className="text-[12px] text-white/60 font-bold">
+            {lines.some((l) => unitsEnabled(productById.get(l.productId))) ? `รวม ${lines.length} รายการ` : `รวม ${totalQty} ชิ้น`}
+          </span>
           <PillButton variant="confirm" className="h-9 px-6 font-bold text-xs" disabled={saving || lines.length === 0} onClick={confirm}>
             <CheckCircle2 size={14} className="mr-1.5" /> {saving ? "กำลังบันทึก..." : "ยืนยันเบิก (ตัดสต็อก + ลงต้นทุนขาย)"}
           </PillButton>
@@ -244,23 +260,51 @@ function PickingScreen() {
         const inLines = pickedInLines(productId);
         const spots = balances.filter((b: any) => b.productId === productId && Number(b.quantity) > 0);
         const free = stockAt(productId, UNASSIGNED);
+        const pickedSt = stockText(p, inLines, settings.locale);
+        const needSt = stockText(p, qty, settings.locale);
+        const freeSt = stockText(p, free, settings.locale);
         return (
           <div key={productId} className="p-3 rounded-xl bg-white/[0.02] border border-white/5 space-y-1">
             <div className="flex justify-between gap-2">
               <p className="text-[12px] text-white truncate">{p?.name || productId}</p>
-              <p className={cn("text-[12px] font-mono font-bold", inLines >= qty ? "text-emerald-400" : "text-warning")}>{inLines}/{qty}</p>
+              <p
+                className={cn("text-[12px] font-mono font-bold shrink-0", inLines >= qty ? "text-emerald-400" : "text-warning")}
+                title={needSt.baseText ? `ค้างเบิก ${needSt.baseText}` : undefined}
+              >
+                {pickedSt.text} / {needSt.text}
+              </p>
             </div>
             <p className="text-[11px] text-white/40 font-mono">{p?.sku || productId}{p?.barcode ? ` • ${p.barcode}` : ""}</p>
             <div className="flex flex-wrap gap-1 pt-1">
-              {spots.map((b: any) => (
-                <span key={b.id} className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-nexus-teal/10 text-nexus-teal">{b.location}: {b.quantity}</span>
-              ))}
-              {free > 0 && <span className="text-[11px] px-2 py-0.5 rounded-full bg-white/5 text-white/50">ไม่ระบุตำแหน่ง: {free}</span>}
+              {spots.map((b: any) => {
+                const bSt = stockText(p, Number(b.quantity) || 0, settings.locale);
+                return (
+                  <span
+                    key={b.id}
+                    className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-nexus-teal/10 text-nexus-teal"
+                    title={bSt.baseText ?? undefined}
+                  >
+                    {b.location}: {bSt.text}
+                  </span>
+                );
+              })}
+              {free > 0 && (
+                <span
+                  className="text-[11px] px-2 py-0.5 rounded-full bg-white/5 text-white/50"
+                  title={freeSt.baseText ?? undefined}
+                >
+                  ไม่ระบุตำแหน่ง: {freeSt.text}
+                </span>
+              )}
               {spots.length === 0 && free <= 0 && <span className="text-[11px] text-red-400">ไม่มีสต็อก</span>}
             </div>
             {(lotsByProduct[productId] || []).length > 0 && (
               <p className="text-[11px] text-white/50 pt-0.5" title="Lot ที่ระบบจะตัดก่อน (เข้าก่อนออกก่อน)">
-                Lot แนะนำ: {(lotsByProduct[productId] || []).slice(0, 3).map((l) => `${l.lotNo} (เหลือ ${l.qtyRemaining})`).join(" → ")}
+                Lot แนะนำ:{" "}
+                {(lotsByProduct[productId] || [])
+                  .slice(0, 3)
+                  .map((l) => `${l.lotNo} (เหลือ ${stockText(p, Number(l.qtyRemaining) || 0, settings.locale).text})`)
+                  .join(" → ")}
               </p>
             )}
           </div>

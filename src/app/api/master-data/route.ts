@@ -1,5 +1,6 @@
 import { normalizePackOf } from "@/lib/repack";
 import { normalizeConversions, normalizeUnitPricing, productBaseUnit, resolveUnitChain, unitsEnabled } from "@/lib/product-units";
+import { repackPatch } from "@/lib/stock-packs";
 import { stampModelUnit } from "@/lib/product-units.server";
 import { getRecord, getRecords } from "@/lib/master-store.server";
 import { NextResponse } from "next/server";
@@ -392,6 +393,13 @@ export async function POST(request: Request) {
         const chain = resolveUnitChain(base, "conversions" in bag ? bag.conversions : cur.conversions);
         const pricing = "unitPricing" in bag ? bag.unitPricing : cur.unitPricing;
         if ("unitPricing" in bag || pricing) bag.unitPricing = pricing && typeof pricing === "object" ? normalizeUnitPricing(pricing, chain) : null;
+        // แก้อัตราบรรจุของหน่วยหลัก (1 ขด = 305 → 300 เมตร): ราคาต่อขดคงเดิม จึงคิดราคาผู้ขาย/โครงการ/ส่งต่อหน่วยเล็กสุดใหม่ (ค่าที่ส่งมาเองชนะ)
+        if (action === "update" && "conversions" in bag) {
+          const patch = repackPatch(cur, chain);
+          if (patch.supplierConfig && !("supplierConfig" in bag)) bag.supplierConfig = patch.supplierConfig;
+          if (patch.pricing) bag.pricing = { ...patch.pricing, ...(bag.pricing && typeof bag.pricing === "object" ? bag.pricing : {}) };
+          if (patch.wholesalePrice !== undefined && !("wholesalePrice" in bag)) bag.wholesalePrice = patch.wholesalePrice;
+        }
         // เปิดใช้หลายหน่วยครั้งแรก: จำหน่วยเดิมที่ราคากลางและ "รุ่นที่ซื้อจริง" อ้างอยู่ ก่อนหน่วยของสินค้าจะเปลี่ยน
         if (action === "update" && !unitsEnabled(cur) && unitsEnabled(bag)) {
           const oldUnit = str(cur.unit || cur.baseUnit, 40).trim();

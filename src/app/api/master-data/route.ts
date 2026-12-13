@@ -19,6 +19,7 @@ import { canEditMaster, companiesInGroup, groupIdOfCompany } from "@/lib/company
 import { auditServer } from "@/services/audit.server";
 import { processStockMovements } from "@/lib/stock-service";
 import { LEGACY_ROOT } from "@/lib/master-store.server";
+import { parseOpeningStock } from "@/lib/opening-stock";
 import { normalizeDocProfile } from "@/lib/customer-doc-profile";
 import { MASTER_SCHEMAS, isMasterEntity, mergeRecord, splitChanges, uniqueKeyDocId, uniqueKeyValue, type EditScope, type MasterEntity } from "@/lib/master-data";
 import { zonedParts } from "@/lib/datetime";
@@ -66,6 +67,11 @@ const PROTECTED: Record<MasterEntity, string[]> = {
   suppliers: ["apBalance", "outstanding", "balance"],
   contractors: ["apBalance", "outstanding", "balance"],
 };
+
+/** ยอดยกมาไม่ถูกต้อง = 400 พร้อมข้อความ */
+function openingOf(raw: any, serialized: boolean) {
+  try { return parseOpeningStock(raw, { serialized }); } catch (e: any) { throw new ApiAuthError(400, e.message); }
+}
 
 /** หมายเลขเครื่องจากช่องกรอก (คั่นด้วยขึ้นบรรทัด/จุลภาค) — ใช้เป็นรหัสเอกสาร จึงห้าม / และยาวไม่เกิน 60 */
 function parseOpeningSerials(raw: unknown): string[] {
@@ -411,9 +417,8 @@ export async function POST(request: Request) {
       // สร้างรายการใหม่ = ค่าที่กรอกเป็นค่ากลาง (identity + shared) ส่วนที่เหลือเป็นของบริษัท
       const { master, local } = splitChanges(entity, data, "group");
       protectLocal(entity, local);
-      const opening = entity === "products" ? { qty: Math.floor(Number(body.openingStock?.qty) || 0), unitCost: Math.max(0, Number(body.openingStock?.unitCost) || 0) } : { qty: 0, unitCost: 0 };
+      const opening = openingOf(entity === "products" ? body.openingStock : null, !!(data.isSerialized || data.isSerialTracked));
       const postOpeningJournal = body.openingStock?.postJournal !== false;
-      if (opening.qty < 0 || opening.qty > 10_000_000) throw new ApiAuthError(400, "จำนวนยกมาไม่ถูกต้อง");
       if (opening.qty > 0 && !isStockItem(data)) throw new ApiAuthError(400, "งานบริการไม่มียอดสต็อกยกมา");
       // หมายเลขเครื่องของยอดยกมา (สินค้าคุม S/N): ต้องครบเท่าจำนวน ไม่ซ้ำ และยังไม่มีในระบบ
       const openingSerials = entity === "products" ? parseOpeningSerials(body.openingStock?.serials) : [];
@@ -447,7 +452,7 @@ export async function POST(request: Request) {
         return id;
       });
       if (opening.qty > 0) {
-        const amount = Math.round(opening.qty * opening.unitCost * 100) / 100;
+        const amount = opening.amount;
         await processStockMovements([{ companyId, productId: id, type: "IN", quantity: opening.qty, unitCost: opening.unitCost, referenceId: `OPEN-${id}`, userId: apiUser.email || apiUser.uid, ...(openingSerials.length ? { snList: openingSerials } : {}) }], (tx) => {
           if (amount <= 0 || !postOpeningJournal) return;
           tx.set(adminDb.collection(`companies/${companyId}/journal_entries`).doc(), {

@@ -64,6 +64,7 @@ import {
 } from "firebase/firestore";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { useProducts } from "@/hooks/useProducts";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { apiFetch } from "@/lib/api-client";
 import { findBarcodeConflict } from "@/lib/product-validation";
 import { Product } from "@/types/database";
@@ -80,6 +81,7 @@ import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { FieldHistory } from "@/components/ui/FieldHistory";
 import { productBaseUnit, productUnitChain, unitPrice, unitsEnabled } from "@/lib/product-units";
 import { priceToBase, priceToMain, productMainUnit, saleTiersToMain } from "@/lib/main-unit-price";
+import { packsToBase, stockText, wholeUnitFor } from "@/lib/stock-packs";
 import { refCostUnitLabel } from "@/lib/ref-prices";
 
 /** ช่องที่ฝ่ายขาย/วิศวกร (ไม่มีสิทธิ์คลัง) แก้ได้ — ตรงกับ PRODUCT_SALES_FIELDS ที่ server */
@@ -90,26 +92,48 @@ const LIFECYCLE: { value: string; label: string }[] = [
 const blankForm = {
   sku: "", barcode: "", name: "", description: "", category: "", subCategory: "", brand: "", model: "", partNumber: "",
   unit: "ชิ้น", warrantyMonths: 0, datasheetUrl: "", lifecycleStatus: "ACTIVE",
-  minStock: 0, reorderPoint: 0, maxStock: 0, costWAC: 0, pricePOS: 0, priceProject: 0, priceWholesale: 0, onHand: 0, reserved: 0,
+  minStock: 0, minStockText: "", minStockUnit: "ชิ้น",
+  reorderPoint: 0, reorderPointText: "", reorderPointUnit: "ชิ้น",
+  maxStock: 0, maxStockText: "", maxStockUnit: "ชิ้น",
+  costWAC: 0, pricePOS: 0, priceProject: 0, priceWholesale: 0, onHand: 0, reserved: 0,
 };
-/** ข้อมูลสินค้า → ฟอร์ม (อ่านทั้งชื่อฟิลด์ใหม่และรุ่นเก่า · สินค้าหลายหน่วยแปลงราคาโครงการ/ส่งเป็นต่อหน่วยหลัก ส่วน costWAC คงต่อหน่วยเล็กสุดเพื่อคิดมูลค่าคงคลัง) */
+
+function parseStockLevelInput(raw: string): number | null {
+  const cleaned = raw.trim().replace(/,/g, "");
+  if (!cleaned) return 0;
+  const num = Number(cleaned);
+  if (!Number.isFinite(num) || num < 0) return null;
+  return num;
+}
+
+/** ข้อมูลสินค้า → ฟอร์ม (อ่านทั้งชื่อฟิลด์ใหม่และรุ่นเก่า · สินค้าหลายหน่วยแปลงราคาโครงการ/ส่งเป็นต่อหน่วยหลัก และเลือกระดับสต็อกเป็นหน่วยที่หารลงตัว) */
 function formFromProduct(p: any): typeof blankForm {
   const ic = p?.inventoryControl || {};
   const n = (v: any) => (Number.isFinite(Number(v)) ? Number(v) : 0);
   const multi = unitsEnabled(p);
   const main = productMainUnit(p);
+  const chain = multi ? productUnitChain(p) : [];
+  const baseUnit = multi ? productBaseUnit(p) : (p?.unit || "ชิ้น");
   const tiers = multi
     ? saleTiersToMain({ priceProject: p?.pricing?.priceProject, priceWholesale: p?.pricing?.priceWholesale ?? p?.wholesalePrice }, main)
     : { priceProject: n(p?.pricing?.priceProject), priceWholesale: n(p?.pricing?.priceWholesale ?? p?.wholesalePrice) };
   const posMain = multi
-    ? (unitPrice(productUnitChain(p), p?.unitPricing, main.unit) ?? priceToMain(p?.pricing?.pricePOS ?? p?.unitPrice, main))
+    ? (unitPrice(chain, p?.unitPricing, main.unit) ?? priceToMain(p?.pricing?.pricePOS ?? p?.unitPrice, main))
     : n(p?.pricing?.pricePOS ?? p?.unitPrice);
+  const minRaw = n(ic.minStock ?? p?.minStock);
+  const reorderRaw = n(ic.reorderPoint ?? p?.reorderPoint);
+  const maxRaw = n(ic.maxStock ?? p?.maxStock);
+  const minW = multi ? wholeUnitFor(minRaw, chain, main.unit) : { unit: baseUnit, qty: minRaw };
+  const reorderW = multi ? wholeUnitFor(reorderRaw, chain, main.unit) : { unit: baseUnit, qty: reorderRaw };
+  const maxW = multi ? wholeUnitFor(maxRaw, chain, main.unit) : { unit: baseUnit, qty: maxRaw };
   return {
     sku: p?.sku || "", barcode: p?.barcode || "", name: p?.name || "", description: p?.description || p?.technicalSpecs || "",
     category: p?.category || "", subCategory: p?.subCategory || "", brand: p?.brand || "", model: p?.model || p?.mainModel || "",
-    partNumber: p?.partNumber || "", unit: multi ? productBaseUnit(p) : (p?.unit || "ชิ้น"), warrantyMonths: n(p?.warrantyMonths), datasheetUrl: p?.datasheetUrl || "",
+    partNumber: p?.partNumber || "", unit: baseUnit, warrantyMonths: n(p?.warrantyMonths), datasheetUrl: p?.datasheetUrl || "",
     lifecycleStatus: p?.lifecycleStatus || "ACTIVE",
-    minStock: n(ic.minStock ?? p?.minStock), reorderPoint: n(ic.reorderPoint ?? p?.reorderPoint), maxStock: n(ic.maxStock ?? p?.maxStock),
+    minStock: minW.qty, minStockText: minW.qty ? String(minW.qty) : "", minStockUnit: minW.unit,
+    reorderPoint: reorderW.qty, reorderPointText: reorderW.qty ? String(reorderW.qty) : "", reorderPointUnit: reorderW.unit,
+    maxStock: maxW.qty, maxStockText: maxW.qty ? String(maxW.qty) : "", maxStockUnit: maxW.unit,
     costWAC: n(p?.pricing?.costWAC ?? p?.costPrice),
     pricePOS: posMain,
     priceProject: tiers.priceProject,
@@ -124,6 +148,7 @@ export default function ProductDetailPage() {
   const params = useParams();
   const router = useRouter();
   const { user, companyId, roles } = useAuth();
+  const settings = useCompanySettings();
   const productId = params.id as string;
 
   const [activeTab, setActiveTab] = useState("overview");
@@ -235,9 +260,66 @@ export default function ProductDetailPage() {
   );
 
   const mainUnit = useMemo(() => productMainUnit(product), [product]);
+  const productChain = useMemo(() => productUnitChain(product), [product]);
+  const stockLevelUnits = useMemo(() => [...productChain].reverse().map((l) => l.unit), [productChain]);
   const costWACDisplay = useMemo(
     () => (unitsEnabled(product) ? priceToMain(form.costWAC, mainUnit) : form.costWAC),
     [product, form.costWAC, mainUnit]
+  );
+
+  // แปลงระดับสต็อกเป็นหน่วยเล็กสุดเพื่อเทียบสถานะและตรวจสอบความถูกต้อง
+  const minStockBase = useMemo(() => {
+    const qty = parseStockLevelInput(form.minStockText);
+    if (qty === null) return null;
+    if (!unitsEnabled(product)) return qty;
+    return packsToBase([{ unit: form.minStockUnit || mainUnit.unit, qty }], productChain);
+  }, [product, form.minStockText, form.minStockUnit, mainUnit.unit, productChain]);
+
+  const reorderPointBase = useMemo(() => {
+    const qty = parseStockLevelInput(form.reorderPointText);
+    if (qty === null) return null;
+    if (!unitsEnabled(product)) return qty;
+    return packsToBase([{ unit: form.reorderPointUnit || mainUnit.unit, qty }], productChain);
+  }, [product, form.reorderPointText, form.reorderPointUnit, mainUnit.unit, productChain]);
+
+  const maxStockBase = useMemo(() => {
+    const qty = parseStockLevelInput(form.maxStockText);
+    if (qty === null) return null;
+    if (!unitsEnabled(product)) return qty;
+    return packsToBase([{ unit: form.maxStockUnit || mainUnit.unit, qty }], productChain);
+  }, [product, form.maxStockText, form.maxStockUnit, mainUnit.unit, productChain]);
+
+  const stockLevelErrors = useMemo(() => {
+    const errs: { min?: string; reorder?: string; max?: string } = {};
+    if (minStockBase === null) errs.min = "กรุณากรอกจำนวนที่ไม่ติดลบ";
+    if (reorderPointBase === null) errs.reorder = "กรุณากรอกจำนวนที่ไม่ติดลบ";
+    if (maxStockBase === null) errs.max = "กรุณากรอกจำนวนที่ไม่ติดลบ";
+    if (minStockBase !== null && reorderPointBase !== null && minStockBase > 0 && reorderPointBase > 0 && minStockBase > reorderPointBase) {
+      errs.reorder = "จุดสั่งซื้อต้องไม่ต่ำกว่าขั้นต่ำ";
+    }
+    if (reorderPointBase !== null && maxStockBase !== null && reorderPointBase > 0 && maxStockBase > 0 && reorderPointBase > maxStockBase) {
+      errs.max = "สต็อกสูงสุดต้องไม่ต่ำกว่าจุดสั่งซื้อ";
+    } else if (minStockBase !== null && maxStockBase !== null && minStockBase > 0 && maxStockBase > 0 && minStockBase > maxStockBase) {
+      errs.max = "สต็อกสูงสุดต้องไม่ต่ำกว่าขั้นต่ำ";
+    }
+    return errs;
+  }, [minStockBase, reorderPointBase, maxStockBase]);
+
+  const onHandSt = useMemo(() => stockText(product, form.onHand, settings.locale), [product, form.onHand, settings.locale]);
+  const reservedSt = useMemo(() => stockText(product, form.reserved, settings.locale), [product, form.reserved, settings.locale]);
+  const availableSt = useMemo(
+    () => stockText(product, Math.max(0, form.onHand - form.reserved), settings.locale),
+    [product, form.onHand, form.reserved, settings.locale]
+  );
+  const minStockDisplayVal = minStockBase ?? 0;
+  const reorderDisplayVal = reorderPointBase ?? 0;
+  const maxStockDisplayVal = maxStockBase ?? 0;
+  const minStockSt = useMemo(() => stockText(product, minStockDisplayVal, settings.locale), [product, minStockDisplayVal, settings.locale]);
+  const reorderSt = useMemo(() => stockText(product, reorderDisplayVal, settings.locale), [product, reorderDisplayVal, settings.locale]);
+  const maxStockSt = useMemo(() => stockText(product, maxStockDisplayVal, settings.locale), [product, maxStockDisplayVal, settings.locale]);
+  const safeMarginSt = useMemo(
+    () => stockText(product, Math.max(0, form.onHand - minStockDisplayVal), settings.locale),
+    [product, form.onHand, minStockDisplayVal, settings.locale]
   );
 
   // อัตรากำไรโครงการเทียบในหน่วยเดียวกัน (สินค้าหลายหน่วย = ต่อหน่วยหลักทั้งคู่)
@@ -274,6 +356,32 @@ export default function ProductDetailPage() {
       setToast({ message: "หน่วยหลักเปลี่ยนแล้ว กรุณาตรวจราคาใหม่", isVisible: true, type: "warning" });
       return;
     }
+    // แปลงระดับสต็อกเป็นหน่วยเล็กสุดด้วย packsToBase แล้วเทียบ ขั้นต่ำ <= จุดสั่งซื้อ <= สูงสุด หลังแปลงเท่านั้น (0 = ยังไม่ตั้ง)
+    const saveChain = productUnitChain(latestProduct);
+    const minQty = parseStockLevelInput(form.minStockText);
+    const reorderQty = parseStockLevelInput(form.reorderPointText);
+    const maxQty = parseStockLevelInput(form.maxStockText);
+    const saveMinStock = minQty === null ? null : multiUnitNow ? packsToBase([{ unit: form.minStockUnit || saveMain.unit, qty: minQty }], saveChain) : minQty;
+    const saveReorderPoint = reorderQty === null ? null : multiUnitNow ? packsToBase([{ unit: form.reorderPointUnit || saveMain.unit, qty: reorderQty }], saveChain) : reorderQty;
+    const saveMaxStock = maxQty === null ? null : multiUnitNow ? packsToBase([{ unit: form.maxStockUnit || saveMain.unit, qty: maxQty }], saveChain) : maxQty;
+    if (canFull && (saveMinStock === null || saveReorderPoint === null || saveMaxStock === null)) {
+      setToast({ message: "ค่าระดับสต็อกหรือหน่วยที่เลือกไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง", isVisible: true, type: "warning" });
+      return;
+    }
+    if (canFull && saveMinStock !== null && saveReorderPoint !== null && saveMaxStock !== null) {
+      if (saveMinStock > 0 && saveReorderPoint > 0 && saveMinStock > saveReorderPoint) {
+        setToast({ message: "จุดสั่งซื้อต้องไม่ต่ำกว่าขั้นต่ำ", isVisible: true, type: "warning" });
+        return;
+      }
+      if (saveReorderPoint > 0 && saveMaxStock > 0 && saveReorderPoint > saveMaxStock) {
+        setToast({ message: "สต็อกสูงสุดต้องไม่ต่ำกว่าจุดสั่งซื้อ", isVisible: true, type: "warning" });
+        return;
+      }
+      if (saveMinStock > 0 && saveMaxStock > 0 && saveMinStock > saveMaxStock) {
+        setToast({ message: "สต็อกสูงสุดต้องไม่ต่ำกว่าขั้นต่ำ", isVisible: true, type: "warning" });
+        return;
+      }
+    }
     setIsSaving(true);
     try {
       // เครือบริษัทเดียว: แก้ค่ากลางได้เลย / หลายบริษัท: ชื่อ รายละเอียด หมวด เป็นค่าของบริษัท เว้นแต่ผู้ดูแลเครือเลือกบันทึกเป็นค่ากลาง
@@ -298,7 +406,12 @@ export default function ProductDetailPage() {
               : { pricePOS: form.pricePOS, priceProject: saveProject, priceWholesale: saveWholesale },
             ...(!multiUnitNow ? { unitPrice: form.pricePOS } : {}),
             wholesalePrice: saveWholesale,
-            inventoryControl: { ...((product as any)?.inventoryControl || {}), minStock: form.minStock, reorderPoint: form.reorderPoint, maxStock: form.maxStock },
+            inventoryControl: {
+              ...((product as any)?.inventoryControl || {}),
+              minStock: saveMinStock ?? 0,
+              reorderPoint: saveReorderPoint ?? 0,
+              maxStock: saveMaxStock ?? 0,
+            },
           } : { description: form.description, technicalSpecs: form.description, datasheetUrl: form.datasheetUrl.trim(), warrantyMonths: Number(form.warrantyMonths) || 0 },
         }),
       });
@@ -334,7 +447,7 @@ export default function ProductDetailPage() {
     { id: "history", label: "ความเคลื่อนไหว", icon: <Activity size={14} /> }
   ];
 
-  const isLow = form.onHand <= form.minStock;
+  const isLow = form.onHand <= minStockDisplayVal;
   const isOut = form.onHand === 0;
   const stockStatus = isOut ? "danger" : isLow ? "pending" : "active";
   const stockLabel = isOut ? "สินค้าหมด" : isLow ? "สต็อกต่ำ" : "พร้อมใช้งาน";
@@ -438,13 +551,15 @@ export default function ProductDetailPage() {
               neon="shadow-neon-teal"
             />
           ) : (
-            <MasterMetricCard
-              icon={<Package size={20} />}
-              label="คงเหลือในคลัง"
-              value={`${form.onHand.toLocaleString()} ${unitLabel}`}
-              color="text-nexus-teal"
-              neon="shadow-neon-teal"
-            />
+            <div title={onHandSt.baseText ?? undefined}>
+              <MasterMetricCard
+                icon={<Package size={20} />}
+                label="คงเหลือในคลัง"
+                value={onHandSt.text}
+                color="text-nexus-teal"
+                neon="shadow-neon-teal"
+              />
+            </div>
           )}
           <MasterMetricCard
             icon={<TrendingUp size={20} />}
@@ -698,46 +813,200 @@ export default function ProductDetailPage() {
         {/* Tab: Stock Control */}
         {activeTab === "stock" && !isService && (
           <FormCard title="การควบคุมระดับพัสดุ" icon={<Box size={15} />} accent="teal">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
               {/* ยอดคงเหลือ/ยอดจองเปลี่ยนผ่านการรับสินค้า เบิก หรือจองตามใบสั่งขายเท่านั้น (ไม่ให้แก้ตรง) */}
-              <FormField label="ระดับสต็อกปัจจุบัน">
-                <ReadonlyFieldValue mono className="text-nexus-teal">{form.onHand.toLocaleString()} {unitLabel}</ReadonlyFieldValue>
+              <FormField label="ระดับสต็อกปัจจุบัน" hint={onHandSt.baseText ? `รวม ${onHandSt.baseText}` : undefined}>
+                <ReadonlyFieldValue mono className="text-nexus-teal" title={onHandSt.baseText ?? undefined}>
+                  {onHandSt.text}
+                </ReadonlyFieldValue>
               </FormField>
 
-              <FormField label="ถูกจองใช้งาน">
-                <ReadonlyFieldValue mono className="text-warning">{form.reserved.toLocaleString()} {unitLabel}</ReadonlyFieldValue>
+              <FormField label="ถูกจองใช้งาน" hint={reservedSt.baseText ? `รวม ${reservedSt.baseText}` : undefined}>
+                <ReadonlyFieldValue mono className="text-warning" title={reservedSt.baseText ?? undefined}>
+                  {reservedSt.text}
+                </ReadonlyFieldValue>
               </FormField>
 
-              <FormField label="พร้อมใช้งาน">
-                <ReadonlyFieldValue mono className="text-nexus-blue">{Math.max(0, form.onHand - form.reserved).toLocaleString()} {unitLabel}</ReadonlyFieldValue>
+              <FormField label="พร้อมใช้งาน" hint={availableSt.baseText ? `รวม ${availableSt.baseText}` : undefined}>
+                <ReadonlyFieldValue mono className="text-nexus-blue" title={availableSt.baseText ?? undefined}>
+                  {availableSt.text}
+                </ReadonlyFieldValue>
               </FormField>
 
-              <FormField label={`จุดสั่งซื้อ (${unitLabel} · ใช้กับหน้าสั่งซื้อตามจุดสั่งซื้อ)`}>
-                {ed("reorderPoint") ? (
-                  <PillInput inputMode="numeric" value={String(form.reorderPoint || "")} onChange={(e) => setForm({ ...form, reorderPoint: Number(e.target.value.replace(/[^\d]/g, "")) || 0 })} className="w-full font-mono mono-numbers" />
-                ) : (
-                  <ReadonlyFieldValue mono tone={form.reorderPoint ? "default" : "muted"}>{form.reorderPoint ? `${form.reorderPoint.toLocaleString()} ${unitLabel}` : "ยังไม่ตั้ง"}</ReadonlyFieldValue>
-                )}
-              </FormField>
-
-              <FormField label={`สต็อกสูงสุด (${unitLabel} · เติมให้ถึง)`}>
-                {ed("maxStock") ? (
-                  <PillInput inputMode="numeric" value={String(form.maxStock || "")} onChange={(e) => setForm({ ...form, maxStock: Number(e.target.value.replace(/[^\d]/g, "")) || 0 })} className="w-full font-mono mono-numbers" />
-                ) : (
-                  <ReadonlyFieldValue mono tone={form.maxStock ? "default" : "muted"}>{form.maxStock ? `${form.maxStock.toLocaleString()} ${unitLabel}` : "ยังไม่ตั้ง"}</ReadonlyFieldValue>
-                )}
-              </FormField>
-
-              <FormField label={`ระดับแจ้งเตือนขั้นต่ำ (${unitLabel})`}>
+              <FormField
+                label="ระดับแจ้งเตือนขั้นต่ำ"
+                unit={!isMultiUnit ? `(${unitLabel})` : undefined}
+                error={ed("minStock") ? stockLevelErrors.min : undefined}
+                hint={!ed("minStock") && minStockSt.baseText ? `รวม ${minStockSt.baseText}` : undefined}
+              >
                 {ed("minStock") ? (
-                  <PillInput
-                    type="number"
-                    value={form.minStock}
-                    onChange={(e) => setForm({ ...form, minStock: Number(e.target.value) })}
-                    className="w-full font-mono mono-numbers"
-                  />
+                  isMultiUnit ? (
+                    <div className="flex items-center gap-2">
+                      <PillInput
+                        type="text"
+                        inputMode="decimal"
+                        value={form.minStockText}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          const parsed = parseStockLevelInput(raw);
+                          setForm({ ...form, minStockText: raw, minStock: parsed ?? 0 });
+                        }}
+                        placeholder="0"
+                        className="flex-1 min-w-0 font-mono mono-numbers"
+                        data-stock-level-min-qty
+                      />
+                      <PillSelect
+                        value={form.minStockUnit || mainUnit.unit}
+                        onChange={(e) => setForm({ ...form, minStockUnit: e.target.value })}
+                        className="w-28 shrink-0"
+                        aria-label="หน่วยระดับแจ้งเตือนขั้นต่ำ"
+                        data-stock-level-min-unit
+                      >
+                        {stockLevelUnits.map((u) => (
+                          <option key={u} value={u}>{u}</option>
+                        ))}
+                      </PillSelect>
+                    </div>
+                  ) : (
+                    <PillInput
+                      type="text"
+                      inputMode="decimal"
+                      value={form.minStockText}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        const parsed = parseStockLevelInput(raw);
+                        setForm({ ...form, minStockText: raw, minStock: parsed ?? 0 });
+                      }}
+                      placeholder="0"
+                      className="w-full font-mono mono-numbers"
+                    />
+                  )
                 ) : (
-                  <ReadonlyFieldValue mono>{form.minStock.toLocaleString()} {unitLabel}</ReadonlyFieldValue>
+                  <ReadonlyFieldValue mono title={minStockSt.baseText ?? undefined}>
+                    {minStockSt.text}
+                  </ReadonlyFieldValue>
+                )}
+              </FormField>
+
+              <FormField
+                label="จุดสั่งซื้อ"
+                unit={!isMultiUnit ? `(${unitLabel})` : undefined}
+                error={ed("reorderPoint") ? stockLevelErrors.reorder : undefined}
+                hint={
+                  ed("reorderPoint")
+                    ? "ใช้กับหน้าสั่งซื้อตามจุดสั่งซื้อ"
+                    : reorderDisplayVal && reorderSt.baseText
+                      ? `รวม ${reorderSt.baseText}`
+                      : "ใช้กับหน้าสั่งซื้อตามจุดสั่งซื้อ"
+                }
+              >
+                {ed("reorderPoint") ? (
+                  isMultiUnit ? (
+                    <div className="flex items-center gap-2">
+                      <PillInput
+                        type="text"
+                        inputMode="decimal"
+                        value={form.reorderPointText}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          const parsed = parseStockLevelInput(raw);
+                          setForm({ ...form, reorderPointText: raw, reorderPoint: parsed ?? 0 });
+                        }}
+                        placeholder="0"
+                        className="flex-1 min-w-0 font-mono mono-numbers"
+                        data-stock-level-reorder-qty
+                      />
+                      <PillSelect
+                        value={form.reorderPointUnit || mainUnit.unit}
+                        onChange={(e) => setForm({ ...form, reorderPointUnit: e.target.value })}
+                        className="w-28 shrink-0"
+                        aria-label="หน่วยจุดสั่งซื้อ"
+                        data-stock-level-reorder-unit
+                      >
+                        {stockLevelUnits.map((u) => (
+                          <option key={u} value={u}>{u}</option>
+                        ))}
+                      </PillSelect>
+                    </div>
+                  ) : (
+                    <PillInput
+                      type="text"
+                      inputMode="decimal"
+                      value={form.reorderPointText}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        const parsed = parseStockLevelInput(raw);
+                        setForm({ ...form, reorderPointText: raw, reorderPoint: parsed ?? 0 });
+                      }}
+                      placeholder="0"
+                      className="w-full font-mono mono-numbers"
+                    />
+                  )
+                ) : (
+                  <ReadonlyFieldValue mono tone={reorderDisplayVal ? "default" : "muted"} title={reorderDisplayVal ? (reorderSt.baseText ?? undefined) : undefined}>
+                    {reorderDisplayVal ? reorderSt.text : "ยังไม่ตั้ง"}
+                  </ReadonlyFieldValue>
+                )}
+              </FormField>
+
+              <FormField
+                label="สต็อกสูงสุด"
+                unit={!isMultiUnit ? `(${unitLabel})` : undefined}
+                error={ed("maxStock") ? stockLevelErrors.max : undefined}
+                hint={
+                  ed("maxStock")
+                    ? "ระดับที่เติมให้ถึง"
+                    : maxStockDisplayVal && maxStockSt.baseText
+                      ? `รวม ${maxStockSt.baseText}`
+                      : "ระดับที่เติมให้ถึง"
+                }
+              >
+                {ed("maxStock") ? (
+                  isMultiUnit ? (
+                    <div className="flex items-center gap-2">
+                      <PillInput
+                        type="text"
+                        inputMode="decimal"
+                        value={form.maxStockText}
+                        onChange={(e) => {
+                          const raw = e.target.value;
+                          const parsed = parseStockLevelInput(raw);
+                          setForm({ ...form, maxStockText: raw, maxStock: parsed ?? 0 });
+                        }}
+                        placeholder="0"
+                        className="flex-1 min-w-0 font-mono mono-numbers"
+                        data-stock-level-max-qty
+                      />
+                      <PillSelect
+                        value={form.maxStockUnit || mainUnit.unit}
+                        onChange={(e) => setForm({ ...form, maxStockUnit: e.target.value })}
+                        className="w-28 shrink-0"
+                        aria-label="หน่วยสต็อกสูงสุด"
+                        data-stock-level-max-unit
+                      >
+                        {stockLevelUnits.map((u) => (
+                          <option key={u} value={u}>{u}</option>
+                        ))}
+                      </PillSelect>
+                    </div>
+                  ) : (
+                    <PillInput
+                      type="text"
+                      inputMode="decimal"
+                      value={form.maxStockText}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        const parsed = parseStockLevelInput(raw);
+                        setForm({ ...form, maxStockText: raw, maxStock: parsed ?? 0 });
+                      }}
+                      placeholder="0"
+                      className="w-full font-mono mono-numbers"
+                    />
+                  )
+                ) : (
+                  <ReadonlyFieldValue mono tone={maxStockDisplayVal ? "default" : "muted"} title={maxStockDisplayVal ? (maxStockSt.baseText ?? undefined) : undefined}>
+                    {maxStockDisplayVal ? maxStockSt.text : "ยังไม่ตั้ง"}
+                  </ReadonlyFieldValue>
                 )}
               </FormField>
             </div>
@@ -758,8 +1027,8 @@ export default function ProductDetailPage() {
                 </p>
                 <p className="text-[11px] text-white/45 font-medium mt-0.5">
                   {isOut ? "สินค้าหมดคลัง กรุณาดำเนินการสั่งซื้อทันที" :
-                   isLow ? `ต่ำกว่าระดับขั้นต่ำ (${form.minStock.toLocaleString()} ${unitLabel}) แนะนำเติมสต็อก` :
-                   `อยู่ในระดับปลอดภัย (เกินขั้นต่ำ ${(form.onHand - form.minStock).toLocaleString()} ${unitLabel})`}
+                   isLow ? `ต่ำกว่าระดับขั้นต่ำ (${minStockSt.text}) แนะนำเติมสต็อก` :
+                   `อยู่ในระดับปลอดภัย (เกินขั้นต่ำ ${safeMarginSt.text})`}
                 </p>
               </div>
             </div>
@@ -795,7 +1064,14 @@ export default function ProductDetailPage() {
                         label={move.type}
                       />
                     </NexusTableCell>
-                    <NexusTableCell mono className="w-20 text-right">{move.quantity}</NexusTableCell>
+                    {(() => {
+                      const mvSt = stockText(product, Number(move.quantity || 0), settings.locale);
+                      return (
+                        <NexusTableCell mono className="whitespace-nowrap text-right" title={mvSt.baseText ?? undefined}>
+                          {mvSt.text}
+                        </NexusTableCell>
+                      );
+                    })()}
                     <NexusTableCell variant="text" className="font-mono text-[11px] text-white/40 uppercase">
                       {move.fromLocation || "EXTERNAL"} &rarr; {move.toLocation || "MAIN-WH"}
                     </NexusTableCell>
@@ -833,15 +1109,19 @@ export default function ProductDetailPage() {
         {isService ? (
           <p className="pt-2 border-t border-white/5 text-[12px] text-white/55" data-service-no-stock>งานบริการไม่ต้องมีสต็อก ใส่จำนวนในใบเสนอราคาได้เลย ระบบคิดต้นทุนและตัดวัสดุตามสูตรด้านล่างให้</p>
         ) : <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/5">
-          <div className="p-3 rounded-xl bg-nexus-teal/5 border border-nexus-teal/10 text-center min-w-0">
+          <div className="p-3 rounded-xl bg-nexus-teal/5 border border-nexus-teal/10 text-center min-w-0" title={onHandSt.baseText ?? undefined}>
             <span className="text-[11px] font-semibold text-white/45 block">คงเหลือในคลัง</span>
-            <span className="text-lg font-bold text-nexus-teal mt-1 block mono-numbers truncate">{form.onHand.toLocaleString()}</span>
-            <span className="text-[11px] text-white/45 block truncate" title={unitLabel}>{unitLabel}</span>
+            <span className="text-base font-bold text-nexus-teal mt-1 block mono-numbers break-words">{onHandSt.text}</span>
+            {onHandSt.baseText && (
+              <span className="text-[11px] text-white/45 block truncate mono-numbers" title={onHandSt.baseText}>{onHandSt.baseText}</span>
+            )}
           </div>
-          <div className="p-3 rounded-xl bg-white/10 border border-white/10 text-center min-w-0">
+          <div className="p-3 rounded-xl bg-white/10 border border-white/10 text-center min-w-0" title={reservedSt.baseText ?? undefined}>
             <span className="text-[11px] font-semibold text-white/45 block">ถูกจองไว้</span>
-            <span className="text-lg font-bold text-warning mt-1 block mono-numbers truncate">{form.reserved.toLocaleString()}</span>
-            <span className="text-[11px] text-white/45 block truncate" title={unitLabel}>{unitLabel}</span>
+            <span className="text-base font-bold text-warning mt-1 block mono-numbers break-words">{reservedSt.text}</span>
+            {reservedSt.baseText && (
+              <span className="text-[11px] text-white/45 block truncate mono-numbers" title={reservedSt.baseText}>{reservedSt.baseText}</span>
+            )}
           </div>
         </div>}
       </FormCard>

@@ -37,6 +37,7 @@ import {
   normalizeConversions,
   normalizeUnitPricing,
   productBaseUnit,
+  productUnitChain,
   rateOf,
   resolveUnitChain,
   unitPrice,
@@ -45,6 +46,7 @@ import {
   type UnitLevel,
   type UnitPricingInput,
 } from "@/lib/product-units";
+import { packsText } from "@/lib/stock-packs";
 
 const BASE_UNIT_CHOICES = [
   "ชิ้น",
@@ -651,7 +653,7 @@ export function ProductUnitsEditor({
                           type="text"
                           inputMode="decimal"
                           value={tier.relativeRate}
-                          disabled={tierDisabled}
+                          disabled={readOnly}
                           onChange={(e) => handleUpdateTier(tier.id, { relativeRate: e.target.value })}
                           placeholder="จำนวน"
                           aria-label={`อัตราบรรจุของ ${tier.toUnit || "หน่วยบรรจุ"}`}
@@ -682,7 +684,7 @@ export function ProductUnitsEditor({
                       {tier.locked ? (
                         <span
                           className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] text-white/45 shrink-0"
-                          title="ขั้นเดิมที่บันทึกไว้แล้ว ล็อกอัตราไม่ให้เปลี่ยน"
+                          title="ขั้นเดิมที่บันทึกไว้แล้ว ล็อกชื่อหน่วย (ปรับอัตราบรรจุได้)"
                         >
                           <Lock size={11} />
                         </span>
@@ -1092,7 +1094,7 @@ export function ProductUnitsCard({
   onSaved?: () => void;
 }) {
   const { companyId, roles } = useAuth();
-  const { showAlert } = useSystemDialog();
+  const { showAlert, showConfirm } = useSystemDialog();
   const settings = useCompanySettings();
 
   const canEdit = can(roles, "inventory:edit");
@@ -1157,6 +1159,27 @@ export function ProductUnitsCard({
     [cleanConversions, cleanPricing]
   );
   const isDirty = enabled && currentComparable !== savedComparable;
+
+  // ตรวจว่ามีการแก้อัตราบรรจุของขั้นเดิมหรือไม่ เพื่อแจ้งผลต่อการแสดงสต็อกก่อนบันทึก
+  const savedChain = useMemo(() => (enabled ? productUnitChain(product) : []), [enabled, product]);
+  const packRateChanged = useMemo(() => {
+    if (!enabled || invalidTiers.length > 0) return false;
+    const savedRateByUnit = new Map(savedChain.map((l) => [l.unit, l.rateToBase]));
+    for (const level of chain) {
+      if (level.unit === baseUnit) continue;
+      const prevRate = savedRateByUnit.get(level.unit);
+      if (prevRate !== undefined && Math.abs(prevRate - level.rateToBase) > 1e-9) return true;
+    }
+    return false;
+  }, [enabled, invalidTiers.length, savedChain, chain, baseUnit]);
+
+  const onHandBase = Number(product?.stockStatus?.onHand || 0);
+  const repackStockNotice = useMemo(() => {
+    if (!enabled || !packRateChanged || onHandBase === 0 || invalidTiers.length > 0) return null;
+    const formattedBase = onHandBase.toLocaleString(settings.locale, { maximumFractionDigits: 4 });
+    const nextDisplay = packsText(onHandBase, chain, cleanPricing.mainUnit, settings.locale);
+    return `ยอดสต็อกจริง ${formattedBase} ${baseUnit}ไม่เปลี่ยน จะแสดงเป็น ${nextDisplay} ถ้านับจริงไม่ตรงให้ตรวจนับ`;
+  }, [enabled, packRateChanged, onHandBase, invalidTiers.length, settings.locale, chain, cleanPricing.mainUnit, baseUnit]);
 
   // แสดงเฉพาะสินค้าที่นับสต็อก
   if (!product || !isStockItem(product)) return null;
@@ -1315,7 +1338,13 @@ export function ProductUnitsCard({
       return;
     }
 
+    if (repackStockNotice) {
+      const ok = await showConfirm(repackStockNotice, "ยืนยันการแก้อัตราบรรจุ");
+      if (!ok) return;
+    }
+
     const baseRetailPrice = unitPrice(chain, cleanPricing, baseUnit);
+    // ห้ามส่ง supplierConfig / priceProject / priceWholesale / minimumFloorPrice มาพร้อม conversions (server ปรับให้เอง)
     const changes: Record<string, any> = {
       conversions: cleanConversions,
       unitPricing: cleanPricing,
@@ -1398,7 +1427,7 @@ export function ProductUnitsCard({
               </div>
               <p className="text-[11px] text-white/45 truncate">
                 {enabled
-                  ? `สต็อกนับเป็นหน่วยเล็กสุด "${baseUnit}" · ปรับราคาหรือเพิ่มขั้นบรรจุภัณฑ์ใหม่ได้`
+                  ? `สต็อกนับเป็นหน่วยเล็กสุด "${baseUnit}" · ปรับราคา แก้อัตราบรรจุ หรือเพิ่มขั้นบรรจุภัณฑ์ใหม่ได้`
                   : `ตั้งหน่วยเล็กสุดและขั้นบรรจุภัณฑ์ แล้วดูตัวอย่างก่อนแปลงสต็อกเดิมจาก "${currentStockUnit}"`}
               </p>
             </div>
@@ -1452,6 +1481,18 @@ export function ProductUnitsCard({
             ) : undefined
           }
         />
+
+        {/* แจ้งเตือนก่อนบันทึกเมื่อแก้อัตราบรรจุของสินค้าที่มีสต็อก */}
+        {repackStockNotice && (
+          <div
+            role="status"
+            className="rounded-xl border border-warning/35 bg-warning/10 px-4 py-3 flex items-start gap-2.5 text-warning"
+            data-repack-stock-notice
+          >
+            <AlertTriangle size={16} className="shrink-0 mt-0.5" />
+            <p className="text-[12px] font-medium leading-relaxed break-words min-w-0 flex-1">{repackStockNotice}</p>
+          </div>
+        )}
 
         {/* ข้อผิดพลาดจากฝั่งเซิร์ฟเวอร์หรือการตรวจสอบ */}
         {errorMsg && (

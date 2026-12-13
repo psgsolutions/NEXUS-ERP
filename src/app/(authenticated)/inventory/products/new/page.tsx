@@ -1149,11 +1149,11 @@ export default function NewProductPage() {
             >
 
               {/* BROW 1 & 2: รูปภาพสินค้า (สี่เหลี่ยมด้านเท่า สูงเท่ากับ 2 บรรทัด) | (รหัสสินค้า-ชื่อสินค้ามาตรฐาน) | (บาร์โค้ด-หมวดหมู่หลัก-หมวดหมู่ย่อย) */}
-              <div className="flex gap-3 items-stretch">
+              <div className="flex gap-3 items-start">
                 {/* ช่องใส่รูปภาพ (สี่เหลี่ยมด้านเท่า สูงเท่ากับ 2 บรรทัด = 104px) */}
                 <div 
                   onClick={() => fileInputRef.current?.click()}
-                  className="w-[104px] h-[104px] aspect-square rounded-xl bg-white/[0.02] border border-dashed border-white/20 flex flex-col items-center justify-center text-white/30 hover:border-nexus-teal hover:text-nexus-teal cursor-pointer transition-colors shrink-0 overflow-hidden relative group self-center"
+                  className="w-[104px] h-[104px] aspect-square rounded-xl bg-white/[0.02] border border-dashed border-white/20 flex flex-col items-center justify-center text-white/30 hover:border-nexus-teal hover:text-nexus-teal cursor-pointer transition-colors shrink-0 overflow-hidden relative group"
                   title="แนบรูปสินค้า"
                 >
                   {formData.imageUrl ? (
@@ -1172,10 +1172,10 @@ export default function NewProductPage() {
                 </div>
                 <input type="file" ref={fileInputRef} onChange={handleImageUpload} accept="image/*" className="hidden" />
 
-                <div className="flex-1 space-y-2 flex flex-col justify-between">
+                <div className="flex-1 min-w-0 space-y-2.5">
                   {/* บรรทัดที่ 1: รหัสสินค้า - ชื่อสินค้ามาตรฐาน */}
-                  <div className="flex flex-wrap gap-2 items-end">
-                    <div className="w-[200px] shrink-0" data-sku-field>
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
+                    <div className="sm:col-span-5 min-w-0" data-sku-field>
                       <Field label={skuManual ? "รหัสสินค้า (กำหนดเอง)" : skuSuggest && !skuSuggest.fallback ? `รหัสสินค้า (อ่านสเปก${skuSuggest.confidence === "low" ? " · ควรตรวจ" : ""})` : "รหัสสินค้า (เลขลำดับ)"} error={errors.sku}>
                         <div className="flex items-center gap-1">
                           <PillInput
@@ -1192,7 +1192,7 @@ export default function NewProductPage() {
                       </Field>
                     </div>
                     
-                    <div id="field-product-name" className="flex-1 min-w-[170px]">
+                    <div id="field-product-name" className="sm:col-span-7 min-w-0">
                       <Field label="ชื่อสินค้ามาตรฐาน" required error={errors.name}>
                         <PillInput 
                           value={formData.name} 
@@ -1209,8 +1209,8 @@ export default function NewProductPage() {
                   </div>
 
                   {/* บรรทัดที่ 2: บาร์โค้ด - หมวดหมู่หลัก - (หมวดหมู่ย่อย) */}
-                  <div className="flex flex-wrap gap-2 items-end">
-                    <div className="w-[130px] shrink-0">
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
+                    <div className={cn("min-w-0", showSubCategory || formData.subCategory ? "sm:col-span-4" : "sm:col-span-5")}>
                       <Field label="บาร์โค้ด" error={errors.barcode || (barcodeConflict ? `ซ้ำกับ ${barcodeConflict}` : undefined)}>
                         <PillInput
                           value={formData.barcode}
@@ -1221,58 +1221,76 @@ export default function NewProductPage() {
                       </Field>
                     </div>
 
-                    <div id="field-product-category" className="flex-1 min-w-[130px]">
-                      <Field label="หมวดหมู่หลัก" required error={errors.category}>
-                        <SmartSelect
-                          options={categoriesList}
-                          value={formData.category}
-                          onChange={(val) => {
-                            setFormData(prev => ({ ...prev, category: val }));
-                            if (errors.category) setErrors(prev => ({ ...prev, category: "" }));
-                          }}
-                          onCreateOption={handleCreateCategory}
-                          placeholder="เลือกหมวดหมู่..."
-                        />
-                      </Field>
-                    </div>
-
                     {showSubCategory || formData.subCategory ? (
-                      <div className="flex-1 min-w-[120px]">
-                        <Field label="หมวดหมู่ย่อย">
-                          <div className="relative">
-                            <PillInput
-                              value={formData.subCategory}
-                              onChange={(e) => setFormData(prev => ({ ...prev, subCategory: e.target.value }))}
-                              placeholder="ระบุหมวดหมู่ย่อย..."
-                              className="w-full h-8 px-3 pr-7 rounded-full text-[12px]"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setShowSubCategory(false);
-                                setFormData(prev => ({ ...prev, subCategory: "" }));
+                      <>
+                        <div id="field-product-category" className="sm:col-span-4 min-w-0">
+                          <Field label="หมวดหมู่หลัก" required error={errors.category}>
+                            <SmartSelect
+                              options={categoriesList}
+                              value={formData.category}
+                              onChange={(val) => {
+                                setFormData(prev => ({ ...prev, category: val }));
+                                if (errors.category) setErrors(prev => ({ ...prev, category: "" }));
                               }}
-                              className="absolute right-2 top-1/2 -translate-y-1/2 text-white/40 hover:text-rose-400 p-0.5 transition-colors"
-                              title="ซ่อนหมวดหมู่ย่อย"
-                            >
-                              <X size={12} />
-                            </button>
-                          </div>
-                        </Field>
-                      </div>
+                              onCreateOption={handleCreateCategory}
+                              placeholder="เลือกหมวดหมู่..."
+                            />
+                          </Field>
+                        </div>
+
+                        <div className="sm:col-span-4 min-w-0">
+                          <Field label="หมวดหมู่ย่อย">
+                            <div className="relative">
+                              <PillInput
+                                value={formData.subCategory}
+                                onChange={(e) => setFormData(prev => ({ ...prev, subCategory: e.target.value }))}
+                                placeholder="ระบุหมวดหมู่ย่อย..."
+                                className="w-full h-8 px-3 pr-7 rounded-full text-[12px]"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setShowSubCategory(false);
+                                  setFormData(prev => ({ ...prev, subCategory: "" }));
+                                }}
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-white/40 hover:text-rose-400 p-0.5 transition-colors"
+                                title="ซ่อนหมวดหมู่ย่อย"
+                              >
+                                <X size={12} />
+                              </button>
+                            </div>
+                          </Field>
+                        </div>
+                      </>
                     ) : (
-                      <div className="flex items-center pb-0.5">
-                        <button
-                          type="button"
-                          onClick={() => setShowSubCategory(true)}
-                          title="เพิ่มหมวดหมู่ย่อย"
-                          className="group/btn relative w-8 h-8 rounded-full bg-white/[0.04] border border-white/10 hover:bg-nexus-teal/10 hover:border-nexus-teal/40 hover:text-nexus-teal text-white/60 transition-all flex items-center justify-center shrink-0"
-                        >
-                          <Plus size={14} />
-                          <span className="absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 hidden group-hover/btn:flex items-center bg-gray-900/95 text-white text-[11px] font-medium px-2 py-1 rounded-md shadow-xl border border-white/10 whitespace-nowrap z-50 pointer-events-none animate-in fade-in duration-150">
-                            เพิ่มหมวดหมู่ย่อย
-                          </span>
-                        </button>
+                      <div className="sm:col-span-7 flex items-start gap-2 min-w-0">
+                        <div id="field-product-category" className="flex-1 min-w-0">
+                          <Field label="หมวดหมู่หลัก" required error={errors.category}>
+                            <SmartSelect
+                              options={categoriesList}
+                              value={formData.category}
+                              onChange={(val) => {
+                                setFormData(prev => ({ ...prev, category: val }));
+                                if (errors.category) setErrors(prev => ({ ...prev, category: "" }));
+                              }}
+                              onCreateOption={handleCreateCategory}
+                              placeholder="เลือกหมวดหมู่..."
+                            />
+                          </Field>
+                        </div>
+                        <div data-field-action-align="" className="pt-[22px] shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => setShowSubCategory(true)}
+                            title="เพิ่มหมวดหมู่ย่อย"
+                            className="group/btn relative w-8 h-8 rounded-full bg-white/[0.04] border border-white/10 hover:bg-nexus-teal/10 hover:border-nexus-teal/40 hover:text-nexus-teal text-white/60 transition-all flex items-center justify-center shrink-0"
+                          >
+                            <Plus size={14} />
+                            <span className="absolute bottom-full mb-1.5 left-1/2 -translate-x-1/2 hidden group-hover/btn:flex items-center bg-gray-900/95 text-white text-[11px] font-medium px-2 py-1 rounded-md shadow-xl border border-white/10 whitespace-nowrap z-50 pointer-events-none animate-in fade-in duration-150">
+                              เพิ่มหมวดหมู่ย่อย
+                            </span>
+                          </button>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -1297,8 +1315,8 @@ export default function NewProductPage() {
               )}
 
               {/* BROW 3: ยี่ห้อ - รุ่นหลัก - รุ่นย่อย / ซีรีส์ */}
-              <div className="flex flex-wrap gap-2 items-end">
-                <div className="flex-1 min-w-[130px]">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-start">
+                <div className="min-w-0">
                   <Field label="ยี่ห้อ">
                     <SmartSelect
                       options={brandOptions}
@@ -1310,7 +1328,7 @@ export default function NewProductPage() {
                   </Field>
                 </div>
 
-                <div className="flex-1 min-w-[120px]">
+                <div className="min-w-0">
                   <Field label="รุ่นหลัก">
                     <PillInput
                       value={formData.model}
@@ -1320,7 +1338,7 @@ export default function NewProductPage() {
                   </Field>
                 </div>
 
-                <div className="flex-1 min-w-[120px]">
+                <div className="min-w-0">
                   <Field label="รุ่นย่อย / ซีรีส์">
                     <PillInput
                       value={formData.subModel}
@@ -1332,8 +1350,8 @@ export default function NewProductPage() {
               </div>
 
               {/* BROW 4: ประเภทสินค้า - ประเภทภาษี - สถานะการจำหน่าย (วงจรชีวิตสินค้า) */}
-              <div className="flex flex-wrap gap-2 items-end">
-                <div className="flex-1 min-w-[130px]">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-start">
+                <div className="min-w-0">
                   <Field label="ประเภทสินค้า">
                     <SmartSelect
                       options={productTypeOptions}
@@ -1343,15 +1361,8 @@ export default function NewProductPage() {
                     />
                   </Field>
                 </div>
-                {formData.productType === "SERVICE" && (
-                  <p className="basis-full text-[12px] text-nexus-teal/90 leading-relaxed" data-service-hint>
-                    งานบริการ/งานติดตั้ง: บันทึกแล้วระบบพาไปหน้าสินค้านี้ — ใส่วัสดุ (ดึงจากรายการสินค้า) และค่าแรงต่อ 1 หน่วยงานได้ที่การ์ด &quot;สูตรงานบริการ&quot;
-                    เวลาเลือกงานนี้ในใบเสนอราคา ระบบคิดต้นทุนจากวัสดุ + ค่าแรง และตัดวัสดุตอนส่งของ/เบิกงาน
-                    {" "}<Link href="/inventory/services/new" className="underline font-bold">หรือใช้หน้าสร้างงานบริการ (ทำครบในหน้าเดียว)</Link>
-                  </p>
-                )}
 
-                <div className="flex-1 min-w-[130px]">
+                <div className="min-w-0">
                   <Field label="ประเภทภาษี">
                     <SmartSelect
                       options={taxTypeOptions}
@@ -1362,7 +1373,7 @@ export default function NewProductPage() {
                   </Field>
                 </div>
 
-                <div className="flex-1 min-w-[130px]">
+                <div className="min-w-0">
                   <Field label="สถานะการจำหน่าย">
                     <SmartSelect
                       options={lifecycleStatusOptions}
@@ -1373,12 +1384,19 @@ export default function NewProductPage() {
                   </Field>
                 </div>
               </div>
+              {formData.productType === "SERVICE" && (
+                <p className="text-[12px] text-nexus-teal/90 leading-relaxed" data-service-hint>
+                  งานบริการ/งานติดตั้ง: บันทึกแล้วระบบพาไปหน้าสินค้านี้ — ใส่วัสดุ (ดึงจากรายการสินค้า) และค่าแรงต่อ 1 หน่วยงานได้ที่การ์ด &quot;สูตรงานบริการ&quot;
+                  เวลาเลือกงานนี้ในใบเสนอราคา ระบบคิดต้นทุนจากวัสดุ + ค่าแรง และตัดวัสดุตอนส่งของ/เบิกงาน
+                  {" "}<Link href="/inventory/services/new" className="underline font-bold">หรือใช้หน้าสร้างงานบริการ (ทำครบในหน้าเดียว)</Link>
+                </p>
+              )}
 
               {/* BROW 5: การผูกผังบัญชี (ขั้นสูง — ว่างไว้ใช้ค่าตั้งต้นตามประเภทสินค้า) */}
               {showAdvanced && <div className="pt-2 border-t border-white/5 space-y-2">
                 <h6 className="text-[11px] font-bold uppercase text-nexus-teal tracking-wider">การผูกผังบัญชี</h6>
-                <div className="flex flex-wrap gap-2 bg-black/40 p-2.5 rounded-xl border border-white/5 items-end">
-                  <div className="flex-1 min-w-[140px]">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-black/40 p-2.5 rounded-xl border border-white/5 items-start">
+                  <div className="min-w-0">
                     <Field label="บัญชีรายได้">
                       <SmartSelect
                         options={glIncomeOptions}
@@ -1389,7 +1407,7 @@ export default function NewProductPage() {
                     </Field>
                   </div>
 
-                  <div className="flex-1 min-w-[140px]">
+                  <div className="min-w-0">
                     <Field label="บัญชีต้นทุน">
                       <SmartSelect
                         options={glCogsOptions}
@@ -1400,7 +1418,7 @@ export default function NewProductPage() {
                     </Field>
                   </div>
 
-                  <div className="flex-1 min-w-[140px]">
+                  <div className="min-w-0">
                     <Field label="บัญชีคลังสินค้า">
                       <SmartSelect
                         options={glInventoryOptions}
@@ -1419,8 +1437,8 @@ export default function NewProductPage() {
 
               <div className="space-y-2.5">
                 {/* บรรทัดที่ 1: ราคาต้นทุนเฉลี่ย - ราคาขายหน้าร้าน - ราคาขายโครงการ */}
-                <div className="flex flex-wrap gap-2 items-end">
-                  <div id="field-product-cost" className="flex-1 min-w-[130px]">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-start">
+                  <div id="field-product-cost" className="min-w-0">
                     <FormField
                       label={`ราคาต้นทุนเฉลี่ย (บาท/${effectiveBaseUnit})`}
                       required
@@ -1437,7 +1455,7 @@ export default function NewProductPage() {
                     </FormField>
                   </div>
                   
-                  <div id="field-product-price" className="flex-1 min-w-[130px]">
+                  <div id="field-product-price" className="min-w-0">
                     <FormField
                       label={`ราคาขายหน้าร้าน (บาท/${effectiveBaseUnit})`}
                       required
@@ -1454,7 +1472,7 @@ export default function NewProductPage() {
                     </FormField>
                   </div>
 
-                  <div className="flex-1 min-w-[130px]">
+                  <div className="min-w-0">
                     <Field label={`ราคาขายโครงการ (บาท/${effectiveBaseUnit})`}>
                       <StepperInput 
                         value={formData.priceProject} 
@@ -1466,8 +1484,8 @@ export default function NewProductPage() {
                 </div>
 
                 {/* บรรทัดที่ 2: ราคาขายส่ง B2B - ราคาควบคุมขายต่ำสุด */}
-                <div className="flex flex-wrap gap-2 items-end">
-                  <div className="flex-1 min-w-[130px]">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-start">
+                  <div className="min-w-0">
                     <Field label={`ราคาขายส่ง B2B (บาท/${effectiveBaseUnit})`}>
                       <StepperInput 
                         value={formData.priceWholesale} 
@@ -1477,7 +1495,7 @@ export default function NewProductPage() {
                     </Field>
                   </div>
 
-                  <div className="flex-1 min-w-[130px]">
+                  <div className="min-w-0">
                     <Field label={`ราคาควบคุมขายต่ำสุด (บาท/${effectiveBaseUnit})`}>
                       <StepperInput 
                         value={formData.minimumFloorPrice} 
@@ -1534,8 +1552,8 @@ export default function NewProductPage() {
             >
 
               <div className="space-y-2.5">
-                <div className="flex flex-wrap gap-2.5 items-end">
-                  <div id="field-product-warehouse" className="flex-1 min-w-[150px]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start">
+                  <div id="field-product-warehouse" className="min-w-0">
                     <Field label="คลังสินค้า" required={openingMovement.quantity > 0} error={errors.warehouseId}>
                       <SmartSelect
                         options={warehouseOptions}
@@ -1549,9 +1567,9 @@ export default function NewProductPage() {
                     </Field>
                   </div>
 
-                  <div className="flex-1 min-w-[180px]">
+                  <div className="min-w-0">
                     <Field label="พิกัดจัดเก็บ">
-                      <div className="flex gap-1.5">
+                      <div className="flex items-center gap-1.5">
                         <PillInput 
                           value={formData.rackLocation} 
                           onChange={(e) => setFormData(prev => ({ ...prev, rackLocation: e.target.value }))} 
@@ -1559,6 +1577,7 @@ export default function NewProductPage() {
                           className="flex-1 h-8 px-3.5 rounded-full font-mono font-bold text-nexus-teal text-[12px]" 
                         />
                         <PillButton 
+                          type="button"
                           variant="glass" 
                           onClick={() => setShow3DPicker(true)} 
                           className="px-3 h-8 rounded-full hover:text-nexus-teal hover:border-nexus-teal/30 flex items-center gap-1 text-[11px] shrink-0"
@@ -1623,8 +1642,8 @@ export default function NewProductPage() {
                       )}
                     </div>
                   ) : (
-                    <div className="flex flex-wrap gap-2 bg-black/40 p-3 rounded-xl border border-white/5 items-end">
-                      <div className="flex-1 min-w-[110px]">
+                    <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,1fr)_96px_minmax(0,1fr)] gap-2.5 bg-black/40 p-3 rounded-xl border border-white/5 items-start">
+                      <div className="min-w-0">
                         <Field label="หน่วยจัดเก็บ">
                           <SmartSelect
                             options={uomOptions}
@@ -1639,7 +1658,7 @@ export default function NewProductPage() {
                         </Field>
                       </div>
                       
-                      <div className="w-[85px]">
+                      <div className="min-w-0">
                         <Field label="อัตรา">
                           <StepperInput 
                             value={formData.conversionRate} 
@@ -1649,7 +1668,7 @@ export default function NewProductPage() {
                         </Field>
                       </div>
                       
-                      <div className="flex-1 min-w-[110px]">
+                      <div className="min-w-0">
                         <Field label="หน่วยขาย">
                           <SmartSelect
                             options={uomOptions}
@@ -1670,8 +1689,8 @@ export default function NewProductPage() {
                 {/* น้ำหนักและขนาด (ขั้นสูง) */}
                 {showAdvanced && <div className="pt-2 border-t border-white/5 space-y-2">
                   <h6 className="text-[11px] font-bold uppercase text-nexus-teal tracking-wider">มิติและน้ำหนัก</h6>
-                  <div className="flex flex-wrap gap-2 bg-black/40 p-3 rounded-xl border border-white/5 items-end">
-                    <div className="flex-1 min-w-[75px]">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 bg-black/40 p-3 rounded-xl border border-white/5 items-start">
+                    <div className="min-w-0">
                       <Field label="น้ำหนัก (กก.)">
                         <StepperInput 
                           value={formData.weightKg} 
@@ -1681,7 +1700,7 @@ export default function NewProductPage() {
                         />
                       </Field>
                     </div>
-                    <div className="flex-1 min-w-[75px]">
+                    <div className="min-w-0">
                       <Field label="กว้าง (ซม.)">
                         <StepperInput 
                           value={formData.dimensionW} 
@@ -1691,7 +1710,7 @@ export default function NewProductPage() {
                         />
                       </Field>
                     </div>
-                    <div className="flex-1 min-w-[75px]">
+                    <div className="min-w-0">
                       <Field label="ยาว (ซม.)">
                         <StepperInput 
                           value={formData.dimensionL} 
@@ -1701,7 +1720,7 @@ export default function NewProductPage() {
                         />
                       </Field>
                     </div>
-                    <div className="flex-1 min-w-[75px]">
+                    <div className="min-w-0">
                       <Field label="สูง (ซม.)">
                         <StepperInput 
                           value={formData.dimensionH} 
@@ -1737,8 +1756,8 @@ export default function NewProductPage() {
                   </Field>
                 </div>
 
-                <div className="flex flex-wrap gap-2.5 items-end">
-                  <div className="flex-1 min-w-[130px]">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-start">
+                  <div className="min-w-0">
                     <Field label="รหัสซัพพลายเออร์">
                       <PillInput 
                         value={formData.supplierSku} 
@@ -1749,7 +1768,7 @@ export default function NewProductPage() {
                     </Field>
                   </div>
 
-                  <div className="flex-1 min-w-[130px]">
+                  <div className="min-w-0">
                     <Field label="รหัสพาร์ท MPN">
                       <PillInput 
                         value={formData.mpn} 
@@ -1761,8 +1780,8 @@ export default function NewProductPage() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap gap-2.5 items-end">
-                  <div className="flex-1 min-w-[120px]">
+                <div className={cn("grid grid-cols-1 gap-2.5 items-start", multiUnitActive ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-2")}>
+                  <div className="min-w-0">
                     <Field label="รอสินค้า (วัน)">
                       <StepperInput 
                         value={formData.leadTimeDays} 
@@ -1774,7 +1793,7 @@ export default function NewProductPage() {
                   </div>
 
                   {multiUnitActive && (
-                    <div className="flex-1 min-w-[130px]">
+                    <div className="min-w-0">
                       <Field label="หน่วยยอดยกมา">
                         <PillSelect
                           value={effectiveOpeningUnit}
@@ -1792,7 +1811,7 @@ export default function NewProductPage() {
                     </div>
                   )}
 
-                  <div className="flex-1 min-w-[140px]">
+                  <div className="min-w-0">
                     <Field label={`จำนวนยอดยกมา (${multiUnitActive ? effectiveOpeningUnit : (formData.packageUnit || effectiveBaseUnit)})`} error={errors.qty}>
                       <StepperInput 
                         value={formData.qty} 
@@ -1804,7 +1823,7 @@ export default function NewProductPage() {
                   </div>
 
                   {multiUnitActive && (
-                    <div className="flex-1 min-w-[160px]">
+                    <div className="min-w-0">
                       <FormField
                         label={`ต้นทุนยกมา (บาท/${effectiveOpeningUnit})`}
                         error={errors.openingUnitCost}
@@ -1871,8 +1890,8 @@ export default function NewProductPage() {
 
                 <div className="pt-2 border-t border-white/5 space-y-2">
                   <h6 className="text-[11px] font-bold uppercase text-nexus-teal tracking-wider">ระดับสต๊อกสินค้า ({effectiveBaseUnit})</h6>
-                  <div className="flex flex-wrap gap-2 bg-black/40 p-3 rounded-xl border border-white/5 items-end">
-                    <div className="flex-1 min-w-[90px]">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-black/40 p-3 rounded-xl border border-white/5 items-start">
+                    <div className="min-w-0">
                       <Field label={`จุดสั่งซื้อ (${effectiveBaseUnit})`} error={errors.reorderPoint}>
                         <StepperInput 
                           value={formData.reorderPoint} 
@@ -1886,7 +1905,7 @@ export default function NewProductPage() {
                       </Field>
                     </div>
 
-                    <div className="flex-1 min-w-[90px]">
+                    <div className="min-w-0">
                       <Field label={`ขั้นต่ำ (${effectiveBaseUnit})`} error={errors.minStock}>
                         <StepperInput 
                           value={formData.minStock} 
@@ -1900,7 +1919,7 @@ export default function NewProductPage() {
                       </Field>
                     </div>
 
-                    <div className="flex-1 min-w-[90px]">
+                    <div className="min-w-0">
                       <Field label={`สูงสุด (${effectiveBaseUnit})`} error={errors.maxStock}>
                         <StepperInput 
                           value={formData.maxStock} 
@@ -1941,7 +1960,7 @@ export default function NewProductPage() {
                 />
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 items-start">
                 <Field label={`หมายเลขซีเรียล${serialList.length ? ` (${serialList.length}/${openingMovement.quantity || 0} ${effectiveBaseUnit})` : ""}`} error={errors.sns || (!formData.isSerialized && serialList.length ? "เลือก คุม S/N ก่อน หมายเลขจึงจะถูกบันทึก" : undefined)}>
                   <PillTextarea 
                     value={formData.sns} 
@@ -1963,8 +1982,8 @@ export default function NewProductPage() {
                 </Field>
               </div>
 
-              <div className="flex flex-wrap gap-2.5 items-end">
-                <div className="flex-1 min-w-[200px]">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 items-start">
+                <div className="min-w-0">
                   <Field label="ชื่อเรียกหลายมิติ / TOR">
                     <PillInput 
                       value={formData.aliases} 
@@ -1975,7 +1994,7 @@ export default function NewProductPage() {
                   </Field>
                 </div>
 
-                <div className="flex-1 min-w-[200px]">
+                <div className="min-w-0">
                   <Field label="อุปกรณ์พ่วง">
                     <PillInput 
                       value={formData.accessories} 
@@ -1998,8 +2017,8 @@ export default function NewProductPage() {
       ) : (
         /* PO Import Mode */
         <FormCard title="รับสินค้าจากใบสั่งซื้อ" icon={<Truck size={15} />} className="p-6 space-y-6">
-          <div className="flex items-end gap-3 bg-white/[0.02] p-4 rounded-xl border border-white/5">
-            <div className="flex-1">
+          <div className="flex items-start gap-3 bg-white/[0.02] p-4 rounded-xl border border-white/5">
+            <div className="flex-1 min-w-0">
               <Field label="ค้นหาเลขที่คำสั่งซื้อ">
                 <div className="relative">
                   <FileText className="absolute left-4 top-1/2 -translate-y-1/2 text-white/20" size={16} />
@@ -2012,13 +2031,16 @@ export default function NewProductPage() {
                 </div>
               </Field>
             </div>
-            <PillButton 
-              onClick={fetchPOItems} 
-              className="px-5 h-8 bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/30 font-black hover:bg-nexus-teal/30 rounded-full text-xs"
-            >
-              <Search size={13} className="mr-1.5" />
-              ดึงรายการ
-            </PillButton>
+            <div data-field-action-align="" className="pt-[22px] shrink-0">
+              <PillButton 
+                type="button"
+                onClick={fetchPOItems} 
+                className="px-5 h-8 bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/30 font-black hover:bg-nexus-teal/30 rounded-full text-xs"
+              >
+                <Search size={13} className="mr-1.5" />
+                ดึงรายการ
+              </PillButton>
+            </div>
           </div>
 
           <div className="space-y-3">

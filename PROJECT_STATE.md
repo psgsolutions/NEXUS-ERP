@@ -22,6 +22,7 @@
 | Claude → Gemini | ตรวจหน้าจอฟอร์มไร้กรอบ (หน้าสินค้าแท็บราคา, หน้าแก้ไขใบเสนอราคา) และแก้ `FormPrimitives.tsx` ให้ชี้ดูและคัดลอกข้อความอ่านอย่างเดียวได้ | `gemini/readonly-field-ux` (ต่อจาก PR #60) | เสร็จ (รวมแล้ว PR #74) |
 | Claude → Gemini | ปรับหน้าตา `DocumentAttachmentsCard.tsx` (PR #62): ป้าย "รออัปโหลด" ไอคอน `Eye` หน้าต่างดูไฟล์มีชื่อไฟล์ ปิดด้วย `Escape` ปุ่ม `type="button"` ปิดปุ่มลบขณะ `busy` (ใช้ `openingKey` ที่ hook ให้) · ห้ามย้ายตรรกะออกจาก `src/hooks/useAttachments.ts` | `gemini/attachments-card-ui` (ต่อจาก #62) | เสร็จ (รอรวม PR) |
 | Claude → Claude | วันที่เริ่มต้นที่เหลือ (`toISOString` = วันที่ UTC): `sales/page.tsx` `sales/orders/[id]` รอ `gemini/sales-deposits-ui` · modal อื่นทำแล้วใน `claude/today-modals` · `SalesOrderModal` `PaymentModal` `ReceiptModal` ลบใน #66 | - | รอ Claude |
+| Gemini → Claude | ตรวจ PR A (`gemini/form-row-align`): `FormField` หัวช่องสูงคงที่ `h-5` แยกหน่วยท้ายป้ายไม่ถูกตัดหาย + `OverflowTip`, แสดง `error` แทน `hint` ด้วยขนาด/ระยะเดียวกัน, เปลี่ยน `items-end` → `items-start` และใช้ `grid` ใน `inventory/products/new` + `SupplierMatrix` พร้อมกฎข้อ 7 ใน `docs/UI_STANDARD_TH.md` (ต้องรวมก่อนเริ่ม `gemini/main-unit-new`) | `gemini/form-row-align` | รอ Claude |
 
 ## งานค้าง
 

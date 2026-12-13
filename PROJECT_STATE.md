@@ -11,6 +11,8 @@
 | จาก → ถึง | เรื่อง | branch / PR | สถานะ |
 |---|---|---|---|
 | Claude → Gemini | ราคาทุนผู้ขายและการตั้งราคาขายเป็นต่อหน่วยหลัก แก้ได้ทุกช่อง (`SupplierMatrix`, `SupplierProductsCard`, `ProductSuppliersBox`, `inventory/products/new`, `inventory/[id]` แท็บราคา) ใช้ `src/lib/main-unit-price.ts` | `claude/main-unit-prices` (helper) | รอ Gemini ทำหน้าจอหลังรวม helper |
+| Claude → Gemini | แนวช่องกรอกเท่ากันทุกแถว (`FormField` + แถวฟอร์มใช้ `items-start` แทน `items-end`) และข้อความใต้ช่องให้อ่านง่าย | `gemini/form-row-align` | รอ Gemini |
+| Claude → Gemini | สต็อกแสดงและกรอกเป็นหน่วยหลัก (รายการสินค้า หน้าสินค้า ตรวจนับ ระดับสต็อก) ใช้ `src/lib/stock-packs.ts` | `claude/main-unit-stock` (helper) | รอ Gemini ทำหน้าจอหลังรวม helper |
 | Claude → Gemini | ตรวจหน้าจอ: รายการที่เลือกบ่อยขึ้นบนสุดใน `PillSelect`/`SmartSelect` (เส้นคั่นใต้กลุ่มใช้บ่อย) และใส่ `noUsageSort` ในช่องที่ลำดับมีความหมาย (เดือน ขนาด ลำดับงวด) | `claude/frequent-choices` | รอ Gemini |
 | Claude → Gemini | ตรวจหน้าจอ 5 branch ที่ Claude เพิ่ม commit: ปุ่ม e-Wallet ในหน้ามัดจำ (2 คอลัมน์), การ์ดภาษี "ไม่มีรายการ" | `gemini/sales-deposits-ui`, `gemini/executive-cards-ui` | รอ Gemini |
 | Claude → Gemini | แก้ `ProductUnitsCard.tsx` ตามผลตรวจก่อนเปิด PR: ล็อกช่องระหว่างดูตัวอย่าง, ไม่รับตัวเลขที่อ่านไม่ได้, ตรึงบรรจุภัณฑ์หลัก | `gemini/product-units-card` | เสร็จ (รวมแล้ว) |

@@ -365,7 +365,12 @@ export async function POST(request: Request) {
       if ("packOf" in bag) { const po = normalizePackOf(bag.packOf); if (po) bag.packOf = po; else delete bag.packOf; }
       // หน่วยหลายขนาด: แก้ rateToBase ให้สะสมจริง และราคาหน่วยหลักต้องอยู่ในสายหน่วย (ข้อมูลของบริษัท)
       const unitKeys = ["conversions", "unitPricing", "baseUnit", "unit"].some((k) => k in bag);
-      const cur = action === "update" && body.id && unitKeys ? (await getRecord("products", companyId, str(body.id, 120)))?.data || {} : {};
+      const curRecord = action === "update" && body.id && unitKeys ? await getRecord("products", companyId, str(body.id, 120)) : null;
+      // บริษัทยังไม่ได้ใช้สินค้านี้ = ไม่รู้หน่วยเดิม ห้ามเดาเป็น "ชิ้น" (สายหน่วยและบรรจุภัณฑ์หลักจะถูกบันทึกผิด)
+      if (!curRecord && (action === "update" || action === "adopt") && ("conversions" in bag || "unitPricing" in bag)) {
+        throw new ApiAuthError(409, "บริษัทนี้ยังไม่ได้ใช้สินค้านี้ — นำสินค้ามาใช้ในบริษัทก่อน แล้วจึงตั้งหน่วยและราคาต่อหน่วย");
+      }
+      const cur = curRecord?.data || {};
       // เปิดใช้หลายหน่วยแล้ว: สต็อก Lot และเอกสารนับเป็นหน่วยเล็กสุด เปลี่ยนหน่วยตรง ๆ ไม่ได้ · หน้าสินค้าส่งหน่วยเดิมกลับมา = ไม่แตะหน่วยกลางของเครือ
       if (unitsEnabled(cur)) {
         const own = productBaseUnit(cur);

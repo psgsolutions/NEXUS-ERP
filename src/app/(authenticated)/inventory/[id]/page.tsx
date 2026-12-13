@@ -294,13 +294,13 @@ export default function ProductDetailPage() {
     if (minStockBase === null) errs.min = "กรุณากรอกจำนวนที่ไม่ติดลบ";
     if (reorderPointBase === null) errs.reorder = "กรุณากรอกจำนวนที่ไม่ติดลบ";
     if (maxStockBase === null) errs.max = "กรุณากรอกจำนวนที่ไม่ติดลบ";
-    if (minStockBase !== null && reorderPointBase !== null && minStockBase > 0 && reorderPointBase > 0 && minStockBase >= reorderPointBase) {
-      errs.reorder = "จุดสั่งซื้อต้องมากกว่าขั้นต่ำ";
+    if (minStockBase !== null && reorderPointBase !== null && minStockBase > 0 && reorderPointBase > 0 && minStockBase > reorderPointBase) {
+      errs.reorder = "จุดสั่งซื้อต้องไม่ต่ำกว่าขั้นต่ำ";
     }
-    if (reorderPointBase !== null && maxStockBase !== null && reorderPointBase > 0 && maxStockBase > 0 && reorderPointBase >= maxStockBase) {
-      errs.max = "สต็อกสูงสุดต้องมากกว่าจุดสั่งซื้อ";
-    } else if (minStockBase !== null && maxStockBase !== null && minStockBase > 0 && maxStockBase > 0 && minStockBase >= maxStockBase) {
-      errs.max = "สต็อกสูงสุดต้องมากกว่าขั้นต่ำ";
+    if (reorderPointBase !== null && maxStockBase !== null && reorderPointBase > 0 && maxStockBase > 0 && reorderPointBase > maxStockBase) {
+      errs.max = "สต็อกสูงสุดต้องไม่ต่ำกว่าจุดสั่งซื้อ";
+    } else if (minStockBase !== null && maxStockBase !== null && minStockBase > 0 && maxStockBase > 0 && minStockBase > maxStockBase) {
+      errs.max = "สต็อกสูงสุดต้องไม่ต่ำกว่าขั้นต่ำ";
     }
     return errs;
   }, [minStockBase, reorderPointBase, maxStockBase]);
@@ -356,7 +356,7 @@ export default function ProductDetailPage() {
       setToast({ message: "หน่วยหลักเปลี่ยนแล้ว กรุณาตรวจราคาใหม่", isVisible: true, type: "warning" });
       return;
     }
-    // แปลงระดับสต็อกเป็นหน่วยเล็กสุดด้วย packsToBase แล้วเทียบ ขั้นต่ำ < จุดสั่งซื้อ < สูงสุด หลังแปลงเท่านั้น
+    // แปลงระดับสต็อกเป็นหน่วยเล็กสุดด้วย packsToBase แล้วเทียบ ขั้นต่ำ <= จุดสั่งซื้อ <= สูงสุด หลังแปลงเท่านั้น (0 = ยังไม่ตั้ง)
     const saveChain = productUnitChain(latestProduct);
     const minQty = parseStockLevelInput(form.minStockText);
     const reorderQty = parseStockLevelInput(form.reorderPointText);
@@ -369,16 +369,16 @@ export default function ProductDetailPage() {
       return;
     }
     if (canFull && saveMinStock !== null && saveReorderPoint !== null && saveMaxStock !== null) {
-      if (saveMinStock > 0 && saveReorderPoint > 0 && saveMinStock >= saveReorderPoint) {
-        setToast({ message: "ระดับแจ้งเตือนขั้นต่ำต้องน้อยกว่าจุดสั่งซื้อ", isVisible: true, type: "warning" });
+      if (saveMinStock > 0 && saveReorderPoint > 0 && saveMinStock > saveReorderPoint) {
+        setToast({ message: "จุดสั่งซื้อต้องไม่ต่ำกว่าขั้นต่ำ", isVisible: true, type: "warning" });
         return;
       }
-      if (saveReorderPoint > 0 && saveMaxStock > 0 && saveReorderPoint >= saveMaxStock) {
-        setToast({ message: "จุดสั่งซื้อต้องน้อยกว่าสต็อกสูงสุด", isVisible: true, type: "warning" });
+      if (saveReorderPoint > 0 && saveMaxStock > 0 && saveReorderPoint > saveMaxStock) {
+        setToast({ message: "สต็อกสูงสุดต้องไม่ต่ำกว่าจุดสั่งซื้อ", isVisible: true, type: "warning" });
         return;
       }
-      if (saveMinStock > 0 && saveMaxStock > 0 && saveMinStock >= saveMaxStock) {
-        setToast({ message: "ระดับแจ้งเตือนขั้นต่ำต้องน้อยกว่าสต็อกสูงสุด", isVisible: true, type: "warning" });
+      if (saveMinStock > 0 && saveMaxStock > 0 && saveMinStock > saveMaxStock) {
+        setToast({ message: "สต็อกสูงสุดต้องไม่ต่ำกว่าขั้นต่ำ", isVisible: true, type: "warning" });
         return;
       }
     }

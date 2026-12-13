@@ -23,7 +23,7 @@ import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { useSystemDialog } from "@/context/DialogContext";
 import { cn } from "@/lib/utils";
 import { SmartSelect } from "@/components/ui/SmartComponents";
-import { productBaseUnit } from "@/lib/product-units";
+import { productBaseUnit, unitsEnabled } from "@/lib/product-units";
 import { stockText } from "@/lib/stock-packs";
 
 interface StockTransferModalProps {
@@ -51,7 +51,9 @@ export function StockTransferModal({ isOpen, onClose, onConfirm }: StockTransfer
   const selectedStock = selectedProduct
     ? stockText(selectedProduct, selectedProduct.stockStatus?.onHand || 0, settings.locale)
     : null;
-  const selectedBaseUnit = selectedProduct ? productBaseUnit(selectedProduct) : "";
+  const selectedBaseUnit = selectedProduct
+    ? (unitsEnabled(selectedProduct) ? productBaseUnit(selectedProduct) : (selectedProduct.unit || productBaseUnit(selectedProduct)))
+    : "";
 
   useEffect(() => {
     if (isOpen && products.length > 0) {

@@ -72,6 +72,7 @@ import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { formatAmount } from "@/lib/company-settings";
 import {
   productBaseUnit,
+  productUnitChain,
   rateOf,
   resolveUnitChain,
   toBaseMovement,
@@ -79,6 +80,7 @@ import {
   unitPriceTable,
   unitsEnabled,
 } from "@/lib/product-units";
+import { packsText, packsToBase, wholeUnitFor } from "@/lib/stock-packs";
 import {
   DEFAULT_PROJECT_GP_PCT,
   DEFAULT_RETAIL_GP_PCT,
@@ -205,6 +207,27 @@ function isMainTierUnresolved(d: ProductUnitsDraft, chain: { unit: string; rateT
   return Boolean(tier && !rateOf(tier.toUnit.trim(), chain));
 }
 
+/** แปลงค่าระดับสต็อก (ขั้นต่ำ/จุดสั่งซื้อ/สูงสุด) เป็นหน่วยเล็กสุดด้วย packsToBase · หน่วยหลุดสาย = error ห้ามเดาหน่วยแทน */
+function resolveStockLevelBase(
+  val: number | null | undefined,
+  chosenUnit: string,
+  isMulti: boolean,
+  chain: { unit: string; rateToBase: number }[],
+  defaultMainUnit: string
+): { base: number | null; unitError?: string } {
+  const trimmed = chosenUnit.trim();
+  const activeUnit = trimmed || defaultMainUnit;
+  if (isMulti && trimmed && !chain.some((l) => l.unit === trimmed)) {
+    return { base: null, unitError: `หน่วย "${trimmed}" ไม่อยู่ในสายหน่วย กรุณาเลือกหน่วยใหม่` };
+  }
+  if (val === null || val === undefined) return { base: null };
+  if (!Number.isFinite(val) || val < 0) return { base: null, unitError: "จำนวนต้องไม่ติดลบ" };
+  if (!isMulti) return { base: val };
+  const base = packsToBase([{ unit: activeUnit, qty: val }], chain);
+  if (base === null) return { base: null, unitError: `หน่วย "${activeUnit}" ไม่อยู่ในสายหน่วย กรุณาเลือกหน่วยใหม่` };
+  return { base };
+}
+
 export default function NewProductPage() {
   const router = useRouter();
   const { showAlert, showConfirm } = useSystemDialog();
@@ -224,6 +247,11 @@ export default function NewProductPage() {
   const [unitsDraft, setUnitsDraft] = useState<ProductUnitsDraft>(() => productToUnitsDraft({ unit: "ชิ้น" }, false));
   const [openingUnit, setOpeningUnit] = useState("");
   const [openingUnitCostText, setOpeningUnitCostText] = useState("");
+  const [stockLevelUnits, setStockLevelUnits] = useState<{ minStock: string; reorderPoint: string; maxStock: string }>({
+    minStock: "",
+    reorderPoint: "",
+    maxStock: "",
+  });
   const [unitResetNotice, setUnitResetNotice] = useState(false);
 
   const { data: suppliers } = useSuppliers();
@@ -683,6 +711,7 @@ export default function NewProductPage() {
       }),
     }));
     setOpeningUnitCostText("");
+    setStockLevelUnits({ minStock: "", reorderPoint: "", maxStock: "" });
     setIsProjectPriceManuallyEdited(false);
     if (opts?.clearSingleCostPrice) setIsPriceManuallyEdited(false);
     if (hadValues) {
@@ -866,6 +895,10 @@ export default function NewProductPage() {
     const baseCloned = productToForm(INITIAL_FORM_DATA, src);
     const srcMulti = unitsEnabled(src) && baseCloned.productType !== "SERVICE" && String(src?.itemType || "").toUpperCase() !== "SERVICE";
     const srcMain = productMainUnit(src);
+    const srcChain = srcMulti ? productUnitChain(src) : [];
+    const srcMinW = srcMulti && baseCloned.minStock && baseCloned.minStock > 0 ? wholeUnitFor(baseCloned.minStock, srcChain, srcMain.unit) : null;
+    const srcReorderW = srcMulti && baseCloned.reorderPoint && baseCloned.reorderPoint > 0 ? wholeUnitFor(baseCloned.reorderPoint, srcChain, srcMain.unit) : null;
+    const srcMaxW = srcMulti && baseCloned.maxStock && baseCloned.maxStock > 0 ? wholeUnitFor(baseCloned.maxStock, srcChain, srcMain.unit) : null;
     // สินค้าหลายหน่วย: ฐานข้อมูลเก็บต่อหน่วยเล็กสุด จึงแปลง supplierConfig และราคาโครงการ/ส่ง/ต่ำสุดเป็นต่อหน่วยหลักครั้งเดียวตอนโหลด
     const mainTiers = srcMulti
       ? saleTiersToMain(
@@ -881,6 +914,13 @@ export default function NewProductPage() {
       ...baseCloned,
       sku: prev.sku,
       ...(mainTiers ? mainTiers : {}),
+      ...(srcMulti
+        ? {
+            minStock: srcMinW ? srcMinW.qty : baseCloned.minStock,
+            reorderPoint: srcReorderW ? srcReorderW.qty : baseCloned.reorderPoint,
+            maxStock: srcMaxW ? srcMaxW.qty : baseCloned.maxStock,
+          }
+        : {}),
       supplierConfig: srcMulti ? supplierConfigToMain(baseCloned.supplierConfig, srcMain) : baseCloned.supplierConfig,
     }));
     const clonedDraft = srcMulti
@@ -892,6 +932,15 @@ export default function NewProductPage() {
       ...clonedDraft,
       tiers: clonedDraft.tiers.map((t) => ({ ...t, barcode: "" })),
     });
+    setStockLevelUnits(
+      srcMulti
+        ? {
+            minStock: srcMinW ? srcMinW.unit : "",
+            reorderPoint: srcReorderW ? srcReorderW.unit : "",
+            maxStock: srcMaxW ? srcMaxW.unit : "",
+          }
+        : { minStock: "", reorderPoint: "", maxStock: "" }
+    );
     setOpeningUnit("");
     setOpeningUnitCostText("");
     setUnitResetNotice(false);
@@ -999,30 +1048,32 @@ export default function NewProductPage() {
       newErrors.barcode = `บาร์โค้ดซ้ำกับ ${barcodeConflict}`;
     }
 
-    // Validation for inventory level hierarchy: ขั้นต่ำ <= จุดสั่งซื้อ <= สูงสุด
-    const minVal = formData.minStock;
-    const reorderVal = formData.reorderPoint;
-    const maxVal = formData.maxStock;
+    // ตรวจระดับสต็อกหลังแปลงเป็นหน่วยเล็กสุดเท่านั้น: ขั้นต่ำ <= จุดสั่งซื้อ <= สูงสุด (เท่ากันได้, 0/ว่าง = ยังไม่ตั้ง)
+    const minRes = resolveStockLevelBase(formData.minStock, stockLevelUnits.minStock, multiUnitActive, unitChain, mainUnit.unit);
+    const reorderRes = resolveStockLevelBase(formData.reorderPoint, stockLevelUnits.reorderPoint, multiUnitActive, unitChain, mainUnit.unit);
+    const maxRes = resolveStockLevelBase(formData.maxStock, stockLevelUnits.maxStock, multiUnitActive, unitChain, mainUnit.unit);
 
-    if (minVal !== null && minVal !== undefined && reorderVal !== null && reorderVal !== undefined) {
-      if (minVal > reorderVal) {
-        newErrors.minStock = "สต็อกขั้นต่ำต้องไม่เกินจุดสั่งซื้อ";
-        newErrors.reorderPoint = "จุดสั่งซื้อต้องไม่ต่ำกว่าสต็อกขั้นต่ำ";
-      }
+    if (minRes.unitError) newErrors.minStock = minRes.unitError;
+    if (reorderRes.unitError) newErrors.reorderPoint = reorderRes.unitError;
+    if (maxRes.unitError) newErrors.maxStock = maxRes.unitError;
+
+    const minVal = minRes.base;
+    const reorderVal = reorderRes.base;
+    const maxVal = maxRes.base;
+
+    if (!minRes.unitError && !reorderRes.unitError && minVal !== null && reorderVal !== null && minVal > 0 && reorderVal > 0 && minVal > reorderVal) {
+      newErrors.minStock = "สต็อกขั้นต่ำต้องไม่เกินจุดสั่งซื้อ";
+      newErrors.reorderPoint = "จุดสั่งซื้อต้องไม่ต่ำกว่าสต็อกขั้นต่ำ";
     }
 
-    if (reorderVal !== null && reorderVal !== undefined && maxVal !== null && maxVal !== undefined) {
-      if (reorderVal > maxVal) {
-        newErrors.reorderPoint = "จุดสั่งซื้อต้องไม่เกินสต็อกสูงสุด";
-        newErrors.maxStock = "สต็อกสูงสุดต้องไม่ต่ำกว่าจุดสั่งซื้อ";
-      }
+    if (!reorderRes.unitError && !maxRes.unitError && reorderVal !== null && maxVal !== null && reorderVal > 0 && maxVal > 0 && reorderVal > maxVal) {
+      newErrors.reorderPoint = "จุดสั่งซื้อต้องไม่เกินสต็อกสูงสุด";
+      newErrors.maxStock = "สต็อกสูงสุดต้องไม่ต่ำกว่าจุดสั่งซื้อ";
     }
 
-    if (minVal !== null && minVal !== undefined && maxVal !== null && maxVal !== undefined) {
-      if (minVal > maxVal) {
-        newErrors.minStock = "สต็อกขั้นต่ำต้องไม่เกินสต็อกสูงสุด";
-        newErrors.maxStock = "สต็อกสูงสุดต้องไม่ต่ำกว่าสต็อกขั้นต่ำ";
-      }
+    if (!minRes.unitError && !maxRes.unitError && minVal !== null && maxVal !== null && minVal > 0 && maxVal > 0 && minVal > maxVal) {
+      newErrors.minStock = "สต็อกขั้นต่ำต้องไม่เกินสต็อกสูงสุด";
+      newErrors.maxStock = "สต็อกสูงสุดต้องไม่ต่ำกว่าสต็อกขั้นต่ำ";
     }
 
     setErrors(newErrors);
@@ -1072,6 +1123,9 @@ export default function NewProductPage() {
         const priceProjectFinal = baseTiers.priceProject;
         const priceWholesaleFinal = baseTiers.priceWholesale;
         const floorPriceFinal = baseTiers.minimumFloorPrice;
+        const minStockBaseFinal = resolveStockLevelBase(formData.minStock, stockLevelUnits.minStock, multiUnitActive, unitChain, mainUnit.unit).base ?? 0;
+        const reorderPointBaseFinal = resolveStockLevelBase(formData.reorderPoint, stockLevelUnits.reorderPoint, multiUnitActive, unitChain, mainUnit.unit).base ?? 0;
+        const maxStockBaseFinal = resolveStockLevelBase(formData.maxStock, stockLevelUnits.maxStock, multiUnitActive, unitChain, mainUnit.unit).base ?? 0;
         // รหัสสินค้าจริงออกที่ server ตามรูปแบบเลขที่ (ค่าในฟอร์มเป็นตัวอย่าง)
         let savedSku = formData.sku;
 
@@ -1135,9 +1189,9 @@ export default function NewProductPage() {
                   }
                 ],
             inventoryControl: {
-              reorderPoint: formData.reorderPoint ?? 0,
-              minStock: formData.minStock ?? 0,
-              maxStock: formData.maxStock ?? 0,
+              reorderPoint: reorderPointBaseFinal,
+              minStock: minStockBaseFinal,
+              maxStock: maxStockBaseFinal,
               orderUnit: multiUnitActive ? effectiveBaseUnit : formData.packageUnit
             },
             imageUrl: formData.imageUrl || "",
@@ -1206,6 +1260,7 @@ export default function NewProductPage() {
           setFormData(prev => ({ ...carryOver(INITIAL_FORM_DATA, prev), sku: nextSku }));
           setUnitsDraft((prev) => ({ ...prev, mainCostText: "", mainPriceText: "", overrides: {} }));
           setOpeningUnitCostText("");
+          setStockLevelUnits({ minStock: "", reorderPoint: "", maxStock: "" });
           setErrors({});
           setPoItems([]);
           setIsPriceManuallyEdited(false);
@@ -2127,26 +2182,33 @@ export default function NewProductPage() {
                   )}
                 </div>
 
-                {multiUnitActive && openingMovement.quantity > 0 && (
-                  <div className="rounded-xl border border-nexus-teal/25 bg-nexus-teal/5 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px]">
-                    <span className="text-white/70">
-                      รับเข้าสต็อกจริง (หน่วยเล็กสุด):{" "}
-                      <span className="font-mono font-bold text-nexus-teal">
-                        {openingMovement.quantity.toLocaleString(settings.locale, { maximumFractionDigits: 4 })} {effectiveBaseUnit}
+                {multiUnitActive && openingMovement.quantity > 0 && (() => {
+                  const openingPacksDisplay = packsText(openingMovement.quantity, unitChain, mainUnit.unit, settings.locale);
+                  const openingBaseDisplay = `${openingMovement.quantity.toLocaleString(settings.locale, { maximumFractionDigits: 4 })} ${effectiveBaseUnit}`;
+                  return (
+                    <div className="rounded-xl border border-nexus-teal/25 bg-nexus-teal/5 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                      <span className="text-white/70" title={openingPacksDisplay !== openingBaseDisplay ? openingBaseDisplay : undefined}>
+                        รับเข้าสต็อก:{" "}
+                        <span className="font-mono font-bold text-nexus-teal">
+                          {openingPacksDisplay}
+                        </span>
+                        {openingPacksDisplay !== openingBaseDisplay && (
+                          <span className="text-white/45 font-mono ml-1.5">({openingBaseDisplay})</span>
+                        )}
                       </span>
-                    </span>
-                    <span className="text-white/70">
-                      ต้นทุนสต็อก:{" "}
-                      <span className="font-mono font-bold text-white">
-                        ฿{fmtCost(openingMovement.unitCost)}/{effectiveBaseUnit}
-                      </span>{" "}
-                      · มูลค่า{" "}
-                      <span className="font-mono font-bold text-nexus-teal">
-                        ฿{formatAmount(openingMovement.quantity * openingMovement.unitCost, settings.locale)}
+                      <span className="text-white/70">
+                        ต้นทุนสต็อก:{" "}
+                        <span className="font-mono font-bold text-white">
+                          ฿{fmtCost(openingMovement.unitCost)}/{effectiveBaseUnit}
+                        </span>{" "}
+                        · มูลค่า{" "}
+                        <span className="font-mono font-bold text-nexus-teal">
+                          ฿{formatAmount(openingMovement.quantity * openingMovement.unitCost, settings.locale)}
+                        </span>
                       </span>
-                    </span>
-                  </div>
-                )}
+                    </div>
+                  );
+                })()}
 
                 {showAdvanced && <SupplierMatrix
                   supplierConfig={formData.supplierConfig}
@@ -2156,52 +2218,156 @@ export default function NewProductPage() {
                   onChange={(supplierConfig) => setFormData(prev => ({ ...prev, supplierConfig }))}
                 />}
 
-                <div className="pt-2 border-t border-white/5 space-y-2">
-                  <h6 className="text-[11px] font-bold uppercase text-nexus-teal tracking-wider">ระดับสต๊อกสินค้า ({effectiveBaseUnit})</h6>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-black/40 p-3 rounded-xl border border-white/5 items-start">
-                    <div className="min-w-0">
-                      <Field label={`จุดสั่งซื้อ (${effectiveBaseUnit})`} error={errors.reorderPoint}>
-                        <StepperInput 
-                          value={formData.reorderPoint} 
-                          placeholder="0"
-                          onChange={(val) => {
-                            setFormData(prev => ({ ...prev, reorderPoint: val }));
-                            if (errors.reorderPoint) setErrors(prev => ({ ...prev, reorderPoint: "", minStock: "", maxStock: "" }));
-                          }} 
-                          className="text-amber-400 font-bold"
-                        />
-                      </Field>
-                    </div>
+                {(() => {
+                  const chainUnitNames = [...unitChain].reverse().map((l) => l.unit);
+                  const reorderUnitVal = stockLevelUnits.reorderPoint.trim() || mainUnit.unit;
+                  const minUnitVal = stockLevelUnits.minStock.trim() || mainUnit.unit;
+                  const maxUnitVal = stockLevelUnits.maxStock.trim() || mainUnit.unit;
+                  const reorderUnitErr = multiUnitActive
+                    ? resolveStockLevelBase(formData.reorderPoint, stockLevelUnits.reorderPoint, true, unitChain, mainUnit.unit).unitError
+                    : undefined;
+                  const minUnitErr = multiUnitActive
+                    ? resolveStockLevelBase(formData.minStock, stockLevelUnits.minStock, true, unitChain, mainUnit.unit).unitError
+                    : undefined;
+                  const maxUnitErr = multiUnitActive
+                    ? resolveStockLevelBase(formData.maxStock, stockLevelUnits.maxStock, true, unitChain, mainUnit.unit).unitError
+                    : undefined;
+                  const renderUnitSelect = (
+                    fieldKey: "reorderPoint" | "minStock" | "maxStock",
+                    currentVal: string,
+                    ariaLabel: string
+                  ) => {
+                    const orphaned = Boolean(currentVal && !chainUnitNames.includes(currentVal));
+                    return (
+                      <PillSelect
+                        value={currentVal}
+                        onChange={(e) => {
+                          setStockLevelUnits((prev) => ({ ...prev, [fieldKey]: e.target.value }));
+                          setErrors((prev) => ({ ...prev, reorderPoint: "", minStock: "", maxStock: "" }));
+                        }}
+                        aria-label={ariaLabel}
+                        className="w-24 shrink-0"
+                      >
+                        {orphaned && (
+                          <option value={currentVal}>{currentVal} (ไม่อยู่ในสาย)</option>
+                        )}
+                        {chainUnitNames.map((u) => (
+                          <option key={u} value={u}>{u}</option>
+                        ))}
+                      </PillSelect>
+                    );
+                  };
+                  return (
+                    <div className="pt-2 border-t border-white/5 space-y-2">
+                      <h6 className="text-[11px] font-bold uppercase text-nexus-teal tracking-wider">
+                        ระดับสต๊อกสินค้า{multiUnitActive ? "" : ` (${effectiveBaseUnit})`}
+                      </h6>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 bg-black/40 p-3 rounded-xl border border-white/5 items-start">
+                        <div className="min-w-0">
+                          <Field
+                            label={multiUnitActive ? "จุดสั่งซื้อ" : `จุดสั่งซื้อ (${effectiveBaseUnit})`}
+                            error={errors.reorderPoint || reorderUnitErr}
+                          >
+                            {multiUnitActive ? (
+                              <div className="flex items-center gap-1.5">
+                                <div className="flex-1 min-w-0">
+                                  <StepperInput
+                                    value={formData.reorderPoint}
+                                    placeholder="0"
+                                    onChange={(val) => {
+                                      setFormData(prev => ({ ...prev, reorderPoint: val }));
+                                      if (errors.reorderPoint) setErrors(prev => ({ ...prev, reorderPoint: "", minStock: "", maxStock: "" }));
+                                    }}
+                                    className="text-amber-400 font-bold"
+                                  />
+                                </div>
+                                {renderUnitSelect("reorderPoint", reorderUnitVal, "หน่วยจุดสั่งซื้อ")}
+                              </div>
+                            ) : (
+                              <StepperInput 
+                                value={formData.reorderPoint} 
+                                placeholder="0"
+                                onChange={(val) => {
+                                  setFormData(prev => ({ ...prev, reorderPoint: val }));
+                                  if (errors.reorderPoint) setErrors(prev => ({ ...prev, reorderPoint: "", minStock: "", maxStock: "" }));
+                                }} 
+                                className="text-amber-400 font-bold"
+                              />
+                            )}
+                          </Field>
+                        </div>
 
-                    <div className="min-w-0">
-                      <Field label={`ขั้นต่ำ (${effectiveBaseUnit})`} error={errors.minStock}>
-                        <StepperInput 
-                          value={formData.minStock} 
-                          placeholder="0"
-                          onChange={(val) => {
-                            setFormData(prev => ({ ...prev, minStock: val }));
-                            if (errors.minStock) setErrors(prev => ({ ...prev, minStock: "", reorderPoint: "", maxStock: "" }));
-                          }} 
-                          className="text-rose-400 font-bold"
-                        />
-                      </Field>
-                    </div>
+                        <div className="min-w-0">
+                          <Field
+                            label={multiUnitActive ? "ขั้นต่ำ" : `ขั้นต่ำ (${effectiveBaseUnit})`}
+                            error={errors.minStock || minUnitErr}
+                          >
+                            {multiUnitActive ? (
+                              <div className="flex items-center gap-1.5">
+                                <div className="flex-1 min-w-0">
+                                  <StepperInput
+                                    value={formData.minStock}
+                                    placeholder="0"
+                                    onChange={(val) => {
+                                      setFormData(prev => ({ ...prev, minStock: val }));
+                                      if (errors.minStock) setErrors(prev => ({ ...prev, minStock: "", reorderPoint: "", maxStock: "" }));
+                                    }}
+                                    className="text-rose-400 font-bold"
+                                  />
+                                </div>
+                                {renderUnitSelect("minStock", minUnitVal, "หน่วยสต็อกขั้นต่ำ")}
+                              </div>
+                            ) : (
+                              <StepperInput 
+                                value={formData.minStock} 
+                                placeholder="0"
+                                onChange={(val) => {
+                                  setFormData(prev => ({ ...prev, minStock: val }));
+                                  if (errors.minStock) setErrors(prev => ({ ...prev, minStock: "", reorderPoint: "", maxStock: "" }));
+                                }} 
+                                className="text-rose-400 font-bold"
+                              />
+                            )}
+                          </Field>
+                        </div>
 
-                    <div className="min-w-0">
-                      <Field label={`สูงสุด (${effectiveBaseUnit})`} error={errors.maxStock}>
-                        <StepperInput 
-                          value={formData.maxStock} 
-                          placeholder="0"
-                          onChange={(val) => {
-                            setFormData(prev => ({ ...prev, maxStock: val }));
-                            if (errors.maxStock) setErrors(prev => ({ ...prev, maxStock: "", reorderPoint: "", minStock: "" }));
-                          }} 
-                          className="text-emerald-400 font-bold"
-                        />
-                      </Field>
+                        <div className="min-w-0">
+                          <Field
+                            label={multiUnitActive ? "สูงสุด" : `สูงสุด (${effectiveBaseUnit})`}
+                            error={errors.maxStock || maxUnitErr}
+                          >
+                            {multiUnitActive ? (
+                              <div className="flex items-center gap-1.5">
+                                <div className="flex-1 min-w-0">
+                                  <StepperInput
+                                    value={formData.maxStock}
+                                    placeholder="0"
+                                    onChange={(val) => {
+                                      setFormData(prev => ({ ...prev, maxStock: val }));
+                                      if (errors.maxStock) setErrors(prev => ({ ...prev, maxStock: "", reorderPoint: "", minStock: "" }));
+                                    }}
+                                    className="text-emerald-400 font-bold"
+                                  />
+                                </div>
+                                {renderUnitSelect("maxStock", maxUnitVal, "หน่วยสต็อกสูงสุด")}
+                              </div>
+                            ) : (
+                              <StepperInput 
+                                value={formData.maxStock} 
+                                placeholder="0"
+                                onChange={(val) => {
+                                  setFormData(prev => ({ ...prev, maxStock: val }));
+                                  if (errors.maxStock) setErrors(prev => ({ ...prev, maxStock: "", reorderPoint: "", minStock: "" }));
+                                }} 
+                                className="text-emerald-400 font-bold"
+                              />
+                            )}
+                          </Field>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
+                  );
+                })()}
               </div>
             </FormCard>
           </div>

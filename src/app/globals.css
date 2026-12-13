@@ -417,6 +417,17 @@ input, select, textarea, button, td, th {
   font-size: 15px;
   font-weight: 600;
 }
+/* ปุ่มที่อยู่ในแถวเดียวกับช่องกรอกใน FormCard สูงเท่าช่องกรอก (32px) */
+.nexus-clean-form [data-field-control] .nexus-btn,
+.nexus-clean-form [data-field-action-align] .nexus-btn {
+  height: 32px;
+}
+/* ปุ่ม action ในหัวช่อง FormField สูงไม่เกิน h-5 (20px) เพื่อไม่ให้ดันช่องลง */
+[data-form-field-header] .nexus-btn {
+  height: 20px;
+  padding-top: 0;
+  padding-bottom: 0;
+}
 .nexus-clean-form textarea[data-filled] {
   font-size: 15px;
   font-weight: 500;

@@ -19,9 +19,12 @@ import {
   ReadonlyFieldValue,
 } from "@/components/ui/Base";
 import { useInventory } from "@/hooks/useInventory";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { useSystemDialog } from "@/context/DialogContext";
 import { cn } from "@/lib/utils";
 import { SmartSelect } from "@/components/ui/SmartComponents";
+import { productBaseUnit, unitsEnabled } from "@/lib/product-units";
+import { stockText } from "@/lib/stock-packs";
 
 interface StockTransferModalProps {
   isOpen: boolean;
@@ -31,6 +34,7 @@ interface StockTransferModalProps {
 
 export function StockTransferModal({ isOpen, onClose, onConfirm }: StockTransferModalProps) {
   const { showAlert, showConfirm } = useSystemDialog();
+  const settings = useCompanySettings();
 
   const { products } = useInventory();
   const [isSaving, setIsSaving] = useState(false);
@@ -44,6 +48,12 @@ export function StockTransferModal({ isOpen, onClose, onConfirm }: StockTransfer
   });
 
   const selectedProduct = products.find(p => p.id === formData.productId);
+  const selectedStock = selectedProduct
+    ? stockText(selectedProduct, selectedProduct.stockStatus?.onHand || 0, settings.locale)
+    : null;
+  const selectedBaseUnit = selectedProduct
+    ? (unitsEnabled(selectedProduct) ? productBaseUnit(selectedProduct) : (selectedProduct.unit || productBaseUnit(selectedProduct)))
+    : "";
 
   useEffect(() => {
     if (isOpen && products.length > 0) {
@@ -60,7 +70,8 @@ export function StockTransferModal({ isOpen, onClose, onConfirm }: StockTransfer
     if (formData.fromWarehouse === formData.toWarehouse) return void showAlert("คลังต้นทางและปลายทางต้องไม่เหมือนกัน");
     
     if (selectedProduct && (selectedProduct.stockStatus?.onHand || 0) < formData.qty) {
-      return void showAlert(`สต็อกไม่เพียงพอในคลังต้นทาง (คงเหลือ: ${selectedProduct.stockStatus?.onHand || 0})`);
+      const st = stockText(selectedProduct, selectedProduct.stockStatus?.onHand || 0, settings.locale);
+      return void showAlert(`สต็อกไม่เพียงพอในคลังต้นทาง (คงเหลือ: ${st.baseText ? `${st.text} / ${st.baseText}` : st.text})`);
     }
 
     setIsSaving(true);
@@ -136,12 +147,18 @@ export function StockTransferModal({ isOpen, onClose, onConfirm }: StockTransfer
                 <div className="space-y-2.5 pt-1">
                   <p className="text-[11px] font-semibold text-white/45">รายละเอียดการโอน</p>
                   {selectedProduct && (
-                    <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-white/[0.03] border border-white/10">
+                    <div className="flex items-start justify-between gap-3 p-3.5 rounded-xl bg-white/[0.03] border border-white/10">
                       <div className="space-y-0.5 min-w-0">
                         <p className="text-[14px] font-semibold text-white truncate">{selectedProduct.name}</p>
-                        <p className="text-[11px] text-white/45 font-medium">คงเหลือในคลัง: {selectedProduct.stockStatus?.onHand || 0} หน่วย</p>
+                        <p className="text-[11px] text-white/45 font-medium" title={selectedStock?.baseText ?? undefined}>
+                          คงเหลือในคลัง:{" "}
+                          <span className="text-nexus-teal font-semibold mono-numbers">{selectedStock?.text}</span>
+                          {selectedStock?.baseText && (
+                            <span className="text-white/35 ml-1.5 mono-numbers">({selectedStock.baseText})</span>
+                          )}
+                        </p>
                       </div>
-                      <FormField label="จำนวน" className="w-24 shrink-0">
+                      <FormField label="จำนวน" unit={selectedBaseUnit ? `(${selectedBaseUnit})` : undefined} className="w-28 shrink-0">
                         <PillInput 
                           type="number" 
                           value={formData.qty}

@@ -190,6 +190,21 @@ const computeNextSku = (existingProducts: any[], extraSkus: string[] = []) => {
   return `${prefix}${String(nextNum).padStart(4, "0")}`;
 };
 
+/** ระบุขั้นหน่วยหลักด้วย tier.id (ไม่ใช่ชื่อ) เพื่อไม่ให้ลบอัตราจนว่างหรือแก้ชื่อขั้นถูกนับว่าเปลี่ยนหน่วยหลัก */
+function mainKeyOfDraft(d: ProductUnitsDraft, resolvedMain: string) {
+  const tierId = (u: string) => d.tiers.find((t) => t.toUnit.trim() === u)?.id;
+  return (d.mainUnit.trim() && tierId(d.mainUnit.trim()))
+    || tierId(resolvedMain)
+    || `base:${resolvedMain}`;
+}
+
+function isMainTierUnresolved(d: ProductUnitsDraft, chain: { unit: string; rateToBase: number }[], resolvedMain: string) {
+  const key = mainKeyOfDraft(d, resolvedMain);
+  if (key.startsWith("base:")) return false;
+  const tier = d.tiers.find((t) => t.id === key);
+  return Boolean(tier && !rateOf(tier.toUnit.trim(), chain));
+}
+
 export default function NewProductPage() {
   const router = useRouter();
   const { showAlert, showConfirm } = useSystemDialog();
@@ -513,13 +528,21 @@ export default function NewProductPage() {
       : { unit: effectiveBaseUnit, rate: 1, baseUnit: effectiveBaseUnit }),
     [multiUnitActive, unitChain, cleanUnitPricing?.mainUnit, effectiveBaseUnit]
   );
-  const priceUnitLabel = multiUnitActive ? mainUnit.unit : effectiveBaseUnit;
+  const mainTierUnresolved = useMemo(
+    () => (multiUnitActive ? isMainTierUnresolved(unitsDraft, unitChain, mainUnit.unit) : false),
+    [multiUnitActive, unitsDraft, unitChain, mainUnit.unit]
+  );
+  const priceUnitLabel = multiUnitActive
+    ? (mainTierUnresolved ? (unitsDraft.mainUnit.trim() || mainUnit.unit) : mainUnit.unit)
+    : effectiveBaseUnit;
   const displayCost = multiUnitActive ? (cleanUnitPricing?.mainCost ?? 0) : (formData.cost || 0);
   // ใช้ unitPrice() สำหรับราคาหน้าร้านหน่วยหลัก เพื่อให้ตรงกับตารางหน่วยแม้ผู้ใช้แก้ราคาเองในแถวหน่วยหลัก (overrides)
+  // ระหว่างที่อัตราของขั้นหน่วยหลักยังว่าง คงค่า mainPrice ไว้ไม่คำนวณทับด้วยหน่วยอื่น
   const mainUnitRetailPrice = useMemo(() => {
     if (!multiUnitActive || !cleanUnitPricing) return formData.price || 0;
+    if (mainTierUnresolved) return cleanUnitPricing.mainPrice ?? 0;
     return unitPrice(unitChain, cleanUnitPricing, mainUnit.unit) ?? 0;
-  }, [multiUnitActive, cleanUnitPricing, unitChain, mainUnit.unit, formData.price]);
+  }, [multiUnitActive, cleanUnitPricing, mainTierUnresolved, unitChain, mainUnit.unit, formData.price]);
   const displayRetailPrice = multiUnitActive ? mainUnitRetailPrice : (formData.price || 0);
 
   // ล้าง override เฉพาะฟิลด์ของหน่วยหลักเมื่อผู้ใช้แก้จาก Card 2 เพื่อไม่ให้ override เก่าบังค่าที่เพิ่งกรอก
@@ -541,10 +564,16 @@ export default function NewProductPage() {
   const handleMainCostChange = (val: number | null) => {
     const costNum = val !== null && Number.isFinite(val) && val > 0 ? val : 0;
     const costText = costNum > 0 ? String(val) : "";
+    if (mainTierUnresolved) {
+      // อัตราของขั้นหน่วยหลักยังว่าง: อัปเดตเฉพาะช่องที่พิมพ์ ห้ามคำนวณ/เขียนทับราคาอื่น
+      setUnitsDraft((prev) => ({ ...prev, mainCostText: costText }));
+      return;
+    }
     const retailAuto = costNum > 0 ? priceFromGp(costNum, DEFAULT_RETAIL_GP_PCT) : null;
     const projectAuto = costNum > 0 ? priceFromGp(costNum, DEFAULT_PROJECT_GP_PCT) : null;
     setUnitsDraft((prev) => ({
       ...prev,
+      ...(costNum > 0 ? { mainUnit: mainUnit.unit, mainUnitPicked: true } : {}),
       mainCostText: costText,
       overrides: stripMainOverride(prev.overrides, mainUnit.unit, "costText"),
       ...(!isPriceManuallyEdited
@@ -562,9 +591,14 @@ export default function NewProductPage() {
 
   const handleMainPriceChange = (val: number | null) => {
     const priceNum = val !== null && Number.isFinite(val) && val > 0 ? val : 0;
+    if (mainTierUnresolved) {
+      setUnitsDraft((prev) => ({ ...prev, mainPriceText: priceNum > 0 ? String(val) : "" }));
+      return;
+    }
     setIsPriceManuallyEdited(true);
     setUnitsDraft((prev) => ({
       ...prev,
+      ...(priceNum > 0 ? { mainUnit: mainUnit.unit, mainUnitPicked: true } : {}),
       mainPriceText: priceNum > 0 ? String(val) : "",
       overrides: stripMainOverride(prev.overrides, mainUnit.unit, "priceText"),
     }));
@@ -677,6 +711,12 @@ export default function NewProductPage() {
     setErrors((prev) => ({ ...prev, units: "", openingUnitCost: "", cost: "", price: "" }));
   };
 
+  const handleProductTypeChange = (val: string) => {
+    const crossing = (val === "SERVICE") !== (formData.productType === "SERVICE");
+    if (crossing && multiUnit) handleToggleMultiUnit(false); // ล้างราคาและปิดหลายหน่วย
+    setFormData((prev) => ({ ...prev, productType: val }));
+  };
+
   const handleUnitsDraftChange = (next: ProductUnitsDraft) => {
     const prevBase = unitsDraft.baseUnit.trim() || "ชิ้น";
     const nextBase = next.baseUnit.trim() || "ชิ้น";
@@ -684,8 +724,10 @@ export default function NewProductPage() {
     const nextChain = resolveUnitChain(nextBase, draftToConversions(next));
     const prevMain = mainUnitFromChain(prevChain, unitsDraft.mainUnit).unit;
     const nextMain = mainUnitFromChain(nextChain, next.mainUnit).unit;
-    const mainChanged = nextMain !== prevMain;
+    const mainChanged = mainKeyOfDraft(next, nextMain) !== mainKeyOfDraft(unitsDraft, prevMain);
     const unitChanged = nextBase !== prevBase || mainChanged;
+    const prevUnresolved = isMainTierUnresolved(unitsDraft, prevChain, prevMain);
+    const nextUnresolved = isMainTierUnresolved(next, nextChain, nextMain);
 
     const hadMainDraftValues =
       unitsDraft.mainCostText.trim() !== "" ||
@@ -697,7 +739,8 @@ export default function NewProductPage() {
       // เปลี่ยนหน่วยหลัก: ล้างต้นทุน/ราคาต่อหน่วยหลักเดิมออก กันราคาของหน่วยเก่าค้างอยู่บนหน่วยใหม่
       finalNext = { ...next, mainCostText: "", mainPriceText: "", overrides: {} };
       setIsPriceManuallyEdited(false);
-    } else {
+    } else if (!prevUnresolved && !nextUnresolved) {
+      // ระหว่างที่อัตราของขั้นหน่วยหลักยังว่าง (unresolved) ห้ามคำนวณ/เขียนทับราคา และต้องไม่ตั้ง isPriceManuallyEdited
       const prevPricing = draftToUnitPricing(unitsDraft, prevChain);
       const nextPricing = draftToUnitPricing(next, nextChain);
       const prevMainPrice = unitPrice(prevChain, prevPricing, prevMain);
@@ -820,9 +863,9 @@ export default function NewProductPage() {
     const src = (products || []).find((p: any) => p.id === id);
     if (!src) return;
     if (ask && isFormDirty() && !(await showConfirm("ข้อมูลที่กรอกไว้จะถูกแทนด้วยข้อมูลจากสินค้าที่เลือก ดำเนินการต่อใช่หรือไม่?", "สร้างจากสินค้าเดิม"))) return;
-    const srcMulti = unitsEnabled(src);
-    const srcMain = productMainUnit(src);
     const baseCloned = productToForm(INITIAL_FORM_DATA, src);
+    const srcMulti = unitsEnabled(src) && baseCloned.productType !== "SERVICE" && String(src?.itemType || "").toUpperCase() !== "SERVICE";
+    const srcMain = productMainUnit(src);
     // สินค้าหลายหน่วย: ฐานข้อมูลเก็บต่อหน่วยเล็กสุด จึงแปลง supplierConfig และราคาโครงการ/ส่ง/ต่ำสุดเป็นต่อหน่วยหลักครั้งเดียวตอนโหลด
     const mainTiers = srcMulti
       ? saleTiersToMain(
@@ -1524,7 +1567,7 @@ export default function NewProductPage() {
                     <SmartSelect
                       options={productTypeOptions}
                       value={formData.productType}
-                      onChange={(val) => setFormData(prev => ({ ...prev, productType: val }))}
+                      onChange={handleProductTypeChange}
                       placeholder="ประเภท..."
                     />
                   </Field>
@@ -1604,6 +1647,28 @@ export default function NewProductPage() {
             <FormCard id="sec-price" title="2. ราคาและอัตรากำไร" icon={<DollarSign size={15} />} accent="blue" className="scroll-mt-14">
 
               <div className="space-y-2.5">
+                {unitResetNotice && isServiceProduct && (
+                  <div
+                    role="status"
+                    className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 flex items-start justify-between gap-2 text-[12px] text-amber-200"
+                  >
+                    <span className="flex items-start gap-2 min-w-0">
+                      <AlertTriangle size={14} className="text-amber-300 shrink-0 mt-0.5" />
+                      <span className="leading-relaxed break-words">
+                        หน่วยที่ใช้คิดราคาเปลี่ยนเป็น &quot;{priceUnitLabel}&quot; แล้ว — ล้างราคา ระดับสต็อก และราคาผู้ขายเดิมออก กรุณากรอกใหม่ตามหน่วยใหม่
+                      </span>
+                    </span>
+                    <PillButton
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setUnitResetNotice(false)}
+                      className="h-8 w-8 p-0 text-amber-200/70 hover:text-amber-100 shrink-0"
+                      aria-label="ปิดข้อความแจ้งเตือน"
+                    >
+                      <X size={13} />
+                    </PillButton>
+                  </div>
+                )}
                 {/* บรรทัดที่ 1: ราคาต้นทุนเฉลี่ย - ราคาขายหน้าร้าน - GP หน้าร้าน (%) */}
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
                   <div id="field-product-cost" className="sm:col-span-4 min-w-0">
@@ -1807,7 +1872,7 @@ export default function NewProductPage() {
                     )}
                   </div>
 
-                  {unitResetNotice && (
+                  {unitResetNotice && !isServiceProduct && (
                     <div
                       role="status"
                       className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 flex items-start justify-between gap-2 text-[12px] text-amber-200"

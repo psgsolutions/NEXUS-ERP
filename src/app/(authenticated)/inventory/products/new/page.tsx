@@ -515,7 +515,27 @@ export default function NewProductPage() {
   );
   const priceUnitLabel = multiUnitActive ? mainUnit.unit : effectiveBaseUnit;
   const displayCost = multiUnitActive ? (cleanUnitPricing?.mainCost ?? 0) : (formData.cost || 0);
-  const displayRetailPrice = multiUnitActive ? (cleanUnitPricing?.mainPrice ?? 0) : (formData.price || 0);
+  // ใช้ unitPrice() สำหรับราคาหน้าร้านหน่วยหลัก เพื่อให้ตรงกับตารางหน่วยแม้ผู้ใช้แก้ราคาเองในแถวหน่วยหลัก (overrides)
+  const mainUnitRetailPrice = useMemo(() => {
+    if (!multiUnitActive || !cleanUnitPricing) return formData.price || 0;
+    return unitPrice(unitChain, cleanUnitPricing, mainUnit.unit) ?? 0;
+  }, [multiUnitActive, cleanUnitPricing, unitChain, mainUnit.unit, formData.price]);
+  const displayRetailPrice = multiUnitActive ? mainUnitRetailPrice : (formData.price || 0);
+
+  // ล้าง override เฉพาะฟิลด์ของหน่วยหลักเมื่อผู้ใช้แก้จาก Card 2 เพื่อไม่ให้ override เก่าบังค่าที่เพิ่งกรอก
+  const stripMainOverride = (
+    overrides: ProductUnitsDraft["overrides"],
+    unitName: string,
+    field: "costText" | "priceText"
+  ): ProductUnitsDraft["overrides"] => {
+    const cur = overrides[unitName];
+    if (!cur || !cur[field]) return overrides;
+    const nextEntry = { ...cur, [field]: "" };
+    const nextOverrides = { ...overrides };
+    if (!String(nextEntry.costText || "").trim() && !String(nextEntry.priceText || "").trim()) delete nextOverrides[unitName];
+    else nextOverrides[unitName] = nextEntry;
+    return nextOverrides;
+  };
 
   // แก้ต้นทุน/ราคาหน้าร้านต่อหน่วยหลัก: ผูกกับ unitsDraft.mainCostText / mainPriceText ชุดเดียวกับตารางหน่วย (ไม่แยก state)
   const handleMainCostChange = (val: number | null) => {
@@ -526,6 +546,7 @@ export default function NewProductPage() {
     setUnitsDraft((prev) => ({
       ...prev,
       mainCostText: costText,
+      overrides: stripMainOverride(prev.overrides, mainUnit.unit, "costText"),
       ...(!isPriceManuallyEdited
         ? { mainPriceText: retailAuto !== null && retailAuto > 0 ? String(retailAuto) : "" }
         : {}),
@@ -542,7 +563,11 @@ export default function NewProductPage() {
   const handleMainPriceChange = (val: number | null) => {
     const priceNum = val !== null && Number.isFinite(val) && val > 0 ? val : 0;
     setIsPriceManuallyEdited(true);
-    setUnitsDraft((prev) => ({ ...prev, mainPriceText: priceNum > 0 ? String(val) : "" }));
+    setUnitsDraft((prev) => ({
+      ...prev,
+      mainPriceText: priceNum > 0 ? String(val) : "",
+      overrides: stripMainOverride(prev.overrides, mainUnit.unit, "priceText"),
+    }));
     if (errors.price && priceNum > 0) setErrors((prev) => ({ ...prev, price: "" }));
   };
 
@@ -589,8 +614,10 @@ export default function NewProductPage() {
   };
 
   // ล้างราคา ระดับสต็อก และราคาผู้ขายเดิมเมื่อหน่วยที่ใช้คิดราคาเปลี่ยน (ห้ามคูณหรือหารเองในหน้าจอ)
-  const resetUnitDependentFields = () => {
+  const resetUnitDependentFields = (opts?: { clearSingleCostPrice?: boolean; hadMainDraftValues?: boolean }) => {
     const hadValues =
+      Boolean(opts?.hadMainDraftValues) ||
+      (Boolean(opts?.clearSingleCostPrice) && (formData.cost > 0 || formData.price > 0)) ||
       formData.priceProject > 0 ||
       formData.priceWholesale > 0 ||
       formData.minimumFloorPrice > 0 ||
@@ -606,6 +633,7 @@ export default function NewProductPage() {
       });
     setFormData((prev) => ({
       ...prev,
+      ...(opts?.clearSingleCostPrice ? { cost: 0, price: 0 } : {}),
       priceProject: 0,
       priceWholesale: 0,
       minimumFloorPrice: 0,
@@ -622,6 +650,7 @@ export default function NewProductPage() {
     }));
     setOpeningUnitCostText("");
     setIsProjectPriceManuallyEdited(false);
+    if (opts?.clearSingleCostPrice) setIsPriceManuallyEdited(false);
     if (hadValues) {
       setUnitResetNotice(true);
     }
@@ -629,14 +658,22 @@ export default function NewProductPage() {
 
   const handleToggleMultiUnit = (checked: boolean) => {
     if (checked === multiUnit) return;
-    if (checked && unitsDraft.tiers.length === 0 && unitsDraft.baseUnit === "ชิ้น" && formData.baseUnit.trim()) {
-      setUnitsDraft(productToUnitsDraft({ unit: formData.baseUnit.trim() }, false));
-    }
-    if (checked && !unitsDraft.mainPriceText.trim()) {
-      setIsPriceManuallyEdited(false);
+    const hadMainDraftValues =
+      unitsDraft.mainCostText.trim() !== "" ||
+      unitsDraft.mainPriceText.trim() !== "" ||
+      Object.keys(unitsDraft.overrides).length > 0;
+    if (checked) {
+      // เปิดหลายหน่วย: ล้างราคาค้างใน unitsDraft กันราคาเดิมจากรอบก่อนค้างผิดหน่วย
+      if (unitsDraft.tiers.length === 0 && unitsDraft.baseUnit === "ชิ้น" && formData.baseUnit.trim()) {
+        setUnitsDraft(productToUnitsDraft({ unit: formData.baseUnit.trim() }, false));
+      } else {
+        setUnitsDraft((prev) => ({ ...prev, mainCostText: "", mainPriceText: "", overrides: {} }));
+      }
+    } else {
+      setUnitsDraft((prev) => ({ ...prev, mainCostText: "", mainPriceText: "", overrides: {} }));
     }
     setMultiUnit(checked);
-    resetUnitDependentFields();
+    resetUnitDependentFields({ clearSingleCostPrice: true, hadMainDraftValues });
     setErrors((prev) => ({ ...prev, units: "", openingUnitCost: "", cost: "", price: "" }));
   };
 
@@ -647,29 +684,44 @@ export default function NewProductPage() {
     const nextChain = resolveUnitChain(nextBase, draftToConversions(next));
     const prevMain = mainUnitFromChain(prevChain, unitsDraft.mainUnit).unit;
     const nextMain = mainUnitFromChain(nextChain, next.mainUnit).unit;
-    const unitChanged = nextBase !== prevBase || nextMain !== prevMain;
+    const mainChanged = nextMain !== prevMain;
+    const unitChanged = nextBase !== prevBase || mainChanged;
+
+    const hadMainDraftValues =
+      unitsDraft.mainCostText.trim() !== "" ||
+      unitsDraft.mainPriceText.trim() !== "" ||
+      Object.keys(unitsDraft.overrides).length > 0;
 
     let finalNext = next;
-    const mainPriceChanged = next.mainPriceText !== unitsDraft.mainPriceText;
-    const mainCostChanged = next.mainCostText !== unitsDraft.mainCostText;
-    if (mainPriceChanged) {
-      setIsPriceManuallyEdited(true);
-    } else if (mainCostChanged) {
+    if (mainChanged) {
+      // เปลี่ยนหน่วยหลัก: ล้างต้นทุน/ราคาต่อหน่วยหลักเดิมออก กันราคาของหน่วยเก่าค้างอยู่บนหน่วยใหม่
+      finalNext = { ...next, mainCostText: "", mainPriceText: "", overrides: {} };
+      setIsPriceManuallyEdited(false);
+    } else {
+      const prevPricing = draftToUnitPricing(unitsDraft, prevChain);
       const nextPricing = draftToUnitPricing(next, nextChain);
-      const nextCost = nextPricing?.mainCost ?? 0;
-      const retailAuto = nextCost > 0 ? priceFromGp(nextCost, DEFAULT_RETAIL_GP_PCT) : null;
-      const projectAuto = nextCost > 0 ? priceFromGp(nextCost, DEFAULT_PROJECT_GP_PCT) : null;
-      if (!isPriceManuallyEdited) {
-        finalNext = { ...next, mainPriceText: retailAuto !== null && retailAuto > 0 ? String(retailAuto) : "" };
-      }
-      if (!isProjectPriceManuallyEdited && !unitChanged) {
-        setFormData((prev) => ({ ...prev, priceProject: projectAuto ?? 0 }));
+      const prevMainPrice = unitPrice(prevChain, prevPricing, prevMain);
+      const nextMainPrice = unitPrice(nextChain, nextPricing, nextMain);
+      const mainPriceChanged = next.mainPriceText !== unitsDraft.mainPriceText || nextMainPrice !== prevMainPrice;
+      const mainCostChanged = next.mainCostText !== unitsDraft.mainCostText;
+      if (mainPriceChanged) {
+        setIsPriceManuallyEdited(true);
+      } else if (mainCostChanged) {
+        const nextCost = nextPricing?.mainCost ?? 0;
+        const retailAuto = nextCost > 0 ? priceFromGp(nextCost, DEFAULT_RETAIL_GP_PCT) : null;
+        const projectAuto = nextCost > 0 ? priceFromGp(nextCost, DEFAULT_PROJECT_GP_PCT) : null;
+        if (!isPriceManuallyEdited) {
+          finalNext = { ...next, mainPriceText: retailAuto !== null && retailAuto > 0 ? String(retailAuto) : "" };
+        }
+        if (!isProjectPriceManuallyEdited && !unitChanged) {
+          setFormData((prev) => ({ ...prev, priceProject: projectAuto ?? 0 }));
+        }
       }
     }
 
     setUnitsDraft(finalNext);
     if (unitChanged) {
-      resetUnitDependentFields();
+      resetUnitDependentFields({ hadMainDraftValues: mainChanged && hadMainDraftValues });
     }
     if (errors.units || errors.cost || errors.price) {
       setErrors((prev) => ({ ...prev, units: "", cost: "", price: "" }));
@@ -1584,7 +1636,7 @@ export default function NewProductPage() {
                     >
                       {multiUnitActive ? (
                         <StepperInput
-                          value={cleanUnitPricing?.mainPrice ?? null}
+                          value={displayRetailPrice > 0 ? displayRetailPrice : null}
                           onChange={handleMainPriceChange}
                           className="text-nexus-teal font-black"
                         />

@@ -667,14 +667,14 @@ body {
   --surface-2-rgb: 255 255 255;
   --ink-rgb: 15 23 42;
   --foreground: #0F172A;
-  --placeholder: rgb(15 23 42 / 0.42);
-  --nexus-teal: #0D9488;
-  --nexus-blue: #0284C7;
-  --danger: #DC2626;
+  --placeholder: rgb(15 23 42 / 0.48);
+  --nexus-teal: #0F766E;
+  --nexus-blue: #0369A1;
+  --danger: #B91C1C;
   --warning: #B45309;
-  --nexus-teal-rgb: 13 148 136;
-  --nexus-blue-rgb: 2 132 199;
-  --danger-rgb: 220 38 38;
+  --nexus-teal-rgb: 15 118 110;
+  --nexus-blue-rgb: 3 105 161;
+  --danger-rgb: 185 28 28;
   --warning-rgb: 180 83 9;
   --glass-bg: rgba(255, 255, 255, 0.94);
   --glass-border: rgba(15, 23, 42, 0.10);
@@ -698,11 +698,11 @@ body {
   --placeholder: rgb(29 29 31 / 0.40);
   --nexus-teal: #0066CC;
   --nexus-blue: #2563EB;
-  --danger: #D92D20;
+  --danger: #B91C1C;
   --warning: #B54708;
   --nexus-teal-rgb: 0 102 204;
   --nexus-blue-rgb: 37 99 235;
-  --danger-rgb: 217 45 32;
+  --danger-rgb: 185 28 28;
   --warning-rgb: 181 71 8;
   --glass-bg: rgba(255, 255, 255, 0.88);
   --glass-border: rgba(29, 29, 31, 0.09);
@@ -786,7 +786,7 @@ body {
   filter: none;
 }
 
-/* แปลงพื้นผิวเข้ม (การ์ด FormCard, พาเนล, ช่องย่อย) เป็นพื้นผิวสว่าง */
+/* แปลงพื้นผิวเข้ม (การ์ด FormCard, พาเนล, การ์ดล็อกอิน/สมัคร, ช่องย่อย) เป็นพื้นผิวสว่าง */
 [data-theme="light"] :is(
   .bg-neutral-900,
   .bg-neutral-900\/95,
@@ -798,6 +798,9 @@ body {
   .bg-neutral-950\/90,
   .bg-zinc-900,
   .bg-zinc-900\/90,
+  .bg-zinc-900\/80,
+  .bg-zinc-900\/60,
+  .bg-zinc-900\/40,
   .bg-zinc-950,
   .bg-slate-900,
   .bg-slate-900\/90,
@@ -805,6 +808,22 @@ body {
 ) {
   background-color: var(--surface-1) !important;
 }
+
+/* ป้ายสถานะเอกสารรุ่นพื้นเข้ม (Base.tsx DocumentStatusBadge: ร่าง/รออนุมัติ/รอชำระ/ผ่าน/บันทึกบัญชี/ยกเลิก) */
+[data-theme="light"] .bg-zinc-800 {
+  background-color: rgb(var(--ink-rgb) / 0.08) !important;
+}
+[data-theme="light"] .text-zinc-400 {
+  color: rgb(var(--ink-rgb) / 0.72) !important;
+}
+[data-theme="light"] .border-zinc-700\/50 {
+  border-color: rgb(var(--ink-rgb) / 0.18) !important;
+}
+[data-theme="light"] .bg-amber-950\/40 { background-color: rgba(180, 83, 9, 0.12) !important; }
+[data-theme="light"] .bg-yellow-950\/40 { background-color: rgba(161, 98, 7, 0.12) !important; }
+[data-theme="light"] .bg-blue-950\/40 { background-color: rgba(3, 105, 161, 0.11) !important; }
+[data-theme="light"] .bg-emerald-950\/40 { background-color: rgba(4, 120, 87, 0.11) !important; }
+[data-theme="light"] .bg-red-950\/40 { background-color: rgba(190, 18, 60, 0.11) !important; }
 
 [data-theme="light"] :is(
   .bg-black\/10,
@@ -815,17 +834,20 @@ body {
   .bg-black\/35,
   .bg-black\/40,
   .bg-black\/50
-):not(.fixed) {
+):not(.fixed):not(.absolute) {
   background-color: var(--surface-inset) !important;
 }
 
-[data-theme="light"] :is(.bg-black\/60, .bg-black\/70, .bg-black\/80, .bg-black\/90, .bg-black):not(.fixed) {
+[data-theme="light"] :is(.bg-black\/60, .bg-black\/70, .bg-black\/80, .bg-black\/85, .bg-black\/90, .bg-black):not(.fixed):not(.absolute) {
   background-color: rgb(var(--ink-rgb) / 0.05) !important;
 }
 
-/* ฉากหลัง Modal ให้ยังเป็นฟิล์มมืดโปร่งนุ่ม ไม่สว่างกลืนการ์ด */
-[data-theme="light"] .fixed.inset-0[class*="bg-black"] {
-  background-color: rgba(15, 23, 42, 0.42) !important;
+/* ฉากหลังหน้าต่างซ้อน (Modal/Drawer/Lightbox) และ overlay บนรูปภาพ: คงฟิล์มมืดโปร่งนุ่ม (specificity สูงกว่ากฎด้านบน) */
+[data-theme="light"] :is(.fixed.inset-0, .absolute.inset-0)[class*="bg-black/"] {
+  background-color: rgba(15, 23, 42, 0.52) !important;
+}
+[data-theme="light"] .absolute[class*="bg-black/"].text-white {
+  background-color: rgba(15, 23, 42, 0.72) !important;
 }
 
 /* พื้นผิวโปร่งใสสีขาวเดิม → พื้นผิวหมึกจางในโหมดสว่าง */
@@ -886,41 +908,97 @@ body {
   border-color: rgb(var(--ink-rgb) / 0.09) !important;
 }
 
-/* สีตัวอักษรขาวและระดับความทึบ → สีหมึกเข้มอ่านชัดบนพื้นสว่าง */
+/* สีตัวอักษรขาวและระดับความทึบ → สีหมึกเข้มอ่านชัดบนพื้นสว่าง (contrast >= 4.5:1) */
 [data-theme="light"] .text-white {
   color: rgb(var(--ink-rgb)) !important;
 }
 [data-theme="light"] :is(.text-white\/95, .text-white\/90, .text-white\/85, .text-white\/80) {
-  color: rgb(var(--ink-rgb) / 0.90) !important;
+  color: rgb(var(--ink-rgb) / 0.94) !important;
 }
 [data-theme="light"] :is(.text-white\/75, .text-white\/70, .text-white\/65, .text-white\/60) {
-  color: rgb(var(--ink-rgb) / 0.76) !important;
+  color: rgb(var(--ink-rgb) / 0.84) !important;
 }
 [data-theme="light"] :is(.text-white\/55, .text-white\/50, .text-white\/45, .text-white\/40) {
-  color: rgb(var(--ink-rgb) / 0.62) !important;
+  color: rgb(var(--ink-rgb) / 0.74) !important;
 }
 [data-theme="light"] :is(.text-white\/35, .text-white\/30, .text-white\/25, .text-white\/20) {
-  color: rgb(var(--ink-rgb) / 0.48) !important;
+  color: rgb(var(--ink-rgb) / 0.66) !important;
 }
 
 [data-theme="light"] :is(.hover\:text-white:hover, .group:hover .group-hover\:text-white) {
   color: rgb(var(--ink-rgb)) !important;
 }
 [data-theme="light"] :is(.hover\:text-white\/80:hover, .group:hover .group-hover\:text-white\/60) {
-  color: rgb(var(--ink-rgb) / 0.85) !important;
+  color: rgb(var(--ink-rgb) / 0.88) !important;
 }
 
-/* สีสถานะโทนพาสเทล (300/400) ที่ออกแบบสำหรับพื้นมืด → ปรับเข้มขึ้นให้อ่านชัดบนพื้นสว่าง */
-[data-theme="light"] :is(.text-emerald-300, .text-emerald-400) { color: #047857 !important; }
-[data-theme="light"] :is(.text-amber-300, .text-amber-400) { color: #B45309 !important; }
-[data-theme="light"] :is(.text-rose-300, .text-rose-400, .text-red-400) { color: #BE123C !important; }
-[data-theme="light"] :is(.text-cyan-300, .text-cyan-400) { color: #0E7490 !important; }
-[data-theme="light"] :is(.text-sky-300, .text-sky-400, .text-blue-400) { color: #0369A1 !important; }
-[data-theme="light"] :is(.text-purple-300, .text-purple-400) { color: #7E22CE !important; }
+/* คงตัวอักษรขาวเมื่ออยู่บนพื้นสีทึบ/พื้นเข้ม, ปุ่ม hover พื้นสีทึบ, overlay รูปภาพ และแถบปุ่มบนฉากมืด ([data-on-dark]) */
+[data-theme="light"] :is(
+  .bg-danger, .bg-nexus-teal, .bg-nexus-blue,
+  .bg-blue-600, .bg-blue-700, .bg-blue-500,
+  .bg-emerald-600, .bg-emerald-500,
+  .bg-purple-600, .bg-purple-700,
+  .bg-red-600, .bg-red-600\/90, .bg-rose-600,
+  .bg-amber-500, .bg-amber-500\/90, .bg-amber-600,
+  .bg-teal-600, .bg-cyan-600, .bg-indigo-600,
+  .bg-\[\#0d9488\],
+  .bg-slate-800, .bg-slate-800\/80, .bg-slate-800\/90,
+  .bg-slate-900\/85, .bg-slate-900\/80, .bg-slate-900\/60,
+  .bg-gray-900, .bg-gray-900\/95, .bg-gray-900\/90,
+  .absolute.inset-0[class*="bg-black/"],
+  .absolute[class*="bg-black/"],
+  [data-on-dark]
+).text-white,
+[data-theme="light"] :is(
+  .bg-danger, .bg-nexus-teal, .bg-nexus-blue,
+  .bg-blue-600, .bg-blue-700, .bg-blue-500,
+  .bg-emerald-600, .bg-emerald-500,
+  .bg-purple-600, .bg-purple-700,
+  .bg-red-600, .bg-red-600\/90, .bg-rose-600,
+  .bg-amber-500, .bg-amber-500\/90, .bg-amber-600,
+  .bg-teal-600, .bg-cyan-600, .bg-indigo-600,
+  .bg-\[\#0d9488\],
+  .bg-slate-800, .bg-slate-800\/80, .bg-slate-800\/90,
+  .bg-slate-900\/85, .bg-slate-900\/80, .bg-slate-900\/60,
+  .bg-gray-900, .bg-gray-900\/95, .bg-gray-900\/90,
+  .absolute.inset-0[class*="bg-black/"],
+  [data-on-dark]
+) :is(.text-white, a, button) {
+  color: #ffffff !important;
+}
+
+[data-theme="light"] [data-on-dark] :is(a, button) {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+[data-theme="light"] [data-on-dark] :is(a, button):hover {
+  background-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+[data-theme="light"] :is(
+  .hover\:bg-emerald-500, .hover\:bg-emerald-600,
+  .hover\:bg-blue-500, .hover\:bg-blue-600,
+  .hover\:bg-danger, .hover\:bg-red-500, .hover\:bg-red-600,
+  .hover\:bg-nexus-teal, .hover\:bg-nexus-blue,
+  .hover\:bg-purple-600
+).hover\:text-white:hover {
+  color: #ffffff !important;
+}
+
+/* สีสถานะโทนพาสเทล (100–400 และแบบมี opacity) ที่ออกแบบสำหรับพื้นมืด → ปรับเข้มขึ้น (contrast >= 4.5:1 บนพื้นสว่าง) */
+[data-theme="light"] :is(.text-emerald-300, .text-emerald-400, .text-emerald-400\/80) { color: #047857 !important; }
+[data-theme="light"] :is(.text-green-300, .text-green-400) { color: #15803D !important; }
+[data-theme="light"] :is(.text-amber-100, .text-amber-200, .text-amber-200\/70, .text-amber-200\/80, .text-amber-200\/90, .text-amber-300, .text-amber-300\/90, .text-amber-400) { color: #B45309 !important; }
+[data-theme="light"] :is(.text-yellow-300, .text-yellow-400) { color: #854D0E !important; }
+[data-theme="light"] :is(.text-orange-300, .text-orange-400, .text-orange-400\/80) { color: #C2410C !important; }
+[data-theme="light"] :is(.text-rose-300, .text-rose-400, .text-red-400, .text-red-400\/60, .text-red-400\/70, .text-red-400\/80) { color: #BE123C !important; }
+[data-theme="light"] :is(.text-cyan-100, .text-cyan-300, .text-cyan-400, .text-cyan-400\/60, .text-cyan-400\/70, .text-cyan-400\/80) { color: #0E7490 !important; }
+[data-theme="light"] :is(.text-sky-200, .text-sky-200\/80, .text-sky-300, .text-sky-300\/70, .text-sky-300\/80, .text-sky-400, .text-blue-400, .text-blue-400\/70) { color: #0369A1 !important; }
+[data-theme="light"] :is(.text-purple-100, .text-purple-200, .text-purple-200\/80, .text-purple-300, .text-purple-300\/70, .text-purple-400, .text-purple-400\/60) { color: #7E22CE !important; }
 [data-theme="light"] :is(.text-indigo-300, .text-indigo-400) { color: #4338CA !important; }
 
 /* ป้ายคลาสกลางใน globals.css */
-[data-theme="light"] .tactical-label { color: rgb(var(--ink-rgb) / 0.50); }
+[data-theme="light"] .tactical-label { color: rgb(var(--ink-rgb) / 0.62); }
 [data-theme="light"] .table-header-label { color: rgb(var(--ink-rgb) / 0.68) !important; }
 [data-theme="light"] .form-field-label { color: rgb(var(--ink-rgb) / 0.65) !important; }
 [data-theme="light"] .modal-header-title { color: rgb(var(--ink-rgb) / 0.94) !important; }

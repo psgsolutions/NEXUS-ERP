@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lineUnitOptions, saleLineForUnit } from "@/lib/line-units";
+import { lineUnitOptions, purchaseLineForUnit, repricePurchaseLine, saleLineForUnit } from "@/lib/line-units";
 
 const cable = {
   unit: "เมตร", baseUnit: "เมตร",
@@ -46,5 +46,33 @@ describe("หน่วยในบรรทัดเอกสารขาย", (
     expect(saleLineForUnit(cable, "")).toBeNull();
     expect(saleLineForUnit({ unit: "กล่อง" }, "กล่อง")).toBeNull();
     expect(saleLineForUnit(undefined, "ขด")).toBeNull();
+  });
+});
+
+describe("ราคาซื้อเริ่มต้นตามหน่วย", () => {
+  const p = { ...cable, supplierConfig: [{ supplierId: "S", latestCost: 21.147541, listPrice: 30 }, { supplierId: "L", latestCost: 0, listPrice: 30 }] };
+  it("ใช้ราคาล่าสุดของผู้ขายที่เลือก เริ่มที่หน่วยหลัก", () => {
+    expect(purchaseLineForUnit(p, undefined, { supplierId: "S" })).toEqual({ unit: "ขด", price: 6450, autoPrice: 6450, priceSource: "SUPPLIER" });
+    expect(purchaseLineForUnit(p, "เมตร", { supplierId: "S" })).toMatchObject({ unit: "เมตร", price: 21.15 });
+  });
+  it("ผู้ขายไม่มีราคา (มีแค่ราคาตั้ง) หรือยังไม่เลือกผู้ขาย = ต้นทุนเฉลี่ย", () => {
+    for (const supplierId of ["L", "X", undefined]) expect(purchaseLineForUnit(p, "ขด", { supplierId })).toMatchObject({ price: 7200, priceSource: "AVERAGE" });
+    expect(purchaseLineForUnit({ unit: "ตัว" })).toMatchObject({ unit: "ตัว", price: 0, priceSource: "NONE" });
+  });
+  it("สินค้าหน่วยเดียวใช้ unit · หน่วยนอกสาย = null", () => {
+    expect(purchaseLineForUnit({ unit: "กล่อง", baseUnit: "ชิ้น", costPrice: 99.5 }, "ลัง")).toMatchObject({ unit: "กล่อง", price: 99.5 });
+    expect(purchaseLineForUnit(p, "ลัง")).toBeNull();
+    expect(purchaseLineForUnit(null)).toBeNull();
+  });
+  it("ราคารวม VAT และเงินต่างประเทศ", () => {
+    expect(purchaseLineForUnit(p, "ขด", { supplierId: "S", vatInclusiveRate: 7 })?.price).toBe(6901.5);
+    expect(purchaseLineForUnit(p, "ขด", { supplierId: "S", exchangeRate: 36.5 })?.price).toBe(176.71);
+  });
+  it("เปลี่ยนผู้ขาย: คิดใหม่เฉพาะราคาที่ระบบเติม", () => {
+    const line = { id: 1, qty: 2, ...purchaseLineForUnit(p, "ขด")! };
+    expect(repricePurchaseLine(line, p, { supplierId: "S" })).toEqual({ ...line, price: 6450, autoPrice: 6450, priceSource: "SUPPLIER" });
+    const edited = { ...line, price: 6000 }, fromPr = { unit: "ขด", price: 7200 };
+    expect(repricePurchaseLine(edited, p, { supplierId: "S" })).toBe(edited);
+    expect(repricePurchaseLine(fromPr, p, { supplierId: "S" })).toBe(fromPr);
   });
 });

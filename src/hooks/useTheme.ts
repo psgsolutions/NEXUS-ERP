@@ -37,7 +37,7 @@ export const THEME_OPTIONS: ThemeOption[] = [
     description: "พื้นเทาอ่อน การ์ดขาว คมชัดเหมาะกับงานเอกสารและตาราง",
     swatchBg: "#F3F6FA",
     swatchCard: "#FFFFFF",
-    swatchAccent: "#0D9488",
+    swatchAccent: "#0F766E",
   },
   {
     id: "light-minimal",

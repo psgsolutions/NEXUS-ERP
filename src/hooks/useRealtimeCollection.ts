@@ -8,12 +8,10 @@ import {
 } from 'firebase/firestore';
 import { db } from '@/lib/firebase-client';
 import { useAuth } from '@/context/AuthContext';
-import { LOADING_SNAP, type RealtimeSnap } from '@/lib/realtime-store';
+import { currentSnap, LOADING_SNAP, type HeldSnap, type RealtimeSnap } from '@/lib/realtime-store';
 import { realtimeStore as store } from '@/lib/realtime-shared';
 
 /** ใช้ที่เก็บ listener ร่วมกันทั้งแท็บ (src/lib/realtime-shared.ts): ข้อมูลชุดเดียวกันอ่านครั้งเดียว และไม่อ่านใหม่เมื่อเปลี่ยนหน้ากลับมา */
-const EMPTY: RealtimeSnap = { data: [], loading: false, error: null };
-
 export function useRealtimeCollection<T = any>(
   collectionName: string,
   constraints: QueryConstraint[] = [],
@@ -24,11 +22,12 @@ export function useRealtimeCollection<T = any>(
   // ไม่ระบุ collection (เช่น ผู้ใช้ไม่มีสิทธิ์ดูข้อมูลนี้ หรือยังไม่ได้เลือกเอกสาร) -> ไม่โหลด · ต้องมีบริษัทแต่ยังไม่มี -> รอ
   const waiting = !!collectionName && requiresCompanyScope && !companyId;
   const key = collectionName && !waiting ? `${uid}|${collectionName}|${requiresCompanyScope ? companyId : "-"}|${JSON.stringify(constraints)}` : "";
-  const [snap, setSnap] = useState<RealtimeSnap>(() => (!collectionName ? EMPTY : (key && store.peek(key)) || LOADING_SNAP));
+  const [held, setHeld] = useState<HeldSnap>(() => ({ key, snap: (key && store.peek(key)) || LOADING_SNAP }));
+  const snap = currentSnap(held, key, !!collectionName, store.peek);
 
   useEffect(() => {
-    if (!collectionName) { setSnap(EMPTY); return; }
-    if (waiting) { setSnap(LOADING_SNAP); return; }
+    if (!key) return;
+    const setSnap = (next: RealtimeSnap) => setHeld((h) => (h.key === key && h.snap === next ? h : { key, snap: next }));
     const start = (emit: (p: Partial<RealtimeSnap>) => void) => {
       try {
         const queryConstraints: QueryConstraint[] = [];

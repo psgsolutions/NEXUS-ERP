@@ -1123,26 +1123,7 @@ export function DocumentItemsTable({
 
   const onProductSelected = (id: number, product: any) => {
     if (isLocked) return;
-    const pid = product.productId ?? product.id;
-    const pickedUnit = String(product.unit || "").trim();
-    const existingItemIndex = pid
-      ? items.findIndex((i) => i.productId === pid && i.id !== id && !lineSpec(i) && String(i.unit || "").trim() === pickedUnit)
-      : -1;
-    if (existingItemIndex !== -1) {
-      const newItems = [...items];
-      newItems[existingItemIndex] = {
-        ...newItems[existingItemIndex],
-        qty: (Number(newItems[existingItemIndex].qty) || 0) + 1
-      };
-      const currentRowIndex = newItems.findIndex(i => i.id === id);
-      if (currentRowIndex !== -1) {
-        newItems.splice(currentRowIndex, 1);
-      }
-      if (draft?.id === id) setDraft(newLine());
-      notifyChange(newItems);
-    } else {
-      updateItemFields(id, product);
-    }
+    updateItemFields(id, product);
   };
 
   const updateItemFields = (id: number, fields: any) => {

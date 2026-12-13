@@ -10,9 +10,9 @@ interface SupplierMatrixProps {
   supplierConfig: ProductSupplierInfo[];
   suppliersList: { value: string; label: string }[];
   onChange: (config: ProductSupplierInfo[]) => void;
-  /** เปิดใช้สินค้าหลายหน่วยอยู่หรือไม่ (ถ้าใช่ ป้ายราคาทุนจะแสดง "บาท/<หน่วยเล็กสุด>") */
+  /** เปิดใช้สินค้าหลายหน่วยอยู่หรือไม่ (ถ้าใช่ ป้ายราคาทุนและ MOQ จะแสดงต่อหน่วยหลัก) */
   multiUnit?: boolean;
-  /** หน่วยเล็กสุดของสินค้า (ใช้กำกับป้ายราคาทุนเมื่อเปิดใช้หลายหน่วย) */
+  /** หน่วยหลักของสินค้า (ใช้กำกับป้าย "บาท/<หน่วยหลัก>" และ "จำนวนสั่งซื้อขั้นต่ำ (<หน่วยหลัก>)") */
   costUnit?: string;
 }
 
@@ -23,9 +23,9 @@ export function SupplierMatrix({
   multiUnit = false,
   costUnit,
 }: SupplierMatrixProps) {
-  const baseUnitClean = String(costUnit || "").trim();
-  const costLabel = multiUnit && baseUnitClean ? `ราคาทุนล่าสุด (บาท/${baseUnitClean})` : "ราคาทุนล่าสุด (฿)";
-  const moqLabel = multiUnit && baseUnitClean ? `จำนวนสั่งซื้อขั้นต่ำ (${baseUnitClean})` : "จำนวนสั่งซื้อขั้นต่ำ (MOQ)";
+  const unitClean = String(costUnit || "").trim();
+  const costLabel = multiUnit && unitClean ? `ราคาทุนล่าสุด (บาท/${unitClean})` : "ราคาทุนล่าสุด (฿)";
+  const moqLabel = multiUnit && unitClean ? `จำนวนสั่งซื้อขั้นต่ำ (${unitClean})` : "จำนวนสั่งซื้อขั้นต่ำ (MOQ)";
   const handleAddSupplier = () => {
     const newSupplier: ProductSupplierInfo = {
       supplierId: suppliersList[0]?.value || "SUPP-001",

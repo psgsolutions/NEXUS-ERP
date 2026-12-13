@@ -34,7 +34,6 @@ import {
   PillCheckbox,
   FormCard,
   FormField,
-  ReadonlyFieldValue,
   DocumentPageHeader,
   NexusDataField,
   GlassCard,
@@ -80,6 +79,18 @@ import {
   unitPriceTable,
   unitsEnabled,
 } from "@/lib/product-units";
+import {
+  DEFAULT_PROJECT_GP_PCT,
+  DEFAULT_RETAIL_GP_PCT,
+  gpOfPrice,
+  mainUnitFromChain,
+  priceFromGp,
+  productMainUnit,
+  saleTiersToBase,
+  saleTiersToMain,
+  supplierConfigToBase,
+  supplierConfigToMain,
+} from "@/lib/main-unit-price";
 import { makeThumbnail, prepareAttachment } from "@/lib/attachments";
 import { SpellHint } from "@/components/shared/SpellHint";
 
@@ -178,6 +189,21 @@ const computeNextSku = (existingProducts: any[], extraSkus: string[] = []) => {
   // ตัวอย่างรหัสที่จะได้ (รหัสจริงออกที่ server ตอนบันทึก ตามรูปแบบเลขที่ของบริษัท)
   return `${prefix}${String(nextNum).padStart(4, "0")}`;
 };
+
+/** ระบุขั้นหน่วยหลักด้วย tier.id (ไม่ใช่ชื่อ) เพื่อไม่ให้ลบอัตราจนว่างหรือแก้ชื่อขั้นถูกนับว่าเปลี่ยนหน่วยหลัก */
+function mainKeyOfDraft(d: ProductUnitsDraft, resolvedMain: string) {
+  const tierId = (u: string) => d.tiers.find((t) => t.toUnit.trim() === u)?.id;
+  return (d.mainUnit.trim() && tierId(d.mainUnit.trim()))
+    || tierId(resolvedMain)
+    || `base:${resolvedMain}`;
+}
+
+function isMainTierUnresolved(d: ProductUnitsDraft, chain: { unit: string; rateToBase: number }[], resolvedMain: string) {
+  const key = mainKeyOfDraft(d, resolvedMain);
+  if (key.startsWith("base:")) return false;
+  const tier = d.tiers.find((t) => t.id === key);
+  return Boolean(tier && !rateOf(tier.toUnit.trim(), chain));
+}
 
 export default function NewProductPage() {
   const router = useRouter();
@@ -383,6 +409,7 @@ export default function NewProductPage() {
   ];
 
   const [isPriceManuallyEdited, setIsPriceManuallyEdited] = useState(false);
+  const [isProjectPriceManuallyEdited, setIsProjectPriceManuallyEdited] = useState(false);
   const [show3DPicker, setShow3DPicker] = useState(false);
   const [showSubCategory, setShowSubCategory] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -401,14 +428,14 @@ export default function NewProductPage() {
   };
 
   const handleCostChange = (val: number) => {
-    setFormData(prev => {
-      const newData = { ...prev, cost: val };
-      if (!isPriceManuallyEdited) {
-        newData.price = Number((val / 0.8).toFixed(2));
-        newData.priceProject = Number((val / 0.75).toFixed(2));
-      }
-      return newData;
-    });
+    const retailAuto = priceFromGp(val, DEFAULT_RETAIL_GP_PCT);
+    const projectAuto = priceFromGp(val, DEFAULT_PROJECT_GP_PCT);
+    setFormData(prev => ({
+      ...prev,
+      cost: val,
+      ...(!isPriceManuallyEdited && retailAuto !== null ? { price: retailAuto } : {}),
+      ...(!isProjectPriceManuallyEdited && projectAuto !== null ? { priceProject: projectAuto } : {}),
+    }));
     if (errors.cost && val >= 0) {
       setErrors(prev => ({ ...prev, cost: "" }));
     }
@@ -420,6 +447,11 @@ export default function NewProductPage() {
     if (errors.price && val >= 0) {
       setErrors(prev => ({ ...prev, price: "" }));
     }
+  };
+
+  const handleProjectPriceChange = (val: number) => {
+    setIsProjectPriceManuallyEdited(true);
+    setFormData(prev => ({ ...prev, priceProject: val }));
   };
 
   // รหัสสินค้าแบบอ่านสเปก [หมวด]-[ยี่ห้อ]-[รุ่น](-[ตัวแปร]) จากชื่อ ยี่ห้อ รหัสผู้ผลิต/รุ่น — ตรงกับที่ server ออกตอนบันทึก
@@ -489,6 +521,90 @@ export default function NewProductPage() {
   const effectiveBaseCost = multiUnitActive ? baseUnitCostExact : (formData.cost || 0);
   const effectiveBasePrice = multiUnitActive ? baseUnitRetailPrice : (formData.price || 0);
 
+  // หน่วยหลักสำหรับแสดง/กรอกราคาขายและราคาทุนผู้ขาย (ฐานข้อมูลยังเก็บต่อหน่วยเล็กสุด)
+  const mainUnit = useMemo(
+    () => (multiUnitActive
+      ? mainUnitFromChain(unitChain, cleanUnitPricing?.mainUnit)
+      : { unit: effectiveBaseUnit, rate: 1, baseUnit: effectiveBaseUnit }),
+    [multiUnitActive, unitChain, cleanUnitPricing?.mainUnit, effectiveBaseUnit]
+  );
+  const mainTierUnresolved = useMemo(
+    () => (multiUnitActive ? isMainTierUnresolved(unitsDraft, unitChain, mainUnit.unit) : false),
+    [multiUnitActive, unitsDraft, unitChain, mainUnit.unit]
+  );
+  const priceUnitLabel = multiUnitActive
+    ? (mainTierUnresolved ? (unitsDraft.mainUnit.trim() || mainUnit.unit) : mainUnit.unit)
+    : effectiveBaseUnit;
+  const displayCost = multiUnitActive ? (cleanUnitPricing?.mainCost ?? 0) : (formData.cost || 0);
+  // ใช้ unitPrice() สำหรับราคาหน้าร้านหน่วยหลัก เพื่อให้ตรงกับตารางหน่วยแม้ผู้ใช้แก้ราคาเองในแถวหน่วยหลัก (overrides)
+  // ระหว่างที่อัตราของขั้นหน่วยหลักยังว่าง คงค่า mainPrice ไว้ไม่คำนวณทับด้วยหน่วยอื่น
+  const mainUnitRetailPrice = useMemo(() => {
+    if (!multiUnitActive || !cleanUnitPricing) return formData.price || 0;
+    if (mainTierUnresolved) return cleanUnitPricing.mainPrice ?? 0;
+    return unitPrice(unitChain, cleanUnitPricing, mainUnit.unit) ?? 0;
+  }, [multiUnitActive, cleanUnitPricing, mainTierUnresolved, unitChain, mainUnit.unit, formData.price]);
+  const displayRetailPrice = multiUnitActive ? mainUnitRetailPrice : (formData.price || 0);
+
+  // ล้าง override เฉพาะฟิลด์ของหน่วยหลักเมื่อผู้ใช้แก้จาก Card 2 เพื่อไม่ให้ override เก่าบังค่าที่เพิ่งกรอก
+  const stripMainOverride = (
+    overrides: ProductUnitsDraft["overrides"],
+    unitName: string,
+    field: "costText" | "priceText"
+  ): ProductUnitsDraft["overrides"] => {
+    const cur = overrides[unitName];
+    if (!cur || !cur[field]) return overrides;
+    const nextEntry = { ...cur, [field]: "" };
+    const nextOverrides = { ...overrides };
+    if (!String(nextEntry.costText || "").trim() && !String(nextEntry.priceText || "").trim()) delete nextOverrides[unitName];
+    else nextOverrides[unitName] = nextEntry;
+    return nextOverrides;
+  };
+
+  // แก้ต้นทุน/ราคาหน้าร้านต่อหน่วยหลัก: ผูกกับ unitsDraft.mainCostText / mainPriceText ชุดเดียวกับตารางหน่วย (ไม่แยก state)
+  const handleMainCostChange = (val: number | null) => {
+    const costNum = val !== null && Number.isFinite(val) && val > 0 ? val : 0;
+    const costText = costNum > 0 ? String(val) : "";
+    if (mainTierUnresolved) {
+      // อัตราของขั้นหน่วยหลักยังว่าง: อัปเดตเฉพาะช่องที่พิมพ์ ห้ามคำนวณ/เขียนทับราคาอื่น
+      setUnitsDraft((prev) => ({ ...prev, mainCostText: costText }));
+      return;
+    }
+    const retailAuto = costNum > 0 ? priceFromGp(costNum, DEFAULT_RETAIL_GP_PCT) : null;
+    const projectAuto = costNum > 0 ? priceFromGp(costNum, DEFAULT_PROJECT_GP_PCT) : null;
+    setUnitsDraft((prev) => ({
+      ...prev,
+      ...(costNum > 0 ? { mainUnit: mainUnit.unit, mainUnitPicked: true } : {}),
+      mainCostText: costText,
+      overrides: stripMainOverride(prev.overrides, mainUnit.unit, "costText"),
+      ...(!isPriceManuallyEdited
+        ? { mainPriceText: retailAuto !== null && retailAuto > 0 ? String(retailAuto) : "" }
+        : {}),
+    }));
+    if (!isProjectPriceManuallyEdited) {
+      setFormData((prev) => ({ ...prev, priceProject: projectAuto ?? 0 }));
+    }
+    if (errors.cost && costNum > 0) setErrors((prev) => ({ ...prev, cost: "" }));
+    if (!isPriceManuallyEdited && errors.price && retailAuto && retailAuto > 0) {
+      setErrors((prev) => ({ ...prev, price: "" }));
+    }
+  };
+
+  const handleMainPriceChange = (val: number | null) => {
+    const priceNum = val !== null && Number.isFinite(val) && val > 0 ? val : 0;
+    if (mainTierUnresolved) {
+      setUnitsDraft((prev) => ({ ...prev, mainPriceText: priceNum > 0 ? String(val) : "" }));
+      return;
+    }
+    setIsPriceManuallyEdited(true);
+    setUnitsDraft((prev) => ({
+      ...prev,
+      ...(priceNum > 0 ? { mainUnit: mainUnit.unit, mainUnitPicked: true } : {}),
+      mainPriceText: priceNum > 0 ? String(val) : "",
+      overrides: stripMainOverride(prev.overrides, mainUnit.unit, "priceText"),
+    }));
+    if (errors.price && priceNum > 0) setErrors((prev) => ({ ...prev, price: "" }));
+  };
+
   // หน่วยและต้นทุนยกมาในโหมดหลายหน่วย: แปลงเป็นหน่วยเล็กสุดด้วย toBaseMovement()
   const effectiveOpeningUnit = useMemo(() => {
     if (!multiUnitActive) return effectiveBaseUnit;
@@ -532,8 +648,10 @@ export default function NewProductPage() {
   };
 
   // ล้างราคา ระดับสต็อก และราคาผู้ขายเดิมเมื่อหน่วยที่ใช้คิดราคาเปลี่ยน (ห้ามคูณหรือหารเองในหน้าจอ)
-  const resetUnitDependentFields = () => {
+  const resetUnitDependentFields = (opts?: { clearSingleCostPrice?: boolean; hadMainDraftValues?: boolean }) => {
     const hadValues =
+      Boolean(opts?.hadMainDraftValues) ||
+      (Boolean(opts?.clearSingleCostPrice) && (formData.cost > 0 || formData.price > 0)) ||
       formData.priceProject > 0 ||
       formData.priceWholesale > 0 ||
       formData.minimumFloorPrice > 0 ||
@@ -549,6 +667,7 @@ export default function NewProductPage() {
       });
     setFormData((prev) => ({
       ...prev,
+      ...(opts?.clearSingleCostPrice ? { cost: 0, price: 0 } : {}),
       priceProject: 0,
       priceWholesale: 0,
       minimumFloorPrice: 0,
@@ -564,6 +683,8 @@ export default function NewProductPage() {
       }),
     }));
     setOpeningUnitCostText("");
+    setIsProjectPriceManuallyEdited(false);
+    if (opts?.clearSingleCostPrice) setIsPriceManuallyEdited(false);
     if (hadValues) {
       setUnitResetNotice(true);
     }
@@ -571,20 +692,79 @@ export default function NewProductPage() {
 
   const handleToggleMultiUnit = (checked: boolean) => {
     if (checked === multiUnit) return;
-    if (checked && unitsDraft.tiers.length === 0 && unitsDraft.baseUnit === "ชิ้น" && formData.baseUnit.trim()) {
-      setUnitsDraft(productToUnitsDraft({ unit: formData.baseUnit.trim() }, false));
+    const hadMainDraftValues =
+      unitsDraft.mainCostText.trim() !== "" ||
+      unitsDraft.mainPriceText.trim() !== "" ||
+      Object.keys(unitsDraft.overrides).length > 0;
+    if (checked) {
+      // เปิดหลายหน่วย: ล้างราคาค้างใน unitsDraft กันราคาเดิมจากรอบก่อนค้างผิดหน่วย
+      if (unitsDraft.tiers.length === 0 && unitsDraft.baseUnit === "ชิ้น" && formData.baseUnit.trim()) {
+        setUnitsDraft(productToUnitsDraft({ unit: formData.baseUnit.trim() }, false));
+      } else {
+        setUnitsDraft((prev) => ({ ...prev, mainCostText: "", mainPriceText: "", overrides: {} }));
+      }
+    } else {
+      setUnitsDraft((prev) => ({ ...prev, mainCostText: "", mainPriceText: "", overrides: {} }));
     }
     setMultiUnit(checked);
-    resetUnitDependentFields();
+    resetUnitDependentFields({ clearSingleCostPrice: true, hadMainDraftValues });
     setErrors((prev) => ({ ...prev, units: "", openingUnitCost: "", cost: "", price: "" }));
+  };
+
+  const handleProductTypeChange = (val: string) => {
+    const crossing = (val === "SERVICE") !== (formData.productType === "SERVICE");
+    if (crossing && multiUnit) handleToggleMultiUnit(false); // ล้างราคาและปิดหลายหน่วย
+    setFormData((prev) => ({ ...prev, productType: val }));
   };
 
   const handleUnitsDraftChange = (next: ProductUnitsDraft) => {
     const prevBase = unitsDraft.baseUnit.trim() || "ชิ้น";
     const nextBase = next.baseUnit.trim() || "ชิ้น";
-    setUnitsDraft(next);
-    if (nextBase !== prevBase) {
-      resetUnitDependentFields();
+    const prevChain = resolveUnitChain(prevBase, draftToConversions(unitsDraft));
+    const nextChain = resolveUnitChain(nextBase, draftToConversions(next));
+    const prevMain = mainUnitFromChain(prevChain, unitsDraft.mainUnit).unit;
+    const nextMain = mainUnitFromChain(nextChain, next.mainUnit).unit;
+    const mainChanged = mainKeyOfDraft(next, nextMain) !== mainKeyOfDraft(unitsDraft, prevMain);
+    const unitChanged = nextBase !== prevBase || mainChanged;
+    const prevUnresolved = isMainTierUnresolved(unitsDraft, prevChain, prevMain);
+    const nextUnresolved = isMainTierUnresolved(next, nextChain, nextMain);
+
+    const hadMainDraftValues =
+      unitsDraft.mainCostText.trim() !== "" ||
+      unitsDraft.mainPriceText.trim() !== "" ||
+      Object.keys(unitsDraft.overrides).length > 0;
+
+    let finalNext = next;
+    if (mainChanged) {
+      // เปลี่ยนหน่วยหลัก: ล้างต้นทุน/ราคาต่อหน่วยหลักเดิมออก กันราคาของหน่วยเก่าค้างอยู่บนหน่วยใหม่
+      finalNext = { ...next, mainCostText: "", mainPriceText: "", overrides: {} };
+      setIsPriceManuallyEdited(false);
+    } else if (!prevUnresolved && !nextUnresolved) {
+      // ระหว่างที่อัตราของขั้นหน่วยหลักยังว่าง (unresolved) ห้ามคำนวณ/เขียนทับราคา และต้องไม่ตั้ง isPriceManuallyEdited
+      const prevPricing = draftToUnitPricing(unitsDraft, prevChain);
+      const nextPricing = draftToUnitPricing(next, nextChain);
+      const prevMainPrice = unitPrice(prevChain, prevPricing, prevMain);
+      const nextMainPrice = unitPrice(nextChain, nextPricing, nextMain);
+      const mainPriceChanged = next.mainPriceText !== unitsDraft.mainPriceText || nextMainPrice !== prevMainPrice;
+      const mainCostChanged = next.mainCostText !== unitsDraft.mainCostText;
+      if (mainPriceChanged) {
+        setIsPriceManuallyEdited(true);
+      } else if (mainCostChanged) {
+        const nextCost = nextPricing?.mainCost ?? 0;
+        const retailAuto = nextCost > 0 ? priceFromGp(nextCost, DEFAULT_RETAIL_GP_PCT) : null;
+        const projectAuto = nextCost > 0 ? priceFromGp(nextCost, DEFAULT_PROJECT_GP_PCT) : null;
+        if (!isPriceManuallyEdited) {
+          finalNext = { ...next, mainPriceText: retailAuto !== null && retailAuto > 0 ? String(retailAuto) : "" };
+        }
+        if (!isProjectPriceManuallyEdited && !unitChanged) {
+          setFormData((prev) => ({ ...prev, priceProject: projectAuto ?? 0 }));
+        }
+      }
+    }
+
+    setUnitsDraft(finalNext);
+    if (unitChanged) {
+      resetUnitDependentFields({ hadMainDraftValues: mainChanged && hadMainDraftValues });
     }
     if (errors.units || errors.cost || errors.price) {
       setErrors((prev) => ({ ...prev, units: "", cost: "", price: "" }));
@@ -666,12 +846,12 @@ export default function NewProductPage() {
     [formData.name, formData.mpn, formData.supplierSku, formData.brand, formData.model, formData.category, products, companyId, productSynonyms] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
-  const posMargin = marginOf(effectiveBaseCost, effectiveBasePrice, minGp);
+  const posMargin = marginOf(displayCost, displayRetailPrice, minGp);
   const otherMargins = [
     { label: "โครงการ", price: formData.priceProject },
     { label: "ขายส่ง", price: formData.priceWholesale },
     { label: "ต่ำสุด", price: formData.minimumFloorPrice },
-  ].filter((m) => m.price > 0).map((m) => ({ ...m, ...marginOf(effectiveBaseCost, m.price, minGp) }));
+  ].filter((m) => m.price > 0).map((m) => ({ ...m, ...marginOf(displayCost, m.price, minGp) }));
 
   // สร้างจากสินค้าเดิม: เลือกในหน้านี้ หรือเปิดมาจากคลังสินค้า (?from=รหัสสินค้า)
   const [cloneSourceId, setCloneSourceId] = useState("");
@@ -683,12 +863,30 @@ export default function NewProductPage() {
     const src = (products || []).find((p: any) => p.id === id);
     if (!src) return;
     if (ask && isFormDirty() && !(await showConfirm("ข้อมูลที่กรอกไว้จะถูกแทนด้วยข้อมูลจากสินค้าที่เลือก ดำเนินการต่อใช่หรือไม่?", "สร้างจากสินค้าเดิม"))) return;
-    setFormData((prev) => ({ ...productToForm(INITIAL_FORM_DATA, src), sku: prev.sku }));
-    const srcMulti = unitsEnabled(src);
+    const baseCloned = productToForm(INITIAL_FORM_DATA, src);
+    const srcMulti = unitsEnabled(src) && baseCloned.productType !== "SERVICE" && String(src?.itemType || "").toUpperCase() !== "SERVICE";
+    const srcMain = productMainUnit(src);
+    // สินค้าหลายหน่วย: ฐานข้อมูลเก็บต่อหน่วยเล็กสุด จึงแปลง supplierConfig และราคาโครงการ/ส่ง/ต่ำสุดเป็นต่อหน่วยหลักครั้งเดียวตอนโหลด
+    const mainTiers = srcMulti
+      ? saleTiersToMain(
+          {
+            priceProject: baseCloned.priceProject,
+            priceWholesale: baseCloned.priceWholesale,
+            minimumFloorPrice: baseCloned.minimumFloorPrice,
+          },
+          srcMain
+        )
+      : null;
+    setFormData((prev) => ({
+      ...baseCloned,
+      sku: prev.sku,
+      ...(mainTiers ? mainTiers : {}),
+      supplierConfig: srcMulti ? supplierConfigToMain(baseCloned.supplierConfig, srcMain) : baseCloned.supplierConfig,
+    }));
     const clonedDraft = srcMulti
       ? productToUnitsDraft(src, false)
       : productToUnitsDraft({ unit: productBaseUnit(src) }, false);
-    // สร้างจากสินค้าเดิม: ล้างบาร์โค้ดของทุกขั้นบรรจุภัณฑ์ (ไม่คัดลอกบาร์โค้ดเดิม) และไม่ล้างราคา/สต็อกเพราะเป็นหน่วยเล็กสุดอยู่แล้ว
+    // สร้างจากสินค้าเดิม: ล้างบาร์โค้ดของทุกขั้นบรรจุภัณฑ์ (ไม่คัดลอกบาร์โค้ดเดิม) และไม่ล้างราคา/สต็อก
     setMultiUnit(srcMulti);
     setUnitsDraft({
       ...clonedDraft,
@@ -698,6 +896,7 @@ export default function NewProductPage() {
     setOpeningUnitCostText("");
     setUnitResetNotice(false);
     setIsPriceManuallyEdited(true);
+    setIsProjectPriceManuallyEdited(true);
     setErrors({});
     setCloneSourceId(id);
   };
@@ -769,8 +968,8 @@ export default function NewProductPage() {
     for (const missing of reqStatus.missingFields) {
       if (missing.key === "name") newErrors.name = "กรุณาระบุชื่อสินค้า";
       if (missing.key === "category") newErrors.category = "กรุณาระบุหมวดหมู่หลัก";
-      if (missing.key === "cost") newErrors.cost = multiUnitActive ? "กรุณาระบุต้นทุนต่อบรรจุภัณฑ์หลักในตารางหน่วย" : "ราคาต้นทุนต้องมากกว่า 0";
-      if (missing.key === "price") newErrors.price = multiUnitActive ? "กรุณาระบุราคาขายต่อบรรจุภัณฑ์หลักในตารางหน่วย" : "ราคาขายต้องมากกว่า 0";
+      if (missing.key === "cost") newErrors.cost = multiUnitActive ? `กรุณาระบุต้นทุน (บาท/${priceUnitLabel}) มากกว่า 0` : "ราคาต้นทุนต้องมากกว่า 0";
+      if (missing.key === "price") newErrors.price = multiUnitActive ? `กรุณาระบุราคาขายหน้าร้าน (บาท/${priceUnitLabel}) มากกว่า 0` : "ราคาขายต้องมากกว่า 0";
       if (missing.key === "warehouseId") newErrors.warehouseId = "กรุณาระบุคลังสินค้าเมื่อมียอดยกมา";
     }
 
@@ -850,20 +1049,29 @@ export default function NewProductPage() {
         const totalQty = openingMovement.quantity;
         const openingUnitCostFinal = openingMovement.unitCost;
         const mainUnitName = multiUnitActive
-          ? (cleanUnitPricing?.mainUnit || effectiveBaseUnit)
+          ? mainUnit.unit
           : (formData.packageUnit || "ชิ้น");
         const mainUnitRate = multiUnitActive
-          ? (rateOf(mainUnitName, unitChain) || 1)
+          ? mainUnit.rate
           : (formData.conversionRate || 1);
-        const priceProjectFinal = multiUnitActive
-          ? (formData.priceProject > 0 ? formData.priceProject : effectiveBasePrice)
-          : (formData.priceProject || formData.price * 1.2);
-        const priceWholesaleFinal = multiUnitActive
-          ? (formData.priceWholesale > 0 ? formData.priceWholesale : effectiveBasePrice)
-          : (formData.priceWholesale || formData.price * 0.9);
-        const floorPriceFinal = multiUnitActive
-          ? (formData.minimumFloorPrice > 0 ? formData.minimumFloorPrice : effectiveBaseCost)
-          : (formData.minimumFloorPrice || formData.cost * 1.05);
+        const baseTiers = multiUnitActive
+          ? saleTiersToBase(
+              {
+                priceProject: formData.priceProject,
+                priceWholesale: formData.priceWholesale,
+                minimumFloorPrice: formData.minimumFloorPrice,
+              },
+              mainUnit,
+              { mainCost: displayCost, mainPrice: displayRetailPrice }
+            )
+          : {
+              priceProject: formData.priceProject || formData.price * 1.2,
+              priceWholesale: formData.priceWholesale || formData.price * 0.9,
+              minimumFloorPrice: formData.minimumFloorPrice || formData.cost * 1.05,
+            };
+        const priceProjectFinal = baseTiers.priceProject;
+        const priceWholesaleFinal = baseTiers.priceWholesale;
+        const floorPriceFinal = baseTiers.minimumFloorPrice;
         // รหัสสินค้าจริงออกที่ server ตามรูปแบบเลขที่ (ค่าในฟอร์มเป็นตัวอย่าง)
         let savedSku = formData.sku;
 
@@ -914,16 +1122,18 @@ export default function NewProductPage() {
             rackLocation: formData.rackLocation || "",
             warehouseLocation: formData.rackLocation ? `${formData.warehouseId || "WH-01"}:${formData.rackLocation}` : (formData.warehouseId || "WH-01"),
             supplierId: formData.supplierId || "",
-            supplierConfig: formData.supplierConfig.length > 0 ? formData.supplierConfig : [
-              {
-                supplierId: formData.supplierId,
-                supplierSku: formData.supplierSku,
-                mpn: formData.mpn,
-                latestCost: effectiveBaseCost,
-                leadTimeDays: formData.leadTimeDays,
-                isPrimary: true
-              }
-            ],
+            supplierConfig: formData.supplierConfig.length > 0
+              ? (multiUnitActive ? supplierConfigToBase(formData.supplierConfig, mainUnit) : formData.supplierConfig)
+              : [
+                  {
+                    supplierId: formData.supplierId,
+                    supplierSku: formData.supplierSku,
+                    mpn: formData.mpn,
+                    latestCost: effectiveBaseCost, // ต่อหน่วยเล็กสุดอยู่แล้ว ห้ามแปลงซ้ำ
+                    leadTimeDays: formData.leadTimeDays,
+                    isPrimary: true
+                  }
+                ],
             inventoryControl: {
               reorderPoint: formData.reorderPoint ?? 0,
               minStock: formData.minStock ?? 0,
@@ -999,6 +1209,7 @@ export default function NewProductPage() {
           setErrors({});
           setPoItems([]);
           setIsPriceManuallyEdited(false);
+          setIsProjectPriceManuallyEdited(false);
           setCloneSourceId("");
           showAlert(`บันทึก ${savedSku} แล้ว · ตัวถัดไปใช้หมวด ยี่ห้อ หน่วย ผู้ขาย และคลังเดิม แก้ได้ตามต้องการ`);
           document.getElementById("sec-main")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1356,7 +1567,7 @@ export default function NewProductPage() {
                     <SmartSelect
                       options={productTypeOptions}
                       value={formData.productType}
-                      onChange={(val) => setFormData(prev => ({ ...prev, productType: val }))}
+                      onChange={handleProductTypeChange}
                       placeholder="ประเภท..."
                     />
                   </Field>
@@ -1436,70 +1647,127 @@ export default function NewProductPage() {
             <FormCard id="sec-price" title="2. ราคาและอัตรากำไร" icon={<DollarSign size={15} />} accent="blue" className="scroll-mt-14">
 
               <div className="space-y-2.5">
-                {/* บรรทัดที่ 1: ราคาต้นทุนเฉลี่ย - ราคาขายหน้าร้าน - ราคาขายโครงการ */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-start">
-                  <div id="field-product-cost" className="min-w-0">
+                {unitResetNotice && isServiceProduct && (
+                  <div
+                    role="status"
+                    className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 flex items-start justify-between gap-2 text-[12px] text-amber-200"
+                  >
+                    <span className="flex items-start gap-2 min-w-0">
+                      <AlertTriangle size={14} className="text-amber-300 shrink-0 mt-0.5" />
+                      <span className="leading-relaxed break-words">
+                        หน่วยที่ใช้คิดราคาเปลี่ยนเป็น &quot;{priceUnitLabel}&quot; แล้ว — ล้างราคา ระดับสต็อก และราคาผู้ขายเดิมออก กรุณากรอกใหม่ตามหน่วยใหม่
+                      </span>
+                    </span>
+                    <PillButton
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setUnitResetNotice(false)}
+                      className="h-8 w-8 p-0 text-amber-200/70 hover:text-amber-100 shrink-0"
+                      aria-label="ปิดข้อความแจ้งเตือน"
+                    >
+                      <X size={13} />
+                    </PillButton>
+                  </div>
+                )}
+                {/* บรรทัดที่ 1: ราคาต้นทุนเฉลี่ย - ราคาขายหน้าร้าน - GP หน้าร้าน (%) */}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
+                  <div id="field-product-cost" className="sm:col-span-4 min-w-0">
                     <FormField
-                      label={`ราคาต้นทุนเฉลี่ย (บาท/${effectiveBaseUnit})`}
+                      label={`ราคาต้นทุนเฉลี่ย (บาท/${priceUnitLabel})`}
                       required
                       error={errors.cost}
-                      hint={multiUnitActive ? "ต้นทุนจริงต่อหน่วยเล็กสุดจากตารางหน่วย (ไม่ปัดขึ้น)" : undefined}
                     >
                       {multiUnitActive ? (
-                        <ReadonlyFieldValue mono className="text-danger">
-                          ฿{fmtCost(effectiveBaseCost)}
-                        </ReadonlyFieldValue>
+                        <StepperInput
+                          value={cleanUnitPricing?.mainCost ?? null}
+                          onChange={handleMainCostChange}
+                          className="text-danger font-black"
+                        />
                       ) : (
-                        <StepperInput value={formData.cost} onChange={handleCostChange} className="text-danger font-black" />
+                        <StepperInput
+                          value={formData.cost}
+                          onChange={(val) => handleCostChange(Number(val) || 0)}
+                          className="text-danger font-black"
+                        />
                       )}
                     </FormField>
                   </div>
                   
-                  <div id="field-product-price" className="min-w-0">
+                  <div id="field-product-price" className="sm:col-span-5 min-w-0">
                     <FormField
-                      label={`ราคาขายหน้าร้าน (บาท/${effectiveBaseUnit})`}
+                      label={`ราคาขายหน้าร้าน (บาท/${priceUnitLabel})`}
                       required
                       error={errors.price}
-                      hint={multiUnitActive ? "กำหนดจากตารางหน่วยด้านล่าง (ก่อน VAT)" : undefined}
                     >
                       {multiUnitActive ? (
-                        <ReadonlyFieldValue mono className="text-nexus-teal">
-                          ฿{formatAmount(effectiveBasePrice, settings.locale)}
-                        </ReadonlyFieldValue>
+                        <StepperInput
+                          value={displayRetailPrice > 0 ? displayRetailPrice : null}
+                          onChange={handleMainPriceChange}
+                          className="text-nexus-teal font-black"
+                        />
                       ) : (
-                        <StepperInput value={formData.price} onChange={handlePriceChange} className="text-nexus-teal font-black" />
+                        <StepperInput
+                          value={formData.price}
+                          onChange={(val) => handlePriceChange(Number(val) || 0)}
+                          className="text-nexus-teal font-black"
+                        />
                       )}
                     </FormField>
                   </div>
 
-                  <div className="min-w-0">
-                    <Field label={`ราคาขายโครงการ (บาท/${effectiveBaseUnit})`}>
-                      <StepperInput 
-                        value={formData.priceProject} 
-                        onChange={(val) => setFormData(prev => ({ ...prev, priceProject: val }))} 
-                        className="text-cyan-400 font-black" 
+                  <div className="sm:col-span-3 min-w-0">
+                    <FormField label="GP หน้าร้าน (%)">
+                      <GpPercentInput
+                        cost={displayCost}
+                        price={displayRetailPrice}
+                        onApplyPrice={(next) => (multiUnitActive ? handleMainPriceChange(next) : handlePriceChange(next))}
+                        ariaLabel="GP หน้าร้าน (%)"
                       />
-                    </Field>
+                    </FormField>
                   </div>
                 </div>
 
-                {/* บรรทัดที่ 2: ราคาขายส่ง B2B - ราคาควบคุมขายต่ำสุด */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-start">
-                  <div className="min-w-0">
-                    <Field label={`ราคาขายส่ง B2B (บาท/${effectiveBaseUnit})`}>
+                {/* บรรทัดที่ 2: ราคาขายส่ง B2B - ราคาขายโครงการ - GP โครงการ (%) */}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
+                  <div className="sm:col-span-4 min-w-0">
+                    <Field label={`ราคาขายส่ง B2B (บาท/${priceUnitLabel})`}>
                       <StepperInput 
                         value={formData.priceWholesale} 
-                        onChange={(val) => setFormData(prev => ({ ...prev, priceWholesale: val }))} 
+                        onChange={(val) => setFormData(prev => ({ ...prev, priceWholesale: Number(val) || 0 }))} 
                         className="text-indigo-400 font-black" 
                       />
                     </Field>
                   </div>
 
-                  <div className="min-w-0">
-                    <Field label={`ราคาควบคุมขายต่ำสุด (บาท/${effectiveBaseUnit})`}>
+                  <div className="sm:col-span-5 min-w-0">
+                    <Field label={`ราคาขายโครงการ (บาท/${priceUnitLabel})`}>
+                      <StepperInput 
+                        value={formData.priceProject} 
+                        onChange={(val) => handleProjectPriceChange(Number(val) || 0)} 
+                        className="text-cyan-400 font-black" 
+                      />
+                    </Field>
+                  </div>
+
+                  <div className="sm:col-span-3 min-w-0">
+                    <FormField label="GP โครงการ (%)">
+                      <GpPercentInput
+                        cost={displayCost}
+                        price={formData.priceProject}
+                        onApplyPrice={handleProjectPriceChange}
+                        ariaLabel="GP โครงการ (%)"
+                      />
+                    </FormField>
+                  </div>
+                </div>
+
+                {/* บรรทัดที่ 3: ราคาควบคุมขายต่ำสุด */}
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-start">
+                  <div className="sm:col-span-4 min-w-0">
+                    <Field label={`ราคาควบคุมขายต่ำสุด (บาท/${priceUnitLabel})`}>
                       <StepperInput 
                         value={formData.minimumFloorPrice} 
-                        onChange={(val) => setFormData(prev => ({ ...prev, minimumFloorPrice: val }))} 
+                        onChange={(val) => setFormData(prev => ({ ...prev, minimumFloorPrice: Number(val) || 0 }))} 
                         className="text-rose-400 font-black" 
                       />
                     </Field>
@@ -1604,7 +1872,7 @@ export default function NewProductPage() {
                     )}
                   </div>
 
-                  {unitResetNotice && (
+                  {unitResetNotice && !isServiceProduct && (
                     <div
                       role="status"
                       className="rounded-xl border border-amber-500/35 bg-amber-500/10 px-3.5 py-2.5 flex items-start justify-between gap-2 text-[12px] text-amber-200"
@@ -1612,7 +1880,7 @@ export default function NewProductPage() {
                       <span className="flex items-start gap-2 min-w-0">
                         <AlertTriangle size={14} className="text-amber-300 shrink-0 mt-0.5" />
                         <span className="leading-relaxed break-words">
-                          หน่วยที่ใช้คิดราคาเปลี่ยนเป็น &quot;{effectiveBaseUnit}&quot; แล้ว — ล้างราคา ระดับสต็อก และราคาผู้ขายเดิมออก กรุณากรอกใหม่ตามหน่วยใหม่
+                          หน่วยที่ใช้คิดราคาเปลี่ยนเป็น &quot;{priceUnitLabel}&quot; แล้ว — ล้างราคา ระดับสต็อก และราคาผู้ขายเดิมออก กรุณากรอกใหม่ตามหน่วยใหม่
                         </span>
                       </span>
                       <PillButton
@@ -1884,7 +2152,7 @@ export default function NewProductPage() {
                   supplierConfig={formData.supplierConfig}
                   suppliersList={supplierOptions}
                   multiUnit={multiUnitActive}
-                  costUnit={effectiveBaseUnit}
+                  costUnit={mainUnit.unit}
                   onChange={(supplierConfig) => setFormData(prev => ({ ...prev, supplierConfig }))}
                 />}
 
@@ -2113,12 +2381,12 @@ export default function NewProductPage() {
           </div>
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-xl bg-white/[0.04] border border-white/10 px-2.5 py-2 min-w-0">
-              <p className="text-[11px] font-semibold text-white/60 truncate" title={`ราคาขาย (บาท/${effectiveBaseUnit})`}>ราคาขาย/{effectiveBaseUnit}</p>
-              <p className="text-[16px] font-bold font-mono text-white tabular-nums truncate">฿{formatAmount(effectiveBasePrice, settings.locale)}</p>
+              <p className="text-[11px] font-semibold text-white/60 truncate" title={`ราคาขาย (บาท/${priceUnitLabel})`}>ราคาขาย/{priceUnitLabel}</p>
+              <p className="text-[16px] font-bold font-mono text-white tabular-nums truncate">฿{formatAmount(displayRetailPrice, settings.locale)}</p>
             </div>
             <div className="rounded-xl bg-white/[0.04] border border-white/10 px-2.5 py-2 min-w-0">
-              <p className="text-[11px] font-semibold text-white/60 truncate" title={`ต้นทุน (บาท/${effectiveBaseUnit})`}>ต้นทุน/{effectiveBaseUnit}</p>
-              <p className="text-[16px] font-bold font-mono text-white/85 tabular-nums truncate">฿{fmtCost(effectiveBaseCost)}</p>
+              <p className="text-[11px] font-semibold text-white/60 truncate" title={`ต้นทุน (บาท/${priceUnitLabel})`}>ต้นทุน/{priceUnitLabel}</p>
+              <p className="text-[16px] font-bold font-mono text-white/85 tabular-nums truncate">฿{fmtCost(displayCost)}</p>
             </div>
             <div className={cn("rounded-xl border px-2.5 py-2",
               posMargin.level === "loss" ? "bg-rose-500/10 border-rose-500/30" : posMargin.level === "low" ? "bg-amber-500/10 border-amber-500/30" : posMargin.level === "ok" ? "bg-emerald-500/10 border-emerald-500/30" : "bg-white/[0.04] border-white/10")}
@@ -2257,6 +2525,50 @@ export default function NewProductPage() {
         </div>
       </Modal>
     </>
+  );
+}
+
+function GpPercentInput({
+  cost,
+  price,
+  onApplyPrice,
+  ariaLabel,
+}: {
+  cost: number;
+  price: number;
+  onApplyPrice: (nextPrice: number) => void;
+  ariaLabel: string;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const computed = gpOfPrice(cost, price);
+  const display = computed !== null ? String(computed) : "";
+
+  return (
+    <div className="relative flex items-center w-full">
+      <PillInput
+        type="text"
+        inputMode="decimal"
+        aria-label={ariaLabel}
+        placeholder="0"
+        value={draft ?? display}
+        onFocus={(e) => {
+          setDraft(display);
+          const el = e.target;
+          requestAnimationFrame(() => el.select());
+        }}
+        onChange={(e) => {
+          const cleaned = e.target.value.replace(/[^0-9.-]/g, "");
+          setDraft(cleaned);
+          if (cost > 0) {
+            const next = priceFromGp(cost, cleaned);
+            if (next !== null) onApplyPrice(next);
+          }
+        }}
+        onBlur={() => setDraft(null)}
+        className="w-full h-8 pl-2.5 pr-6 rounded-full font-mono text-right text-[12px] font-bold text-nexus-teal"
+      />
+      <span className="absolute right-2.5 text-[11px] font-bold text-white/45 pointer-events-none select-none">%</span>
+    </div>
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 import { useToday } from "@/hooks/useToday";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useSystemDialog } from "@/context/DialogContext";
 import { 
@@ -35,6 +35,8 @@ import { DocumentStepper } from "@/components/ui/DocumentStepper";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { useSuppliers } from "@/hooks/useCustomers";
+import { useProducts } from "@/hooks/useProducts";
+import { repricePurchaseLine, type PurchaseLineOptions } from "@/lib/line-units";
 import { apiFetch } from "@/lib/api-client";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { DEPARTMENTS } from "@/lib/hr";
@@ -52,7 +54,9 @@ export default function NewPurchaseRequestPage() {
 
   // ข้อมูลจริงของบริษัท
   const { data: suppliers } = useSuppliers<any>();
+  const { data: products = [] } = useProducts<any>();
   const { data: projects } = useRealtimeCollection<any>(`companies/${companyId}/projects`);
+  const productById = useMemo(() => new Map<string, any>(products.map((p: any) => [p.id, p])), [products]);
   const vendorOptions = suppliers.map((sp: any) => ({
     value: sp.id,
     label: sp.name || sp.supplierName || sp.id,
@@ -83,6 +87,37 @@ export default function NewPurchaseRequestPage() {
   const [vendorId, setVendorId] = useState("");
   const [vendorData, setVendorData] = useState<any>(null);
 
+  const buildPurchaseOptions = (supplierId: string, nextVatMode: "exclude" | "include" | "none"): PurchaseLineOptions => ({
+    supplierId: supplierId || undefined,
+    exchangeRate: 1,
+    ...(nextVatMode === "include" ? { vatInclusiveRate: vatRate } : {}),
+  });
+
+  const purchaseOptions = useMemo(
+    () => buildPurchaseOptions(vendorId, vatMode),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [vendorId, vatMode, vatRate]
+  );
+
+  const repriceAllLines = (nextOpts: PurchaseLineOptions) => {
+    setItems((prev) =>
+      prev.map((line) => {
+        const raw = line.productId ? productById.get(line.productId) : null;
+        return raw ? repricePurchaseLine(line, raw, nextOpts) : line;
+      })
+    );
+  };
+
+  const handleVendorChange = (nextVendor: string) => {
+    setVendorId(nextVendor);
+    repriceAllLines(buildPurchaseOptions(nextVendor, vatMode));
+  };
+
+  const handleVatModeChange = (nextVatMode: "exclude" | "include" | "none") => {
+    setVatMode(nextVatMode);
+    repriceAllLines(buildPurchaseOptions(vendorId, nextVatMode));
+  };
+
   // รายการที่ส่งต่อมาจาก BOM ทั้งใบในใบเสนอราคา (?from=bom) — เติมครั้งเดียว ให้ตรวจ/แก้ก่อนส่ง
   const [draftNote, setDraftNote] = useState("");
   const draftTaken = useRef(false);
@@ -92,7 +127,7 @@ export default function NewPurchaseRequestPage() {
     draftTaken.current = true;
     const d = takePrDraft();
     if (!d) { setDraftNote("ไม่พบรายการที่ส่งต่อมา (หมดอายุหรือใช้ไปแล้ว) — กดสร้างใบขอซื้อจากใบเสนอราคาอีกครั้ง"); return; }
-    setItems(d.items);
+    setItems((d.items || []).map((it: any) => { const { autoPrice: _autoPrice, ...rest } = it || {}; void _autoPrice; return rest; }));
     if (d.reason) setHeader((prev) => ({ ...prev, reason: prev.reason || d.reason || "" }));
     setDraftNote(`เติมรายการจาก BOM${d.source ? ` ใบเสนอราคา ${d.source}` : ""} แล้ว ${d.items.length} รายการ — ราคาเป็นต้นทุนประมาณการ ตรวจ/แก้จำนวนและราคาก่อนส่ง`);
   }, []);
@@ -268,7 +303,7 @@ export default function NewPurchaseRequestPage() {
                   <SmartSelect
                     options={vendorOptions}
                     value={vendorId}
-                    onChange={setVendorId}
+                    onChange={handleVendorChange}
                     placeholder="ค้นหาผู้จำหน่าย..."
                     inputClassName="text-[15px] font-semibold"
                   />
@@ -318,6 +353,8 @@ export default function NewPurchaseRequestPage() {
           <DocumentItemsTable
             items={items}
             onChange={setItems}
+            unitMode="purchase"
+            purchaseOptions={purchaseOptions}
           />
         </FormCard>
       )}
@@ -345,7 +382,7 @@ export default function NewPurchaseRequestPage() {
           <label className="text-[12px] font-bold text-white/60">รูปแบบภาษีมูลค่าเพิ่ม</label>
           <PillSelect 
             value={vatMode} 
-            onChange={(e) => setVatMode(e.target.value as any)}
+            onChange={(e) => handleVatModeChange(e.target.value as "exclude" | "include" | "none")}
             className="w-32 h-8 text-[12px] bg-white/[0.02] border-white/10"
           >
             <option value="exclude">แยก VAT</option>
@@ -383,7 +420,7 @@ export default function NewPurchaseRequestPage() {
 
         {vatMode !== "none" && (
           <div className="flex justify-between items-center">
-            <span className="text-white/60 text-[12px]">ภาษีมูลค่าเพิ่ม 7%</span>
+            <span className="text-white/60 text-[12px]">ภาษีมูลค่าเพิ่ม {vatRate}%</span>
             <span className="text-white font-mono text-[14px]">฿{vatAmount.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</span>
           </div>
         )}

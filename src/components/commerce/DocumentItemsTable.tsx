@@ -26,8 +26,14 @@ import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { THAI_DEFAULTS } from "@/lib/company-settings";
 import { lineAmounts, lineDiscountTypeOf } from "@/lib/line-amounts";
 import { computeDocTotals } from "@/lib/doc-totals";
-import { lineUnitOptions, saleLineForUnit } from "@/lib/line-units";
+import { lineUnitOptions, purchaseLineForUnit, saleLineForUnit, type PurchaseLineOptions } from "@/lib/line-units";
 import { productBaseUnit } from "@/lib/product-units";
+
+const PURCHASE_PRICE_SOURCE_LABEL: Record<"SUPPLIER" | "AVERAGE" | "NONE", string> = {
+  SUPPLIER: "ราคาล่าสุดของผู้ขาย",
+  AVERAGE: "ต้นทุนเฉลี่ย",
+  NONE: "ยังไม่มีราคา กรุณากรอก",
+};
 
 export interface DocumentItemsTableProps {
   items: any[];
@@ -43,8 +49,10 @@ export interface DocumentItemsTableProps {
   customerId?: string;
   /** เลขเอกสาร (เช่น QT-…) — ส่งต่อเป็นที่มาเมื่อสร้างใบขอซื้อจาก BOM ทั้งใบ */
   docRef?: string;
-  /** โหมดเลือกหน่วยสินค้า ("sale" = เอกสารขายที่เปลี่ยนหน่วยจากตารางหน่วยสินค้าได้) */
-  unitMode?: "sale";
+  /** โหมดเลือกหน่วยสินค้า ("sale" = เอกสารขาย, "purchase" = ใบขอซื้อ/ใบสั่งซื้อ) */
+  unitMode?: "sale" | "purchase";
+  /** ตัวเลือกคำนวณราคาซื้อเริ่มต้นสำหรับ unitMode="purchase" */
+  purchaseOptions?: PurchaseLineOptions;
 }
 
 /* ---------------------------------------------------------------------------
@@ -226,7 +234,8 @@ const InlineRow = ({
   markupVatRate,
   includedVatRate = 0,
   whtRates = THAI_DEFAULTS.whtRates,
-  unitMode
+  unitMode,
+  purchaseOptions
 }: any) => {
   const { role, roles, checkPermission } = useAuth();
   const canEditProduct = checkPermission ? checkPermission("inventory:edit") : can(roles, "inventory:edit");
@@ -234,6 +243,7 @@ const InlineRow = ({
   const [activeSearchField, setActiveSearchField] = useState<'sku' | 'name' | null>(null);
   const [searchTerm, setSearchTerm] = useState(item.productId ? item.name : "");
   const [isExpanded, setIsExpanded] = useState(false);
+  const [unitChangeWarning, setUnitChangeWarning] = useState<string | null>(null);
   const unitOnFocus = useRef("");
   const priceManualOnFocus = useRef(false);
 
@@ -242,37 +252,77 @@ const InlineRow = ({
     return availableProducts.find((p: any) => p.id === item.productId || (item.sku && (p.sku === item.sku || p.code === item.sku)));
   }, [availableProducts, item.productId, item.sku]);
 
-  // หน่วยสินค้าหลายขนาด (เฉพาะหน้าเอกสารขายที่ส่ง unitMode="sale" และเป็นสินค้าปกติที่ไม่ใช่ BOM)
+  // หน่วยสินค้าหลายขนาด (เอกสารขาย unitMode="sale" หรือเอกสารซื้อ unitMode="purchase" สำหรับสินค้าปกติที่ไม่ใช่ BOM)
   const rawProduct = matchedProduct?.raw ?? matchedProduct ?? null;
-  const isSaleUnitRow = unitMode === "sale" && item.itemType === "PRODUCT" && !lineSpec(item);
+  const isSaleMode = unitMode === "sale";
+  const isPurchaseMode = unitMode === "purchase";
+  const isUnitManagedRow = (isSaleMode || isPurchaseMode) && item.itemType === "PRODUCT" && !lineSpec(item);
   const unitOptions = useMemo(
-    () => (isSaleUnitRow && rawProduct ? lineUnitOptions(rawProduct) : []),
-    [isSaleUnitRow, rawProduct]
+    () => (isUnitManagedRow && rawProduct ? lineUnitOptions(rawProduct) : []),
+    [isUnitManagedRow, rawProduct]
   );
   const isMultiUnit = unitOptions.length > 0;
   const baseUnit = rawProduct ? productBaseUnit(rawProduct) : (item.unit || "ชิ้น");
-  const stockUnit = unitMode === "sale" ? baseUnit : (item.unit || "ชิ้น");
+  const stockUnit = (isSaleMode || isPurchaseMode) ? baseUnit : (item.unit || "ชิ้น");
   const currentUnit = String(item.unit || "").trim();
   const unitSale = useMemo(
-    () => (isMultiUnit && rawProduct ? saleLineForUnit(rawProduct, currentUnit) : null),
-    [isMultiUnit, rawProduct, currentUnit]
+    () => (isSaleMode && isMultiUnit && rawProduct ? saleLineForUnit(rawProduct, currentUnit) : null),
+    [isSaleMode, isMultiUnit, rawProduct, currentUnit]
   );
-  const isUnitInvalid = isMultiUnit && unitSale === null;
+  const unitPurchase = useMemo(
+    () => (isPurchaseMode && isMultiUnit && rawProduct ? purchaseLineForUnit(rawProduct, currentUnit, purchaseOptions) : null),
+    [isPurchaseMode, isMultiUnit, rawProduct, currentUnit, purchaseOptions]
+  );
+  const isUnitInvalid = isMultiUnit && (isPurchaseMode ? unitPurchase === null : unitSale === null);
 
-  const standardPrice = isMultiUnit
-    ? (unitSale ? Number(unitSale.price || 0) : 0)
-    : matchedProduct ? Number(matchedProduct.price || 0) : 0;
+  const purchasePriceManual =
+    isPurchaseMode &&
+    item.autoPrice !== undefined &&
+    item.autoPrice !== null &&
+    Number(item.price || 0) !== Number(item.autoPrice || 0);
+  const purchaseSourceKey: "SUPPLIER" | "AVERAGE" | "NONE" | null =
+    isPurchaseMode && (item.priceSource === "SUPPLIER" || item.priceSource === "AVERAGE" || item.priceSource === "NONE")
+      ? item.priceSource
+      : null;
+  const purchaseSourceText = purchaseSourceKey
+    ? (purchasePriceManual ? "แก้ราคาเอง" : PURCHASE_PRICE_SOURCE_LABEL[purchaseSourceKey])
+    : null;
+  const isPurchasePriceMissing = isPurchaseMode && purchaseSourceKey === "NONE" && !Number(item.price || 0);
+
+  const standardPrice = isPurchaseMode
+    ? 0
+    : isMultiUnit
+      ? (unitSale ? Number(unitSale.price || 0) : 0)
+      : matchedProduct ? Number(matchedProduct.price || 0) : 0;
   const thresholdPrice = standardPrice > 0 ? standardPrice * (1 - (priceDeviationWarningPercent || 10) / 100) : 0;
   // งาน BOM มีตัวแปร: ราคาตามระยะของบรรทัด ไม่เทียบราคามาตรฐาน (ใช้เตือน markup แทน)
   // เทียบราคามาตรฐาน/ต้นทุนด้วยราคาก่อน VAT
   const netPrice = exVat(item.price, includedVatRate);
-  const isBelowStandard = !lineSpec(item) && standardPrice > 0 && netPrice > 0 && netPrice < thresholdPrice;
+  const isBelowStandard = !isPurchaseMode && !lineSpec(item) && standardPrice > 0 && netPrice > 0 && netPrice < thresholdPrice;
   const deviationPercent = isBelowStandard ? Math.round(((standardPrice - netPrice) / standardPrice) * 100) : 0;
 
   const handleUnitChange = (nextUnit: string) => {
     if (isLocked || !rawProduct) return;
+    if (isPurchaseMode) {
+      const next = purchaseLineForUnit(rawProduct, nextUnit, purchaseOptions);
+      if (!next) {
+        setUnitChangeWarning(`หน่วย "${nextUnit || "-"}" ไม่อยู่ในสายหน่วยของสินค้านี้`);
+        return;
+      }
+      setUnitChangeWarning(null);
+      updateItemFields(item.id, {
+        unit: next.unit,
+        price: next.price,
+        autoPrice: next.autoPrice,
+        priceSource: next.priceSource,
+        priceBase: undefined,
+        vatMarkup: undefined,
+      });
+      return;
+    }
     const next = saleLineForUnit(rawProduct, nextUnit);
     if (!next) return;
+    setUnitChangeWarning(null);
     updateItemFields(
       item.id,
       withAutoPrice(
@@ -308,13 +358,50 @@ const InlineRow = ({
     const pName = product.name || product.productName || "ไม่ระบุชื่อสินค้า";
     const pItemType = product.itemType || "PRODUCT";
     const raw = product.raw ?? product;
+    const pStock = product.currentStock ?? product.stock ?? product.quantity ?? 0;
+
+    setUnitChangeWarning(null);
+    if (isPurchaseMode) {
+      const purch = purchaseLineForUnit(raw, undefined, purchaseOptions);
+      const pUnit = purch ? purch.unit : (product.unit || product.productUnit || "ชิ้น");
+      const pPrice = purch ? purch.price : 0;
+      const pCost = product.cost ?? product.costPrice ?? product.costWAC ?? product.pricing?.costWAC ?? 0;
+      const selectedObj = {
+        productId: pId,
+        sku: pSku,
+        name: pName,
+        unit: pUnit,
+        price: pPrice,
+        autoPrice: purch ? purch.autoPrice : 0,
+        priceSource: purch ? purch.priceSource : "NONE",
+        cost: pCost,
+        costPrice: pCost,
+        currentStock: pStock,
+        itemType: pItemType,
+        whtRate: pItemType === 'SERVICE' || pItemType === 'LABOR' ? 3 : 0,
+        details: product.details || product.description || "",
+        datasheetUrl: product.datasheetUrl || "",
+        recipe: product.recipe || null,
+        priceBase: undefined,
+        vatMarkup: undefined,
+      };
+      // เอกสารซื้อห้ามผ่าน withAutoPrice (withAutoPrice ใช้กับราคาขายเท่านั้น)
+      if (onProductSelected) {
+        onProductSelected(item.id, selectedObj);
+      } else {
+        updateItemFields(item.id, selectedObj);
+      }
+      setSearchTerm(pName);
+      setActiveSearchField(null);
+      return;
+    }
+
     const baseSale = unitMode === "sale" && pItemType === "PRODUCT" && lineUnitOptions(raw).length > 0
       ? saleLineForUnit(raw, productBaseUnit(raw))
       : null;
     const pUnit = baseSale ? baseSale.unit : (product.unit || product.productUnit || "ชิ้น");
     const pPrice = baseSale ? baseSale.price : (product.price ?? product.unitPrice ?? product.retailPrice ?? product.pricing?.pricePOS ?? product.pricing?.priceProject ?? 0);
     const pCost = baseSale ? baseSale.cost : (product.cost ?? product.costPrice ?? product.costWAC ?? product.pricing?.costWAC ?? 0);
-    const pStock = product.currentStock ?? product.stock ?? product.quantity ?? 0;
 
     const selectedObj = {
       productId: pId,
@@ -623,14 +710,23 @@ const InlineRow = ({
   };
 
   const priceText = item.price ? Number(item.price).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
-  const hasPriceWarning = isBelowStandard || (lowMarkup && canSeeCost);
+  const hasPriceWarning = isBelowStandard || isPurchasePriceMissing || (lowMarkup && canSeeCost);
   const renderPrice = (inPanel = false) => !isLocked ? (
     <PillInput
       {...priceField}
       placeholder="0.00"
       onFocus={(e) => { priceManualOnFocus.current = !!item.priceManual; priceField.onFocus(e); }}
-      title={lowMarkup && canSeeCost ? lowMarkup.text : isBelowStandard ? `ต่ำกว่าราคามาตรฐาน ${deviationPercent}%` : undefined}
+      title={
+        purchaseSourceText
+          ? purchaseSourceText
+          : lowMarkup && canSeeCost
+            ? lowMarkup.text
+            : isBelowStandard
+              ? `ต่ำกว่าราคามาตรฐาน ${deviationPercent}%`
+              : undefined
+      }
       data-low-markup={lowMarkup && canSeeCost ? "1" : undefined}
+      data-price-source={purchaseSourceKey || undefined}
       className={cn(
         "w-full h-8 px-1.5 rounded-full border text-right font-mono text-[12px] focus:outline-none transition-colors not-italic",
         hasPriceWarning
@@ -793,15 +889,32 @@ const InlineRow = ({
         {visible.map((k) => <React.Fragment key={k}>{cellFor[k]()}</React.Fragment>)}
       </div>
 
-      {isUnitInvalid && !isLocked && (
+      {(isUnitInvalid || unitChangeWarning) && !isLocked && (
         <div
           data-unit-invalid-warning=""
           className="px-3 py-1.5 bg-warning/10 border-b border-warning/30 text-[12px] font-bold text-warning flex items-center gap-1.5"
         >
           <AlertTriangle size={13} className="shrink-0" />
           <span className="min-w-0 break-words">
-            หน่วย &ldquo;{currentUnit || "-"}&rdquo; ไม่อยู่ในสายหน่วยของสินค้านี้ กรุณาเลือกหน่วยใหม่จากรายการ
+            {unitChangeWarning || `หน่วย "${currentUnit || "-"}" ไม่อยู่ในสายหน่วยของสินค้านี้ กรุณาเลือกหน่วยใหม่จากรายการ`}
           </span>
+        </div>
+      )}
+
+      {isPurchaseMode && !isDraft && item.productId && purchaseSourceText && (
+        <div
+          data-purchase-price-source={purchaseSourceKey || undefined}
+          className={cn(
+            "px-3 py-1 border-b border-white/5 text-[11px] flex items-center justify-end gap-1.5",
+            isPurchasePriceMissing
+              ? "bg-warning/10 text-warning font-bold"
+              : purchaseSourceKey === "SUPPLIER" && !purchasePriceManual
+                ? "text-nexus-teal/90 font-semibold"
+                : "text-white/55 font-medium"
+          )}
+        >
+          {isPurchasePriceMissing && <AlertTriangle size={12} className="shrink-0" />}
+          <span>ที่มาของราคา: {purchaseSourceText}</span>
         </div>
       )}
 
@@ -893,7 +1006,7 @@ const InlineRow = ({
                 <label className="text-[12px] text-nexus-teal font-semibold tracking-wider">ราคาเปรียบเทียบจากผู้จำหน่าย</label>
                 <SupplierPriceSelector
                   productId={item.productId || item.name}
-                  onSelectPrice={(price) => updateItemFields(item.id, withAutoPrice({ price }, markupVatRate))}
+                  onSelectPrice={(price) => updateItemFields(item.id, isPurchaseMode ? { price } : withAutoPrice({ price }, markupVatRate))}
                   emptyText="ยังไม่มีประวัติราคาจากผู้จำหน่ายสำหรับสินค้านี้"
                 />
               </div>
@@ -930,7 +1043,25 @@ const InlineRow = ({
               </div>
             )}
 
-            {item.productId && item.itemType === "PRODUCT" && (!isMultiUnit || currentUnit === baseUnit) && (
+            {isPurchaseMode && purchaseSourceText && (
+              <div className="flex justify-between items-center gap-2">
+                <span className="text-[12px] text-white/60 shrink-0">ที่มาของราคา:</span>
+                <span
+                  className={cn(
+                    "text-[12px] font-bold text-right truncate min-w-0",
+                    isPurchasePriceMissing
+                      ? "text-warning"
+                      : purchaseSourceKey === "SUPPLIER" && !purchasePriceManual
+                        ? "text-nexus-teal"
+                        : "text-white/80"
+                  )}
+                >
+                  {purchaseSourceText}
+                </span>
+              </div>
+            )}
+
+            {!isPurchaseMode && item.productId && item.itemType === "PRODUCT" && (!isMultiUnit || currentUnit === baseUnit) && (
               <PriceBasePanel productId={item.productId} qty={Number(item.qty) || 1} customerId={customerId} currentPrice={netPrice} currentBase={item.priceBase}
                 disabled={isLocked} onApply={(v) => updateItemFields(item.id, withAutoPrice({ price: v.price, priceBase: v.priceBase, ...(v.cost !== undefined ? { cost: v.cost, costPrice: v.cost } : {}) }, markupVatRate))} />
             )}
@@ -940,17 +1071,30 @@ const InlineRow = ({
                   <span className="text-[12px] text-white/60 shrink-0">ต้นทุนเฉลี่ย:</span>
                   <span
                     className="text-[12px] font-mono font-bold text-white/80 text-right truncate min-w-0"
-                    title={unitMode === "sale" ? `${formatCurrency(item.cost ?? item.costPrice ?? 0)} บาท/${currentUnit || baseUnit}` : undefined}
+                    title={
+                      unitMode === "sale"
+                        ? `${formatCurrency(item.cost ?? item.costPrice ?? 0)} บาท/${currentUnit || baseUnit}`
+                        : isPurchaseMode && isMultiUnit
+                          ? `${formatCurrency(item.cost ?? item.costPrice ?? 0)} บาท/${baseUnit}`
+                          : undefined
+                    }
                   >
-                    {formatCurrency(item.cost ?? item.costPrice ?? 0)} {unitMode === "sale" ? `บาท/${currentUnit || baseUnit}` : "บาท"}
+                    {formatCurrency(item.cost ?? item.costPrice ?? 0)}{" "}
+                    {unitMode === "sale"
+                      ? `บาท/${currentUnit || baseUnit}`
+                      : isPurchaseMode && isMultiUnit
+                        ? `บาท/${baseUnit}`
+                        : "บาท"}
                   </span>
                 </div>
-                <div className="flex justify-between items-center gap-2 pt-2 border-t border-white/5 mt-1">
-                  <span className="text-[12px] text-white/60">กำไรคาดการณ์ (GP):</span>
-                  <span className={cn("text-[12px] font-mono font-black", lineGP >= 0 ? "text-nexus-blue" : "text-danger")}>
-                    {netPrice > 0 ? `${lineGP.toFixed(2)}%` : "-"}
-                  </span>
-                </div>
+                {!isPurchaseMode && (
+                  <div className="flex justify-between items-center gap-2 pt-2 border-t border-white/5 mt-1">
+                    <span className="text-[12px] text-white/60">กำไรคาดการณ์ (GP):</span>
+                    <span className={cn("text-[12px] font-mono font-black", lineGP >= 0 ? "text-nexus-blue" : "text-danger")}>
+                      {netPrice > 0 ? `${lineGP.toFixed(2)}%` : "-"}
+                    </span>
+                  </div>
+                )}
               </>
             )}
           </div>
@@ -969,7 +1113,8 @@ export function DocumentItemsTable({
   docRef,
   markupVatRate,
   priceVat,
-  unitMode
+  unitMode,
+  purchaseOptions
 }: DocumentItemsTableProps) {
   const [isConfirmingClear, setIsConfirmingClear] = useState(false);
   // แถวร่าง: เห็นบนจอแต่ยังไม่อยู่ในเอกสาร จนกว่าจะมีชื่อ/รหัสสินค้า (จึงไม่ถูกบันทึกเป็นแถวว่าง)
@@ -1187,6 +1332,7 @@ export function DocumentItemsTable({
             includedVatRate={priceVat?.included ? priceVat.rate : 0}
             whtRates={whtRates}
             unitMode={unitMode}
+            purchaseOptions={purchaseOptions}
           />
         ))}
         {items.length === 0 && !draftOpen && (

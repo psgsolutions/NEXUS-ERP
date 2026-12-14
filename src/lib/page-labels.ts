@@ -26,6 +26,7 @@ export const PAGE_LABELS: [prefix: string, label: string][] = [
   ["/finance/journal", "สมุดรายวัน"],
   ["/finance/period-close", "ปิดงวดบัญชี"],
   ["/finance/advances", "เงินทดรองจ่าย"],
+  ["/finance/petty-cash", "เงินสดย่อย"],
   ["/finance", "การเงินและบัญชี"],
   ["/accounting", "การเงินและบัญชี"],
   ["/ai", "วิเคราะห์ข้อมูล"],
@@ -55,7 +56,7 @@ export const LIST_PAGES = [
   "/dashboard", "/pos", "/support", "/service/dispatch", "/mobile/technician", "/mobile/technician/work-orders",
   "/sales", "/sales/quotations", "/sales/orders", "/sales/deposits", "/customers", "/projects", "/hr", "/inventory", "/inventory/stock-card",
   "/inventory/locations", "/products", "/procurement", "/executive", "/finance", "/finance/subledgers", "/finance/reports",
-  "/finance/wht-received", "/finance/advances", "/finance/expense-claims/photos", "/documents", "/documents/accounting", "/ai", "/data-import", "/settings", "/logs",
+  "/finance/wht-received", "/finance/advances", "/finance/petty-cash", "/finance/expense-claims/photos", "/documents", "/documents/accounting", "/ai", "/data-import", "/settings", "/logs",
 ];
 const LIST_BY_LENGTH = [...LIST_PAGES].sort((a, b) => b.length - a.length);
 

@@ -11,12 +11,19 @@
  */
 import { findAccount } from "./chart-of-accounts";
 import { fromSatang, toSatang } from "./money";
+import { can } from "./permissions";
 
 export const PETTY_CASH_ACCOUNT = { code: "1111-01", name: "เงินสดย่อย" };
 export const INPUT_VAT_ACCOUNT = { code: "1151-00", name: "ภาษีซื้อ" };
 export const WIP_ACCOUNT = { code: "1161-00", name: "งานระหว่างทำ (WIP)" };
 export const FUND_SOURCES = { CASH: { code: "1111-00", name: "เงินสด" }, TRANSFER: { code: "1112-00", name: "เงินฝากธนาคาร" } } as const;
 export type FundSource = keyof typeof FUND_SOURCES;
+
+/** ดูใบสำคัญจ่ายของกองทุนได้: ฝ่ายบัญชี/การเงิน (finance:view) หรือผู้ถือเงินของกองทุนนั้น — ใช้เกณฑ์เดียวกับ /api/finance/petty-cash action list */
+export function canViewFundVouchers(roles: string[], uid: string, custodianUid: unknown): boolean {
+  if (can(roles, "finance:view")) return true;
+  return !!uid && !!custodianUid && String(custodianUid) === uid;
+}
 
 export type VoucherStatus = "PENDING" | "REIMBURSED" | "CANCELLED";
 export const VOUCHER_STATUS_TH: Record<VoucherStatus, string> = { PENDING: "รอเบิกชดเชย", REIMBURSED: "เบิกชดเชยแล้ว", CANCELLED: "ยกเลิก" };

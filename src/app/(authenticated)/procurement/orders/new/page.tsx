@@ -46,6 +46,8 @@ import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { useWarehouses } from "@/hooks/useWarehouses";
 import { useSuppliers } from "@/hooks/useCustomers";
+import { useProducts } from "@/hooks/useProducts";
+import { repricePurchaseLine, type PurchaseLineOptions } from "@/lib/line-units";
 import { apiFetch } from "@/lib/api-client";
 import { db } from "@/lib/firebase-client";
 import { doc, getDoc } from "firebase/firestore";
@@ -93,8 +95,10 @@ function NewPurchaseOrderScreen() {
 
   // ข้อมูลจริงของบริษัท
   const { data: suppliers } = useSuppliers<any>();
+  const { data: products = [] } = useProducts<any>();
   const { data: projects } = useRealtimeCollection<any>(`companies/${companyId}/projects`);
   const { warehouses } = useWarehouses();
+  const productById = useMemo(() => new Map<string, any>(products.map((p: any) => [p.id, p])), [products]);
 
   const [activeTab, setActiveTab] = useState("general");
   // วันที่เริ่มต้นตามเขตเวลาบริษัท · กำหนดส่ง = วันที่ + 14 วัน
@@ -118,20 +122,41 @@ function NewPurchaseOrderScreen() {
         reference: pr.prCode || prId,
         delivery_date: pr.requiredDate || prev.delivery_date,
       }));
-      setItems((pr.items || []).map((it: any) => ({ ...it, _costInitFor: it.productId })));
+      // บรรทัดที่มาจากใบขอซื้อ (?pr=) ห้ามใส่ autoPrice เพื่อไม่ให้ราคาถูกคิดใหม่
+      setItems((pr.items || []).map((it: any) => {
+        const { autoPrice: _autoPrice, ...rest } = it || {};
+        void _autoPrice;
+        return rest;
+      }));
     });
   }, [prId, companyId]);
 
-  // ใบสั่งซื้อ: ตอนเลือกสินค้า ตารางใส่ราคาขาย → เปลี่ยนเป็นต้นทุนเฉลี่ยปัจจุบันเป็นราคาซื้อเริ่มต้น (แก้ได้)
-  const handleItemsChange = (newItems: any[]) => {
-    setItems(newItems.map((it) =>
-      it.productId && it._costInitFor !== it.productId
-        ? { ...it, price: Number(it.cost ?? it.costPrice ?? it.price ?? 0), _costInitFor: it.productId }
-        : it
-    ));
-  };
-
   const { vatRate } = useCompanySettings();
+  const buildPurchaseOptions = (
+    supplierId: string,
+    currency: string,
+    exchangeRate: number,
+    vatType: VatType
+  ): PurchaseLineOptions => ({
+    supplierId: supplierId || undefined,
+    exchangeRate: currency === "THB" ? 1 : (exchangeRate > 0 ? exchangeRate : 1),
+    ...(vatType === "Inclusive" ? { vatInclusiveRate: vatRate } : {}),
+  });
+
+  const purchaseOptions = useMemo(
+    () => buildPurchaseOptions(form.supplier, form.currency, form.exchange_rate, form.vat_type),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [form.supplier, form.currency, form.exchange_rate, form.vat_type, vatRate]
+  );
+
+  const repriceAllLines = (nextOpts: PurchaseLineOptions) => {
+    setItems((prev) =>
+      prev.map((line) => {
+        const raw = line.productId ? productById.get(line.productId) : null;
+        return raw ? repricePurchaseLine(line, raw, nextOpts) : line;
+      })
+    );
+  };
   const financials = useMemo(() => {
     return calculateFinancials(items, form.vat_type, 0, vatRate);
   }, [items, form.vat_type, vatRate]);
@@ -260,7 +285,17 @@ function NewPurchaseOrderScreen() {
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <FormField label="ผู้จัดจำหน่าย" required>
-            <SmartSelect allowCustom={false} value={form.supplier} onChange={(v) => setForm({...form, supplier: v})} placeholder={suppliers.length === 0 ? "ยังไม่มีข้อมูลผู้จัดจำหน่าย" : "พิมพ์ชื่อหรือรหัสคู่ค้า"} options={suppliers.map((s: any) => ({ value: s.id, label: s.name || s.supplierName || s.id, description: [s.code || s.supplierCode, s.taxId].filter(Boolean).join(" • ") }))} inputClassName="text-[15px] font-semibold" />
+            <SmartSelect
+              allowCustom={false}
+              value={form.supplier}
+              onChange={(v) => {
+                setForm({ ...form, supplier: v });
+                repriceAllLines(buildPurchaseOptions(v, form.currency, form.exchange_rate, form.vat_type));
+              }}
+              placeholder={suppliers.length === 0 ? "ยังไม่มีข้อมูลผู้จัดจำหน่าย" : "พิมพ์ชื่อหรือรหัสคู่ค้า"}
+              options={suppliers.map((s: any) => ({ value: s.id, label: s.name || s.supplierName || s.id, description: [s.code || s.supplierCode, s.taxId].filter(Boolean).join(" • ") }))}
+              inputClassName="text-[15px] font-semibold"
+            />
           </FormField>
 
           <FormField label="เลขอ้างอิง">
@@ -325,6 +360,7 @@ function NewPurchaseOrderScreen() {
                   else if (newCurrency === "EUR") rate = 39.50;
                   else if (newCurrency === "JPY") rate = 0.235;
                   setForm({...form, currency: newCurrency, exchange_rate: rate});
+                  repriceAllLines(buildPurchaseOptions(form.supplier, newCurrency, rate, form.vat_type));
                 }}
                 className="w-full h-8"
               >
@@ -342,7 +378,11 @@ function NewPurchaseOrderScreen() {
                   step="0.0001"
                   disabled={form.currency === "THB"}
                   value={form.exchange_rate}
-                  onChange={(e) => setForm({...form, exchange_rate: parseFloat(e.target.value) || 0})}
+                  onChange={(e) => {
+                    const nextRate = parseFloat(e.target.value) || 0;
+                    setForm({ ...form, exchange_rate: nextRate });
+                    repriceAllLines(buildPurchaseOptions(form.supplier, form.currency, nextRate, form.vat_type));
+                  }}
                   className="w-full h-8 pr-12 font-mono [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                 />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-semibold text-white/50 pointer-events-none">
@@ -362,7 +402,11 @@ function NewPurchaseOrderScreen() {
             <FormField label="ประเภทภาษีมูลค่าเพิ่ม" required>
               <PillSelect
                 value={form.vat_type}
-                onChange={(e) => setForm({...form, vat_type: e.target.value as VatType})}
+                onChange={(e) => {
+                  const nextVat = e.target.value as VatType;
+                  setForm({ ...form, vat_type: nextVat });
+                  repriceAllLines(buildPurchaseOptions(form.supplier, form.currency, form.exchange_rate, nextVat));
+                }}
                 className="w-full h-8"
               >
                 <option value="Non-VAT">ไม่มีภาษี</option>
@@ -387,7 +431,9 @@ function NewPurchaseOrderScreen() {
       >
         <DocumentItemsTable
           items={items}
-          onChange={handleItemsChange}
+          onChange={setItems}
+          unitMode="purchase"
+          purchaseOptions={purchaseOptions}
         />
       </FormCard>
 
@@ -419,7 +465,7 @@ function NewPurchaseOrderScreen() {
           <span className="text-white font-mono font-bold tracking-tight text-right">{formatForeign(financials.net)}</span>
         </div>
         <div className="flex justify-between items-center text-[12px] pb-4 border-b border-white/5">
-          <span className="text-white/40 font-bold uppercase tracking-widest text-[11px]">ภาษีมูลค่าเพิ่ม 7%</span>
+          <span className="text-white/40 font-bold uppercase tracking-widest text-[11px]">ภาษีมูลค่าเพิ่ม {vatRate}%</span>
           <span className="text-white font-mono font-bold tracking-tight text-right">{formatForeign(financials.vat)}</span>
         </div>
         <div className="flex flex-col items-end pt-2 space-y-1">

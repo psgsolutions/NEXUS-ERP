@@ -148,7 +148,8 @@ export async function buildProjectFields(body: any, apiUser: ApiUser, companyId:
     const financePlan = normalizeFinance(body.financePlan, ctx);
     const { cashFlow: _cashFlow, ...summary } = computeProjectFinance(financePlan, ctx);
     const reference = projectReferencePrice(financePlan, ctx);
-    finance = { financePlan, financeSummary: { ...summary, ...(reference ? { reference } : {}) } };
+    // {} = ผู้ใช้ยังไม่ปรับเอง: ไม่ตรึงค่าเริ่มต้น เพื่อให้เปลี่ยนตามวงเงินและวิธีจัดซื้อเมื่อแก้โครงการ
+    finance = { financePlan: Object.keys(body.financePlan).length ? financePlan : null, financeSummary: { ...summary, ...(reference ? { reference } : {}) } };
   }
 
   // ---- รายละเอียดโครงการ ----

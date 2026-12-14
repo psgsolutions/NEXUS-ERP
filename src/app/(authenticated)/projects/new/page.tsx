@@ -754,6 +754,8 @@ export default function NewProjectPage() {
     const header = {
       docDate, date: docDate, validUntil: addDays(docDate, 30), validDays: 30,
       ...quotationHeaderBase,
+      // ปรับปรุงใบเดิม: ไม่ส่งผู้ติดต่อ/เลขภาษี เพื่อไม่ทับค่าที่กรอกไว้ในใบเสนอราคา
+      ...(quotation ? { contactPerson: undefined, customerTaxId: undefined } : {}),
       subTotal: budget.totalRev, netTotal: budget.totalRev, vatAmount: vat, grandTotal: r2(budget.totalRev + vat), netPayable: r2(budget.totalRev + vat),
     };
     try {
@@ -869,7 +871,7 @@ export default function NewProjectPage() {
         items: documentItems,
         labors: projectLabors,
         expenses,
-        financePlan: financeNormalized,
+        financePlan: financeInput ?? {}, // {} = ยังไม่ปรับเอง ใช้ค่าเริ่มต้นที่เปลี่ยนตามโครงการ
         targetMargin,
         timeline,
         ...(planInstallable ? { planProfile: planFull, planOverrides } : {}),

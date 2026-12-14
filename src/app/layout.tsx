@@ -33,6 +33,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="th" className={`${sarabun.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+      <head>
+        {/* ตั้งค่า data-theme ก่อนวาดหน้าจอเพื่อไม่ให้กระพริบตอนโหลดใหม่ในโหมดสว่าง */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var m=localStorage.getItem("nexus_theme")||"dark";var v=localStorage.getItem("nexus_light_variant")||"light-erp";var r=m==="system"?(window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches?v:"dark"):m;if(r==="light-erp"||r==="light-minimal"||r==="light-warm"){document.documentElement.setAttribute("data-theme","light");document.documentElement.setAttribute("data-theme-variant",r.slice(6));}}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="antialiased selection:bg-nexus-blue/30 overflow-hidden" suppressHydrationWarning>
         <LanguageProvider>
           <AuthProvider>

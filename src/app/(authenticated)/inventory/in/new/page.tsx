@@ -31,7 +31,7 @@ import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { useWarehouses } from "@/hooks/useWarehouses";
 import { useSuppliers } from "@/hooks/useCustomers";
 import { useProducts } from "@/hooks/useProducts";
-import { repricePurchaseLine, type PurchaseLineOptions } from "@/lib/line-units";
+import { purchaseLineForUnit, repricePurchaseLine, type PurchaseLineOptions } from "@/lib/line-units";
 import { poLineUnitCost, receiptLinesFromPo, receiptSummary } from "@/lib/goods-receipt-calc";
 import { apiFetch } from "@/lib/api-client";
 import { SmartSelect } from "@/components/ui/SmartComponents";
@@ -121,12 +121,29 @@ function NewInventoryInScreen() {
   };
 
   // โหมดรับจากใบสั่งซื้อ: บรรทัดที่มี poLineIndex ใช้หน่วยและราคาของใบสั่งซื้อเสมอ แก้ได้เฉพาะจำนวนที่รับ
+  // บรรทัดนอกใบสั่งซื้อ (ไม่มี poLineIndex): เติมราคาซื้อเริ่มต้นจาก purchaseLineForUnit() แทนราคาขายจากตาราง
   const handlePoItemsChange = (newItems: any[]) => {
     setItems((prev) => {
       const prevById = new Map(prev.map((p) => [p.id, p]));
       return newItems.map((it) => {
-        if (it.poLineIndex === null || it.poLineIndex === undefined) return it;
         const orig = prevById.get(it.id);
+        if (it.poLineIndex === null || it.poLineIndex === undefined) {
+          const isNewProduct =
+            Boolean(it.productId) &&
+            (orig ? orig.productId !== it.productId : it.autoPrice === undefined || it.autoPrice === null);
+          if (!isNewProduct) return it;
+          const purch = purchaseLineForUnit(productById.get(it.productId), undefined, purchaseOptions);
+          if (!purch) {
+            return { ...it, price: 0, autoPrice: 0, priceSource: "NONE" as const };
+          }
+          return {
+            ...it,
+            unit: purch.unit,
+            price: purch.price,
+            autoPrice: purch.autoPrice,
+            priceSource: purch.priceSource,
+          };
+        }
         if (orig) {
           return { ...it, unit: orig.unit, price: orig.price, cost: orig.cost };
         }
@@ -357,7 +374,7 @@ function NewInventoryInScreen() {
       <FormCard title="รายการสินค้า" icon={<Truck size={15} />} accent="blue" cleanForm={false}>
         <p className="text-[11px] text-white/45">
           {activeTab === "po"
-            ? "หน่วยและราคาตามใบสั่งซื้อ (หักส่วนลดและไม่รวม VAT แล้ว) แก้ได้เฉพาะจำนวนที่รับ"
+            ? "หน่วยและราคาตามใบสั่งซื้อ (หักส่วนลดและไม่รวม VAT แล้ว) แก้ได้เฉพาะจำนวนที่รับ · สินค้านอกใบสั่งซื้อแก้ราคาได้"
             : "ช่อง \"ราคา\" ในตาราง = ต้นทุนต่อหน่วยที่รับเข้า (เริ่มต้นจากราคาล่าสุดของผู้ขายหรือต้นทุนเฉลี่ย) ใช้คำนวณต้นทุนเฉลี่ยใหม่และลงบัญชีสินค้าคงเหลือ"}
         </p>
         <DocumentItemsTable

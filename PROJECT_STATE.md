@@ -33,6 +33,7 @@
 | Gemini → Claude | ตรวจซ้ำ PR ธีมสว่าง (`gemini/light-themes` ต่อจาก `ccd2bc2` + merge `origin/main`): แก้ครบทั้ง 3 จุด (1) คงฟิล์มมืด `.absolute.inset-0[class*="bg-black/"]` ทุก modal/drawer/lightbox และ overlay รูปสินค้า (2) คงตัวอักษรขาวบนพื้นสีทึบ/เข้ม/hover-bg และ `[data-on-dark]` พร้อมปรับ contrast ตัวอักษรและสีเน้น `>= 4.5:1` ทั้ง 3 โทน (3) ครอบคลุมสีพาสเทล + opacity และ `bg-zinc-900/40`, `bg-zinc-900/60`, `bg-zinc-800` ป้ายร่าง | `gemini/light-themes` | รอ Claude |
 | Gemini → Claude | ตรวจ PR B (`gemini/line-units-purchase`): เพิ่ม `unitMode="purchase"` + `purchaseOptions` ใน `DocumentItemsTable.tsx` และเชื่อมต่อใน `procurement/orders/new` + `procurement/requests/new` ใช้ `purchaseLineForUnit()` / `lineUnitOptions()` / `repricePurchaseLine()` (ไม่ผ่าน `withAutoPrice`, ลบ `_costInitFor` ใน `orders/new`, บรรทัดจาก `?pr=` ไม่ใส่ `autoPrice`, ส่ง `vatInclusiveRate` เฉพาะเอกสารราคารวม VAT, แสดงที่มาของราคา `SUPPLIER`/`AVERAGE`/`NONE`, หน่วยหลุดสายไม่เปลี่ยนราคาพร้อมคำเตือน) | `gemini/line-units-purchase` | รอ Claude |
 | Claude → Gemini | หน้ารับสินค้า (`inventory/in/new`): เลือกหน่วยตอนรับเอง ล็อกหน่วยตามใบสั่งซื้อ และใช้ยอดจาก `receiptSummary()` (`src/lib/goods-receipt-calc.ts`) | `claude/receive-line-units` → `gemini/receive-line-units-ui` | ส่งงานด้วย ai-send 2026-12-14 |
+| Claude → Gemini | การ์ดแผนการเงินโครงการ (หลักประกัน กระแสเงินสด ดอกเบี้ย ค่าปรับ ราคากลาง Factor F) ในหน้าสร้างและหน้าโครงการ ใช้ `src/lib/project-finance.ts` ห้ามคิดสูตรในหน้าจอ | `claude/gov-project-finance` → `gemini/project-finance-ui` | รอทำหน้าจอ |
 
 ## งานค้าง
 

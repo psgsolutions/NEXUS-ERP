@@ -1,6 +1,7 @@
 import { divRound, fromSatang, percentOfSatang, prorateSatang, toSatang, vatOf } from "./money";
 import { addDays } from "./project-plan";
 import { constructionReferencePrice } from "./factor-f";
+import { DEFAULT_PROFIT_RATES, rateToPct } from "./project-profit";
 import { stampDuty, type GuaranteeType } from "./gov-contract";
 import type { ProjectExpense } from "./project-templates";
 
@@ -115,7 +116,7 @@ export function defaultFinance(c: Pick<FinanceContext, "sector" | "typeCode" | "
       PERFORMANCE: { enabled: gov, form: "BANK_GUARANTEE", percent: GOV_FINANCE_RULES.guaranteePct },
       ADVANCE: { enabled: gov, form: "BANK_GUARANTEE", percent: 100 },
     },
-    bidDays: 120, guaranteeFeePct: 2, guaranteeMinFee: 0, cashMarginPct: 0,
+    bidDays: 120, guaranteeFeePct: rateToPct(DEFAULT_PROFIT_RATES.guaranteeInterestRate), guaranteeMinFee: 0, cashMarginPct: 0,
     advancePct: 0, retentionPct: 0, retentionReturn: "WARRANTY",
     whtPct: gov ? GOV_FINANCE_RULES.whtPct : 0,
     collectDays: 45, equipmentPayDay: 30, interestPct: 6,

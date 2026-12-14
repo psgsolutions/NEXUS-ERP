@@ -4,6 +4,7 @@ import type { ApiUser } from "./api-auth";
 import { PROJECT_TYPE_CONFIGS, ProjectTypeCode } from "@/types/database";
 import { computeProjectBudget, milestoneAmounts, normalizeItemLine, normalizeLaborLine } from "./project-budget";
 import { computeProjectFinance, financeInstallments, normalizeFinance, operatingExpensesOf, projectReferencePrice } from "./project-finance";
+import { normalizeProjectProfit, projectProfitEstimate } from "./project-profit";
 import { getCompanySettings } from "./company-settings.server";
 import { milestoneStatus } from "./project-milestones";
 import { billingTimeline, checkPlan, generatePlan, methodCode, normalizeOverrides, normalizeProfile, normalizeTemplate, timelineFromInstallments } from "./project-plan";
@@ -152,6 +153,16 @@ export async function buildProjectFields(body: any, apiUser: ApiUser, companyId:
     finance = { financePlan: Object.keys(body.financePlan).length ? financePlan : null, financeSummary: { ...summary, ...(reference ? { reference } : {}) } };
   }
 
+  // ---- ประเมินกำไรตามไฟล์ Excel (2 โหมด) — คำนวณซ้ำที่ server · {} = ผู้ใช้ยังไม่ปรับเอง ----
+  let profit: Record<string, any> = {};
+  if (body.profitPlan && typeof body.profitPlan === "object") {
+    const profitPlan = normalizeProjectProfit(body.profitPlan);
+    const { items: _items, errors: _errors, ...profitSummary } = projectProfitEstimate(profitPlan, {
+      lines, budgetAmount: Math.max(0, Number(body.governmentDetails?.budgetAmount) || 0), otherExpenses: operatingExpensesOf(budget.expenseLines), vatRatePct: vatRate,
+    });
+    profit = { profitPlan: Object.keys(body.profitPlan).length ? profitPlan : null, profitSummary };
+  }
+
   // ---- รายละเอียดโครงการ ----
   const rawDoc = body.docSections && typeof body.docSections === "object" ? body.docSections : {};
   const docSections = Object.fromEntries(ALL_DOC_KEYS.map((k) => [k, str(rawDoc[k], 12000)]));
@@ -217,6 +228,7 @@ export async function buildProjectFields(body: any, apiUser: ApiUser, companyId:
     warrantyMonths: Math.min(120, Math.max(0, Math.round(Number(body.warrantyMonths) || 0))),
     milestones,
     ...finance,
+    ...profit,
     // แม่แบบแผนงาน: ข้อมูลระบบ/หน้างาน การปรับแผนเอง และแผนงานที่สร้างได้ล่าสุด (ไว้ติดตามงาน)
     ...(planProfile ? { planProfile, planOverrides, plan: planSnapshot } : {}),
     docSections,

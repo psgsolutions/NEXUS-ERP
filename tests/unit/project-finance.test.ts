@@ -52,9 +52,9 @@ describe("แผนการเงินโครงการ", () => {
     expect(bid.amount).toBe(535_000); // 5% ของวงเงินงบประมาณ
     expect(perf.amount).toBe(535_000);
     expect(perf.days).toBe(180 + 730);
-    expect(perf.fee).toBe(26_676.71); // 535,000 × 2% × 910/365
-    expect(bid.fee).toBe(3_517.81);
-    expect(r.guaranteeFees).toBe(30_194.52);
+    expect(perf.fee).toBe(33_345.89); // 535,000 × 2.5% × 910/365
+    expect(bid.fee).toBe(4_397.26);
+    expect(r.guaranteeFees).toBe(37_743.15);
     expect(r.peakGuaranteeLine).toBe(1_070_000);
     expect(r.stamp).toBe(10_000);
   });

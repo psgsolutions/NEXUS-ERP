@@ -10,6 +10,8 @@ import { QUOTATION_DOC_DISCOUNT_DEFAULT, quotationSummary, type DiscountType } f
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
 import { QuotationPaymentSchedulesCard, QuotationWarrantyTermsCard } from "@/components/commerce/QuotationTermsCards";
 import { DocumentAttachmentsCard, uploadQuotationAttachments } from "@/components/commerce/DocumentAttachmentsCard";
+import { SellingCostsCard } from "@/components/commerce/SellingCostsCard";
+import { sellingCostCustomerOf, sellingCostErrors, type SellingCostLine } from "@/lib/selling-costs";
 import type { PendingFile } from "@/lib/attachments";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { PAYMENT_TERMS, DELIVERY_TERMS } from "@/lib/choices";
@@ -26,7 +28,7 @@ import {
   QUOTATION_STATUS_LABELS,
   QUOTATION_STATUS_COLORS
 } from "@/lib/erp-logic";
-import { canViewCost } from "@/lib/permissions";
+import { can, canViewCost } from "@/lib/permissions";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { DocumentStepper } from "@/components/ui/DocumentStepper";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
@@ -224,6 +226,7 @@ export default function QuotationCreationPage() {
   const [probability, setProbability] = useState<number>(50);
   const [expectedCloseDate, setExpectedCloseDate] = useState("");
   const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([]);
+  const [sellingCostLines, setSellingCostLines] = useState<SellingCostLine[]>([]);
   const [leadSource] = useState("");
   const [projectName, setProjectName] = useState("");
   const [incoTerms, setIncoTerms] = useState("");
@@ -340,6 +343,22 @@ export default function QuotationCreationPage() {
     [items, taxType, whtRate, vatRate, docDiscountType, docDiscountValue],
   );
 
+  const sellingCostCustomer = useMemo(
+    () =>
+      sellingCostCustomerOf({
+        customerId: selectedCustomerId,
+        customerName: selectedCustomer ? getCustomerName(selectedCustomer) : customerSearchTerm.trim(),
+        customerTaxId,
+        contactPerson,
+      }),
+    [selectedCustomerId, selectedCustomer, customerSearchTerm, customerTaxId, contactPerson],
+  );
+
+  const sellingCostQuote = useMemo(
+    () => ({ lines: items, taxType, vatRate, docDiscountType, docDiscountValue }),
+    [items, taxType, vatRate, docDiscountType, docDiscountValue],
+  );
+
   const rainbow = getProfitRainbowColor(summary.profitMargin);
 
   // Guardrail check
@@ -437,6 +456,13 @@ export default function QuotationCreationPage() {
     if (!companyId) {
       showAlert("ไม่พบรหัสบริษัท กรุณาเข้าสู่ระบบใหม่", "ข้อมูลไม่ครบ", "warning");
       return;
+    }
+    if (canSeeCost && sellingCostLines.length > 0) {
+      const firstSellingErr = Object.values(sellingCostErrors(sellingCostLines, sellingCostCustomer))[0];
+      if (firstSellingErr) {
+        showAlert(`ค่าใช้จ่ายการขาย: ${firstSellingErr}`, "ข้อมูลไม่ครบ", "warning");
+        return;
+      }
     }
 
     try {
@@ -586,6 +612,7 @@ export default function QuotationCreationPage() {
             lines: linesPayload,
             newCustomer: headerPayload.customerId ? null : newCustomer,
             productWritebacks,
+            ...(canSeeCost ? { sellingCosts: sellingCostLines } : {}),
             ...(quotationId ? {} : { requestKey: createKey.current }),
           }),
         });
@@ -1195,6 +1222,17 @@ export default function QuotationCreationPage() {
           </FieldHistory>
         </FormCard>
       </div>
+
+      {/* ค่าใช้จ่ายการขาย (ภายใน) เฉพาะผู้มีสิทธิ์ดูต้นทุน */}
+      {canSeeCost && (
+        <SellingCostsCard
+          lines={sellingCostLines}
+          onChange={setSellingCostLines}
+          quote={sellingCostQuote}
+          customer={sellingCostCustomer}
+          readOnly={!can(roles, "sales:edit")}
+        />
+      )}
 
       {/* แถว 5: เอกสารแนบ */}
       <DocumentAttachmentsCard

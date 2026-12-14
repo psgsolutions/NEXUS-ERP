@@ -48,6 +48,18 @@ import { doc, getDoc, getDocs, collection } from "firebase/firestore";
 import { can, canViewCost } from "@/lib/permissions";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
 import { SellingCostsCard } from "@/components/commerce/SellingCostsCard";
+import { ProjectFinanceCard } from "@/components/projects/ProjectFinanceCard";
+import {
+  applyFinanceExpenses,
+  computeProjectFinance,
+  financeExpenseGap,
+  financeInstallments,
+  normalizeFinance,
+  operatingExpensesOf,
+  projectReferencePrice,
+  type FinanceContext,
+  type ProjectFinanceInput,
+} from "@/lib/project-finance";
 import {
   normalizeSellingCosts,
   sellingCostCustomerOf,
@@ -171,6 +183,7 @@ export default function NewProjectPage() {
   const [documentItems, setDocumentItems] = useState<any[]>([]);
   const [projectLabors, setProjectLabors] = useState<any[]>([]);
   const [expenseRows, setExpenseRows] = useState<ProjectExpense[] | null>(null); // null = ชุดมาตรฐาน (อัตโนมัติทุกแถว)
+  const [financeInput, setFinanceInput] = useState<ProjectFinanceInput | null>(null); // null = ค่าเริ่มต้นตามโครงการ
   const [targetMargin, setTargetMargin] = useState(10);
   const [quotation, setQuotation] = useState<{ id: string; docNo: string } | null>(null);
   const [quoting, setQuoting] = useState(false);
@@ -232,13 +245,13 @@ export default function NewProjectPage() {
   const durationDays = daysBetween(startDate, endDate);
 
   // ค่าใช้จ่าย: อัตราอัตโนมัติคำนวณจากต้นทุนอุปกรณ์/ค่าแรง รูปแบบงาน และระยะเวลา
-  const directBudget = useMemo(() => computeProjectBudget(lines, { startDate, endDate }), [lines, startDate, endDate]);
+  const directBudget = useMemo(() => computeProjectBudget(lines, { startDate, endDate, vatRate: vatRate / 100 }), [lines, startDate, endDate, vatRate]);
   const expenseCtx: ExpenseContext = useMemo(() => ({
     sector: sectorType, typeCode: projectTypeCode, equipCost: directBudget.equipCost, laborCost: directBudget.laborCost, durationDays,
   }), [sectorType, projectTypeCode, directBudget.equipCost, directBudget.laborCost, durationDays]);
   const expenses = useMemo(() => resolveExpenses(expenseRows ?? defaultExpenses(expenseCtx), expenseCtx), [expenseRows, expenseCtx]);
 
-  const budget = useMemo(() => computeProjectBudget(lines, { startDate, endDate, expenses }), [lines, startDate, endDate, expenses]);
+  const budget = useMemo(() => computeProjectBudget(lines, { startDate, endDate, expenses, vatRate: vatRate / 100 }), [lines, startDate, endDate, expenses, vatRate]);
   const expenseAmounts = useMemo(() => Object.fromEntries(budget.expenseLines.map((e) => [e.id, e.amount])), [budget.expenseLines]);
   const contractValue = budget.grandTotalWithVat;
   const fiscalYear = govFiscalYear ?? fiscalYearOf(startDate);
@@ -266,6 +279,31 @@ export default function NewProjectPage() {
   const timeline = planInstallable && (planProfile.installments.length || planProfile.procurement === "rent")
     ? (planProfile.procurement === "rent" ? billingTimeline({ ...planProfile, installments: planInstallments }, startDate, planWarrantyStart) : timelineFromInstallments(planProfile.installments, startDate))
     : baseTimeline;
+
+  // แผนการเงินโครงการ (หลักประกัน กระแสเงินสด ดอกเบี้ย ค่าปรับ และราคากลาง Factor F)
+  const financeCtx: FinanceContext = useMemo(() => ({
+    sector: sectorType,
+    typeCode: projectTypeCode,
+    eBidding: isGov && methodCode(govMethod) === "e-bidding",
+    budgetAmount,
+    price: budget.totalRev,
+    equipCost: budget.equipCost,
+    laborCost: budget.laborCost,
+    otherExpenses: operatingExpensesOf(budget.expenseLines),
+    vatRate,
+    startDate,
+    durationDays,
+    warrantyMonths,
+    installments: financeInstallments(timeline, startDate),
+  }), [
+    sectorType, projectTypeCode, isGov, govMethod, budgetAmount,
+    budget.totalRev, budget.equipCost, budget.laborCost, budget.expenseLines,
+    vatRate, startDate, durationDays, warrantyMonths, timeline,
+  ]);
+  const financeNormalized = useMemo(() => normalizeFinance(financeInput, financeCtx), [financeInput, financeCtx]);
+  const financePlan = useMemo(() => computeProjectFinance(financeNormalized, financeCtx), [financeNormalized, financeCtx]);
+  const financeReference = useMemo(() => projectReferencePrice(financeNormalized, financeCtx), [financeNormalized, financeCtx]);
+  const financeGap = useMemo(() => financeExpenseGap(budget.expenseLines, financePlan), [budget.expenseLines, financePlan]);
   const planCtx: PlanContext = useMemo(() => ({
     sector: sectorType, contracted: stage === "CONTRACTED", method: isGov ? methodCode(govMethod) : "specific",
     planStart: today(), contractStart: startDate, durationDays, warrantyMonths, installable: planInstallable,
@@ -385,6 +423,7 @@ export default function NewProjectPage() {
       setDocumentItems(form.items);
       setProjectLabors(form.labors);
       if (Array.isArray(d.expenses) && d.expenses.length) setExpenseRows(d.expenses);
+      setFinanceInput(d.financePlan ?? null);
       if (d.targetMargin) setTargetMargin(Number(d.targetMargin));
       if (d.planProfile) setPlanProfile(normalizeProfile(d.planProfile, d.sectorType === "Private" ? "Private" : "Government"));
       if (d.planOverrides) setPlanOverrides(normalizeOverrides(d.planOverrides));
@@ -558,7 +597,7 @@ export default function NewProjectPage() {
     let items = documentItems;
     let labors = projectLabors;
     for (let pass = 0; pass < 4; pass++) {
-      const b = computeProjectBudget([...items.map(normalizeItemLine), ...labors.map(normalizeLaborLine)], { expenses });
+      const b = computeProjectBudget([...items.map(normalizeItemLine), ...labors.map(normalizeLaborLine)], { expenses, vatRate: vatRate / 100 });
       const target = priceForMargin(b.equipCost, b.laborCost, expenses, targetMargin);
       if (b.totalRev > 0) {
         const k = target / b.totalRev;
@@ -830,6 +869,7 @@ export default function NewProjectPage() {
         items: documentItems,
         labors: projectLabors,
         expenses,
+        financePlan: financeNormalized,
         targetMargin,
         timeline,
         ...(planInstallable ? { planProfile: planFull, planOverrides } : {}),
@@ -1296,6 +1336,21 @@ export default function NewProjectPage() {
           </p>
         )}
       </FormCard>
+
+      <ProjectFinanceCard
+        ctx={financeCtx}
+        input={financeNormalized}
+        plan={financePlan}
+        reference={financeReference}
+        gap={financeGap}
+        isCustomized={financeInput !== null}
+        onChange={setFinanceInput}
+        onReset={() => setFinanceInput(null)}
+        onApplyExpenses={() => {
+          setExpenseRows(applyFinanceExpenses(expenses, financePlan));
+          showToast("ใส่ต้นทุนการเงินตามแผนลงงบค่าใช้จ่ายโครงการแล้ว", false);
+        }}
+      />
 
       {canSeeCost && (
         <SellingCostsCard

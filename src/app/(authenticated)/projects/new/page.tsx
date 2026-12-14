@@ -45,8 +45,16 @@ import { SmartSelect } from "@/components/ui/SmartComponents";
 import { useAuth } from "@/context/AuthContext";
 import { db } from "@/lib/firebase-client";
 import { doc, getDoc, getDocs, collection } from "firebase/firestore";
-import { can } from "@/lib/permissions";
+import { can, canViewCost } from "@/lib/permissions";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
+import { SellingCostsCard } from "@/components/commerce/SellingCostsCard";
+import {
+  normalizeSellingCosts,
+  sellingCostCustomerOf,
+  sellingCostErrors,
+  type SellingCostLine,
+  type SellingCostStatus,
+} from "@/lib/selling-costs";
 import {
   DocSectionsEditor, ExpensesEditor, FIELD_W, Field, NumCell, SpecChoiceEditor, TimelineEditor, type DocSource, type SpecRow,
 } from "@/components/projects/ProjectPlanEditors";
@@ -166,6 +174,12 @@ export default function NewProjectPage() {
   const [targetMargin, setTargetMargin] = useState(10);
   const [quotation, setQuotation] = useState<{ id: string; docNo: string } | null>(null);
   const [quoting, setQuoting] = useState(false);
+  const canSeeCost = canViewCost(roles);
+  const [sellingCostLines, setSellingCostLines] = useState<SellingCostLine[]>([]);
+  const [sellingCostStatus, setSellingCostStatus] = useState<SellingCostStatus>("NONE");
+  const [sellingCostsLoadState, setSellingCostsLoadState] = useState<"loading" | "loaded" | "error">("loaded");
+  const [sellingCostsLoadError, setSellingCostsLoadError] = useState("");
+  const [importedQuotationId, setImportedQuotationId] = useState("");
 
   // ---------- 3: แผนงาน ----------
   const [timelineEdited, setTimelineEdited] = useState<TimelinePhase[] | null>(null); // null = ตามรูปแบบงาน
@@ -391,7 +405,11 @@ export default function NewProjectPage() {
         setMaintRounds(Number(d.maintenanceOf.rounds) || 4);
         loadMaintSource(d.maintenanceOf.projectDocId, false);
       }
-      if (d.quotationDocId) setQuotation({ id: d.quotationDocId, docNo: d.clientReference || d.quotationDocId });
+      if (d.quotationDocId) {
+        setQuotation({ id: d.quotationDocId, docNo: d.clientReference || d.quotationDocId });
+        if (canSeeCost) setSellingCostsLoadState("loading");
+        setImportedQuotationId(d.quotationDocId);
+      }
       setVisited(new Set(STEPS.map((_, i) => i)));
       setEditLoaded(true);
     })().catch((e) => {
@@ -465,6 +483,8 @@ export default function NewProjectPage() {
         setProjectName(data.projectName || data.subject || "");
         setClientReference(docNo);
         setQuotation({ id: headerSnap.id, docNo });
+        if (canSeeCost) setSellingCostsLoadState("loading");
+        setImportedQuotationId(headerSnap.id);
         // รูปแบบเก่าเก็บชื่อลูกค้าไว้ใน customerId: จับคู่กับรายชื่อลูกค้าตามชื่อ
         const byId = rawCustomers.find((c: any) => c.id === data.customerId);
         const byName = rawCustomers.find((c: any) => (c.customerName || c.name) === (data.customerName || data.customerId));
@@ -559,42 +579,157 @@ export default function NewProjectPage() {
     showToast(`ปรับราคาขายให้ได้กำไรสุทธิไม่ต่ำกว่า ${targetMargin}% และปัดราคาต่อหน่วยเป็นเลขกลมแล้ว`, false);
   };
 
+  const loadQuotationSellingCosts = async (qId: string) => {
+    if (!canSeeCost || !currentCompanyId || !qId) return;
+    setSellingCostsLoadState("loading");
+    setSellingCostsLoadError("");
+    try {
+      const res = await apiFetch(
+        `/api/quotations/${encodeURIComponent(qId)}/selling-costs?companyId=${encodeURIComponent(currentCompanyId)}`,
+      );
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) throw new Error(json.error || "โหลดข้อมูลค่าใช้จ่ายการขายไม่สำเร็จ");
+      setSellingCostLines(normalizeSellingCosts(json.lines));
+      setSellingCostStatus((json.status || "NONE") as SellingCostStatus);
+      setSellingCostsLoadState("loaded");
+    } catch (err: any) {
+      setSellingCostsLoadState("error");
+      setSellingCostsLoadError(err?.message || "โหลดข้อมูลค่าใช้จ่ายการขายไม่สำเร็จ");
+    }
+  };
+
+  useEffect(() => {
+    if (!importedQuotationId || !canSeeCost || !currentCompanyId) return;
+    loadQuotationSellingCosts(importedQuotationId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [importedQuotationId, canSeeCost, currentCompanyId]);
+
+  const matchedCustomerDoc = useMemo(
+    () => rawCustomers.find((c: any) => c.id === selectedCustomerId) || null,
+    [rawCustomers, selectedCustomerId],
+  );
+  const quotationLinesPayload = useMemo(
+    () => [
+      ...documentItems.map((it: any) => ({
+        itemType: it.itemType || "PRODUCT",
+        productId: it.productId || "",
+        sku: it.sku || "",
+        productName: it.name || "",
+        description: it.details || "",
+        details: it.details || "",
+        qty: Number(it.qty) || 0,
+        uom: it.unit || "ชิ้น",
+        costPrice: Number(it.cost) || 0,
+        unitPrice: Number(it.price) || 0,
+        discountType: it.discountType || "PERCENT",
+        discountValue: Number(it.discountValue) || 0,
+        whtRate: Number(it.whtRate) || 0,
+        isOptional: !!it.isOptional,
+        recipe: it.recipe || null,
+      })),
+      ...projectLabors
+        .filter((l: any) => l.name)
+        .map((l: any) => ({
+          itemType: "LABOR",
+          productName: l.name,
+          description: "",
+          qty: l.type === "per-point" ? Number(l.points) || 1 : 1,
+          uom: l.type === "per-point" ? "จุด" : "งาน",
+          costPrice: laborUnitCost(l),
+          unitPrice: Number(l.price) || 0,
+          discountType: "PERCENT",
+          discountValue: 0,
+          whtRate: 3,
+        })),
+    ],
+    [documentItems, projectLabors],
+  );
+  const quotationHeaderBase = useMemo(() => {
+    const cid = isNewCustomer ? "" : selectedCustomerId;
+    const taxId = matchedCustomerDoc?.taxId || matchedCustomerDoc?.customerTaxId || "";
+    const contact =
+      matchedCustomerDoc?.contactPerson ||
+      matchedCustomerDoc?.contact ||
+      matchedCustomerDoc?.primaryContact ||
+      siteContactName ||
+      "";
+    return {
+      customerId: cid,
+      customerName,
+      customerTaxId: taxId,
+      contactPerson: contact,
+      customerSnapshot: { customerId: cid, name: customerName, taxId, contactPerson: contact },
+      projectName,
+      quotationType: "PROJECT",
+      taxType: "EXCLUSIVE" as const,
+      currency: "THB",
+      exchangeRate: 1,
+      docDiscountType: "PERCENT" as const,
+      docDiscountValue: 0,
+      docDiscountAmount: 0,
+      discountTotal: 0,
+      referenceNo: isGov ? govEgpNo || govTorDocNo : pvtCustomerPO,
+      internalNotes: `สร้างจากหน้าสร้างโครงการ${projectId ? ` ${projectId}` : ""}`,
+    };
+  }, [
+    isNewCustomer,
+    selectedCustomerId,
+    matchedCustomerDoc,
+    siteContactName,
+    customerName,
+    projectName,
+    isGov,
+    govEgpNo,
+    govTorDocNo,
+    pvtCustomerPO,
+    projectId,
+  ]);
+  const sellingCostCustomer = useMemo(
+    () => sellingCostCustomerOf(quotationHeaderBase),
+    [quotationHeaderBase],
+  );
+  const sellingCostQuote = useMemo(
+    () => ({
+      lines: quotationLinesPayload,
+      taxType: quotationHeaderBase.taxType,
+      vatRate,
+      docDiscountType: quotationHeaderBase.docDiscountType,
+      docDiscountValue: quotationHeaderBase.docDiscountValue,
+    }),
+    [quotationLinesPayload, quotationHeaderBase.taxType, quotationHeaderBase.docDiscountType, quotationHeaderBase.docDiscountValue, vatRate],
+  );
+
   // ---------- ออก/ปรับปรุงใบเสนอราคาจากรายการ ----------
   const issueQuotation = async () => {
     if (!can(roles, "sales:edit")) return showToast("บัญชีของคุณไม่มีสิทธิ์ออกใบเสนอราคา", true);
     if (selectedCustomerId.trim().length < 2) { setStep(0); return showToast("กรุณาระบุลูกค้าก่อนออกใบเสนอราคา", true); }
     if (budget.equipCount + budget.laborCount === 0) return showToast("กรุณาเพิ่มรายการสินค้าหรืองานบริการก่อน", true);
+    const canSendSellingCosts = canSeeCost && sellingCostsLoadState === "loaded";
+    if (canSendSellingCosts && sellingCostLines.length > 0) {
+      const firstSellingErr = Object.values(sellingCostErrors(sellingCostLines, sellingCostCustomer))[0];
+      if (firstSellingErr) return showToast(`ค่าใช้จ่ายการขาย: ${firstSellingErr}`, true);
+    }
     const docDate = today();
     const vat = vatOf(budget.totalRev, vatRate);
-    const qLines = [
-      ...documentItems.map((it: any) => ({
-        itemType: it.itemType || "PRODUCT", productId: it.productId || "", sku: it.sku || "", productName: it.name || "",
-        description: it.details || "", details: it.details || "", qty: Number(it.qty) || 0, uom: it.unit || "ชิ้น",
-        costPrice: Number(it.cost) || 0, unitPrice: Number(it.price) || 0,
-        discountType: it.discountType || "PERCENT", discountValue: Number(it.discountValue) || 0, whtRate: Number(it.whtRate) || 0, isOptional: !!it.isOptional, recipe: it.recipe || null,
-      })),
-      ...projectLabors.filter((l: any) => l.name).map((l: any) => ({
-        itemType: "LABOR", productName: l.name, description: "", qty: l.type === "per-point" ? Number(l.points) || 1 : 1,
-        uom: l.type === "per-point" ? "จุด" : "งาน", costPrice: laborUnitCost(l), unitPrice: Number(l.price) || 0,
-        discountType: "PERCENT", discountValue: 0, whtRate: 3,
-      })),
-    ];
+    const qLines = quotationLinesPayload;
     const header = {
       docDate, date: docDate, validUntil: addDays(docDate, 30), validDays: 30,
-      customerId: isNewCustomer ? "" : selectedCustomerId, customerName,
-      customerSnapshot: { customerId: isNewCustomer ? "" : selectedCustomerId, name: customerName },
-      projectName, quotationType: "PROJECT", taxType: "EXCLUSIVE", currency: "THB", exchangeRate: 1,
+      ...quotationHeaderBase,
       subTotal: budget.totalRev, netTotal: budget.totalRev, vatAmount: vat, grandTotal: r2(budget.totalRev + vat), netPayable: r2(budget.totalRev + vat),
-      docDiscountType: "PERCENT", docDiscountValue: 0, docDiscountAmount: 0, discountTotal: 0,
-      referenceNo: isGov ? govEgpNo || govTorDocNo : pvtCustomerPO,
-      internalNotes: `สร้างจากหน้าสร้างโครงการ${projectId ? ` ${projectId}` : ""}`,
     };
     try {
       setQuoting(true);
       const res = await apiFetch(quotation ? `/api/quotations/${encodeURIComponent(quotation.id)}/save` : "/api/quotations/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ companyId: currentCompanyId, submit: false, header, lines: qLines, ...(isNewCustomer ? { newCustomer: { name: customerName } } : {}) }),
+        body: JSON.stringify({
+          companyId: currentCompanyId,
+          submit: false,
+          header,
+          lines: qLines,
+          ...(isNewCustomer ? { newCustomer: { name: customerName } } : {}),
+          ...(canSendSellingCosts ? { sellingCosts: sellingCostLines } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.error || "ออกใบเสนอราคาไม่สำเร็จ");
@@ -1161,6 +1296,20 @@ export default function NewProjectPage() {
           </p>
         )}
       </FormCard>
+
+      {canSeeCost && (
+        <SellingCostsCard
+          lines={sellingCostLines}
+          onChange={setSellingCostLines}
+          quote={sellingCostQuote}
+          customer={sellingCostCustomer}
+          status={importedQuotationId ? sellingCostStatus : "NONE"}
+          loadState={sellingCostsLoadState}
+          loadError={sellingCostsLoadError}
+          onRetry={importedQuotationId ? () => loadQuotationSellingCosts(importedQuotationId) : undefined}
+          readOnly={!can(roles, "sales:edit")}
+        />
+      )}
     </div>
   );
 

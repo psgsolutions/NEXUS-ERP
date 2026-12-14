@@ -10,6 +10,14 @@ import Link from "next/link";
 import { QUOTATION_DOC_DISCOUNT_DEFAULT, docDiscountTypeOf, quotationSummary, type DiscountType } from "@/lib/quotation-calc";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
 import { DocumentAttachmentsCard } from "@/components/commerce/DocumentAttachmentsCard";
+import { SellingCostsCard, type SellingCostHistoryEntry } from "@/components/commerce/SellingCostsCard";
+import {
+  normalizeSellingCosts,
+  sellingCostCustomerOf,
+  sellingCostErrors,
+  type SellingCostLine,
+  type SellingCostStatus,
+} from "@/lib/selling-costs";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { useCompanyProjects } from "@/hooks/useCompanyProjects";
 import { PAYMENT_TERMS, LEAD_SOURCES, DELIVERY_TERMS } from "@/lib/choices";
@@ -252,6 +260,18 @@ export default function QuotationEditPage() {
   const [isCreatingRevision, setIsCreatingRevision] = useState(false);
   const [isDuplicating, setIsDuplicating] = useState(false);
   const [isApproving, setIsApproving] = useState(false);
+
+  // ค่าใช้จ่ายการขาย (ภายใน): โหลดครั้งเดียวเมื่อเปิดใบเฉพาะผู้มีสิทธิ์ดูต้นทุน
+  const [sellingCostLines, setSellingCostLines] = useState<SellingCostLine[]>([]);
+  const [sellingCostSavedLines, setSellingCostSavedLines] = useState<SellingCostLine[]>([]);
+  const [sellingCostSavedTotal, setSellingCostSavedTotal] = useState<number | null>(null);
+  const [sellingCostStatus, setSellingCostStatus] = useState<SellingCostStatus>("NONE");
+  const [sellingCostHistory, setSellingCostHistory] = useState<SellingCostHistoryEntry[]>([]);
+  const [sellingCostCanApprove, setSellingCostCanApprove] = useState(false);
+  const [sellingCostsLoadState, setSellingCostsLoadState] = useState<"loading" | "loaded" | "error">("loading");
+  const [sellingCostsLoadError, setSellingCostsLoadError] = useState("");
+  const [savingSellingCosts, setSavingSellingCosts] = useState(false);
+  const [approvingSellingCosts, setApprovingSellingCosts] = useState(false);
 
   // Fetch Company Config for Settings (min GP threshold & price deviation warning)
   // อ่านเฉพาะเอกสารบริษัทตัวเอง (tenant rules ไม่อนุญาตให้ list companies ทั้งหมด)
@@ -539,11 +559,82 @@ export default function QuotationEditPage() {
     loadQuotation();
   }, [params.id, companyId]);
 
+  const applySellingCostsResponse = (json: any) => {
+    const loaded = normalizeSellingCosts(json.lines);
+    setSellingCostLines(loaded);
+    setSellingCostSavedLines(loaded);
+    setSellingCostStatus((json.status || "NONE") as SellingCostStatus);
+    setSellingCostSavedTotal(json.summary?.total ?? 0);
+    setSellingCostHistory(Array.isArray(json.history) ? json.history : []);
+    setSellingCostCanApprove(Boolean(json.canApprove));
+    setSellingCostsLoadState("loaded");
+    setSellingCostsLoadError("");
+  };
+
+  const loadSellingCosts = async () => {
+    if (!canSeeCost || !companyId || !params.id) return;
+    setSellingCostsLoadState("loading");
+    setSellingCostsLoadError("");
+    try {
+      const res = await apiFetch(
+        `/api/quotations/${encodeURIComponent(params.id)}/selling-costs?companyId=${encodeURIComponent(companyId)}`,
+      );
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) throw new Error(json.error || "โหลดข้อมูลค่าใช้จ่ายการขายไม่สำเร็จ");
+      applySellingCostsResponse(json);
+    } catch (err: any) {
+      setSellingCostsLoadState("error");
+      setSellingCostsLoadError(err?.message || "โหลดข้อมูลค่าใช้จ่ายการขายไม่สำเร็จ");
+    }
+  };
+
+  useEffect(() => {
+    if (!canSeeCost || !companyId || !params.id) return;
+    let cancelled = false;
+    setSellingCostsLoadState("loading");
+    setSellingCostsLoadError("");
+    (async () => {
+      try {
+        const res = await apiFetch(
+          `/api/quotations/${encodeURIComponent(params.id)}/selling-costs?companyId=${encodeURIComponent(companyId)}`,
+        );
+        const json = await res.json().catch(() => ({}));
+        if (cancelled) return;
+        if (!res.ok || !json.success) throw new Error(json.error || "โหลดข้อมูลค่าใช้จ่ายการขายไม่สำเร็จ");
+        applySellingCostsResponse(json);
+      } catch (err: any) {
+        if (cancelled) return;
+        setSellingCostsLoadState("error");
+        setSellingCostsLoadError(err?.message || "โหลดข้อมูลค่าใช้จ่ายการขายไม่สำเร็จ");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [params.id, companyId, canSeeCost]);
+
   // Calculation Engine
   // สูตรกลาง (src/lib/quotation-calc.ts) ตัวเดียวกับหน้าสร้าง/หน้าแก้และ server: ยอดบนจอตรงกับยอดที่บันทึกเสมอ
   const summary = useMemo(
     () => quotationSummary({ lines: items, taxType, vatRate, whtRate, docDiscountType, docDiscountValue }),
     [items, taxType, whtRate, vatRate, docDiscountType, docDiscountValue],
+  );
+
+  const sellingCostCustomer = useMemo(
+    () =>
+      sellingCostCustomerOf({
+        customerId: selectedCustomerId,
+        customerName: selectedCustomer ? getCustomerName(selectedCustomer) : customerSearchTerm.trim(),
+        customerTaxId,
+        contactPerson,
+        customerSnapshot,
+      }),
+    [selectedCustomerId, selectedCustomer, customerSearchTerm, customerTaxId, contactPerson, customerSnapshot],
+  );
+
+  const sellingCostQuote = useMemo(
+    () => ({ lines: items, taxType, vatRate, docDiscountType, docDiscountValue }),
+    [items, taxType, vatRate, docDiscountType, docDiscountValue],
   );
 
   const rainbow = getProfitRainbowColor(summary.profitMargin);
@@ -591,6 +682,7 @@ export default function QuotationEditPage() {
   // แก้ไขบนใบเดิมได้เฉพาะก่อนส่งลูกค้า (ร่าง / รออนุมัติ / ตีกลับ)
   // ส่งลูกค้าแล้ว = ล็อก ต้องออกฉบับแก้ไข (Revision), ได้งาน/ถูกแทนที่ = อ่านอย่างเดียว
   const isLocked = !["DRAFT", "PENDING_APPROVAL", "REJECTED"].includes(status);
+  const isSellingCostReadOnly = ["SUPERSEDED", "VOID", "CANCELLED"].includes(status) || !can(roles, "sales:edit");
   const canRevise = ["SENT", "ACCEPTED"].includes(status) && !linkedSo;
   // ได้งาน: แปลงใบที่ส่งลูกค้าแล้วเป็นใบสั่งขาย (รายการ ส่วนลด หัก ณ ที่จ่าย เลข PO ผู้ติดต่อ ส่งต่อทั้งหมด)
   const canConvert = status === "SENT" && !linkedSo && can(roles, "sales:edit");
@@ -630,6 +722,51 @@ export default function QuotationEditPage() {
     }
   };
 
+  const handleSaveSellingCosts = async () => {
+    if (!canSeeCost || !companyId || !params.id || sellingCostsLoadState !== "loaded") return;
+    const firstErr = Object.values(sellingCostErrors(sellingCostLines, sellingCostCustomer))[0];
+    if (firstErr) {
+      showAlert(`ค่าใช้จ่ายการขาย: ${firstErr}`, "ข้อมูลไม่ครบ", "warning");
+      return;
+    }
+    setSavingSellingCosts(true);
+    try {
+      const res = await apiFetch(`/api/quotations/${encodeURIComponent(params.id)}/selling-costs`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ companyId, action: "save", lines: sellingCostLines }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) throw new Error(json.error || "บันทึกค่าใช้จ่ายการขายไม่สำเร็จ");
+      applySellingCostsResponse(json);
+      showAlert("บันทึกค่าใช้จ่ายการขายสำเร็จ");
+    } catch (err: any) {
+      showAlert(err?.message || "บันทึกค่าใช้จ่ายการขายไม่สำเร็จ", "เกิดข้อผิดพลาด", "error");
+    } finally {
+      setSavingSellingCosts(false);
+    }
+  };
+
+  const handleApproveSellingCosts = async (expectedTotal: number) => {
+    if (!canSeeCost || !companyId || !params.id || sellingCostsLoadState !== "loaded") return;
+    setApprovingSellingCosts(true);
+    try {
+      const res = await apiFetch(`/api/quotations/${encodeURIComponent(params.id)}/selling-costs`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ companyId, action: "approve", expectedTotal }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) throw new Error(json.error || "อนุมัติค่าใช้จ่ายการขายไม่สำเร็จ");
+      applySellingCostsResponse(json);
+      showAlert("อนุมัติค่าใช้จ่ายการขายเรียบร้อยแล้ว");
+    } catch (err: any) {
+      showAlert(err?.message || "อนุมัติค่าใช้จ่ายการขายไม่สำเร็จ", "อนุมัติไม่สำเร็จ", "error");
+    } finally {
+      setApprovingSellingCosts(false);
+    }
+  };
+
   // Handle Save with Multi-channel Audit Trail (Patch 11 & 12)
   const handleSave = async (isSubmit: boolean = false, sendChannel?: 'EMAIL' | 'LINE' | 'DOWNLOAD' | 'SYSTEM') => {
     if (isLocked) {
@@ -652,6 +789,15 @@ export default function QuotationEditPage() {
     if (!companyId) {
       showAlert("ไม่พบรหัสบริษัท กรุณาเข้าสู่ระบบใหม่", "ข้อมูลไม่ครบ", "warning");
       return;
+    }
+    // ห้ามส่งคีย์ sellingCosts ถ้ายังโหลดไม่เสร็จหรือโหลดไม่สำเร็จ (ส่ง [] = ลบรายการเดิม)
+    const canSendSellingCosts = canSeeCost && sellingCostsLoadState === "loaded";
+    if (canSendSellingCosts && sellingCostLines.length > 0) {
+      const firstSellingErr = Object.values(sellingCostErrors(sellingCostLines, sellingCostCustomer))[0];
+      if (firstSellingErr) {
+        showAlert(`ค่าใช้จ่ายการขาย: ${firstSellingErr}`, "ข้อมูลไม่ครบ", "warning");
+        return;
+      }
     }
 
     try {
@@ -794,6 +940,7 @@ export default function QuotationEditPage() {
           lines: linesPayload,
           newCustomer,
           productWritebacks,
+          ...(canSendSellingCosts ? { sellingCosts: sellingCostLines } : {}),
           expectedVersion: version,
         }),
       });
@@ -811,6 +958,8 @@ export default function QuotationEditPage() {
 
       if (saved.status === "SENT") {
         router.push("/sales?tab=quotations");
+      } else if (canSendSellingCosts) {
+        await loadSellingCosts();
       }
     } catch (error: any) {
       console.error("Error saving quotation:", error);
@@ -1341,6 +1490,30 @@ export default function QuotationEditPage() {
       </div>
 
       </fieldset>
+
+      {/* ค่าใช้จ่ายการขาย (ภายใน): อยู่นอก fieldset เพื่อให้ใบที่ส่งแล้ว/ได้งานยังแก้และบันทึกแยกได้ · ฉบับที่ถูกแทนที่ดูได้อย่างเดียว */}
+      {canSeeCost && (
+        <SellingCostsCard
+          lines={sellingCostLines}
+          onChange={setSellingCostLines}
+          quote={sellingCostQuote}
+          customer={sellingCostCustomer}
+          status={sellingCostStatus}
+          history={sellingCostHistory}
+          canApprove={sellingCostCanApprove}
+          savedLines={sellingCostSavedLines}
+          savedTotal={sellingCostSavedTotal}
+          loadState={sellingCostsLoadState}
+          loadError={sellingCostsLoadError}
+          onRetry={loadSellingCosts}
+          readOnly={isSellingCostReadOnly}
+          standaloneSave={isLocked && !isSellingCostReadOnly}
+          onSaveStandalone={handleSaveSellingCosts}
+          savingStandalone={savingSellingCosts}
+          onApprove={handleApproveSellingCosts}
+          approving={approvingSellingCosts}
+        />
+      )}
 
       {/* แถว 5: เอกสารแนบ (อยู่นอก fieldset: ใบที่ล็อกแล้วยังเปิดดูไฟล์ได้ · การ์ดปิดการแนบ/ลบเองด้วย readOnly) */}
       <DocumentAttachmentsCard

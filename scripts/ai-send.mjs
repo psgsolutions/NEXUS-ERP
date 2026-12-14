@@ -116,17 +116,40 @@ mkdirSync(mailDir, { recursive: true });
 writeFileSync(inbox, header + task);
 console.log(`ส่งงานให้ ${target} แล้ว กำลังรอ (สูงสุด ${TIMEOUT_MIN} นาที) · ไฟล์งาน ${inbox}`);
 
-// Windows: agy/claude เป็น .cmd/.exe ต้องผ่าน shell · ทุก argument ไม่มีอักขระพิเศษนอกจากช่องว่างจึง quote ด้วย "" ได้
+// Windows: หาไฟล์จริงของคำสั่งก่อน เพราะ PATH ของ node อาจยังไม่มีโฟลเดอร์ที่เพิ่งติดตั้ง
+// .exe เรียกตรงไม่ผ่าน shell · .cmd (เช่น claude ที่ติดตั้งด้วย npm) ต้องผ่าน shell และ quote ด้วย "" (argument ไม่มี " อยู่ข้างใน)
+// ตั้งที่อยู่เองได้ด้วย AI_SEND_GEMINI_BIN / AI_SEND_CLAUDE_BIN
 const win = process.platform === "win32";
-const res = spawnSync(win ? `${cmd} ${cmdArgs.map((a) => `"${a}"`).join(" ")}` : cmd, win ? [] : cmdArgs, {
+const findWinBin = (name) => {
+  const override = process.env[`AI_SEND_${target.toUpperCase()}_BIN`];
+  if (override) return override;
+  try {
+    const found = execFileSync("where.exe", [name], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
+      .split(/\r?\n/).filter(Boolean);
+    const pick = found.find((f) => /\.exe$/i.test(f)) || found.find((f) => /\.cmd$/i.test(f));
+    if (pick) return pick;
+  } catch {
+    // ไม่อยู่ใน PATH ลองตำแหน่งที่ตัวติดตั้งใช้
+  }
+  const home = process.env.USERPROFILE || "";
+  const guesses = [
+    join(process.env.LOCALAPPDATA || "", name, "bin", `${name}.exe`),
+    join(home, ".local", "bin", `${name}.exe`),
+    join(process.env.APPDATA || "", "npm", `${name}.cmd`),
+  ];
+  return guesses.find((g) => existsSync(g)) || name;
+};
+const bin = win ? findWinBin(cmd) : cmd;
+const viaShell = win && !/\.exe$/i.test(bin);
+const res = spawnSync(viaShell ? `"${bin}" ${cmdArgs.map((a) => `"${a}"`).join(" ")}` : bin, viaShell ? [] : cmdArgs, {
   cwd: wt,
   encoding: "utf8",
-  shell: win,
+  shell: viaShell,
   timeout: (TIMEOUT_MIN + 2) * 60_000,
   maxBuffer: 64 * 1024 * 1024,
   env: { ...process.env, AI_SEND_DEPTH: "1" },
 });
-if (res.error) die(`เรียก ${cmd} ไม่สำเร็จ: ${res.error.message} (ติดตั้งและเข้าสู่ระบบ ${cmd} แล้วหรือยัง ดู docs/AI_WORKFLOW_TH.md ข้อ 7)`);
+if (res.error) die(`เรียก ${bin} ไม่สำเร็จ: ${res.error.message} (ติดตั้งและเข้าสู่ระบบ ${cmd} แล้วหรือยัง ดู docs/AI_WORKFLOW_TH.md ข้อ 7)`);
 
 // 4) เก็บผลเต็ม แล้วพิมพ์เฉพาะสรุป
 const outFile = inbox.replace(/\.md$/, ".result.json");

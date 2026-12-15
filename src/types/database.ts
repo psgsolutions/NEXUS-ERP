@@ -419,6 +419,9 @@ export interface Project extends BaseDocument {
   items?: ProjectItem[];
   approvals?: ProjectApproval[];
   budgetSummary?: ProjectBudget;
+  /** แผนการเงิน: ค่าที่กรอก + ยอดสรุปที่ server คำนวณ (ดู src/lib/project-finance.ts) */
+  financePlan?: import("@/lib/project-finance").ProjectFinanceInput | null;
+  financeSummary?: Omit<import("@/lib/project-finance").ProjectFinancePlan, "cashFlow"> & { reference?: NonNullable<ReturnType<typeof import("@/lib/project-finance").projectReferencePrice>> };
   governmentDetails?: GovernmentProjectDetails;
   privateDetails?: PrivateProjectDetails;
   documentChecklist?: ProjectChecklistItem[];

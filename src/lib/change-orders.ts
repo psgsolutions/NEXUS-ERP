@@ -6,7 +6,7 @@
  * ทุกคำขอเก็บค่าเดิม (before) และค่าใหม่ (after) เป็นประวัติ
  */
 
-import { computeProjectBudget, type ProjectLine } from "./project-budget";
+import { computeProjectBudget, milestoneAmounts, type ProjectLine } from "./project-budget";
 import { normalizeExpenses } from "./project-templates";
 import { milestoneStatus } from "./project-milestones";
 
@@ -104,10 +104,10 @@ const lineAmount = (l: any) => {
 /** งบประมาณ + งวดเงินใหม่จากรายการ (ใช้ค่าใช้จ่ายดำเนินงานเดิมของโครงการ) */
 function rebudget(project: any, items: ProjectLine[]) {
   const expenses = Array.isArray(project.expenses) && project.expenses.length ? normalizeExpenses(project.expenses) : undefined;
-  const budget = computeProjectBudget(items, { startDate: project.startDate, endDate: project.endDate, expenses });
-  const milestones = (Array.isArray(project.milestones) ? project.milestones : []).map((m: any) => ({
-    ...m, amount: r2((budget.grandTotalWithVat * num(m.weight)) / 100),
-  }));
+  const budget = computeProjectBudget(items, { startDate: project.startDate, endDate: project.endDate, expenses, vatRate: project.budgetSummary?.vatRate });
+  const raw: any[] = Array.isArray(project.milestones) ? project.milestones : [];
+  const amounts = milestoneAmounts(budget.grandTotalWithVat, raw.map((m) => num(m.weight)));
+  const milestones = raw.map((m: any, i: number) => ({ ...m, amount: amounts[i] }));
   return {
     items,
     budget: budget.totalRev, allocatedCost: budget.totalCost, grossProfit: budget.grossProfit, gpPercent: budget.gpPercent,

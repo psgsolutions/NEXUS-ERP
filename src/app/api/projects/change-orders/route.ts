@@ -12,6 +12,7 @@ import { notifyInTx } from "@/lib/notifications.server";
 import { CHANGEABLE_STATUSES, CHANGE_ORDER_TYPES, changeOrderPatch, normalizeChangeOrder } from "@/lib/change-orders";
 import { getCompanySettings } from "@/lib/company-settings.server";
 import { applyUnitFactors } from "@/lib/product-units.server";
+import { buildSellingCosts, sellingCostRef } from "@/lib/selling-costs.server";
 
 /**
  * [API-SERVER] การเปลี่ยนแปลงระหว่างดำเนินโครงการ
@@ -72,11 +73,18 @@ export async function POST(request: Request) {
           throw new ApiAuthError(409, `${docNo} แปลงเป็นใบสั่งขายแล้ว ให้ปรับที่ใบสั่งขายหรือออกใบลดหนี้/เพิ่มหนี้`);
         }
         const linesSnap = await tx.get(qRef.collection("lines"));
+        const sellingPrev = (await tx.get(sellingCostRef(companyId, qSnap.id))).data();
         // ตัวแปลงหน่วยจากข้อมูลสินค้า เหมือนบันทึกใบเสนอราคาปกติ (สต็อกนับเป็นหน่วยเล็กสุด)
         const lines = await applyUnitFactors(companyId, normalizeLines(projectItemsToQuotationLines(p.items)), "uom");
         if (!lines.some((l) => l.itemType !== "GROUP_HEADER")) throw new ApiAuthError(400, "โครงการไม่มีรายการ");
         const totals = quotationTotals(lines, q.taxType, q.docDiscountAmount, vatRate);
         const changeSummary = `${co.coNo}: ${co.summary || ""} — ${co.reason || ""}`.slice(0, 500);
+
+        // ค่าใช้จ่ายการขาย (ภายใน) คิดยอดใหม่ตามรายการที่ปรับ
+        const writeSelling = (quotationId: string, resetApproval: boolean) => {
+          const selling = buildSellingCosts({ quotationId, companyId, header: { ...q, ...totals }, quoteLines: lines, vatRate, prev: sellingPrev, user: apiUser, resetApproval });
+          if (selling) tx.set(sellingCostRef(companyId, quotationId), selling);
+        };
 
         let out: { mode: "revision" | "updated"; quotationId: string; docNo: string };
         if (REVISABLE.includes(status)) {
@@ -85,12 +93,14 @@ export async function POST(request: Request) {
             companyId, origRef: qRef, orig: q, origId: qSnap.id, newRef, oldLines: [], lines, totals,
             uid: apiUser.uid, changeSummary, extra: { changeOrderRef: { projectDocId: docId, coId: coRef.id, coNo: co.coNo } },
           });
+          writeSelling(newRef.id, true);
           out = { mode: "revision", quotationId: newRef.id, docNo: r.newDocNo };
         } else if (["DRAFT", "REJECTED", "PENDING_APPROVAL"].includes(status)) {
           linesSnap.forEach((d) => tx.delete(d.ref));
           lines.forEach((l) => tx.set(qRef.collection("lines").doc(), l));
           // รออนุมัติอยู่: เนื้อหาเปลี่ยน ต้องส่งอนุมัติใหม่
           tx.update(qRef, { ...totals, ...(status === "PENDING_APPROVAL" ? { status: "DRAFT" } : {}), lastChangeOrderNo: co.coNo, updatedAt: now, updatedBy: apiUser.uid });
+          writeSelling(qSnap.id, false);
           out = { mode: "updated", quotationId: qSnap.id, docNo };
         } else {
           throw new ApiAuthError(409, `${docNo} อยู่ในสถานะที่ปรับไม่ได้`);

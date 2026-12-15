@@ -6,6 +6,7 @@ import { adminDb } from "@/lib/firebase-admin";
 import { getCompanySettings } from "@/lib/company-settings.server";
 import { vatIncludedRate } from "@/lib/vat-markup";
 import { can } from "@/lib/permissions";
+import { buildSellingCosts, readSellingCostInput, sellingCostPending, sellingCostRef } from "@/lib/selling-costs.server";
 import { auditServer } from "@/services/audit.server";
 import { isStaleVersion, STALE_MESSAGE } from "@/lib/doc-version";
 import {
@@ -44,6 +45,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const { vatRate } = await getCompanySettings(companyId);
     Object.assign(header, quotationTotals(header, lines, vatRate));
     header.productIds = productIdsOf(lines);
+    const sellingInput = await readSellingCostInput(companyId, apiUser.roles, body.sellingCosts);
     const submit = body.submit === true;
     const requiresApproval = body.requiresApproval === true;
     const ref = adminDb.doc(`companies/${companyId}/quotations/${id}`);
@@ -68,10 +70,14 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       }
       const threshold = submit ? await companyGpThreshold(tx, companyId) : 0;
       const existingLines = await tx.get(ref.collection("lines"));
+      const sellingSnap = await tx.get(sellingCostRef(companyId, id));
 
       // ---- สถานะใหม่ ----
       const gp = submit ? grossProfitPercent(lines, header.docDiscountAmount, vatIncludedRate(header.taxType, vatRate)) : null;
-      const nextStatus = submit ? submitStatus(gp!, threshold, requiresApproval, overQuoteLimit(apiUser.roles, quoteLimitAmount(header, lines, vatRate))) : curStatus;
+      // ค่าใช้จ่ายการขาย (ภายใน): คิดยอดใหม่ตามราคาล่าสุด ถ้ายังไม่อนุมัติ ต้องให้ผู้บริหารอนุมัติก่อนส่งลูกค้า
+      const selling = buildSellingCosts({ quotationId: id, companyId, header: { ...cur, ...header }, quoteLines: lines, vatRate, prev: sellingSnap.data(), input: sellingInput, user: apiUser });
+      const needApproval = requiresApproval || sellingCostPending(selling);
+      const nextStatus = submit ? submitStatus(gp!, threshold, needApproval, overQuoteLimit(apiUser.roles, quoteLimitAmount(header, lines, vatRate))) : curStatus;
 
       // ---- เขียน ----
       if (!header.customerId && body.newCustomer?.name) {
@@ -87,8 +93,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       });
       existingLines.forEach((d) => tx.delete(d.ref));
       lines.forEach((l) => tx.set(ref.collection("lines").doc(), l));
+      if (selling) tx.set(sellingSnap.ref, selling);
       writeProductWritebacks(tx, companyId, apiUser.roles, body.productWritebacks);
-      tx.set(ref.collection("audit_logs").doc(), auditEntry(apiUser.uid, apiUser.email || apiUser.uid, submit, nextStatus, body.sendChannel, gp, requiresApproval, false));
+      tx.set(ref.collection("audit_logs").doc(), auditEntry(apiUser.uid, apiUser.email || apiUser.uid, submit, nextStatus, body.sendChannel, gp, needApproval, false));
       if (nextStatus === "PENDING_APPROVAL" && curStatus !== "PENDING_APPROVAL") {
         notifyPendingApproval(tx, companyId, id, docNo, header.customerName || cur.customerName, header.grandTotal ?? cur.grandTotal, gp, apiUser.uid);
       }

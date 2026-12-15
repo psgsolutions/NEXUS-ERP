@@ -21,9 +21,10 @@ import { ContractPanel } from "@/components/projects/ContractPanel";
 import { BoqPurchasePanel } from "@/components/projects/BoqPurchasePanel";
 import { ProjectBillingPanel } from "@/components/projects/ProjectBillingPanel";
 import { ProjectCostPanel } from "@/components/projects/ProjectCostPanel";
+import { ProjectFinanceSummaryCard } from "@/components/projects/ProjectFinanceCard";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
 import { apiFetch } from "@/lib/api-client";
-import { can } from "@/lib/permissions";
+import { can, canViewCost } from "@/lib/permissions";
 import { ProjectPlanTracker } from "@/components/projects/ProjectPlanTracker";
 import { computeProjectBudget } from "@/lib/project-budget";
 import {
@@ -101,6 +102,7 @@ export default function ProjectDetailPage() {
   );
 
   const canEditProject = can(roles, "projects:edit");
+  const canSeeCost = canViewCost(roles);
   const isOwner = p?.createdBy === user?.uid;
   // ผู้บริหาร (projects:approve) แก้ไข/ยกเลิกแทนผู้สร้างได้
   const isAdmin = can(roles, "projects:approve");
@@ -313,6 +315,9 @@ export default function ProjectDetailPage() {
         <p className="text-[12px] text-white/40">ต้นทุนจริงด้านล่างคำนวณจากใบสั่งซื้อโครงการ ผู้รับเหมา ใบเบิกค่าใช้จ่ายที่ระบุโครงการ ค่าใช้จ่ายหน้างาน และสินค้าที่เบิกจากคลังตามใบสั่งขายของโครงการ</p>
       </FormCard>
     </div>
+    {canSeeCost && p.financeSummary && (
+      <ProjectFinanceSummaryCard summary={p.financeSummary} isGov={p.sectorType === "Government"} />
+    )}
     {!isLegacy && <ProjectCostPanel companyId={companyId || ""} docId={docId} budget={costBudget} revenue={budget.totalRev} />}
     </div>
   );

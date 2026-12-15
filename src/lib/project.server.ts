@@ -2,7 +2,9 @@ import { adminDb } from "./firebase-admin";
 import { getRecord } from "@/lib/master-store.server";
 import type { ApiUser } from "./api-auth";
 import { PROJECT_TYPE_CONFIGS, ProjectTypeCode } from "@/types/database";
-import { computeProjectBudget, normalizeItemLine, normalizeLaborLine } from "./project-budget";
+import { computeProjectBudget, milestoneAmounts, normalizeItemLine, normalizeLaborLine } from "./project-budget";
+import { computeProjectFinance, financeInstallments, normalizeFinance, operatingExpensesOf, projectReferencePrice } from "./project-finance";
+import { getCompanySettings } from "./company-settings.server";
 import { milestoneStatus } from "./project-milestones";
 import { billingTimeline, checkPlan, generatePlan, methodCode, normalizeOverrides, normalizeProfile, normalizeTemplate, timelineFromInstallments } from "./project-plan";
 import { normalizeSpecChoices } from "./spec-library";
@@ -85,7 +87,8 @@ export async function buildProjectFields(body: any, apiUser: ApiUser, companyId:
   const laborLines = rawLabors.map(normalizeLaborLine);
   const lines = [...itemLines, ...laborLines].filter((l) => l.kind === "GROUP" || l.name);
   const expenses = normalizeExpenses(body.expenses);
-  const budget = computeProjectBudget(lines, { startDate, endDate, expenses });
+  const { vatRate } = await getCompanySettings(companyId);
+  const budget = computeProjectBudget(lines, { startDate, endDate, expenses, vatRate: vatRate / 100 });
 
   // ---- แผนงาน -> งวดงาน (งวดเงิน = สัดส่วน × มูลค่ารวม VAT) ----
   // ---- แม่แบบแผนงาน (งานติดตั้ง): งวดงานกำหนดช่วงงาน · กฎระดับ "หยุด" ห้ามส่งอนุมัติ ----
@@ -124,13 +127,30 @@ export async function buildProjectFields(body: any, apiUser: ApiUser, companyId:
     if (tErr) return { ok: false, error: tErr };
   }
   const contractValue = budget.grandTotalWithVat;
+  const amounts = milestoneAmounts(contractValue, timeline.map((p) => p.weight));
   const milestones = timeline.map((p, i) => {
     const m = {
       id: p.id, seq: i + 1, name: p.name, startDate: p.startDate, endDate: p.endDate,
-      weight: p.weight, amount: Math.round(contractValue * p.weight) / 100, progress: 0, note: "",
+      weight: p.weight, amount: amounts[i], progress: 0, note: "",
     };
     return { ...m, status: milestoneStatus(m) };
   });
+
+  // ---- แผนการเงิน (หลักประกัน กระแสเงินสด ดอกเบี้ย) — คำนวณซ้ำที่ server เก็บเฉพาะค่าที่กรอกและยอดสรุป ----
+  let finance: Record<string, any> = {};
+  if (body.financePlan && typeof body.financePlan === "object") {
+    const ctx = {
+      sector: sectorType as "Government" | "Private", typeCode, eBidding: sectorType === "Government" && methodCode(body.governmentDetails?.procurementMethod) === "e-bidding",
+      budgetAmount: Math.max(0, Number(body.governmentDetails?.budgetAmount) || 0), price: budget.totalRev, equipCost: budget.equipCost, laborCost: budget.laborCost,
+      otherExpenses: operatingExpensesOf(budget.expenseLines), vatRate, startDate, durationDays, warrantyMonths: warrantyMonthsN,
+      installments: financeInstallments(timeline, startDate),
+    };
+    const financePlan = normalizeFinance(body.financePlan, ctx);
+    const { cashFlow: _cashFlow, ...summary } = computeProjectFinance(financePlan, ctx);
+    const reference = projectReferencePrice(financePlan, ctx);
+    // {} = ผู้ใช้ยังไม่ปรับเอง: ไม่ตรึงค่าเริ่มต้น เพื่อให้เปลี่ยนตามวงเงินและวิธีจัดซื้อเมื่อแก้โครงการ
+    finance = { financePlan: Object.keys(body.financePlan).length ? financePlan : null, financeSummary: { ...summary, ...(reference ? { reference } : {}) } };
+  }
 
   // ---- รายละเอียดโครงการ ----
   const rawDoc = body.docSections && typeof body.docSections === "object" ? body.docSections : {};
@@ -196,6 +216,7 @@ export async function buildProjectFields(body: any, apiUser: ApiUser, companyId:
     targetMargin: Math.min(90, Math.max(0, Number(body.targetMargin) || 0)),
     warrantyMonths: Math.min(120, Math.max(0, Math.round(Number(body.warrantyMonths) || 0))),
     milestones,
+    ...finance,
     // แม่แบบแผนงาน: ข้อมูลระบบ/หน้างาน การปรับแผนเอง และแผนงานที่สร้างได้ล่าสุด (ไว้ติดตามงาน)
     ...(planProfile ? { planProfile, planOverrides, plan: planSnapshot } : {}),
     docSections,

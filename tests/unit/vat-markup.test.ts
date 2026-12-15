@@ -109,6 +109,20 @@ describe("withAutoPrice", () => {
     expect(repriceForTaxType([line], "INCLUSIVE_AUTO", "EXCLUSIVE", 7)[0].price).toBe(99.5);
   });
 
+  it("โหมดรวม VAT: บวก VAT ตรงสตางค์ และสลับโหมดแล้วได้ราคาเดิม", () => {
+    expect(withAutoPrice({ price: 100, name: "ก" }, undefined, 7)).toEqual({ price: 107, name: "ก" });
+    expect(withAutoPrice({ price: 99.5 }, undefined, 7)).toEqual({ price: 106.47 });
+    expect(withAutoPrice({ price: 100 }, undefined, 10).price).toBe(110);
+    expect(withAutoPrice({ price: 0 }, undefined, 7)).toEqual({ price: 0 });
+    for (const price of [0.01, 1, 99.5, 99.99, 1234.56]) {
+      expect(repriceForTaxType([withAutoPrice({ price }, undefined, 7)], "INCLUSIVE", "EXCLUSIVE", 7)[0].price).toBe(price);
+    }
+  });
+
+  it("โหมดรวม VAT ต่อชิ้น: ปัดขึ้นเป็นบาทเต็มเหมือนเดิมแม้ส่งอัตราที่รวมอยู่มาด้วย", () => {
+    expect(withAutoPrice({ price: 99.5 }, 7, 7)).toEqual({ price: 107, vatMarkup: { before: 99.5, after: 107 } });
+  });
+
   it("โหมดอื่น หรือยังไม่มีราคา ไม่เปลี่ยนอะไร", () => {
     expect(withAutoPrice({ price: 99.5 }, undefined)).toEqual({ price: 99.5 });
     expect(withAutoPrice({ price: 0 }, 7)).toEqual({ price: 0 });

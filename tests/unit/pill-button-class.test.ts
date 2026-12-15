@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { pillButtonClass } from "@/components/ui/Base";
+
+// Base.tsx ใช้ useChoiceUsage ซึ่งอ่านผู้ใช้ปัจจุบัน · เทสต์นี้ไม่ต้องเปิด Firebase
+vi.mock("@/context/AuthContext", () => ({ useAuth: () => ({}) }));
 
 describe("pillButtonClass", () => {
   it("ใช้ความสูงกลางของปุ่มเล็กเมื่อไม่ระบุ", () => {

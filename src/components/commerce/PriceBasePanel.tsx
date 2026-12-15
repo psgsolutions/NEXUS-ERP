@@ -14,12 +14,12 @@ const money = (v: number | null | undefined) => (v === null || v === undefined ?
  * ใช้แล้วบันทึกฐานที่ใช้ไว้ในบรรทัด (priceBase) · ต้นทุนของบรรทัดเปลี่ยนเป็นต้นทุนจริงของ Lot ที่หยิบ (ผู้เห็นต้นทุน)
  * ราคาที่ผู้ขายพิมพ์เองไม่ถูกเขียนทับ จนกว่าจะคลิกฐานใหม่
  */
-export function PriceBasePanel({ productId, qty, customerId, currentPrice, currentBase, disabled, onApply }: {
-  productId: string; qty: number; customerId?: string; currentPrice: number; currentBase?: string; disabled?: boolean;
+export function PriceBasePanel({ productId, qty, unit, customerId, currentPrice, currentBase, disabled, onApply }: {
+  productId: string; qty: number; unit?: string; customerId?: string; currentPrice: number; currentBase?: string; disabled?: boolean;
   onApply: (v: { price: number; priceBase: PriceBaseKey; cost?: number }) => void;
 }) {
   const { companyId } = useAuth();
-  const [data, setData] = useState<any>(null);
+  const [fetched, setData] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   useEffect(() => {
     if (!companyId || !productId) return;
@@ -27,15 +27,17 @@ export function PriceBasePanel({ productId, qty, customerId, currentPrice, curre
     const t = setTimeout(async () => {
       setLoading(true);
       try {
-        const r = await apiFetch("/api/pricing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId, action: "bases", productId, qty: Math.max(1, Number(qty) || 1), customerId: customerId || "" }) });
+        const r = await apiFetch("/api/pricing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId, action: "bases", productId, qty: Math.max(1, Number(qty) || 1), unit: unit || "", customerId: customerId || "" }) });
         const d = await r.json().catch(() => ({}));
-        if (!off) setData(d.success ? d : null);
+        if (!off) setData(d.success ? { ...d, _for: `${productId}|${unit || ""}` } : null);
       } finally { if (!off) setLoading(false); }
     }, 350);
     return () => { off = true; clearTimeout(t); };
-  }, [companyId, productId, qty, customerId]);
+  }, [companyId, productId, qty, unit, customerId]);
 
   if (!productId) return null;
+  // เปลี่ยนหน่วย/สินค้าแล้วผลใหม่ยังไม่มา: ห้ามให้กดราคาของหน่วยเดิม
+  const data = fetched && fetched._for === `${productId}|${unit || ""}` ? fetched : null;
   if (loading && !data) return <p className="text-[11px] text-white/50 flex items-center gap-1.5"><Loader2 size={11} className="animate-spin" /> กำลังคำนวณราคาแนะนำ…</p>;
   if (!data) return null;
   const list: BaseSuggestion[] = data.suggestions || [];
@@ -49,7 +51,7 @@ export function PriceBasePanel({ productId, qty, customerId, currentPrice, curre
         {seeCost && data.unitCost !== null && <span className="font-mono text-[11px] text-white/55">ทุนจริง {money(data.unitCost)}</span>}
       </div>
       {below && <p className="text-[11px] font-bold text-danger">ราคาขายต่ำกว่าต้นทุนจริงของ Lot ที่จะถูกตัด</p>}
-      {data.shortQty > 0 && <p className="text-[11px] text-warning">สต็อกไม่พอ {data.shortQty} — ส่วนที่ขาดคิดจากราคาซื้อล่าสุด/ต้นทุนเฉลี่ย</p>}
+      {data.shortQty > 0 && <p className="text-[11px] text-warning">สต็อกไม่พอ {data.shortQty} {data.baseUnit} — ส่วนที่ขาดคิดจากราคาซื้อล่าสุด/ต้นทุนเฉลี่ย</p>}
       <div className="grid grid-cols-1 gap-1">
         {list.filter((s) => s.available).map((s) => {
           const on = currentBase === s.key && Math.abs((s.price || 0) - currentPrice) < 0.005;

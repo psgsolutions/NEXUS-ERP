@@ -4,12 +4,17 @@ import React, { useState, useEffect, useRef } from "react";
 import { FloatingLayer } from "@/components/ui/FloatingLayer";
 import { Truck, ChevronDown, Check, Tag } from "lucide-react";
 import { PillButton, cn } from "@/components/ui/Base";
-import { fetchSupplierPriceHistory, SupplierPriceRecord } from "@/lib/procurement-service";
+import { apiFetch } from "@/lib/api-client";
+import type { SupplierPriceRecord } from "@/lib/supplier-price-history";
 import { useAuth } from "@/context/AuthContext";
 
 interface SupplierPriceSelectorProps {
-  productId?: string;
-  productName?: string;
+  productId: string;
+  /** หน่วยของบรรทัด: ราคาที่ได้เป็นราคาต่อหน่วยนี้ */
+  unit?: string;
+  /** สกุลเงินและโหมด VAT ของเอกสารซื้อ · ไม่ส่ง = บาท ก่อน VAT */
+  exchangeRate?: number;
+  vatInclusive?: boolean;
   onSelectPrice: (price: number, supplierName?: string, supplierId?: string) => void;
   className?: string;
   /** แสดงข้อความเมื่อยังไม่มีประวัติราคา (ใช้ในแผงรายละเอียด) */
@@ -18,7 +23,9 @@ interface SupplierPriceSelectorProps {
 
 export function SupplierPriceSelector({
   productId,
-  productName,
+  unit,
+  exchangeRate,
+  vatInclusive,
   onSelectPrice,
   className,
   emptyText
@@ -29,6 +36,7 @@ export function SupplierPriceSelector({
   const [history, setHistory] = useState<SupplierPriceRecord[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const anchorRef = useRef<HTMLDivElement>(null);
   const floatingRef = useRef<HTMLDivElement>(null);
 
@@ -42,38 +50,26 @@ export function SupplierPriceSelector({
     return () => document.removeEventListener("mousedown", onDown);
   }, [isOpen]);
 
-  const targetId = productId || productName;
-
+  // อ่านเฉพาะตอนเปิดดู (ประหยัดโควตาฐานข้อมูล) · server แปลงราคาเป็นหน่วย สกุลเงิน และโหมด VAT ของบรรทัด
   useEffect(() => {
-    if (!targetId || !currentCompanyId) {
-      setHistory([]);
-      return;
-    }
-
+    if (!isOpen || !productId || !currentCompanyId) return;
     let isMounted = true;
+    setHistory([]);
+    setFailed(false);
     setLoading(true);
-
-    fetchSupplierPriceHistory(targetId, currentCompanyId)
-      .then((records) => {
-        if (isMounted) {
-          setHistory(records);
-        }
+    apiFetch("/api/pricing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId: currentCompanyId, action: "supplierPrices", productId, unit: unit || "", exchangeRate, vatInclusive: !!vatInclusive }) })
+      .then((res) => res.json())
+      .then((d) => {
+        if (!isMounted) return;
+        if (d.success) setHistory(d.records || []);
+        else setFailed(true);
       })
-      .catch((err) => {
-        console.error("Failed to load supplier price history:", err);
-      })
-      .finally(() => {
-        if (isMounted) setLoading(false);
-      });
+      .catch(() => { if (isMounted) setFailed(true); })
+      .finally(() => { if (isMounted) setLoading(false); });
+    return () => { isMounted = false; };
+  }, [isOpen, productId, unit, exchangeRate, vatInclusive, currentCompanyId]);
 
-    return () => {
-      isMounted = false;
-    };
-  }, [targetId, currentCompanyId]);
-
-  if (!targetId || history.length === 0) {
-    return emptyText && !loading ? <p className={cn("text-[12px] text-white/50", className)}>{emptyText}</p> : null;
-  }
+  if (!productId) return null;
 
   return (
     <div ref={anchorRef} className={cn("relative inline-block", className)}>
@@ -85,7 +81,7 @@ export function SupplierPriceSelector({
         title="เปรียบเทียบราคาซัพพลายเออร์ย้อนหลัง"
       >
         <Truck size={13} className="text-nexus-teal" />
-        <span>ราคาเปรียบเทียบ ({history.length})</span>
+        <span>ราคาเปรียบเทียบ</span>
         <ChevronDown size={12} className={cn("transition-transform duration-200", isOpen && "rotate-180")} />
       </PillButton>
 
@@ -99,6 +95,11 @@ export function SupplierPriceSelector({
           </div>
 
           <div className="space-y-1.5 max-h-56 overflow-y-auto custom-scrollbar">
+            {history.length === 0 && (
+              <p className="text-[12px] text-white/50 px-1 py-2">
+                {loading ? "กำลังโหลดราคา..." : failed ? "โหลดราคาไม่สำเร็จ ปิดแล้วเปิดใหม่อีกครั้ง" : emptyText || "ยังไม่มีประวัติราคา"}
+              </p>
+            )}
             {history.map((rec, idx) => (
               <div
                 key={idx}
@@ -112,16 +113,17 @@ export function SupplierPriceSelector({
                   <p className="text-[12px] font-bold text-white group-hover:text-nexus-teal truncate">
                     {rec.supplierName}
                   </p>
-                  {rec.poCode && (
+                  {(rec.docNo || rec.date) && (
                     <p className="text-[11px] text-white/40 font-mono">
-                      {rec.poCode} {rec.date ? `(${rec.date})` : ""}
+                      {rec.docNo} {rec.date ? `(${rec.date})` : ""}
                     </p>
                   )}
                 </div>
 
                 <div className="text-right shrink-0">
                   <span className="text-[14px] font-black font-mono text-nexus-teal">
-                    ฿{rec.price.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    {exchangeRate && exchangeRate !== 1 ? "" : "฿"}{rec.price.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    <span className="text-[11px] font-bold text-white/50">/{rec.unit}</span>
                   </span>
                   <p className="text-[11px] text-white/50 group-hover:text-nexus-teal font-bold flex items-center justify-end gap-0.5">
                     <Check size={10} /> เลือกราคานี้

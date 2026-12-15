@@ -221,7 +221,7 @@ export function SupplierModal({ isOpen, onClose, onSave, initialData }: Supplier
                 <FormCard title="วิธีการชำระเงินและข้อมูลการเงิน" icon={<Landmark size={16} className="text-warning" />} accent="amber" className="animate-in fade-in slide-in-from-right-4">
                   <div className="space-y-3">
                     <FormField label="วิธีการรับเงิน / ชำระเงิน" required>
-                      <PillSelect value={form.payment_method} onChange={(e) => setForm({...form, payment_method: e.target.value})} className="w-full h-8 text-nexus-teal">
+                      <PillSelect usageKey="supplier-payment-method" value={form.payment_method} onChange={(e) => setForm({...form, payment_method: e.target.value})} className="w-full h-8 text-nexus-teal">
                         <option value="TRANSFER">โอนเงินผ่านบัญชีธนาคาร</option>
                         <option value="CHEQUE">รับด้วยเช็ค</option>
                         <option value="CASH">ชำระด้วยเงินสด</option>
@@ -231,7 +231,7 @@ export function SupplierModal({ isOpen, onClose, onSave, initialData }: Supplier
                     {form.payment_method === "TRANSFER" && (
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3 animate-in fade-in duration-300">
                         <FormField label="ธนาคาร" required className="md:col-span-2">
-                          <PillSelect value={form.bank_name} onChange={(e) => setForm({...form, bank_name: e.target.value})} className="w-full h-8">
+                          <PillSelect usageKey="supplier-bank" value={form.bank_name} onChange={(e) => setForm({...form, bank_name: e.target.value})} className="w-full h-8">
                             <option value="">เลือกธนาคาร...</option>
                             {BANKS.map(b => <option key={b} value={b}>{b}</option>)}
                           </PillSelect>
@@ -310,7 +310,7 @@ export function SupplierModal({ isOpen, onClose, onSave, initialData }: Supplier
               </div>
               <div className="space-y-6">
                 <FormField label="เครดิตเทอม">
-                  <PillSelect value={form.payment_term} onChange={(e) => setForm({...form, payment_term: e.target.value})} className="w-full h-8">
+                  <PillSelect noUsageSort value={form.payment_term} onChange={(e) => setForm({...form, payment_term: e.target.value})} className="w-full h-8">
                     <option>Cash</option>
                     <option>7 Days</option>
                     <option>15 Days</option>

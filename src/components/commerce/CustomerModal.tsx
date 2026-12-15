@@ -177,14 +177,14 @@ export function CustomerModal({ isOpen, onClose, onSave, initialData }: Customer
                         <PillInput value={form.tax_id} onChange={(e) => setForm({...form, tax_id: e.target.value})} placeholder="13 หลัก..." className="w-full h-8 font-mono" />
                       </FormField>
                       <FormField label="ประเภทลูกค้า">
-                        <PillSelect value={form.type} onChange={(e) => setForm({...form, type: e.target.value as CustomerType})} className="w-full h-8">
+                        <PillSelect usageKey="customer-type" value={form.type} onChange={(e) => setForm({...form, type: e.target.value as CustomerType})} className="w-full h-8">
                           <option value="company">นิติบุคคล</option>
                           <option value="government">หน่วยงานราชการ</option>
                           <option value="person">บุคคลธรรมดา</option>
                         </PillSelect>
                       </FormField>
                       <FormField label="กลุ่มอุตสาหกรรม">
-                        <PillSelect value={form.industry} onChange={(e) => setForm({...form, industry: e.target.value})} className="w-full h-8">
+                        <PillSelect usageKey="customer-industry" value={form.industry} onChange={(e) => setForm({...form, industry: e.target.value})} className="w-full h-8">
                           {BUSINESS_GROUPS.map(g => <option key={g} value={g}>{g}</option>)}
                         </PillSelect>
                       </FormField>
@@ -321,7 +321,7 @@ export function CustomerModal({ isOpen, onClose, onSave, initialData }: Customer
                 <div className={cn("w-2 h-2 rounded-full", form.status === 'active' ? 'bg-nexus-teal shadow-neon-teal' : 'bg-warning')} />
               </div>
               <div className="space-y-4">
-                <PillSelect value={form.status} onChange={(e) => setForm({...form, status: e.target.value as CustomerStatus})} className="w-full">
+                <PillSelect noUsageSort value={form.status} onChange={(e) => setForm({...form, status: e.target.value as CustomerStatus})} className="w-full">
                   <option value="active">เปิดใช้งาน</option>
                   <option value="draft">ฉบับร่าง</option>
                   <option value="suspended">ระงับการบริการ</option>

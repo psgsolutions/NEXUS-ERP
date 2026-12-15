@@ -667,6 +667,7 @@ function SalesDepositsPage() {
               <div className="space-y-1.5">
                 <label className="text-[12px] font-bold text-white/70 ml-1 block">หัก ณ ที่จ่าย</label>
                 <PillSelect
+                  noUsageSort
                   value={String(whtRate)}
                   onChange={(e) => setWhtRate(Number(e.target.value) || 0)}
                   className="w-full h-9 text-[14px] font-mono"

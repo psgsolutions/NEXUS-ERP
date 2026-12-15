@@ -152,7 +152,7 @@ export default function SupplierPricesImportPage() {
           <GlassCard className="p-4 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <div className="w-[220px]">
-                <PillSelect value={filter} onChange={(e) => setFilter(e.target.value as any)} className="h-8 w-full text-[12px]" aria-label="แสดงแถว">
+                <PillSelect noUsageSort value={filter} onChange={(e) => setFilter(e.target.value as any)} className="h-8 w-full text-[12px]" aria-label="แสดงแถว">
                   <option value="attention">แถวที่ต้องแก้ ({(view.length - count("ready")).toLocaleString("th-TH")})</option>
                   <option value="all">ทั้งหมด</option>
                   {(Object.keys(STATUS) as Status[]).map((s) => <option key={s} value={s}>{STATUS[s][0]} ({count(s)})</option>)}

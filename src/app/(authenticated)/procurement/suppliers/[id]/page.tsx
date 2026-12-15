@@ -140,7 +140,7 @@ export default function SupplierDetailPage() {
                 </PillSelect>
               </FormField>
               <FormField label="สถานะ">
-                <PillSelect value={form.status} disabled={!canEdit} onChange={(e) => set({ status: e.target.value })} className="w-full h-8">
+                <PillSelect noUsageSort value={form.status} disabled={!canEdit} onChange={(e) => set({ status: e.target.value })} className="w-full h-8">
                   <option value="active">ใช้งาน</option>
                   <option value="inactive">ระงับ</option>
                 </PillSelect>

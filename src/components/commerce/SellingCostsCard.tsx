@@ -522,6 +522,7 @@ export function SellingCostsCard({
 
                           <FormField label="หัก ณ ที่จ่าย" className="lg:col-span-2">
                             <PillSelect
+                              noUsageSort
                               value={String(line.whtRate)}
                               onChange={(e) => updateLine(line.id, { whtRate: Number(e.target.value) || 0 })}
                               disabled={readOnly}

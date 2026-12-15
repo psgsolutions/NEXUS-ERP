@@ -319,7 +319,7 @@ function NewPurchaseOrderScreen() {
           )}
           {form.order_type === 'STOCK' && (
             <FormField label="คลังพัสดุปลายทาง" className="md:col-span-2">
-              <PillSelect value={form.warehouse_code || warehouses[0]?.code || ""} onChange={(e) => setForm({ ...form, warehouse_code: e.target.value })} className="w-full h-8">
+              <PillSelect usageKey="warehouse" value={form.warehouse_code || warehouses[0]?.code || ""} onChange={(e) => setForm({ ...form, warehouse_code: e.target.value })} className="w-full h-8">
                 {warehouses.length ? warehouses.map((w: any) => <option key={w.code || w.id} value={w.code || w.id}>{w.code || w.id} : {w.name || ""}</option>) : <option value="">ยังไม่ได้ตั้งค่าคลังสินค้า</option>}
               </PillSelect>
             </FormField>
@@ -352,6 +352,7 @@ function NewPurchaseOrderScreen() {
           <div className="space-y-3">
             <FormField label="สกุลเงินชำระเงิน" required>
               <PillSelect
+                usageKey="currency"
                 value={form.currency}
                 onChange={(e) => {
                   const newCurrency = e.target.value;
@@ -401,6 +402,7 @@ function NewPurchaseOrderScreen() {
           <div className="space-y-3">
             <FormField label="ประเภทภาษีมูลค่าเพิ่ม" required>
               <PillSelect
+                noUsageSort
                 value={form.vat_type}
                 onChange={(e) => {
                   const nextVat = e.target.value as VatType;

@@ -224,7 +224,7 @@ export default function SalesOrderPage() {
               <NexusDatePicker value={docDate} onChange={(e) => setDocDate(e.target.value)} className="w-full h-8 px-2 font-mono text-center text-nexus-teal" />
             </FormField>
             <FormField label="เงื่อนไขการชำระเงิน" className="col-span-6">
-              <PillSelect value={paymentTerm} onChange={(e) => setPaymentTerm(e.target.value)} className="w-full h-8">
+              <PillSelect noUsageSort value={paymentTerm} onChange={(e) => setPaymentTerm(e.target.value)} className="w-full h-8">
                 <option value="0">เงินสด</option>
                 <option value="15">เครดิต 15 วัน</option>
                 <option value="30">เครดิต 30 วัน</option>
@@ -245,7 +245,7 @@ export default function SalesOrderPage() {
         >
           <div className="space-y-3">
             <FormField label="ประเภทราคา" required>
-              <PillSelect value={taxType} onChange={(e) => handleTaxTypeChange(e.target.value as TaxType)} className="w-full h-8">
+              <PillSelect noUsageSort value={taxType} onChange={(e) => handleTaxTypeChange(e.target.value as TaxType)} className="w-full h-8">
                 <option value="none">ไม่มีภาษี</option>
                 <option value="exclusive">แยกภาษี</option>
                 <option value="inclusive">รวมภาษี</option>

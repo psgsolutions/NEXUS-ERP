@@ -3,7 +3,7 @@
 import React, { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Loader2, ShieldCheck } from "lucide-react";
-import { GlassCard, PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
+import { DocumentPageHeader, FormCard, FormField, ReadonlyFieldValue, GlassCard, PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { InfoTip, WhatHappens } from "@/components/guide/Guidance";
@@ -98,24 +98,21 @@ function CnDnForm() {
   };
 
   const header = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-5 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={() => router.back()} className="w-9 h-9 p-0 flex items-center justify-center"><ArrowLeft size={20} /></PillButton>
-        <div>
-          <h1 className="text-2xl font-semibold text-white tracking-tight">ออกใบลดหนี้ / ใบเพิ่มหนี้</h1>
-          <p className="text-sm text-white/60 mt-1">ปรับมูลค่าใบกำกับภาษีเดิม ได้เลขที่เมื่อบันทึก และบันทึกบัญชีภาษีขายของเดือนที่ออกเอกสาร</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2">
-        <PillButton variant="glass" onClick={() => router.back()} className="h-9 px-4 text-xs font-bold text-white/60">ยกเลิก</PillButton>
-        <PillButton variant="confirm" onClick={save} disabled={saving || problems.length > 0 || !canSave} className="h-9 px-5 text-xs font-bold">
-          {saving ? <Loader2 size={14} className="animate-spin mr-1.5" /> : <ShieldCheck size={14} className="mr-1.5" />} ออก{CNDN_TYPE_TH[type]}
-        </PillButton>
-      </div>
-    </div>
+    <DocumentPageHeader
+      title="ออกใบลดหนี้ / ใบเพิ่มหนี้"
+      subtitle="ปรับมูลค่าใบกำกับภาษีเดิม ได้เลขที่เมื่อบันทึก และบันทึกบัญชีภาษีขายของเดือนที่ออกเอกสาร"
+      onBack={() => router.back()}
+      actions={
+        <>
+          <PillButton variant="glass" onClick={() => router.back()} className="h-9 px-4 text-xs font-bold text-white/60">ยกเลิก</PillButton>
+          <PillButton variant="confirm" onClick={save} disabled={saving || problems.length > 0 || !canSave} className="h-9 px-5 text-xs font-bold">
+            {saving ? <Loader2 size={14} className="animate-spin mr-1.5" /> : <ShieldCheck size={14} className="mr-1.5" />} ออก{CNDN_TYPE_TH[type]}
+          </PillButton>
+        </>
+      }
+    />
   );
 
-  const label = (t: string, req?: boolean) => <label className="text-[12px] font-bold text-white/70 ml-1">{t}{req && <span className="text-danger ml-1">*</span>}</label>;
   const row = (k: string, v: React.ReactNode, strong = false) => (
     <div className="flex items-center justify-between gap-3 py-1.5 text-[12px]">
       <span className="text-white/60">{k}</span>
@@ -128,47 +125,47 @@ function CnDnForm() {
       {!canSave && <div className="p-3 rounded-xl text-xs font-bold border bg-warning/10 border-warning/20 text-warning">บัญชีของคุณไม่มีสิทธิ์ออกเอกสารนี้</div>}
       {error && <div className="p-3 rounded-xl text-xs font-bold border bg-danger/10 border-danger/20 text-danger">{error}</div>}
 
-      <GlassCard className="p-5 space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-[auto_150px] gap-3 items-end">
-          <div className="space-y-1">
-            {label("ประเภทเอกสาร", true)}
-            <div className="flex rounded-full border border-white/10 p-0.5 w-fit">
+      <FormCard title="ข้อมูลเอกสารอ้างอิง" accent="teal" className="relative z-[30]">
+        <div className="grid grid-cols-1 sm:grid-cols-[auto_160px] gap-3 items-end">
+          <FormField label="ประเภทเอกสาร" required>
+            <div data-compact-controls="" className="flex rounded-full border border-white/10 p-0.5 w-fit">
               {(["CN", "DN"] as CnDnType[]).map((t) => (
                 <button key={t} onClick={() => { setType(t); setReason(""); }} className={cn("h-8 px-4 rounded-full text-xs font-bold", type === t ? "bg-nexus-teal/15 text-nexus-teal" : "text-white/50 hover:text-white")}>
                   {CNDN_TYPE_TH[t]}
                 </button>
               ))}
             </div>
-          </div>
-          <div className="space-y-1">
-            {label("วันที่ออกเอกสาร", true)}
-            <PillInput type="date" value={issueDate} max={today()} onChange={(e) => setIssueDate(e.target.value)} className="w-full h-9 text-sm font-mono" />
-          </div>
+          </FormField>
+          <FormField label="วันที่ออกเอกสาร" required>
+            <PillInput type="date" value={issueDate} max={today()} onChange={(e) => setIssueDate(e.target.value)} className="w-full h-8 font-mono text-center text-nexus-teal" />
+          </FormField>
         </div>
-        <div className="space-y-1">
-          {label("ใบกำกับภาษีที่อ้างอิง", true)}
-          <SmartSelect options={options} value={invoiceDocId} onChange={(v: string) => { setInvoiceDocId(v); setQtyBy({}); setPriceBy({}); setReturnToStock(false); }} allowCustom={false} placeholder="ค้นหาเลขที่ใบกำกับ / ชื่อลูกค้า" />
-        </div>
+        <FormField label="ใบกำกับภาษีที่อ้างอิง" required>
+          <SmartSelect options={options} value={invoiceDocId} onChange={(v: string) => { setInvoiceDocId(v); setQtyBy({}); setPriceBy({}); setReturnToStock(false); }} allowCustom={false} placeholder="ค้นหาเลขที่ใบกำกับ / ชื่อลูกค้า" inputClassName="text-[15px] font-semibold" />
+        </FormField>
         {inv && (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
             {[
-              ["วันที่ใบกำกับ", thDate(inv.issueDate)],
-              ["มูลค่าเดิม (ก่อน VAT)", baht(inv.subTotal)],
-              ["มูลค่าปัจจุบัน (ก่อน VAT)", baht(valueBefore)],
-              ["ยอดค้างชำระ", baht(balanceBefore)],
-            ].map(([k, v]) => (
-              <div key={k} className="min-w-0"><p className="text-[12px] text-white/50 truncate">{k}</p><p className="text-[14px] font-bold font-mono text-white whitespace-nowrap">{v}</p></div>
+              ["วันที่ใบกำกับ", thDate(inv.issueDate), false],
+              ["มูลค่าเดิม (ก่อน VAT)", baht(inv.subTotal), true],
+              ["มูลค่าปัจจุบัน (ก่อน VAT)", baht(valueBefore), true],
+              ["ยอดค้างชำระ", baht(balanceBefore), true],
+            ].map(([k, v, isMono]) => (
+              <FormField key={String(k)} label={String(k)}>
+                <ReadonlyFieldValue mono={Boolean(isMono)}>{v}</ReadonlyFieldValue>
+              </FormField>
             ))}
           </div>
         )}
-      </GlassCard>
+      </FormCard>
 
       {inv && invItems.length > 0 && (
-        <GlassCard className="p-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h4 className="text-[14px] font-bold text-white">รายการ{type === "CN" ? "ที่ลด/รับคืน" : "ที่เพิ่ม"} <span className="text-white/50 font-normal">(ใส่จำนวน — ไม่ใส่ = ระบุมูลค่ารวมเองด้านล่าง)</span></h4>
-            {type === "CN" && <PillCheckbox label="รับสินค้าคืนเข้าคลัง" checked={returnToStock} onChange={(e) => setReturnToStock(e.target.checked)} />}
-          </div>
+        <FormCard
+          title={<>รายการ{type === "CN" ? "ที่ลด/รับคืน" : "ที่เพิ่ม"} <span className="text-[12px] text-white/50 font-normal">(ใส่จำนวน — ไม่ใส่ = ระบุมูลค่ารวมเองด้านล่าง)</span></>}
+          accent="emerald"
+          cleanForm={false}
+          headerRight={type === "CN" ? <PillCheckbox label="รับสินค้าคืนเข้าคลัง" checked={returnToStock} onChange={(e) => setReturnToStock(e.target.checked)} /> : undefined}
+        >
           <NexusTable headers={["ลำดับ", "รายการ", "จำนวนขาย", "ลดแล้ว", "จำนวน", "ราคาต่อหน่วย", "มูลค่า (ก่อน VAT)"]} itemCount={invItems.length}>
             {invItems.map((it: any, i: number) => {
               const n = Number(it.lineNo ?? i + 1);
@@ -187,28 +184,25 @@ function CnDnForm() {
             })}
           </NexusTable>
           {byLines?.error && <p className="text-[12px] text-danger">{byLines.error}</p>}
-        </GlassCard>
+        </FormCard>
       )}
 
-      <GlassCard className="p-5 space-y-3">
+      <FormCard title="มูลค่าและเหตุผล" accent="blue">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div className="space-y-1">
-            {label(type === "CN" ? "มูลค่าที่ลด (ก่อน VAT)" : "มูลค่าที่เพิ่ม (ก่อน VAT)", true)}
-            <PillInput inputMode="decimal" disabled={!!byLines} value={byLines ? String(byLines.amount) : amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1"))} placeholder="0.00" className="w-full h-9 text-sm text-right font-mono" />
-          </div>
-          <div className="space-y-1">
-            {label("เหตุผล", true)}
-            <PillSelect value={reason || "NONE"} onChange={(e) => setReason(e.target.value === "NONE" ? "" : e.target.value)} className="w-full h-9 text-sm">
+          <FormField label={type === "CN" ? "มูลค่าที่ลด (ก่อน VAT)" : "มูลค่าที่เพิ่ม (ก่อน VAT)"} required>
+            <PillInput inputMode="decimal" disabled={!!byLines} value={byLines ? String(byLines.amount) : amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1"))} placeholder="0.00" className="w-full h-8 text-right font-mono" />
+          </FormField>
+          <FormField label="เหตุผล" required>
+            <PillSelect value={reason || "NONE"} onChange={(e) => setReason(e.target.value === "NONE" ? "" : e.target.value)} className="w-full h-8">
               <option value="NONE">เลือกเหตุผล</option>
               {CNDN_REASONS[type].map((r) => <option key={r} value={r}>{r}</option>)}
             </PillSelect>
-          </div>
+          </FormField>
         </div>
-        <div className="space-y-1">
-          {label("รายละเอียดเพิ่มเติม", reason === "อื่น ๆ")}
-          <PillInput value={reasonDetail} onChange={(e) => setReasonDetail(e.target.value)} placeholder="เช่น รับคืนสินค้า 2 ชิ้น ตามใบรับคืนเลขที่..." className="w-full h-9 text-sm" />
-        </div>
-      </GlassCard>
+        <FormField label="รายละเอียดเพิ่มเติม" required={reason === "อื่น ๆ"}>
+          <PillInput value={reasonDetail} onChange={(e) => setReasonDetail(e.target.value)} placeholder="เช่น รับคืนสินค้า 2 ชิ้น ตามใบรับคืนเลขที่..." className="w-full h-8" />
+        </FormField>
+      </FormCard>
     </div>
   );
 

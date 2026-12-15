@@ -5,11 +5,11 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
-  ArrowLeft, Briefcase, Building2, CalendarDays, CheckCircle2, ClipboardList, FileText, History,
+  Briefcase, Building2, CalendarDays, CheckCircle2, ClipboardList, FileText, History,
   Loader2, MapPin, Package, Pencil, PlayCircle, Printer, GitPullRequest, Receipt, ShieldCheck, Users, Wallet, Wrench, XCircle, ListChecks, MoreHorizontal,
 } from "lucide-react";
 import {
-  GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillTabs, StatusBadge, cn,
+  DocumentPageHeader, FormCard, GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillTabs, PillTextarea, StatusBadge, cn,
 } from "@/components/ui/Base";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
@@ -21,9 +21,12 @@ import { ContractPanel } from "@/components/projects/ContractPanel";
 import { BoqPurchasePanel } from "@/components/projects/BoqPurchasePanel";
 import { ProjectBillingPanel } from "@/components/projects/ProjectBillingPanel";
 import { ProjectCostPanel } from "@/components/projects/ProjectCostPanel";
+import { ProjectFinanceSummaryCard } from "@/components/projects/ProjectFinanceCard";
+import { ProjectProfitSummaryCard } from "@/components/projects/ProjectProfitCard";
+import { operatingExpensesOf } from "@/lib/project-finance";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
 import { apiFetch } from "@/lib/api-client";
-import { can } from "@/lib/permissions";
+import { can, canViewCost } from "@/lib/permissions";
 import { ProjectPlanTracker } from "@/components/projects/ProjectPlanTracker";
 import { computeProjectBudget } from "@/lib/project-budget";
 import {
@@ -101,6 +104,7 @@ export default function ProjectDetailPage() {
   );
 
   const canEditProject = can(roles, "projects:edit");
+  const canSeeCost = canViewCost(roles);
   const isOwner = p?.createdBy === user?.uid;
   // ผู้บริหาร (projects:approve) แก้ไข/ยกเลิกแทนผู้สร้างได้
   const isAdmin = can(roles, "projects:approve");
@@ -147,52 +151,48 @@ export default function ProjectDetailPage() {
   const code = p.projectId || docId;
 
   const headerContent = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4 min-w-0">
-        <PillButton variant="glass" onClick={() => router.push("/projects")} className="w-9 h-9 p-0 flex items-center justify-center shrink-0">
-          <ArrowLeft size={20} />
-        </PillButton>
-        <div className="min-w-0">
-          <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-2xl font-semibold text-white tracking-tight">{name}</h1>
-            <span className="px-3 py-1 rounded-full bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal text-sm font-mono font-bold">{code}</span>
-            <StatusBadge status={PROJECT_STATUS_BADGE[status]} label={PROJECT_STATUS_TH[status]} />
-          </div>
-          <p className="text-sm text-white/60 mt-1">
-            {p.customerName || p.customer || "-"} · {p.projectType || "-"}
-            {isLegacy && <span className="text-warning ml-2">(โครงการรุ่นเก่า แสดงผลอย่างเดียว)</span>}
-            {p.maintenanceOf?.projectDocId && (
-              <> · บำรุงรักษาต่อจาก <a href={`/projects/${encodeURIComponent(p.maintenanceOf.projectDocId)}`} className="text-nexus-teal hover:underline">{p.maintenanceOf.projectId}</a></>
-            )}
-          </p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2 flex-wrap justify-end">
-        {canEditThis && (
-          <PillButton variant="glass" onClick={() => router.push(`/projects/new?edit=${encodeURIComponent(docId)}`)} className="h-9 px-4 text-xs font-bold">
-            <Pencil size={14} className="mr-1.5" /> {status === "Rejected" ? "แก้ไขและส่งอนุมัติใหม่" : "แก้ไข / ส่งอนุมัติ"}
-          </PillButton>
-        )}
-        {status === "Approved" && canEditProject && !isLegacy && (
-          <PillButton variant="confirm" disabled={busy} onClick={() => runAction("start")} className="h-9 px-4 text-xs font-bold">
-            <PlayCircle size={14} className="mr-1.5" /> เริ่มดำเนินการ
-          </PillButton>
-        )}
-        {status === "In Progress" && canEditProject && !isLegacy && (
-          <PillButton variant="confirm" disabled={busy} onClick={() => runAction("complete")} className="h-9 px-4 text-xs font-bold">
-            <CheckCircle2 size={14} className="mr-1.5" /> ปิดโครงการ
-          </PillButton>
-        )}
-        {/* งานรอง: รวมในเมนู "เพิ่มเติม" (ปุ่มหลัก แก้ไข/เริ่ม/ปิดโครงการ อยู่ด้านนอก) */}
-        <ModuleActionMenu g={{ label: "เพิ่มเติม", icon: <MoreHorizontal size={14} />, attrs: { "data-project-more": true }, items: [
-          { label: p?.sectorType === "Private" ? "พิมพ์รายละเอียดโครงการ" : "พิมพ์ร่าง TOR", icon: <Printer size={14} />, desc: "เอกสารรายละเอียด/ขอบเขตงานของโครงการ",
-            hidden: !(p?.docSections && Object.values(p.docSections).some((v: any) => String(v || "").trim())), onClick: () => router.push(`/projects/${encodeURIComponent(docId)}/tor`) },
-          { label: "สร้างโครงการบำรุงรักษา", icon: <Wrench size={14} />, desc: "นำอุปกรณ์ในโครงการนี้ไปตั้งโครงการบำรุงรักษา",
-            hidden: !(!isLegacy && canEditProject && ["Approved", "In Progress", "Completed"].includes(status) && lines.some((l: any) => (l.kind || "PRODUCT") === "PRODUCT")), onClick: () => router.push(`/projects/new?maintenanceFrom=${encodeURIComponent(docId)}`) },
-          { label: "ยกเลิกโครงการ", icon: <XCircle size={14} />, desc: "ต้องระบุเหตุผล", danger: true, hidden: !canCancel, disabled: busy, onClick: () => { setPending("cancel"); setComment(""); } },
-        ] }} />
-      </div>
-    </div>
+    <DocumentPageHeader
+      title={name}
+      docNumber={code}
+      badges={<StatusBadge status={PROJECT_STATUS_BADGE[status]} label={PROJECT_STATUS_TH[status]} />}
+      subtitle={
+        <>
+          {p.customerName || p.customer || "-"} · {p.projectType || "-"}
+          {isLegacy && <span className="text-warning ml-2">(โครงการรุ่นเก่า แสดงผลอย่างเดียว)</span>}
+          {p.maintenanceOf?.projectDocId && (
+            <> · บำรุงรักษาต่อจาก <a href={`/projects/${encodeURIComponent(p.maintenanceOf.projectDocId)}`} className="text-nexus-teal hover:underline">{p.maintenanceOf.projectId}</a></>
+          )}
+        </>
+      }
+      onBack={() => router.push("/projects")}
+      actions={
+        <>
+          {canEditThis && (
+            <PillButton variant="glass" onClick={() => router.push(`/projects/new?edit=${encodeURIComponent(docId)}`)} className="h-9 px-4 text-xs font-bold">
+              <Pencil size={14} className="mr-1.5" /> {status === "Rejected" ? "แก้ไขและส่งอนุมัติใหม่" : "แก้ไข / ส่งอนุมัติ"}
+            </PillButton>
+          )}
+          {status === "Approved" && canEditProject && !isLegacy && (
+            <PillButton variant="confirm" disabled={busy} onClick={() => runAction("start")} className="h-9 px-4 text-xs font-bold">
+              <PlayCircle size={14} className="mr-1.5" /> เริ่มดำเนินการ
+            </PillButton>
+          )}
+          {status === "In Progress" && canEditProject && !isLegacy && (
+            <PillButton variant="confirm" disabled={busy} onClick={() => runAction("complete")} className="h-9 px-4 text-xs font-bold">
+              <CheckCircle2 size={14} className="mr-1.5" /> ปิดโครงการ
+            </PillButton>
+          )}
+          {/* งานรอง: รวมในเมนู "เพิ่มเติม" (ปุ่มหลัก แก้ไข/เริ่ม/ปิดโครงการ อยู่ด้านนอก) */}
+          <ModuleActionMenu g={{ label: "เพิ่มเติม", icon: <MoreHorizontal size={14} />, attrs: { "data-project-more": true }, items: [
+            { label: p?.sectorType === "Private" ? "พิมพ์รายละเอียดโครงการ" : "พิมพ์ร่าง TOR", icon: <Printer size={14} />, desc: "เอกสารรายละเอียด/ขอบเขตงานของโครงการ",
+              hidden: !(p?.docSections && Object.values(p.docSections).some((v: any) => String(v || "").trim())), onClick: () => router.push(`/projects/${encodeURIComponent(docId)}/tor`) },
+            { label: "สร้างโครงการบำรุงรักษา", icon: <Wrench size={14} />, desc: "นำอุปกรณ์ในโครงการนี้ไปตั้งโครงการบำรุงรักษา",
+              hidden: !(!isLegacy && canEditProject && ["Approved", "In Progress", "Completed"].includes(status) && lines.some((l: any) => (l.kind || "PRODUCT") === "PRODUCT")), onClick: () => router.push(`/projects/new?maintenanceFrom=${encodeURIComponent(docId)}`) },
+            { label: "ยกเลิกโครงการ", icon: <XCircle size={14} />, desc: "ต้องระบุเหตุผล", danger: true, hidden: !canCancel, disabled: busy, onClick: () => { setPending("cancel"); setComment(""); } },
+          ] }} />
+        </>
+      }
+    />
   );
 
   const infoRow = (label: string, value: React.ReactNode) => (
@@ -204,66 +204,68 @@ export default function ProjectDetailPage() {
 
   const overview = (
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-      <GlassCard className="p-5">
-        <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2"><Briefcase size={16} className="text-nexus-teal" /> ข้อมูลโครงการ</h3>
-        {infoRow("ลูกค้า", p.customerName || p.customer)}
-        {infoRow("ประเภทงาน", p.projectType)}
-        {infoRow("ประเภทลูกค้า", p.sectorType === "Government" ? "ภาครัฐ" : "เอกชน")}
-        {infoRow("ลำดับความสำคัญ", p.priority)}
-        {infoRow("เอกสารอ้างอิงลูกค้า", p.clientReference || p.clientRef)}
-        {infoRow("ระยะเวลา", `${thDate(p.startDate)} – ${thDate(p.endDate || p.deadline)}`)}
-        {p.sectorType === "Government" ? (
-          <>
-            {infoRow("เลขที่ TOR", p.governmentDetails?.torDocNo)}
-            {infoRow("ราคากลาง", p.governmentDetails?.referencePrice ? baht(p.governmentDetails.referencePrice) : "-")}
-            {infoRow("เลขที่สัญญา", p.governmentDetails?.govContractNo)}
-          </>
-        ) : (
-          <>
-            {infoRow("PO ลูกค้า", p.privateDetails?.customerPO)}
-            {infoRow("เงื่อนไขการชำระเงิน", p.privateDetails?.paymentTerms)}
-          </>
-        )}
-      </GlassCard>
+      <FormCard title="ข้อมูลโครงการ" icon={<Briefcase size={15} />} cleanForm={false}>
+        <div>
+          {infoRow("ลูกค้า", p.customerName || p.customer)}
+          {infoRow("ประเภทงาน", p.projectType)}
+          {infoRow("ประเภทลูกค้า", p.sectorType === "Government" ? "ภาครัฐ" : "เอกชน")}
+          {infoRow("ลำดับความสำคัญ", p.priority)}
+          {infoRow("เอกสารอ้างอิงลูกค้า", p.clientReference || p.clientRef)}
+          {infoRow("ระยะเวลา", `${thDate(p.startDate)} – ${thDate(p.endDate || p.deadline)}`)}
+          {p.sectorType === "Government" ? (
+            <>
+              {infoRow("เลขที่ TOR", p.governmentDetails?.torDocNo)}
+              {infoRow("ราคากลาง", p.governmentDetails?.referencePrice ? baht(p.governmentDetails.referencePrice) : "-")}
+              {infoRow("เลขที่สัญญา", p.governmentDetails?.govContractNo)}
+            </>
+          ) : (
+            <>
+              {infoRow("PO ลูกค้า", p.privateDetails?.customerPO)}
+              {infoRow("เงื่อนไขการชำระเงิน", p.privateDetails?.paymentTerms)}
+            </>
+          )}
+        </div>
+      </FormCard>
 
-      <GlassCard className="p-5">
-        <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2"><Users size={16} className="text-nexus-blue" /> ทีมงานและหน้างาน</h3>
-        {infoRow("ผู้จัดการโครงการ", p.projectManager)}
-        {infoRow("ทีมงาน", (p.resources || p.team || []).length ? (
-          <span className="block space-y-0.5">
-            {(p.resources || p.team || []).map((m: any, i: number) => (
-              <span key={i} className="block">{m.name || m}{m.role ? ` · ${m.role}` : ""}{m.allocation ? ` (${m.allocation}%)` : ""}</span>
-            ))}
-          </span>
-        ) : "-")}
-        {infoRow(<><MapPin size={12} className="inline mr-1" />สถานที่</> as any, p.siteLocation)}
-        {infoRow("ผู้ติดต่อหน้างาน", [p.siteContact?.name, p.siteContact?.phone].filter(Boolean).join(" · "))}
-        {(p.followers || []).length > 0 && infoRow("ผู้ติดตามหน้างาน", (
-          <span className="block space-y-0.5">
-            {p.followers.map((f: any, i: number) => <span key={i} className="block">{f.name}{f.role ? ` · ${f.role}` : ""}{f.phone ? ` · ${f.phone}` : ""}</span>)}
-          </span>
-        ))}
-        {infoRow("ใบงานช่างที่เกี่ยวข้อง", relatedWorkOrders.length ? (
-          <span className="inline-flex flex-wrap justify-end gap-x-3 gap-y-1">
-            {relatedWorkOrders.map((w: any) => (
-              <button key={w.id} type="button" className="underline decoration-white/30 hover:text-nexus-teal" title="พิมพ์ใบสั่งงาน / ใบรายงานการให้บริการ" onClick={() => setWoPrint({ id: w.id, title: `${w.status === "COMPLETED" ? "ใบรายงานการให้บริการ" : "ใบสั่งงานบริการ"} ${w.woCode || w.id}` })}>{w.woCode || w.id}</button>
-            ))}
-          </span>
-        ) : "-")}
+      <FormCard title="ทีมงานและหน้างาน" icon={<Users size={15} />} accent="blue" cleanForm={false}>
+        <div>
+          {infoRow("ผู้จัดการโครงการ", p.projectManager)}
+          {infoRow("ทีมงาน", (p.resources || p.team || []).length ? (
+            <span className="block space-y-0.5">
+              {(p.resources || p.team || []).map((m: any, i: number) => (
+                <span key={i} className="block">{m.name || m}{m.role ? ` · ${m.role}` : ""}{m.allocation ? ` (${m.allocation}%)` : ""}</span>
+              ))}
+            </span>
+          ) : "-")}
+          {infoRow(<><MapPin size={12} className="inline mr-1" />สถานที่</> as any, p.siteLocation)}
+          {infoRow("ผู้ติดต่อหน้างาน", [p.siteContact?.name, p.siteContact?.phone].filter(Boolean).join(" · "))}
+          {(p.followers || []).length > 0 && infoRow("ผู้ติดตามหน้างาน", (
+            <span className="block space-y-0.5">
+              {p.followers.map((f: any, i: number) => <span key={i} className="block">{f.name}{f.role ? ` · ${f.role}` : ""}{f.phone ? ` · ${f.phone}` : ""}</span>)}
+            </span>
+          ))}
+          {infoRow("ใบงานช่างที่เกี่ยวข้อง", relatedWorkOrders.length ? (
+            <span className="inline-flex flex-wrap justify-end gap-x-3 gap-y-1">
+              {relatedWorkOrders.map((w: any) => (
+                <button key={w.id} type="button" className="underline decoration-white/30 hover:text-nexus-teal" title="พิมพ์ใบสั่งงาน / ใบรายงานการให้บริการ" onClick={() => setWoPrint({ id: w.id, title: `${w.status === "COMPLETED" ? "ใบรายงานการให้บริการ" : "ใบสั่งงานบริการ"} ${w.woCode || w.id}` })}>{w.woCode || w.id}</button>
+              ))}
+            </span>
+          ) : "-")}
+        </div>
         <DocumentPdfModal open={!!woPrint} onClose={() => setWoPrint(null)} source={woPrint ? { type: "work_order", id: woPrint.id } : undefined} title={woPrint?.title || ""} />
-      </GlassCard>
+      </FormCard>
     </div>
   );
 
   const boq = (
-    <NexusTable headers={["ที่", "รายการ", "ประเภท", "จำนวน", "หน่วย", "ราคาต่อหน่วย", "จำนวนเงิน", "ต้นทุนรวม"]}>
+    <NexusTable headers={["ที่", "รายการ", "ประเภท", "จำนวน", "หน่วย", "ราคาต่อหน่วย", "จำนวนเงิน", ...(canSeeCost ? ["ต้นทุนรวม"] : [])]}>
       {lines.length === 0 && (
-        <NexusTableRow><NexusTableCell colSpan={8} className="text-center py-10 text-white/40">ยังไม่มีรายการ</NexusTableCell></NexusTableRow>
+        <NexusTableRow><NexusTableCell colSpan={canSeeCost ? 8 : 7} className="text-center py-10 text-white/40">ยังไม่มีรายการ</NexusTableCell></NexusTableRow>
       )}
       {lines.map((l: any, i: number) =>
         l.kind === "GROUP" ? (
           <NexusTableRow key={l.lineId || i} className="bg-nexus-teal/5">
-            <NexusTableCell colSpan={8} className="font-bold text-nexus-teal">{l.name}</NexusTableCell>
+            <NexusTableCell colSpan={canSeeCost ? 8 : 7} className="font-bold text-nexus-teal">{l.name}</NexusTableCell>
           </NexusTableRow>
         ) : (
           <NexusTableRow key={l.lineId || i}>
@@ -274,7 +276,7 @@ export default function ProjectDetailPage() {
             <NexusTableCell>{l.unit}</NexusTableCell>
             <NexusTableCell mono>{baht(l.unitPrice)}</NexusTableCell>
             <NexusTableCell mono>{baht(l.amount)}</NexusTableCell>
-            <NexusTableCell className="text-white/60">{baht(l.costAmount)}</NexusTableCell>
+            {canSeeCost && <NexusTableCell className="text-white/60">{baht(l.costAmount)}</NexusTableCell>}
           </NexusTableRow>
         )
       )}
@@ -291,29 +293,44 @@ export default function ProjectDetailPage() {
   const finance = (
     <div className="space-y-4">
     <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-      <GlassCard className="p-5">
-        <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2"><Wallet size={16} className="text-nexus-teal" /> งบประมาณที่อนุมัติ</h3>
-        {financeRow("ราคาขายก่อนภาษี", baht(budget.totalRev), "text-nexus-teal")}
-        {financeRow("ต้นทุนสินค้าและพัสดุ", baht(budget.equipCost))}
-        {financeRow("ต้นทุนงานบริการและค่าแรง", baht(budget.laborCost))}
-        {Array.isArray(budget.expenseLines)
-          ? financeRow(`ค่าใช้จ่ายดำเนินงาน (${budget.expenseLines.length} รายการ)`, baht(budget.expensesTotal))
-          : financeRow(`สำรองความเสี่ยง (${Math.round((budget.contingencyRate ?? 0.05) * 100)}%)`, baht(budget.contingencyBuffer))}
-        {financeRow("กำไรขั้นต้น", `${baht(budget.grossProfit)} (${budget.gpPercent}%)`, budget.grossProfit < 0 ? "text-danger" : "text-white")}
-        {financeRow("กำไรสุทธิ", `${baht(budget.netProfit)} (${budget.netProfitPercent}%)`, budget.netProfit < 0 ? "text-danger" : "text-white")}
-        {financeRow("ภาษีมูลค่าเพิ่ม", baht(budget.vatAmount))}
-        {financeRow("มูลค่ารวมภาษี", baht(budget.grandTotalWithVat))}
-      </GlassCard>
-      <GlassCard className="p-5">
-        <h3 className="text-sm font-bold text-white mb-3 flex items-center gap-2"><ClipboardList size={16} className="text-warning" /> งบต้นทุนตามหมวด</h3>
-        {financeRow("วัสดุและอุปกรณ์", baht(budget.equipCost))}
-        {financeRow("ค่าแรงและผู้รับเหมา", baht(budget.laborCost))}
-        {financeRow("ค่าใช้จ่ายดำเนินงาน", baht(costBudget.operating))}
-        {financeRow("รวมงบต้นทุน", baht(costBudget.materials + costBudget.labor + costBudget.operating))}
-        <p className="text-[12px] text-white/40 mt-3">ต้นทุนจริงด้านล่างคำนวณจากใบสั่งซื้อโครงการ ผู้รับเหมา ใบเบิกค่าใช้จ่ายที่ระบุโครงการ ค่าใช้จ่ายหน้างาน และสินค้าที่เบิกจากคลังตามใบสั่งขายของโครงการ</p>
-      </GlassCard>
+      <FormCard title="งบประมาณที่อนุมัติ" icon={<Wallet size={15} />} cleanForm={false}>
+        <div>
+          {financeRow("ราคาขายก่อนภาษี", baht(budget.totalRev), "text-nexus-teal")}
+          {/* ต้นทุนและกำไร: เฉพาะผู้มีสิทธิ์เห็นต้นทุน */}
+          {canSeeCost && <>
+          {financeRow("ต้นทุนสินค้าและพัสดุ", baht(budget.equipCost))}
+          {financeRow("ต้นทุนงานบริการและค่าแรง", baht(budget.laborCost))}
+          {Array.isArray(budget.expenseLines)
+            ? financeRow(`ค่าใช้จ่ายดำเนินงาน (${budget.expenseLines.length} รายการ)`, baht(budget.expensesTotal))
+            : financeRow(`สำรองความเสี่ยง (${Math.round((budget.contingencyRate ?? 0.05) * 100)}%)`, baht(budget.contingencyBuffer))}
+          {financeRow("กำไรขั้นต้น", `${baht(budget.grossProfit)} (${budget.gpPercent}%)`, budget.grossProfit < 0 ? "text-danger" : "text-white")}
+          {financeRow("กำไรสุทธิ", `${baht(budget.netProfit)} (${budget.netProfitPercent}%)`, budget.netProfit < 0 ? "text-danger" : "text-white")}
+          </>}
+          {financeRow("ภาษีมูลค่าเพิ่ม", baht(budget.vatAmount))}
+          {financeRow("มูลค่ารวมภาษี", baht(budget.grandTotalWithVat))}
+        </div>
+      </FormCard>
+      {canSeeCost && <FormCard title="งบต้นทุนตามหมวด" icon={<ClipboardList size={15} />} accent="warning" cleanForm={false}>
+        <div>
+          {financeRow("วัสดุและอุปกรณ์", baht(budget.equipCost))}
+          {financeRow("ค่าแรงและผู้รับเหมา", baht(budget.laborCost))}
+          {financeRow("ค่าใช้จ่ายดำเนินงาน", baht(costBudget.operating))}
+          {financeRow("รวมงบต้นทุน", baht(costBudget.materials + costBudget.labor + costBudget.operating))}
+        </div>
+        <p className="text-[12px] text-white/40">ต้นทุนจริงด้านล่างคำนวณจากใบสั่งซื้อโครงการ ผู้รับเหมา ใบเบิกค่าใช้จ่ายที่ระบุโครงการ ค่าใช้จ่ายหน้างาน และสินค้าที่เบิกจากคลังตามใบสั่งขายของโครงการ</p>
+      </FormCard>}
     </div>
-    {!isLegacy && <ProjectCostPanel companyId={companyId || ""} docId={docId} budget={costBudget} revenue={budget.totalRev} />}
+    {canSeeCost && p.financeSummary && (
+      <ProjectFinanceSummaryCard summary={p.financeSummary} isGov={p.sectorType === "Government"} />
+    )}
+    {canSeeCost && p.profitSummary && (
+      <ProjectProfitSummaryCard
+        summary={p.profitSummary}
+        plan={p.profitPlan}
+        defaultOtherCost={operatingExpensesOf(Array.isArray(budget?.expenseLines) ? budget.expenseLines : [])}
+      />
+    )}
+    {!isLegacy && canSeeCost && <ProjectCostPanel companyId={companyId || ""} docId={docId} budget={costBudget} revenue={budget.totalRev} />}
     </div>
   );
 
@@ -353,7 +370,7 @@ export default function ProjectDetailPage() {
   const leftContent = (
     <div className="space-y-4 pb-10">
       {/* ต้นทุนสินค้าใน BOQ เปลี่ยน (รับสินค้าล็อตใหม่ราคาต่างเกิน 5%) — ข้อมูลโครงการอัปเดตเองแบบเรียลไทม์ */}
-      {companyId && docId && <PriceAlertBanner companyId={companyId} docType="project" docId={docId} />}
+      {canSeeCost && companyId && docId && <PriceAlertBanner companyId={companyId} docType="project" docId={docId} />}
       {message && (
         <div className={cn("p-3 rounded-xl text-xs font-bold border", message.error ? "bg-danger/10 border-danger/20 text-danger" : "bg-nexus-teal/10 border-nexus-teal/20 text-nexus-teal")}>
           {message.text}
@@ -414,13 +431,12 @@ export default function ProjectDetailPage() {
     <div className="space-y-4 p-4">
       {/* เหตุผลสำหรับไม่อนุมัติ / ยกเลิก */}
       {pending && (
-        <GlassCard className="p-4 space-y-3 border-danger/30">
-          <p className="text-sm font-bold text-white">{pending === "reject" ? "เหตุผลที่ไม่อนุมัติ" : "เหตุผลที่ยกเลิกโครงการ"}</p>
-          <textarea
+        <FormCard title={pending === "reject" ? "เหตุผลที่ไม่อนุมัติ" : "เหตุผลที่ยกเลิกโครงการ"} accent="rose">
+          <PillTextarea
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             rows={3}
-            className="w-full bg-white/[0.03] border border-white/10 rounded-xl p-3 text-[12px] text-white focus:outline-none focus:border-nexus-teal/40"
+            className="rounded-xl p-3 text-[12px]"
             placeholder="ระบุเหตุผล (จำเป็น)"
           />
           <div className="flex gap-2 justify-end">
@@ -429,15 +445,17 @@ export default function ProjectDetailPage() {
               ยืนยัน{pending === "reject" ? "ไม่อนุมัติ" : "ยกเลิก"}
             </PillButton>
           </div>
-        </GlassCard>
+        </FormCard>
       )}
 
       {/* ตัวเลขสำคัญ */}
       <GlassCard className="p-4 space-y-1">
         {financeRow("มูลค่าโครงการ", baht(budget.totalRev), "text-nexus-teal")}
+        {canSeeCost && <>
         {financeRow("ต้นทุนประมาณการ", baht(budget.totalCost))}
         {financeRow("กำไรขั้นต้น", `${budget.gpPercent}%`, budget.gpPercent < 15 ? "text-warning" : "text-white")}
         {financeRow("ต้นทุนจริง", <button type="button" className="text-nexus-teal hover:underline" onClick={() => setTab("finance")}>ดูเทียบงบ →</button>)}
+        </>}
         <div className="pt-3">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-[12px] text-white/60">ความคืบหน้า</span>

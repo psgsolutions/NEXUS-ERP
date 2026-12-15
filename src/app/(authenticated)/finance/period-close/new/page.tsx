@@ -3,8 +3,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, AlertTriangle, ArrowLeft, CheckCircle2, Loader2, Lock, Unlock } from "lucide-react";
-import { GlassCard, PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
+import { AlertCircle, AlertTriangle, CheckCircle2, Loader2, Lock, Unlock } from "lucide-react";
+import { DocumentPageHeader, FormCard, FormField, GlassCard, PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
 import { InfoTip, WhatHappens } from "@/components/guide/Guidance";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
@@ -95,18 +95,15 @@ export default function PeriodClosePage() {
   const years = Array.from({ length: 4 }, (_, i) => n.year - 2 + i).filter((y) => y <= n.year);
 
   const header = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-5 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={() => router.back()} className="w-9 h-9 p-0 flex items-center justify-center"><ArrowLeft size={20} /></PillButton>
-        <div>
-          <h1 className="text-2xl font-semibold text-white tracking-tight">ปิดงวดบัญชี</h1>
-          <p className="text-sm text-white/60 mt-1">ตรวจความพร้อมและล็อกงวดรายเดือน ไม่ให้บันทึกรายการย้อนหลังเข้างวดที่ปิดแล้ว</p>
-        </div>
-      </div>
-      <PillButton variant="confirm" onClick={close} disabled={blocked || busy} className="h-9 px-5 text-xs font-bold">
-        {busy ? <Loader2 size={14} className="animate-spin mr-1.5" /> : <Lock size={14} className="mr-1.5" />} ปิดงวด {label}
-      </PillButton>
-    </div>
+    <DocumentPageHeader
+      title="ปิดงวดบัญชี"
+      subtitle="ตรวจความพร้อมและล็อกงวดรายเดือน ไม่ให้บันทึกรายการย้อนหลังเข้างวดที่ปิดแล้ว"
+      actions={
+        <PillButton variant="confirm" onClick={close} disabled={blocked || busy} className="h-9 px-5 text-xs font-bold">
+          {busy ? <Loader2 size={14} className="animate-spin mr-1.5" /> : <Lock size={14} className="mr-1.5" />} ปิดงวด {label}
+        </PillButton>
+      }
+    />
   );
 
   const check = (state: "ok" | "fail" | "warn", title: string, detail?: React.ReactNode) => (
@@ -139,20 +136,18 @@ export default function PeriodClosePage() {
     <div className="space-y-4 pb-10">
       {message && <div className={cn("p-3 rounded-xl text-xs font-bold border", message.error ? "bg-danger/10 border-danger/20 text-danger" : "bg-nexus-teal/10 border-nexus-teal/20 text-nexus-teal")}>{message.text}</div>}
 
-      <GlassCard className="p-5">
+      <FormCard title="เลือกงวดบัญชี">
         <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1">
-            <label className="text-[12px] font-bold text-white/70 ml-1">เดือน</label>
-            <PillSelect value={String(sel.month)} onChange={(e) => setSel((s) => ({ ...s, month: Number(e.target.value) }))} className="w-[150px] h-9 text-sm">
+          <FormField label="เดือน" className="w-[150px]">
+            <PillSelect value={String(sel.month)} onChange={(e) => setSel((s) => ({ ...s, month: Number(e.target.value) }))} className="w-full h-9 text-sm">
               {THAI_MONTHS.map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}
             </PillSelect>
-          </div>
-          <div className="space-y-1">
-            <label className="text-[12px] font-bold text-white/70 ml-1">ปี</label>
-            <PillSelect value={String(sel.year)} onChange={(e) => setSel((s) => ({ ...s, year: Number(e.target.value) }))} className="w-[110px] h-9 text-sm">
+          </FormField>
+          <FormField label="ปี" className="w-[110px]">
+            <PillSelect value={String(sel.year)} onChange={(e) => setSel((s) => ({ ...s, year: Number(e.target.value) }))} className="w-full h-9 text-sm">
               {years.map((y) => <option key={y} value={String(y)}>{y + 543}</option>)}
             </PillSelect>
-          </div>
+          </FormField>
           <div className="h-9 flex items-center ml-auto">
             {loading || !current ? <span className="text-xs text-white/40 flex items-center gap-1.5"><Loader2 size={13} className="animate-spin" /> กำลังตรวจสอบ...</span>
               : current.status === "closed"
@@ -160,7 +155,7 @@ export default function PeriodClosePage() {
                 : <span className="px-3 py-1 rounded-full text-xs font-bold bg-nexus-teal/10 border border-nexus-teal/25 text-nexus-teal flex items-center gap-1.5"><Unlock size={12} /> งวดเปิดอยู่</span>}
           </div>
         </div>
-      </GlassCard>
+      </FormCard>
 
       {current && (
         <GlassCard className="p-5">
@@ -250,15 +245,16 @@ export default function PeriodClosePage() {
         <div className="flex justify-between text-[12px]"><span className="text-white/60">รออนุมัติ</span><span className={cn("font-mono", current?.drafts.length ? "text-warning" : "text-white")}>{current ? current.drafts.length : "-"}</span></div>
       </GlassCard>
       {current?.status === "closed" && (
-        <GlassCard className="p-4 space-y-2">
-          <h4 className="text-sm font-bold text-white">เปิดงวดอีกครั้ง</h4>
+        <FormCard title="เปิดงวดอีกครั้ง" accent="rose">
           {isSuper ? (
             <>
-              <PillInput value={reason} onChange={(e) => setReason(e.target.value)} placeholder="เหตุผล (จำเป็น)" className="w-full h-9 text-sm" />
+              <FormField label="เหตุผล" required>
+                <PillInput value={reason} onChange={(e) => setReason(e.target.value)} placeholder="เหตุผล (จำเป็น)" className="w-full h-9 text-sm" />
+              </FormField>
               <PillButton variant="danger" onClick={reopen} disabled={busy} className="w-full h-9 text-xs font-bold"><Unlock size={14} className="mr-1.5" /> เปิดงวดอีกครั้ง</PillButton>
             </>
           ) : <p className="text-[12px] text-white/50">เฉพาะผู้ดูแลระบบสูงสุดเท่านั้นที่เปิดงวดที่ปิดแล้วได้</p>}
-        </GlassCard>
+        </FormCard>
       )}
       <WhatHappens title="เมื่อปิดงวด" items={[
         "ล็อกงวดนี้ — เอกสารที่ลงวันที่ในงวด (ใบเสร็จ ใบสำคัญจ่าย ใบกำกับภาษีซื้อ บันทึกบัญชีด้วยมือ) บันทึกหรือแก้ไม่ได้",

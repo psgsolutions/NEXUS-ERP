@@ -9,6 +9,9 @@ import {
   ChevronRight, Zap, Target
 } from "lucide-react";
 import { 
+  FormCard,
+  FormField,
+  ReadonlyFieldValue,
   PillButton, 
   PillInput, 
   PillSelect, 
@@ -166,137 +169,126 @@ export function SupplierModal({ isOpen, onClose, onSave, initialData }: Supplier
 
             <div className={cn("space-y-10 transition-all duration-500", isLocked && "opacity-60 pointer-events-none grayscale-[0.5]")}>
               {activeTab === "profile" && (
-                <div className="space-y-10 animate-in fade-in slide-in-from-left-4">
-                  <section className="space-y-6">
-                    <h3 className="text-[12px] font-semibold text-nexus-blue uppercase flex items-center gap-2 border-b border-white/5 pb-2"><Zap size={16} /> ข้อมูลทั่วไป</h3>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                      <Field label="ชื่อคู่ค้า *">
-                        <PillInput value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} placeholder="ระบุชื่อเต็ม..." className="w-full" />
-                      </Field>
-                      <Field label="TAX ID *">
-                        <PillInput 
-                          value={form.tax_id} 
+                <div className="space-y-4 animate-in fade-in slide-in-from-left-4">
+                  <FormCard title="ข้อมูลทั่วไป" icon={<Zap size={16} className="text-nexus-blue" />} accent="blue">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <FormField label="ชื่อคู่ค้า" required>
+                        <PillInput value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} placeholder="ระบุชื่อเต็ม..." className="w-full h-8" />
+                      </FormField>
+                      <FormField label="เลขประจำตัวผู้เสียภาษี" required>
+                        <PillInput
+                          value={form.tax_id}
                           onChange={(e) => {
                             const numericVal = e.target.value.replace(/[^0-9]/g, "").slice(0, 13);
                             setForm({...form, tax_id: numericVal});
-                          }} 
-                          placeholder="13 หลัก (ตัวเลขเท่านั้น)..." 
-                          className="w-full font-mono text-nexus-teal" 
+                          }}
+                          placeholder="13 หลัก (ตัวเลขเท่านั้น)..."
+                          className="w-full h-8 font-mono text-nexus-teal"
                         />
-                      </Field>
+                      </FormField>
                     </div>
-                  </section>
+                  </FormCard>
 
-                  <section className="space-y-6 pt-6 border-t border-white/5">
-                    <h3 className="text-[12px] font-semibold text-white/40 uppercase flex items-center gap-2 border-b border-white/5 pb-2"><MapPin size={16} /> พิกัดและการติดต่อ</h3>
+                  <FormCard title="พิกัดและการติดต่อ" icon={<MapPin size={16} className="text-nexus-teal" />} accent="teal">
                     <SmartAddressPicker onSelect={handleSmartAddress} />
-                    <div className="grid grid-cols-2 gap-8 mt-6">
-                      <Field label="จังหวัด">
-                        <PillInput value={form.province} readOnly className="w-full opacity-60" />
-                      </Field>
-                      <Field label="รหัสไปรษณีย์">
-                        <PillInput value={form.zipCode} readOnly className="w-full opacity-60" />
-                      </Field>
-                    </div>
-                    <div className="grid grid-cols-2 gap-8">
-                      <Field label="เบอร์โทรศัพท์ *">
-                        <PillInput 
-                          value={form.phone} 
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+                      <FormField label="จังหวัด">
+                        <ReadonlyFieldValue tone="muted">{form.province || "-"}</ReadonlyFieldValue>
+                      </FormField>
+                      <FormField label="รหัสไปรษณีย์">
+                        <ReadonlyFieldValue mono tone="muted">{form.zipCode || "-"}</ReadonlyFieldValue>
+                      </FormField>
+                      <FormField label="เบอร์โทรศัพท์" required>
+                        <PillInput
+                          value={form.phone}
                           onChange={(e) => {
                             const val = e.target.value.replace(/[^0-9]/g, "").slice(0, 10);
                             setForm({...form, phone: val});
-                          }} 
-                          placeholder="08XXXXXXXX (ตัวเลขเท่านั้น)..."
-                          className="w-full font-mono text-nexus-teal" 
+                          }}
+                          placeholder="08XXXXXXXX"
+                          className="w-full h-8 font-mono text-nexus-teal"
                         />
-                      </Field>
-                      <Field label="อีเมล">
-                        <PillInput value={form.email} onChange={(e) => setForm({...form, email: e.target.value})} className="w-full" />
-                      </Field>
+                      </FormField>
+                      <FormField label="อีเมล">
+                        <PillInput value={form.email} onChange={(e) => setForm({...form, email: e.target.value})} className="w-full h-8" />
+                      </FormField>
                     </div>
-                  </section>
+                  </FormCard>
                 </div>
               )}
 
               {activeTab === "bank" && (
-                <div className="space-y-10 animate-in fade-in slide-in-from-right-4">
-                  <section className="space-y-6">
-                    <h3 className="text-[12px] font-semibold text-warning uppercase flex items-center gap-2 border-b border-white/5 pb-2"><Landmark size={16} /> วิธีการชำระเงินและข้อมูลการเงิน</h3>
-                    <div className="grid grid-cols-1 gap-8">
-                      <Field label="วิธีการรับเงิน / ชำระเงิน *">
-                        <PillSelect value={form.payment_method} onChange={(e) => setForm({...form, payment_method: e.target.value})} className="w-full font-black text-nexus-teal">
-                          <option value="TRANSFER">โอนเงินผ่านบัญชีธนาคาร</option>
-                          <option value="CHEQUE">รับด้วยเช็ค</option>
-                          <option value="CASH">ชำระด้วยเงินสด</option>
-                        </PillSelect>
-                      </Field>
+                <FormCard title="วิธีการชำระเงินและข้อมูลการเงิน" icon={<Landmark size={16} className="text-warning" />} accent="amber" className="animate-in fade-in slide-in-from-right-4">
+                  <div className="space-y-3">
+                    <FormField label="วิธีการรับเงิน / ชำระเงิน" required>
+                      <PillSelect value={form.payment_method} onChange={(e) => setForm({...form, payment_method: e.target.value})} className="w-full h-8 text-nexus-teal">
+                        <option value="TRANSFER">โอนเงินผ่านบัญชีธนาคาร</option>
+                        <option value="CHEQUE">รับด้วยเช็ค</option>
+                        <option value="CASH">ชำระด้วยเงินสด</option>
+                      </PillSelect>
+                    </FormField>
 
-                      {form.payment_method === "TRANSFER" && (
-                        <div className="space-y-6 animate-in fade-in duration-300">
-                          <Field label="ธนาคาร *">
-                            <PillSelect value={form.bank_name} onChange={(e) => setForm({...form, bank_name: e.target.value})} className="w-full">
-                              <option value="">เลือกธนาคาร...</option>
-                              {BANKS.map(b => <option key={b} value={b}>{b}</option>)}
-                            </PillSelect>
-                          </Field>
-                          <div className="grid grid-cols-2 gap-8">
-                            <Field label="เลขที่บัญชี *">
-                              <PillInput 
-                                value={form.account_number} 
-                                onChange={(e) => {
-                                  const val = e.target.value.replace(/[^0-9]/g, "").slice(0, 15);
-                                  setForm({...form, account_number: val});
-                                }} 
-                                placeholder="ตัวเลขเท่านั้น..."
-                                className="w-full font-mono text-nexus-teal" 
-                              />
-                            </Field>
-                            <Field label="ชื่อบัญชี *">
-                              <PillInput value={form.account_name} onChange={(e) => setForm({...form, account_name: e.target.value})} placeholder="ระบุชื่อบัญชี..." className="w-full" />
-                            </Field>
-                          </div>
-                        </div>
-                      )}
+                    {form.payment_method === "TRANSFER" && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 animate-in fade-in duration-300">
+                        <FormField label="ธนาคาร" required className="md:col-span-2">
+                          <PillSelect value={form.bank_name} onChange={(e) => setForm({...form, bank_name: e.target.value})} className="w-full h-8">
+                            <option value="">เลือกธนาคาร...</option>
+                            {BANKS.map(b => <option key={b} value={b}>{b}</option>)}
+                          </PillSelect>
+                        </FormField>
+                        <FormField label="เลขที่บัญชี" required>
+                          <PillInput
+                            value={form.account_number}
+                            onChange={(e) => {
+                              const val = e.target.value.replace(/[^0-9]/g, "").slice(0, 15);
+                              setForm({...form, account_number: val});
+                            }}
+                            placeholder="ตัวเลขเท่านั้น..."
+                            className="w-full h-8 font-mono text-nexus-teal"
+                          />
+                        </FormField>
+                        <FormField label="ชื่อบัญชี" required>
+                          <PillInput value={form.account_name} onChange={(e) => setForm({...form, account_name: e.target.value})} placeholder="ระบุชื่อบัญชี..." className="w-full h-8" />
+                        </FormField>
+                      </div>
+                    )}
 
-                      {form.payment_method === "CHEQUE" && (
-                        <div className="space-y-6 animate-in fade-in duration-300">
-                          <Field label="เอกสารที่ต้องเตรียมมารับเช็ค *">
-                            <PillInput 
-                              value={form.cheque_documents} 
-                              onChange={(e) => setForm({...form, cheque_documents: e.target.value})} 
-                              placeholder="เช่น ใบเสนอราคาจริง, สำเนาหนังสือรับรองบริษัท, ใบมอบอำนาจ..." 
-                              className="w-full" 
-                            />
-                          </Field>
-                          <div className="grid grid-cols-2 gap-8">
-                            <Field label="วันที่รับเช็คได้ *">
-                              <PillInput 
-                                value={form.cheque_pickup_day} 
-                                onChange={(e) => setForm({...form, cheque_pickup_day: e.target.value})} 
-                                placeholder="เช่น ทุกวันศุกร์ หรือ ทุกวันที่ 25 ของเดือน..." 
-                                className="w-full" 
-                              />
-                            </Field>
-                            <Field label="ช่วงเวลาที่รับเช็คได้ *">
-                              <PillInput 
-                                value={form.cheque_pickup_time} 
-                                onChange={(e) => setForm({...form, cheque_pickup_time: e.target.value})} 
-                                placeholder="เช่น 09:00 - 12:00 หรือ 13:00 - 16:00..." 
-                                className="w-full" 
-                              />
-                            </Field>
-                          </div>
-                        </div>
-                      )}
+                    {form.payment_method === "CHEQUE" && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 animate-in fade-in duration-300">
+                        <FormField label="เอกสารที่ต้องเตรียมมารับเช็ค" required className="md:col-span-2">
+                          <PillInput
+                            value={form.cheque_documents}
+                            onChange={(e) => setForm({...form, cheque_documents: e.target.value})}
+                            placeholder="เช่น ใบเสนอราคาจริง, สำเนาหนังสือรับรองบริษัท, ใบมอบอำนาจ..."
+                            className="w-full h-8"
+                          />
+                        </FormField>
+                        <FormField label="วันที่รับเช็คได้" required>
+                          <PillInput
+                            value={form.cheque_pickup_day}
+                            onChange={(e) => setForm({...form, cheque_pickup_day: e.target.value})}
+                            placeholder="เช่น ทุกวันศุกร์ หรือ ทุกวันที่ 25 ของเดือน..."
+                            className="w-full h-8"
+                          />
+                        </FormField>
+                        <FormField label="ช่วงเวลาที่รับเช็คได้" required>
+                          <PillInput
+                            value={form.cheque_pickup_time}
+                            onChange={(e) => setForm({...form, cheque_pickup_time: e.target.value})}
+                            placeholder="เช่น 09:00 - 12:00 หรือ 13:00 - 16:00..."
+                            className="w-full h-8"
+                          />
+                        </FormField>
+                      </div>
+                    )}
 
-                      {form.payment_method === "CASH" && (
-                        <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 text-center text-white/50 text-xs animate-in fade-in duration-300">
-                           ชำระเงินสดหน้าร้านหรือตามตกลง (ไม่ต้องระบุเอกสารเพิ่มเติม)
-                        </div>
-                      )}
-                    </div>
-                  </section>
-                </div>
+                    {form.payment_method === "CASH" && (
+                      <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 text-center text-white/50 text-xs animate-in fade-in duration-300">
+                        ชำระเงินสดหน้าร้านหรือตามตกลง (ไม่ต้องระบุเอกสารเพิ่มเติม)
+                      </div>
+                    )}
+                  </div>
+                </FormCard>
               )}
             </div>
           </div>
@@ -317,15 +309,15 @@ export function SupplierModal({ isOpen, onClose, onSave, initialData }: Supplier
                 <Target size={18} className="text-nexus-blue animate-pulse" />
               </div>
               <div className="space-y-6">
-                <Field label="เครดิตเทอม">
-                  <PillSelect value={form.payment_term} onChange={(e) => setForm({...form, payment_term: e.target.value})} className="w-full">
+                <FormField label="เครดิตเทอม">
+                  <PillSelect value={form.payment_term} onChange={(e) => setForm({...form, payment_term: e.target.value})} className="w-full h-8">
                     <option>Cash</option>
                     <option>7 Days</option>
                     <option>15 Days</option>
                     <option>30 Days</option>
                     <option>60 Days</option>
                   </PillSelect>
-                </Field>
+                </FormField>
                 <div className="p-5 bg-white/[0.02] rounded-[2rem] border border-white/5 flex flex-col items-center gap-2">
                    <span className="text-[11px] font-semibold text-white/20 uppercase tracking-widest">Supplier Rating</span>
                    <div className="flex gap-1 text-warning">
@@ -356,11 +348,3 @@ export function SupplierModal({ isOpen, onClose, onSave, initialData }: Supplier
   );
 }
 
-function Field({ label, children }: { label: string, children: React.ReactNode }) {
-  return (
-    <div className="space-y-3">
-      <label className="text-[12px] font-semibold text-white/30 uppercase tracking-widest ml-1">{label}</label>
-      {children}
-    </div>
-  );
-}

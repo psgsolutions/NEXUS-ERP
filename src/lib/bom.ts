@@ -239,7 +239,7 @@ export function expandBom(spec: BomSpec, inputs: BomInputs, s: BomSettings, reso
     if (!p) missing.push(code);
     const unitCost = p?.cost || 0;
     items.push({ comp, code, productId: p?.productId || "", name: p?.name || code, unit: p?.unit || "", qtyPerUnit: q, unitCost, costPerUnit: q * unitCost, labor: !!c.labor, roundJob: !!c.roundJob, group: c.group || "", status: p?.status, ...(p ? {} : { missing: true }),
-      ...(p?.per && p.per > 1 ? { per: p.per, baseUnit: p.baseUnit || "" } : {}) });
+      ...(p?.per && p.per !== 1 ? { per: p.per, baseUnit: p.baseUnit || "" } : {}) });
   });
   return { items, costPerUnit: items.reduce((t, i) => t + i.costPerUnit, 0), missing };
 }
@@ -248,8 +248,8 @@ export function expandBom(spec: BomSpec, inputs: BomInputs, s: BomSettings, reso
 export function bomToRecipe(spec: BomSpec, items: BomLineItem[], unit = "จุด"): ServiceRecipe {
   // วัสดุในสูตรงานบริการนับเป็นหน่วยหลักของสินค้า (ตัดสต็อก/จองตามหน่วยนี้): สินค้าคนละหน่วยกับราคากลาง = แปลงกลับ (11 ม. → 11/305 กล่อง, ราคาต่อกล่อง)
   const materials: RecipeMaterial[] = items.filter((i) => !i.labor && i.productId).map((i) => {
-    const per = i.per && i.per > 1 ? i.per : 1;
-    return { productId: i.productId, name: i.name, unit: per > 1 ? i.baseUnit || i.unit : i.unit, qty: r6(i.qtyPerUnit / per), cost: r2(i.unitCost * per) };
+    const per = i.per && i.per > 0 ? i.per : 1;
+    return { productId: i.productId, name: i.name, unit: per !== 1 ? i.baseUnit || i.unit : i.unit, qty: r6(i.qtyPerUnit / per), cost: r2(i.unitCost * per) };
   });
   const labors: RecipeLabor[] = items.filter((i) => i.labor).map((i) => ({ ...(i.productId ? { productId: i.productId } : {}), name: i.name, unit: i.unit || unit, qty: r6(i.qtyPerUnit), rate: i.unitCost }));
   return { unit, laborCost: r2(labors.reduce((t, l) => t + l.qty * l.rate, 0)), ...(labors.length ? { labors } : {}), materials, bom: spec } as ServiceRecipe;

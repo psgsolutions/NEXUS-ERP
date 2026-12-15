@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Boxes, Copy, LayoutGrid, Loader2, Minus, Plus, Printer, QrCode, Save, Trash2, Warehouse } from "lucide-react";
-import { GlassCard, PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
+import { DocumentPageHeader, FormCard, FormField, GlassCard, PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
@@ -103,23 +103,21 @@ export default function WarehouseLayoutPage() {
   const rack = zone && sel?.rack !== null && sel?.rack !== undefined ? zone.racks[sel.rack] : null;
 
   const header = (
-    <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={() => router.push("/inventory")} className="w-9 h-9 p-0 flex items-center justify-center"><ArrowLeft size={20} /></PillButton>
-        <div>
-          <h1 className="text-2xl font-semibold text-white tracking-tight">ผังคลังและชั้นวาง</h1>
-          <p className="text-sm text-white/60 font-medium mt-1">คลัง › โซน › ชั้นวาง › ชั้น › ช่อง — ทุกช่องมีรหัสตำแหน่งสำหรับพิมพ์ QR และสแกนรับเข้าชั้นวาง</p>
-        </div>
-      </div>
-      <div className="flex items-center gap-2 flex-wrap">
-        <PillSelect value={whId} onChange={(e) => switchWh(e.target.value)} className="h-9 px-4 w-[240px] text-sm">
-          {(list?.warehouses || []).map((w: any) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}
-        </PillSelect>
-        {canEdit && <PillButton variant="glass" className="h-9 px-4 text-xs font-bold" onClick={() => setNewWh({ code: "", name: "" })}><Plus size={14} className="mr-1" /> เพิ่มคลัง</PillButton>}
-        <PillButton variant="glass" className="h-9 px-4 text-xs font-bold" onClick={() => router.push(printHref())} disabled={!whId || dirty} title={dirty ? "บันทึกผังก่อนพิมพ์ฉลาก" : undefined}><Printer size={14} className="mr-1" /> พิมพ์ฉลาก QR ทั้งคลัง</PillButton>
-        {canEdit && <PillButton variant="confirm" className="h-9 px-5 text-xs font-bold" onClick={save} disabled={!dirty || saving}>{saving ? <Loader2 size={14} className="animate-spin mr-1" /> : <Save size={14} className="mr-1" />} บันทึกผัง</PillButton>}
-      </div>
-    </div>
+    <DocumentPageHeader
+      title="ผังคลังและชั้นวาง"
+      subtitle="คลัง › โซน › ชั้นวาง › ชั้น › ช่อง — ทุกช่องมีรหัสตำแหน่งสำหรับพิมพ์ QR และสแกนรับเข้าชั้นวาง"
+      onBack={() => router.push("/inventory")}
+      actions={
+        <>
+          <PillSelect value={whId} onChange={(e) => switchWh(e.target.value)} className="h-9 px-4 w-[240px] text-sm">
+            {(list?.warehouses || []).map((w: any) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}
+          </PillSelect>
+          {canEdit && <PillButton variant="glass" className="h-9 px-4 text-xs font-bold" onClick={() => setNewWh({ code: "", name: "" })}><Plus size={14} className="mr-1" /> เพิ่มคลัง</PillButton>}
+          <PillButton variant="glass" className="h-9 px-4 text-xs font-bold" onClick={() => router.push(printHref())} disabled={!whId || dirty} title={dirty ? "บันทึกผังก่อนพิมพ์ฉลาก" : undefined}><Printer size={14} className="mr-1" /> พิมพ์ฉลาก QR ทั้งคลัง</PillButton>
+          {canEdit && <PillButton variant="confirm" className="h-9 px-5 text-xs font-bold" onClick={save} disabled={!dirty || saving}>{saving ? <Loader2 size={14} className="animate-spin mr-1" /> : <Save size={14} className="mr-1" />} บันทึกผัง</PillButton>}
+        </>
+      }
+    />
   );
 
   const left = !list ? (
@@ -127,12 +125,18 @@ export default function WarehouseLayoutPage() {
   ) : (
     <div className="space-y-4 pb-10">
       {newWh && (
-        <GlassCard className="p-4 flex flex-wrap items-end gap-3">
-          <div className="space-y-1"><label className="block text-[12px] font-bold text-white/70 ml-1">รหัสคลัง</label><PillInput value={newWh.code} onChange={(e) => setNewWh({ ...newWh, code: e.target.value.toUpperCase() })} placeholder="WH-02" className="h-9 w-[140px] text-sm font-mono" /></div>
-          <div className="space-y-1"><label className="block text-[12px] font-bold text-white/70 ml-1">ชื่อคลัง</label><PillInput value={newWh.name} onChange={(e) => setNewWh({ ...newWh, name: e.target.value })} placeholder="เช่น คลังสาขา 2" className="h-9 w-[260px] text-sm" /></div>
-          <PillButton variant="confirm" className="h-9 px-4 text-xs font-bold" onClick={createWh}>เพิ่มคลัง</PillButton>
-          <PillButton variant="ghost" className="h-9 px-4 text-xs" onClick={() => setNewWh(null)}>ยกเลิก</PillButton>
-        </GlassCard>
+        <FormCard title="เพิ่มคลังสินค้าใหม่" accent="teal">
+          <div className="flex flex-wrap items-end gap-3">
+            <FormField label="รหัสคลัง" className="w-[140px]">
+              <PillInput value={newWh.code} onChange={(e) => setNewWh({ ...newWh, code: e.target.value.toUpperCase() })} placeholder="WH-02" className="h-9 text-sm font-mono" />
+            </FormField>
+            <FormField label="ชื่อคลัง" className="w-[260px]">
+              <PillInput value={newWh.name} onChange={(e) => setNewWh({ ...newWh, name: e.target.value })} placeholder="เช่น คลังสาขา 2" className="h-9 text-sm" />
+            </FormField>
+            <PillButton variant="confirm" className="h-9 px-4 text-xs font-bold" onClick={createWh}>เพิ่มคลัง</PillButton>
+            <PillButton variant="ghost" className="h-9 px-4 text-xs" onClick={() => setNewWh(null)}>ยกเลิก</PillButton>
+          </div>
+        </FormCard>
       )}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -213,7 +217,7 @@ export default function WarehouseLayoutPage() {
 }
 
 const Field = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div className="space-y-1"><label className="block text-[12px] font-bold text-white/70 ml-1">{label}</label>{children}</div>
+  <FormField label={label} className="w-auto">{children}</FormField>
 );
 
 function Stepper({ value, min, max, onChange, disabled }: { value: number; min: number; max: number; onChange: (n: number) => void; disabled?: boolean }) {
@@ -230,7 +234,7 @@ function ZoneEditor({ zone, canEdit, whCode, stock, ownerCtx, onChange, onRemove
   const router = useRouter();
   const codeOk = isValidPartCode(zone.code);
   return (
-    <GlassCard className="p-5 space-y-5">
+    <FormCard title={`ตั้งค่าโซน ${zone.code}`} accent="blue" className="space-y-5">
       <div className="flex flex-wrap items-end gap-3">
         <Field label="รหัสโซน (ใช้ในรหัสตำแหน่ง)">
           <PillInput value={zone.code} disabled={!canEdit} onChange={(e) => onChange({ code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) })} className={cn("h-9 w-[120px] text-sm font-mono", !codeOk && "border-danger")} />
@@ -274,7 +278,7 @@ function ZoneEditor({ zone, canEdit, whCode, stock, ownerCtx, onChange, onRemove
           </button>
         )}
       </div>
-    </GlassCard>
+    </FormCard>
   );
 }
 
@@ -310,7 +314,7 @@ function RackEditor({ zone, rack, whCode, stock, canEdit, ownerCtx, onChange, on
     onChange({ binOwners: next });
   };
   return (
-    <GlassCard className="p-5 space-y-5">
+    <FormCard title={`ชั้นวาง ${rack.code} (โซน ${zone.code})`} accent="teal" className="space-y-5">
       <div className="flex flex-wrap items-end gap-4">
         <Field label="รหัสชั้นวาง"><PillInput value={rack.code} disabled={!canEdit} onChange={(e) => onChange({ code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6) })} className={cn("h-9 w-[110px] text-sm font-mono", !codeOk && "border-danger")} /></Field>
         <Field label="ชื่อ/คำอธิบาย"><PillInput value={rack.name || ""} disabled={!canEdit} onChange={(e) => onChange({ name: e.target.value })} placeholder="เช่น สายไฟ" className="h-9 w-[200px] text-sm" /></Field>
@@ -379,6 +383,6 @@ function RackEditor({ zone, rack, whCode, stock, canEdit, ownerCtx, onChange, on
         <span className="text-white/50">รวม {rack.levels * rack.bins} ตำแหน่ง · รหัสแบบ <span className="font-mono text-white/70">{binLocation(whCode, zone.code, rack.code, 1, 1, rack.bins)}</span></span>
         {picked && <span className="text-white/80">ตำแหน่งที่เลือก: <span className="font-mono font-bold text-nexus-teal">{picked}</span>{ownerCtx.multi ? ` · ของ ${ownerName(ownerCtx, (() => { const m = picked.match(/-L(\d+)(?:-B(\d+))?$/); return m ? binOwner(Number(m[1]), Number(m[2] || 1)) : ""; })())}` : ""}{stock[picked] ? ` · ${stock[picked].items} รายการ ${stock[picked].qty.toLocaleString("th-TH")} หน่วย` : " · ว่าง"}</span>}
       </div>
-    </GlassCard>
+    </FormCard>
   );
 }

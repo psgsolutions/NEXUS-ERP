@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { toBaseMovement } from "@/lib/product-units";
 import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
@@ -6,6 +7,8 @@ import { can } from "@/lib/permissions";
 import { assertPeriodOpen } from "@/lib/period-close-service";
 import { voidOrReverseJournal } from "@/lib/journal-reversal.server";
 import { processStockMovements } from "@/lib/stock-service";
+import { getRecords } from "@/lib/master-store.server";
+import { oldUnitFactor } from "@/lib/stock-unit-convert";
 import { isStockItem } from "@/lib/product-kind";
 import { auditServer } from "@/services/audit.server";
 import { CNDN_TYPE_TH, applyArDelta, arPaymentStatus } from "@/lib/cndn";
@@ -52,6 +55,10 @@ export async function POST(request: Request) {
     const backOut = pre.stockReturned === true && String(pre.status || "").toLowerCase() !== "cancelled"
       ? (Array.isArray(pre.items) ? pre.items : []).filter((l: any) => l.productId && isStockItem({ itemType: l.itemType }) && Number(l.qty) > 0)
       : [];
+
+    // ใบลดหนี้ที่ออกก่อนแปลงหน่วยสต็อก: จำนวนที่รับคืนตอนนั้นนับเป็นหน่วยเดิม
+    const products = backOut.length ? await getRecords("products", companyId, backOut.map((l: any) => String(l.productId))) : new Map<string, any>();
+    const factorOf = (l: any) => l.uomConversionFactor || oldUnitFactor(products.get(String(l.productId)), pre.createdAt);
 
     let result: any;
     let pending: ((tx: admin.firestore.Transaction) => void) | null = null;
@@ -122,7 +129,9 @@ export async function POST(request: Request) {
     const writes = (tx: admin.firestore.Transaction) => pending!(tx);
     if (backOut.length) {
       await processStockMovements(backOut.map((l: any) => ({
-        companyId, productId: l.productId, type: "OUT" as const, quantity: Number(l.qty), unitCost: Number(l.unitCost) || 0,
+        companyId, productId: l.productId, type: "OUT" as const,
+        // ตัดออกเท่าที่รับคืน (หน่วยเล็กสุดตามตัวแปลงที่เก็บไว้ในใบลดหนี้ · ใบเก่าไม่มี = 1)
+        quantity: toBaseMovement(Number(l.qty), Number(l.unitCost) || 0, factorOf(l)).quantity, unitCost: toBaseMovement(Number(l.qty), Number(l.unitCost) || 0, factorOf(l)).unitCost,
         referenceId: `CN-CANCEL:${cndnId}`, userId: apiUser.email || apiUser.uid, skipGl: true,
       })), writes, reads);
     } else {

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Loader2, Printer, Receipt, Save, ShieldCheck, XCircle } from "lucide-react";
-import { GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, StatusBadge } from "@/components/ui/Base";
+import { FormCard, FormField, GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, StatusBadge } from "@/components/ui/Base";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
@@ -117,30 +117,38 @@ export function ProjectBillingPanel({ companyId, docId, customerId }: { companyI
         ))}
       </div>
 
-      <GlassCard className="p-4 flex flex-wrap items-end gap-3">
-        <div className="space-y-1">
-          <label className="text-[12px] font-bold text-white/60 ml-1">เงินประกันผลงาน (%)<InfoTip text="ลูกค้ากันเงินไว้ส่วนหนึ่งของแต่ละงวด (มัก 5–10%) เป็นประกันงาน — ระบบหักออกจากยอดเรียกเก็บแต่ละงวด และเก็บเป็นลูกหนี้เงินประกัน เมื่อพ้นระยะประกันให้กด 'เบิกคืนเงินประกัน' เพื่อออกใบแจ้งหนี้เรียกคืน" /></label>
-          <PillInput inputMode="decimal" value={retention} onChange={(e) => setRetention(e.target.value.replace(/[^\d.]/g, ""))} disabled={!st.canBill} className="h-9 w-28 text-right font-mono" />
+      <FormCard className="p-4">
+        <div className="flex flex-wrap items-end gap-3">
+          <FormField
+            label="เงินประกันผลงาน (%)"
+            tip={<InfoTip text="ลูกค้ากันเงินไว้ส่วนหนึ่งของแต่ละงวด (มัก 5–10%) เป็นประกันงาน — ระบบหักออกจากยอดเรียกเก็บแต่ละงวด และเก็บเป็นลูกหนี้เงินประกัน เมื่อพ้นระยะประกันให้กด 'เบิกคืนเงินประกัน' เพื่อออกใบแจ้งหนี้เรียกคืน" />}
+          >
+            <PillInput inputMode="decimal" value={retention} onChange={(e) => setRetention(e.target.value.replace(/[^\d.]/g, ""))} disabled={!st.canBill} className="h-9 w-28 text-right font-mono" />
+          </FormField>
+          <FormField
+            label="เงินล่วงหน้า (%)"
+            tip={<InfoTip text="ลูกค้าจ่ายล่วงหน้าก่อนเริ่มงาน (ตามสัญญา) — ออกใบแจ้งหนี้เงินล่วงหน้าได้ครั้งเดียว แล้วระบบหักคืนในแต่ละงวดตามสัดส่วนเดียวกัน · ตั้งแล้วเปลี่ยนไม่ได้หลังออกใบ" />}
+          >
+            <PillInput inputMode="decimal" value={advance} onChange={(e) => setAdvance(e.target.value.replace(/[^\d.]/g, ""))} disabled={!st.canBill || !!liveAdvance} title={liveAdvance ? "ออกใบเงินล่วงหน้าแล้ว เปลี่ยนไม่ได้" : ""} className="h-9 w-28 text-right font-mono" />
+          </FormField>
+          <FormField
+            label="ลูกค้าหัก ณ ที่จ่าย"
+            tip={<InfoTip text="งานรับเหมา/บริการ ลูกค้านิติบุคคลมักหัก 3% จากยอดก่อน VAT — ตั้งไว้ที่นี่เพื่อให้ใบแจ้งหนี้แสดงยอดสุทธิที่ลูกค้าจะโอน และเป็นค่าเริ่มต้นตอนรับชำระ" />}
+          >
+            <div className="w-[120px]">
+              <PillSelect value={String(wht)} onChange={(e) => setWht(String(e.target.value))} disabled={!st.canBill} className="h-9 text-[14px]" aria-label="หัก ณ ที่จ่าย">
+                {whtRates.map((r) => <option key={r} value={String(r)}>{r === 0 ? "ไม่หัก" : `${r}%`}</option>)}
+              </PillSelect>
+            </div>
+          </FormField>
+          {st.canBill && (
+            <PillButton variant="glass" className="h-9 px-4 text-xs font-bold" disabled={!!busy} onClick={() => run("settings", async () => { await call({ action: "settings", retentionPercent: Number(retention) || 0, advancePercent: Number(advance) || 0, whtRate: Number(wht) || 0 }); })}>
+              {busy === "settings" ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} บันทึก
+            </PillButton>
+          )}
+          <p className="text-[12px] text-white/45 flex-1 min-w-[240px]">ใบแจ้งหนี้งวดงานยังไม่ใช่ใบกำกับภาษี เมื่อรับชำระที่ <Link href={`/finance/receipts/new${customerId ? `?customer=${encodeURIComponent(customerId)}` : ""}`} className="text-nexus-teal underline">หน้ารับชำระเงิน</Link> ระบบออกใบเสร็จรับเงิน/ใบกำกับภาษีให้ (VAT ถึงกำหนดเดือนที่รับเงิน)</p>
         </div>
-        <div className="space-y-1">
-          <label className="text-[12px] font-bold text-white/60 ml-1">เงินล่วงหน้า (%)<InfoTip text="ลูกค้าจ่ายล่วงหน้าก่อนเริ่มงาน (ตามสัญญา) — ออกใบแจ้งหนี้เงินล่วงหน้าได้ครั้งเดียว แล้วระบบหักคืนในแต่ละงวดตามสัดส่วนเดียวกัน · ตั้งแล้วเปลี่ยนไม่ได้หลังออกใบ" /></label>
-          <PillInput inputMode="decimal" value={advance} onChange={(e) => setAdvance(e.target.value.replace(/[^\d.]/g, ""))} disabled={!st.canBill || !!liveAdvance} title={liveAdvance ? "ออกใบเงินล่วงหน้าแล้ว เปลี่ยนไม่ได้" : ""} className="h-9 w-28 text-right font-mono" />
-        </div>
-        <div className="space-y-1">
-          <label className="text-[12px] font-bold text-white/60 ml-1">ลูกค้าหัก ณ ที่จ่าย<InfoTip text="งานรับเหมา/บริการ ลูกค้านิติบุคคลมักหัก 3% จากยอดก่อน VAT — ตั้งไว้ที่นี่เพื่อให้ใบแจ้งหนี้แสดงยอดสุทธิที่ลูกค้าจะโอน และเป็นค่าเริ่มต้นตอนรับชำระ" /></label>
-          <div className="w-[120px]">
-            <PillSelect value={String(wht)} onChange={(e) => setWht(String(e.target.value))} disabled={!st.canBill} className="h-9 text-[14px]" aria-label="หัก ณ ที่จ่าย">
-              {whtRates.map((r) => <option key={r} value={String(r)}>{r === 0 ? "ไม่หัก" : `${r}%`}</option>)}
-            </PillSelect>
-          </div>
-        </div>
-        {st.canBill && (
-          <PillButton variant="glass" className="h-9 px-4 text-xs font-bold" disabled={!!busy} onClick={() => run("settings", async () => { await call({ action: "settings", retentionPercent: Number(retention) || 0, advancePercent: Number(advance) || 0, whtRate: Number(wht) || 0 }); })}>
-            {busy === "settings" ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} บันทึก
-          </PillButton>
-        )}
-        <p className="text-[12px] text-white/45 flex-1 min-w-[240px]">ใบแจ้งหนี้งวดงานยังไม่ใช่ใบกำกับภาษี เมื่อรับชำระที่ <Link href={`/finance/receipts/new${customerId ? `?customer=${encodeURIComponent(customerId)}` : ""}`} className="text-nexus-teal underline">หน้ารับชำระเงิน</Link> ระบบออกใบเสร็จรับเงิน/ใบกำกับภาษีให้ (VAT ถึงกำหนดเดือนที่รับเงิน)</p>
-      </GlassCard>
+      </FormCard>
 
       {!st.billable && <p className="text-[12px] text-warning px-1">โครงการสถานะ "{st.projectStatus}" ยังเรียกเก็บเงินไม่ได้ ต้องอนุมัติโครงการก่อน</p>}
       <NexusTable headers={["รายการ", "กำหนดเสร็จ", "ความคืบหน้า", "ยอดงวด (รวม VAT)", "เลขที่ใบแจ้งหนี้", "สถานะ", ""]}>
@@ -180,20 +188,25 @@ export function ProjectBillingPanel({ companyId, docId, customerId }: { companyI
         })}
       </NexusTable>
 
-      <GlassCard className="p-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-bold text-white flex items-center gap-2"><ShieldCheck size={16} className="text-nexus-teal" /> เงินล่วงหน้าและเงินประกันผลงาน</h3>
-          {st.canBill && st.billable && advPct > 0 && !liveAdvance && !anyProgress && s.contract > 0 && (
-            <PillButton variant="glass" className="h-8 px-4 text-xs font-bold" disabled={!!busy} onClick={billAdvance}>
-              {busy === "advance" ? <Loader2 size={14} className="animate-spin" /> : <Receipt size={14} />} เรียกเก็บเงินล่วงหน้า {advPct}%
-            </PillButton>
-          )}
-          {st.canBill && st.billable && s.retentionOutstanding > 0.009 && (
-            <PillButton variant="glass" className="h-8 px-4 text-xs font-bold" disabled={!!busy} onClick={release}>
-              {busy === "release" ? <Loader2 size={14} className="animate-spin" /> : <Receipt size={14} />} เบิกคืนเงินประกัน {baht(s.retentionOutstanding)}
-            </PillButton>
-          )}
-        </div>
+      <FormCard
+        title="เงินล่วงหน้าและเงินประกันผลงาน"
+        icon={<ShieldCheck size={15} />}
+        cleanForm={false}
+        headerRight={
+          <div className="flex flex-wrap items-center gap-2">
+            {st.canBill && st.billable && advPct > 0 && !liveAdvance && !anyProgress && s.contract > 0 && (
+              <PillButton variant="glass" className="h-8 px-4 text-xs font-bold" disabled={!!busy} onClick={billAdvance}>
+                {busy === "advance" ? <Loader2 size={14} className="animate-spin" /> : <Receipt size={14} />} เรียกเก็บเงินล่วงหน้า {advPct}%
+              </PillButton>
+            )}
+            {st.canBill && st.billable && s.retentionOutstanding > 0.009 && (
+              <PillButton variant="glass" className="h-8 px-4 text-xs font-bold" disabled={!!busy} onClick={release}>
+                {busy === "release" ? <Loader2 size={14} className="animate-spin" /> : <Receipt size={14} />} เบิกคืนเงินประกัน {baht(s.retentionOutstanding)}
+              </PillButton>
+            )}
+          </div>
+        }
+      >
         {(advPct > 0 || s.advanceBilled > 0) && (
           <p className="text-[12px] text-white/60">เงินล่วงหน้า {s.advancePercent || advPct}%: เรียกเก็บ {baht(s.advanceBilled)} · หักคืนแล้ว {baht(s.advanceRecovered)} · คงเหลือ <span className="text-white font-bold">{baht(s.advanceOutstanding)}</span> บาท (ก่อน VAT){!liveAdvance && anyProgress ? " · ต้องออกใบเงินล่วงหน้าก่อนเรียกเก็บงวดแรก" : ""}</p>
         )}
@@ -216,7 +229,7 @@ export function ProjectBillingPanel({ companyId, docId, customerId }: { companyI
             </div>
           );
         })}
-      </GlassCard>
+      </FormCard>
 
       <DocumentPdfModal open={!!print} onClose={() => setPrint(null)} source={print ? { type: "invoice", id: print.id } : undefined} title={`ใบแจ้งหนี้ ${print?.no || ""}`} />
     </div>

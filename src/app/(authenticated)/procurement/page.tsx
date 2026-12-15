@@ -1,5 +1,7 @@
 "use client";
 
+import { useCompanySettings } from "@/hooks/useCompanySettings";
+import { useToday } from "@/hooks/useToday";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -62,7 +64,7 @@ import { PurchaseRequestModal } from "@/components/commerce/PurchaseRequestModal
 import { ExpenseModal } from "@/components/commerce/ExpenseModal";
 import { WHTModal } from "@/components/commerce/WHTModal";
 import { useUrlTab } from "@/hooks/useUrlTab";
-import { thisMonthIn } from "@/lib/datetime";
+import { addDays, dateKeyIn, thisMonthIn } from "@/lib/datetime";
 
 type ProcSubModule = "suppliers" | "pr" | "po" | "receipt" | "expense" | "wht";
 
@@ -111,7 +113,10 @@ export default function ProcurementPage() {
   // ใบรับสินค้า (บันทึกโดย /api/inventory/goods-receipt) และใบสั่งซื้ออยู่ใต้บริษัท
   const { data: rawGRs } = useRealtimeCollection<any>(`companies/${companyId}/goods_receipts`);
   const { data: rawPOs } = useRealtimeCollection<any>(`companies/${companyId}/purchase_orders`);
-  const toDay = (v: any) => !v ? "-" : typeof v === "string" ? v.split("T")[0] : v.seconds ? new Date(v.seconds * 1000).toISOString().split("T")[0] : "-";
+  const { timezone } = useCompanySettings();
+  const today = useToday();
+  // วันที่ของเอกสารตามเขตเวลาบริษัท (timestamp จากฐานข้อมูล)
+  const toDay = (v: any) => !v ? "-" : typeof v === "string" ? v.split("T")[0] : v.seconds ? dateKeyIn(v.seconds * 1000, timezone) : "-";
   const initialGRs = rawGRs.map((g: any) => ({
     ...g,
     docId: g.id,
@@ -146,7 +151,7 @@ export default function ProcurementPage() {
   const pendingApprovals = initialPOs.filter((po: any) => po.normalizedStatus === "PENDING_APPROVAL").length + initialPRs.filter((pr: any) => pr.status === "pending").length;
   const compactTHB = (n: number) => `฿${n >= 1_000_000 ? (n / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1_000 ? (n / 1_000).toFixed(0) + "K" : n.toFixed(0)}`;
   const [expensesList, setExpensesList] = useState<any[]>([]);
-  const yearAgo = new Date(Date.now() - 365 * 86400e3).toISOString().slice(0, 10);
+  const yearAgo = addDays(today, -365);
   const topSuppliers = Object.entries(initialPOs
     .filter((po: any) => po.normalizedStatus !== "CANCELLED" && !po.isSample && toDay(po.poDate || po.orderDate || po.createdAt) >= yearAgo)
     .reduce((m: Record<string, number>, po: any) => { m[po.vendor] = (m[po.vendor] || 0) + po.totalAmount; return m; }, {}))

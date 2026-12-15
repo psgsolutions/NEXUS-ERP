@@ -9,6 +9,7 @@ export const PAGE_LABELS: [prefix: string, label: string][] = [
   ["/service/dispatch", "ศูนย์จ่ายงาน"],
   ["/service", "งานบริการ"],
   ["/mobile/technician", "งานของฉัน"],
+  ["/sales/deposits", "ใบรับเงินมัดจำ"],
   ["/sales", "งานขาย"],
   ["/customers", "ข้อมูลลูกค้า"],
   ["/projects", "โครงการ"],
@@ -19,11 +20,13 @@ export const PAGE_LABELS: [prefix: string, label: string][] = [
   ["/executive", "แดชบอร์ดผู้บริหาร"],
   ["/finance/subledgers", "บัญชีย่อยและทะเบียน"],
   ["/finance/reports", "รายงานบัญชีและภาษี"],
+  ["/finance/wht-received", "ทะเบียนภาษีถูกหัก ณ ที่จ่าย"],
   ["/finance/receipts", "รับชำระเงิน"],
   ["/finance/payments", "จ่ายชำระเงิน"],
   ["/finance/journal", "สมุดรายวัน"],
   ["/finance/period-close", "ปิดงวดบัญชี"],
   ["/finance/advances", "เงินทดรองจ่าย"],
+  ["/finance/petty-cash", "เงินสดย่อย"],
   ["/finance", "การเงินและบัญชี"],
   ["/accounting", "การเงินและบัญชี"],
   ["/ai", "วิเคราะห์ข้อมูล"],
@@ -51,9 +54,9 @@ export function pageLabel(pathname: string | null | undefined): string {
 /** หน้ารายการที่ใช้เป็น "หน้าหลักของเมนู" (ปุ่มขึ้นไปหน้ารายการ) — ต้องเป็นหน้าที่มีอยู่จริง */
 export const LIST_PAGES = [
   "/dashboard", "/pos", "/support", "/service/dispatch", "/mobile/technician", "/mobile/technician/work-orders",
-  "/sales", "/sales/quotations", "/sales/orders", "/customers", "/projects", "/hr", "/inventory", "/inventory/stock-card",
+  "/sales", "/sales/quotations", "/sales/orders", "/sales/deposits", "/customers", "/projects", "/hr", "/inventory", "/inventory/stock-card",
   "/inventory/locations", "/products", "/procurement", "/executive", "/finance", "/finance/subledgers", "/finance/reports",
-  "/finance/advances", "/finance/expense-claims/photos", "/documents", "/documents/accounting", "/ai", "/data-import", "/settings", "/logs",
+  "/finance/wht-received", "/finance/advances", "/finance/petty-cash", "/finance/expense-claims/photos", "/documents", "/documents/accounting", "/ai", "/data-import", "/settings", "/logs",
 ];
 const LIST_BY_LENGTH = [...LIST_PAGES].sort((a, b) => b.length - a.length);
 

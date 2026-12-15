@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMonths, contractReminders, guaranteeAmount, normalizeContract, penaltyAccrued, stampDuty, suggestMethod, warrantyEnd } from "@/lib/gov-contract";
+import { addMonths, contractDefaults, contractReminders, guaranteeAmount, guaranteeBase, normalizeContract, penaltyAccrued, stampDuty, suggestMethod, warrantyEnd } from "@/lib/gov-contract";
 
 describe("government contract helpers", () => {
   it("procurement method by value incl. VAT", () => {
@@ -30,6 +30,25 @@ describe("government contract helpers", () => {
     expect(c).toMatchObject({ method: "EBIDDING", contractValue: 1_070_000, warrantyMonths: 24, stamp: { base: 1_070_000, method: "E_STAMP" } });
     expect(c.dueDate).toBeUndefined();
     expect(c.guarantees).toEqual([{ id: "PERFORMANCE-1", type: "PERFORMANCE", form: "BANK_GUARANTEE", percent: 5, amount: 53_500 }]);
+  });
+
+  it("มูลค่าสัญญาตั้งต้น = ราคาที่เสนอ · วิธีจัดซื้อและหลักประกันซองยึดวงเงินงบประมาณ", () => {
+    const project = { sectorType: "Government", warrantyMonths: 12, governmentDetails: { budgetAmount: 520_000 }, budgetSummary: { grandTotalWithVat: 490_000 } };
+    const d = contractDefaults(project);
+    expect(d).toEqual({ sector: "Government", value: 490_000, budget: 520_000, warrantyMonths: 12 });
+    const c = normalizeContract({ guarantees: [{ type: "BID" }, { type: "PERFORMANCE" }] }, d);
+    expect(c).toMatchObject({ contractValue: 490_000, method: "EBIDDING" });
+    expect(c.guarantees.map((g) => g.amount)).toEqual([26_000, 24_500]);
+    // สัญญาที่บันทึกแล้วไม่ถูกเปลี่ยน
+    expect(normalizeContract({ contractValue: 520_000, method: "SPECIFIC" }, d)).toMatchObject({ contractValue: 520_000, method: "SPECIFIC" });
+  });
+
+  it("มีข้อมูลฝั่งเดียวใช้แทนกันได้", () => {
+    expect(contractDefaults({ governmentDetails: { budgetAmount: 100 } })).toMatchObject({ value: 100, budget: 100 });
+    expect(contractDefaults({ budgetSummary: { grandTotalWithVat: 107 } })).toMatchObject({ value: 107, budget: 107 });
+    expect(contractDefaults(undefined)).toMatchObject({ value: 0, budget: 0 });
+    expect(guaranteeBase("BID", 100, 0)).toBe(100);
+    expect(guaranteeBase("PERFORMANCE", 100, 200)).toBe(100);
   });
 
   it("reminders: due soon, late buckets, guarantee expiry, return after warranty", () => {

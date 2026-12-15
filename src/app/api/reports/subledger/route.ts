@@ -6,6 +6,7 @@ import { agingSummary, payableRows, receivableRows } from "@/lib/executive-metri
 import { assetRegister, bankBook, bookOf, customerStatement, inventoryValuation, payeeKeyOf, stockCard, supplierStatement, type BankAccount } from "@/lib/subledgers";
 import { monthEnd } from "@/lib/financial-reports";
 import { listProducts } from "@/lib/product-store.server";
+import { movementInCurrentUnit } from "@/lib/stock-unit-convert";
 import { thisMonthIn } from "@/lib/datetime";
 import { getCompanySettings } from "@/lib/company-settings.server";
 
@@ -102,7 +103,8 @@ export async function POST(request: Request) {
     if (report === "stock-card") {
       if (!can(apiUser.roles, "inventory:view")) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
       const showCost = finance || can(apiUser.roles, "sales:cost") || canAny(apiUser.roles, ["procurement:edit"]);
-      const products = (await listProducts(companyId)).filter((p) => p.isDeleted !== true && (p.itemType || "PRODUCT") === "PRODUCT")
+      const all = await listProducts(companyId);
+      const products = all.filter((p) => p.isDeleted !== true && (p.itemType || "PRODUCT") === "PRODUCT")
         .map((p) => ({ id: p.id, sku: p.sku || "", name: p.name || p.productName || p.id, unit: p.unit || "ชิ้น" }))
         .sort((a, b) => String(a.sku || a.name).localeCompare(String(b.sku || b.name)));
       const productId = str(body.productId, 120) || products[0]?.id || "";
@@ -111,7 +113,7 @@ export async function POST(request: Request) {
         adminDb.collection(`companies/${companyId}/stock_movements`).where("productId", "==", productId).get(),
         adminDb.collection("stockMovements").where("companyId", "==", companyId).where("productId", "==", productId).get(),
       ]);
-      const card = stockCard([...co.docs, ...legacy.docs].map((d) => d.data()), fromDate, toDate);
+      const card = stockCard([...co.docs, ...legacy.docs].map((d) => movementInCurrentUnit(d.data(), all.find((p) => p.id === productId))), fromDate, toDate);
       if (!showCost) card.entries.forEach((e: any) => { e.unitCost = 0; e.wac = 0; e.value = 0; });
       return NextResponse.json({ ...base, products, productId, product: products.find((p) => p.id === productId) || null, card: showCost ? card : { ...card, openingValue: 0, closingValue: 0 }, showCost });
     }

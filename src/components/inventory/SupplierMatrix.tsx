@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Plus, Trash2, Truck, Star, ShieldCheck } from "lucide-react";
-import { PillButton, PillInput, cn } from "@/components/ui/Base";
+import { FormField, PillButton, PillInput, cn } from "@/components/ui/Base";
 import { SmartSelect, StepperInput } from "@/components/ui/SmartComponents";
 import { ProductSupplierInfo } from "@/types/inventory";
 
@@ -10,13 +10,22 @@ interface SupplierMatrixProps {
   supplierConfig: ProductSupplierInfo[];
   suppliersList: { value: string; label: string }[];
   onChange: (config: ProductSupplierInfo[]) => void;
+  /** เปิดใช้สินค้าหลายหน่วยอยู่หรือไม่ (ถ้าใช่ ป้ายราคาทุนและ MOQ จะแสดงต่อหน่วยหลัก) */
+  multiUnit?: boolean;
+  /** หน่วยหลักของสินค้า (ใช้กำกับป้าย "บาท/<หน่วยหลัก>" และ "จำนวนสั่งซื้อขั้นต่ำ (<หน่วยหลัก>)") */
+  costUnit?: string;
 }
 
 export function SupplierMatrix({
   supplierConfig,
   suppliersList,
-  onChange
+  onChange,
+  multiUnit = false,
+  costUnit,
 }: SupplierMatrixProps) {
+  const unitClean = String(costUnit || "").trim();
+  const costLabel = multiUnit && unitClean ? `ราคาทุนล่าสุด (บาท/${unitClean})` : "ราคาทุนล่าสุด (฿)";
+  const moqLabel = multiUnit && unitClean ? `จำนวนสั่งซื้อขั้นต่ำ (${unitClean})` : "จำนวนสั่งซื้อขั้นต่ำ (MOQ)";
   const handleAddSupplier = () => {
     const newSupplier: ProductSupplierInfo = {
       supplierId: suppliersList[0]?.value || "SUPP-001",
@@ -57,11 +66,11 @@ export function SupplierMatrix({
   };
 
   return (
-    <div className="space-y-4 bg-black/40 p-5 rounded-2xl border border-white/5">
+    <div className="space-y-4 bg-black/40 p-5 rounded-2xl border border-white/5 nexus-clean-form">
       <div className="flex items-center justify-between border-b border-white/5 pb-3">
         <div className="flex items-center gap-2 text-nexus-teal">
           <Truck size={16} />
-          <h6 className="text-xs font-semibold uppercase tracking-widest text-white">ตารางบริหารซัพพลายเออร์หลายรายและเปรียบเทียบราคา</h6>
+          <h6 className="text-[12px] font-semibold text-white">ตารางบริหารซัพพลายเออร์หลายรายและเปรียบเทียบราคา</h6>
         </div>
         <PillButton
           variant="glass"
@@ -77,7 +86,7 @@ export function SupplierMatrix({
       {supplierConfig.length === 0 ? (
         <div className="p-6 text-center border border-dashed border-white/10 rounded-xl space-y-1">
           <p className="text-xs text-white/40 font-bold">ยังไม่มีข้อมูลผู้จำหน่าย</p>
-          <p className="text-[11px] text-white/30">กดปุ่ม "เพิ่มผู้จำหน่ายสำรอง" เพื่อเปรียบเทียบราคาและระยะเวลารอคอยสินค้าจากซัพพลายเออร์หลายราย</p>
+          <p className="text-[11px] text-white/30">กดปุ่ม &quot;เพิ่มผู้จำหน่ายสำรอง&quot; เพื่อเปรียบเทียบราคาและระยะเวลารอคอยสินค้าจากซัพพลายเออร์หลายราย</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -89,71 +98,65 @@ export function SupplierMatrix({
                 supplier.isPrimary ? "bg-nexus-teal/5 border-nexus-teal/30" : "bg-white/[0.02] border-white/10 hover:border-white/20"
               )}
             >
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
-                <div>
-                  <label className="text-[11px] font-bold text-white/60 mb-1 flex items-center justify-between">
-                    <span>ผู้จำหน่าย</span>
-                    {supplier.isPrimary && (
-                      <span className="text-[11px] font-black text-nexus-teal flex items-center gap-0.5">
-                        <Star size={10} className="fill-nexus-teal" /> หลัก
-                      </span>
-                    )}
-                  </label>
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-start">
+                <FormField
+                  label="ผู้จำหน่าย"
+                  action={supplier.isPrimary ? (
+                    <span className="text-[11px] font-black text-nexus-teal flex items-center gap-0.5">
+                      <Star size={10} className="fill-nexus-teal" /> หลัก
+                    </span>
+                  ) : undefined}
+                >
                   <SmartSelect
                     options={suppliersList}
                     value={supplier.supplierId}
                     onChange={(val) => handleUpdateSupplier(idx, "supplierId", val)}
                     placeholder="เลือกผู้จำหน่าย..."
                   />
-                </div>
+                </FormField>
 
-                <div>
-                  <label className="text-[11px] font-bold text-white/60 mb-1 block">รหัสสินค้าซัพพลายเออร์</label>
+                <FormField label="รหัสสินค้าซัพพลายเออร์">
                   <PillInput
                     value={supplier.supplierSku || ""}
                     onChange={(e) => handleUpdateSupplier(idx, "supplierSku", e.target.value)}
-                    placeholder="Supplier SKU..."
-                    className="w-full h-9 px-4 rounded-full font-mono text-right"
+                    placeholder="รหัสสินค้าผู้จำหน่าย..."
+                    className="w-full h-9 font-mono text-right"
                   />
-                </div>
+                </FormField>
 
-                <div>
-                  <label className="text-[11px] font-bold text-white/60 mb-1 block">ราคาทุนล่าสุด (฿)</label>
+                <FormField label={costLabel}>
                   <StepperInput
                     value={supplier.latestCost || 0}
                     onChange={(val) => handleUpdateSupplier(idx, "latestCost", val)}
                     className="text-right font-bold text-danger font-mono"
                   />
-                </div>
+                </FormField>
 
-                <div>
-                  <label className="text-[11px] font-bold text-white/60 mb-1 block">ระยะเวลารอคอย (วัน)</label>
+                <FormField label="ระยะเวลารอคอย (วัน)">
                   <StepperInput
                     value={supplier.leadTimeDays || 7}
                     onChange={(val) => handleUpdateSupplier(idx, "leadTimeDays", val)}
                     className="text-center font-bold"
                   />
-                </div>
+                </FormField>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end pt-1">
-                <div>
-                  <label className="text-[11px] font-bold text-white/60 mb-1 block">จำนวนสั่งซื้อขั้นต่ำ (MOQ)</label>
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-start pt-1">
+                <FormField label={moqLabel} className="sm:col-span-2">
                   <StepperInput
                     value={supplier.moq || 1}
                     onChange={(val) => handleUpdateSupplier(idx, "moq", val)}
                     className="text-center font-bold"
                   />
-                </div>
+                </FormField>
 
-                <div>
-                  <label className="text-[11px] font-bold text-white/60 mb-1 block">ระยะเวลารับประกัน (เดือน)</label>
+                <FormField label="ระยะเวลารับประกัน (เดือน)" className="sm:col-span-2">
                   <StepperInput
                     value={supplier.supplierWarrantyPeriod || 12}
                     onChange={(val) => handleUpdateSupplier(idx, "supplierWarrantyPeriod", val)}
                     className="text-center font-bold text-nexus-teal"
                   />
-                </div>
+                </FormField>
               </div>
 
               <div className="flex items-center justify-between pt-2 border-t border-white/5">

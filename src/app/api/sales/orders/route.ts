@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { applyUnitFactors } from "@/lib/product-units.server";
 import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
 
     const h = body.header || {};
     const status = body.status === "Confirmed" ? "Confirmed" : "Draft";
-    const items = sanitizeLines(body.items, undefined, whtRates);
+    const items = await applyUnitFactors(companyId, sanitizeLines(body.items, undefined, whtRates), "unit");
     if (!items.length) throw new ApiAuthError(400, "กรุณาเพิ่มรายการสินค้าหรือบริการอย่างน้อย 1 รายการ");
     const vatMode = normalizeVatMode(h.vatType);
     const t = computeDocTotals(items, vatMode, "lines", 0, vatRate);

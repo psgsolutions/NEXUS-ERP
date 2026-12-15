@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { applyUnitFactors } from "@/lib/product-units.server";
 import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
@@ -44,7 +45,8 @@ export async function POST(request: Request) {
     const approvalLimit = purchaseApprovalLimit(apiUser.roles);
 
     const createPo = async (h: any, rawItems: any, prId: string) => {
-      const items = sanitizeLines(rawItems, undefined, whtRates).map((it) => ({ ...it, qtyReceived: 0 }));
+      // หน่วยหลายขนาด: ตัวแปลงเป็นหน่วยเล็กสุดคิดจากข้อมูลสินค้า (ใช้ตอนรับของ) · qtyReceived นับเป็นหน่วยในบรรทัด
+      const items = (await applyUnitFactors(companyId, sanitizeLines(rawItems, undefined, whtRates), "unit")).map((it) => ({ ...it, qtyReceived: 0 }));
       if (!str(h.supplierId)) throw new ApiAuthError(400, "กรุณาระบุคู่ค้า");
       if (!items.length) throw new ApiAuthError(400, "กรุณาเพิ่มรายการสั่งซื้อ");
       const orderType = str(h.orderType, 20) || "STOCK";
@@ -90,6 +92,7 @@ export async function POST(request: Request) {
             phone: str(sup.phone || sup.phoneNumber, 40), email: str(sup.email, 160), contactName: str(sup.contactPerson || sup.contactName || sup.contact_name, 120),
           } : null,
           items,
+          productIds: Array.from(new Set(items.map((it) => it.productId).filter(Boolean))), // ค้นราคาเปรียบเทียบผู้ขายโดยไม่อ่านทุกใบ
           subTotal: r2(t.subTotal * rate), vatAmount: r2(t.vatAmount * rate), totalAmount: r2(t.grandTotal * rate),
           totalAmountForeign: t.grandTotal, discountTotal: r2(t.discount * rate),
           whtAmount: r2(t.whtAmount * rate), netPayable: r2(t.netPayable * rate),

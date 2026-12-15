@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import { applyUnitFactors } from "@/lib/product-units.server";
 import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
 import { getCompanySettings } from "@/lib/company-settings.server";
 import { vatIncludedRate } from "@/lib/vat-markup";
 import { can } from "@/lib/permissions";
+import { buildSellingCosts, readSellingCostInput, sellingCostPending, sellingCostRef } from "@/lib/selling-costs.server";
 import { prepareSequence } from "@/lib/sequence-server";
 import { auditServer } from "@/services/audit.server";
 import { priorResult, rememberResult, requestKeyOf } from "@/lib/idempotency.server";
@@ -30,7 +32,8 @@ export async function POST(request: Request) {
     if (!can(apiUser.roles, "sales:edit")) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
 
     const header = cleanHeader(body.header);
-    const lines = normalizeLines(body.lines);
+    // หน่วยหลายขนาด: ตัวแปลงเป็นหน่วยเล็กสุดคิดจากข้อมูลสินค้า (ใช้จอง/เบิกสต็อกหลังแปลงเป็นใบสั่งขาย)
+    const lines = await applyUnitFactors(companyId, normalizeLines(body.lines), "uom");
     // ยอดเงินหัวเอกสารคำนวณจากรายการที่ server (ไม่เชื่อยอดจากหน้าจอ)
     const { vatRate } = await getCompanySettings(companyId);
     Object.assign(header, quotationTotals(header, lines, vatRate));
@@ -38,6 +41,7 @@ export async function POST(request: Request) {
     if (!lines.some((l) => l.itemType !== "GROUP_HEADER")) throw new ApiAuthError(400, "กรุณาเพิ่มรายการสินค้าหรือบริการอย่างน้อย 1 รายการ");
     if (!header.customerId && !str(body.newCustomer?.name).trim() && !str(header.customerName).trim()) throw new ApiAuthError(400, "กรุณาระบุลูกค้า");
 
+    const sellingInput = await readSellingCostInput(companyId, apiUser.roles, body.sellingCosts);
     const take = await prepareSequence("QT", companyId);
     const ref = adminDb.collection(`companies/${companyId}/quotations`).doc();
     const now = admin.firestore.FieldValue.serverTimestamp();
@@ -56,7 +60,10 @@ export async function POST(request: Request) {
 
       // ---- คำนวณ ----
       const gp = submit ? grossProfitPercent(lines, header.docDiscountAmount, vatIncludedRate(header.taxType, vatRate)) : null;
-      const status = submit ? submitStatus(gp!, threshold, requiresApproval, overQuoteLimit(apiUser.roles, quoteLimitAmount(header, lines, vatRate))) : "DRAFT";
+      // ค่าใช้จ่ายการขาย (ภายใน) ต้องให้ผู้บริหารอนุมัติก่อนส่งลูกค้า
+      const selling = buildSellingCosts({ quotationId: ref.id, companyId, header, quoteLines: lines, vatRate, input: sellingInput, user: apiUser });
+      const needApproval = requiresApproval || sellingCostPending(selling);
+      const status = submit ? submitStatus(gp!, threshold, needApproval, overQuoteLimit(apiUser.roles, quoteLimitAmount(header, lines, vatRate))) : "DRAFT";
       const docNo = seq.number;
 
       // ---- เขียน ----
@@ -85,8 +92,9 @@ export async function POST(request: Request) {
         ...(status === "SENT" ? { sentAt: now, sentBy: apiUser.uid, sentChannel: str(body.sendChannel || "SYSTEM", 20) } : {}),
       });
       lines.forEach((l) => tx.set(ref.collection("lines").doc(), l));
+      if (selling) tx.set(sellingCostRef(companyId, ref.id), selling);
       writeProductWritebacks(tx, companyId, apiUser.roles, body.productWritebacks);
-      tx.set(ref.collection("audit_logs").doc(), auditEntry(apiUser.uid, apiUser.email || apiUser.uid, submit, status, body.sendChannel, gp, requiresApproval, true));
+      tx.set(ref.collection("audit_logs").doc(), auditEntry(apiUser.uid, apiUser.email || apiUser.uid, submit, status, body.sendChannel, gp, needApproval, true));
       if (status === "PENDING_APPROVAL") notifyPendingApproval(tx, companyId, ref.id, docNo, header.customerName, header.grandTotal, gp, apiUser.uid);
       const created = { id: ref.id, docNo, status, gp, customerId: String(header.customerId || "") };
       rememberResult(tx, companyId, "quotation", requestKey, apiUser.uid, created);

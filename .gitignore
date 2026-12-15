@@ -73,3 +73,13 @@ recovered_page.tsx
 /scratch/
 /brain/
 /.agents/brain/
+
+# ผลลัพธ์ที่สร้างใหม่ได้ และสคริปต์ใช้ครั้งเดียว (ใส่ใน scratch/ แทน root ตาม AGENTS.md หัวข้อ D)
+/artifacts/
+/*.py
+/*.log
+/*.patch
+/*.bak
+/diff.txt
+*.tsbuildinfo
+~$*

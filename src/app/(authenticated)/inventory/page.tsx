@@ -73,6 +73,8 @@ import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { toMs as toSerialMs, warrantyState } from "@/lib/serials";
 import { apiFetch } from "@/lib/api-client";
 import { useUrlTab } from "@/hooks/useUrlTab";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
+import { stockText } from "@/lib/stock-packs";
 
 interface CreateKitModalProps {
   isOpen: boolean;
@@ -82,6 +84,7 @@ interface CreateKitModalProps {
 }
 
 function CreateKitModal({ isOpen, onClose, products, onSave }: CreateKitModalProps) {
+  const settings = useCompanySettings();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [selectedItems, setSelectedItems] = useState<{[key: string]: number}>({});
@@ -248,9 +251,17 @@ function CreateKitModal({ isOpen, onClose, products, onSave }: CreateKitModalPro
                           ฿{(p.pricing?.costWAC || 0).toLocaleString()}
                         </NexusTableCell>
                         <NexusTableCell className="w-[10%]">
-                          <div className="bg-nexus-teal/10 text-nexus-teal text-xs font-mono font-medium py-1 px-2 rounded text-center">
-                            {p.stockStatus?.onHand || 0}
-                          </div>
+                          {(() => {
+                            const st = stockText(p, p.stockStatus?.onHand || 0, settings.locale);
+                            return (
+                              <div
+                                className="bg-nexus-teal/10 text-nexus-teal text-xs font-mono font-medium py-1 px-2 rounded text-center whitespace-nowrap"
+                                title={st.baseText ?? undefined}
+                              >
+                                {st.text}
+                              </div>
+                            );
+                          })()}
                         </NexusTableCell>
                         <NexusTableCell className="w-[10%] text-center">
                           <button onClick={() => handleQtyChange(p.id, 1)} className="p-1.5 bg-white/5 hover:bg-nexus-teal hover:text-black text-white/50 rounded-lg transition-all">
@@ -342,6 +353,7 @@ function CreateKitModal({ isOpen, onClose, products, onSave }: CreateKitModalPro
 export default function InventoryPage() {
   const { products, loading } = useInventory();
   const { user, companyId, roles } = useAuth();
+  const settings = useCompanySettings();
   const router = useRouter();
   
   const [activeTab, setActiveTab] = useUrlTab<string>("items");
@@ -702,9 +714,21 @@ export default function InventoryPage() {
                                   {item.category}
                                 </span>
                               </NexusTableCell>
-                              <NexusTableCell className="w-[1%] whitespace-nowrap text-right font-bold text-white" mono>
-                                {(item.stockStatus?.onHand || 0).toLocaleString()}
-                              </NexusTableCell>
+                              {(() => {
+                                const st = stockText(item, item.stockStatus?.onHand || 0, settings.locale);
+                                return (
+                                  <NexusTableCell
+                                    className="w-[1%] whitespace-nowrap text-right font-bold text-white"
+                                    mono
+                                    title={st.baseText ?? undefined}
+                                  >
+                                    <div>{st.text}</div>
+                                    {st.baseText && (
+                                      <div className="text-[11px] font-normal text-white/40">{st.baseText}</div>
+                                    )}
+                                  </NexusTableCell>
+                                );
+                              })()}
                               <NexusTableCell className="w-[1%] whitespace-nowrap text-center">
                                 <StatusBadge status={statusType} label={statusLabel} />
                               </NexusTableCell>
@@ -830,7 +854,7 @@ export default function InventoryPage() {
                               <NexusTableCell>
                                 <StatusBadge 
                                   status={move.type === "IN" ? "active" : move.type === "OUT" ? "danger" : "pending"} 
-                                  label={move.type} 
+                                  label={move.type === "CONVERT" ? "แปลงหน่วย" : move.type} 
                                 />
                               </NexusTableCell>
                               <NexusTableCell className="w-full font-bold text-white group-hover:text-nexus-teal transition-colors text-sm">{name}</NexusTableCell>
@@ -931,11 +955,19 @@ export default function InventoryPage() {
                       </div>
 
                       <div className="grid grid-cols-2 gap-3">
-                        <div className="p-4 rounded-xl  border border-nexus-teal/10 flex flex-col justify-between">
-                          <span className="text-sm font-medium text-white/30 uppercase tracking-widest">ในคลังพร้อมใช้</span>
-                          <span className="text-2xl font-medium text-nexus-teal mt-1 mono-numbers">{selectedProduct.stockStatus?.onHand || 0}</span>
-                        </div>
-                        <div className="p-4 rounded-xl bg-white/5 border border-white/5 flex flex-col justify-between">
+                        {(() => {
+                          const onHandSt = stockText(selectedProduct, selectedProduct.stockStatus?.onHand || 0, settings.locale);
+                          return (
+                            <div className="p-4 rounded-xl border border-nexus-teal/10 flex flex-col justify-between min-w-0" title={onHandSt.baseText ?? undefined}>
+                              <span className="text-sm font-medium text-white/30 uppercase tracking-widest">ในคลังพร้อมใช้</span>
+                              <span className="text-xl font-medium text-nexus-teal mt-1 mono-numbers break-words">{onHandSt.text}</span>
+                              {onHandSt.baseText && (
+                                <span className="text-[11px] text-white/45 mt-0.5 mono-numbers">{onHandSt.baseText}</span>
+                              )}
+                            </div>
+                          );
+                        })()}
+                        <div className="p-4 rounded-xl bg-white/5 border border-white/5 flex flex-col justify-between min-w-0">
                           <span className="text-sm font-medium text-white/30 uppercase tracking-widest">ต้นทุน</span>
                           <span className="text-sm font-medium text-white mt-2 truncate mono-numbers">฿{Number(selectedProduct.pricing?.costWAC || (selectedProduct as any).costPrice || 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}</span>
                         </div>
@@ -949,7 +981,15 @@ export default function InventoryPage() {
                         <NexusDataField label="Part number" value={(selectedProduct as any).partNumber || (selectedProduct as any).model || "—"} />
                         <NexusDataField label="ราคาขาย" value={`฿${Number((selectedProduct as any).pricing?.priceProject ?? (selectedProduct as any).pricing?.pricePOS ?? 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}`} />
                         <NexusDataField label="หน่วยจัดเก็บ" value={selectedProduct.unit || "ชิ้น"} />
-                        <NexusDataField label="จองไว้" value={`${selectedProduct.stockStatus?.reserved || 0} ${selectedProduct.unit || ""}`} />
+                        {(() => {
+                          const resSt = stockText(selectedProduct, selectedProduct.stockStatus?.reserved || 0, settings.locale);
+                          return (
+                            <NexusDataField
+                              label="จองไว้"
+                              value={resSt.baseText ? `${resSt.text} (${resSt.baseText})` : resSt.text}
+                            />
+                          );
+                        })()}
                         {String((selectedProduct as any).description || "").trim() && String((selectedProduct as any).description).trim() !== selectedProduct.name && (
                           <p className="text-[12px] text-white/60 leading-relaxed line-clamp-4" title={(selectedProduct as any).description}>{(selectedProduct as any).description}</p>
                         )}
@@ -1022,21 +1062,27 @@ export default function InventoryPage() {
                     <div className="space-y-3">
                       <p className="text-xs font-medium text-white/30 uppercase tracking-widest">สินค้าสต็อกต่ำที่ควรตรวจสอบ</p>
                       <div className="space-y-2 max-h-60 overflow-y-auto pr-1 custom-scrollbar">
-                        {products.filter(p => (p.stockStatus?.onHand || 0) <= ((p as any).minStock || 0)).slice(0, 3).map(p => (
-                          <div 
-                            key={p.id}
-                            className="p-3 rounded-lg bg-white/[0.02] border border-white/5 flex items-center justify-between cursor-pointer hover:border-warning/30 transition-all"
-                            onClick={() => setSelectedProductId(p.id)}
-                          >
-                            <div>
-                              <p className="text-xs font-medium text-white truncate max-w-[180px]">{p.name}</p>
-                              <p className="text-xs text-white/20 font-medium tracking-widest mt-0.5">{p.sku}</p>
+                        {products.filter(p => (p.stockStatus?.onHand || 0) <= ((p as any).minStock || 0)).slice(0, 3).map(p => {
+                          const lowSt = stockText(p, p.stockStatus?.onHand || 0, settings.locale);
+                          return (
+                            <div 
+                              key={p.id}
+                              className="p-3 rounded-lg bg-white/[0.02] border border-white/5 flex items-center justify-between gap-2 cursor-pointer hover:border-warning/30 transition-all"
+                              onClick={() => setSelectedProductId(p.id)}
+                            >
+                              <div className="min-w-0 flex-1">
+                                <p className="text-xs font-medium text-white truncate max-w-[180px]">{p.name}</p>
+                                <p className="text-xs text-white/20 font-medium tracking-widest mt-0.5 truncate">{p.sku}</p>
+                              </div>
+                              <span
+                                className="text-xs font-medium text-warning bg-warning/10 px-2 py-0.5 rounded font-mono shrink-0"
+                                title={lowSt.baseText ?? undefined}
+                              >
+                                {lowSt.text}
+                              </span>
                             </div>
-                            <span className="text-xs font-medium text-warning bg-warning/10 px-2 py-0.5 rounded font-mono">
-                              {p.stockStatus?.onHand || 0} EA
-                            </span>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   </GlassCard>

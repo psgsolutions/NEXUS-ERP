@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { FileSignature, Plus, Save, ShieldCheck, Stamp, Trash2 } from "lucide-react";
-import { GlassCard, PillButton, PillCheckbox, PillInput, PillSelect, cn } from "@/components/ui/Base";
+import { FormCard, FormField, PillButton, PillCheckbox, PillInput, PillSelect, ReadonlyFieldValue, cn } from "@/components/ui/Base";
 import { InfoTip, WhatHappens } from "@/components/guide/Guidance";
 import { apiFetch } from "@/lib/api-client";
 import { LetterBuilder } from "./LetterBuilder";
@@ -10,7 +10,7 @@ import { docSla, normalizeProfile, slaClauses } from "@/lib/project-plan";
 import { todayIn } from "@/lib/datetime";
 import {
   DEFAULT_GUARANTEE_PERCENT, EBIDDING_THRESHOLD, GUARANTEE_FORM_LABELS, GUARANTEE_LABELS, METHOD_LABELS, STAMP_LABELS,
-  guaranteeAmount, normalizeContract, penaltyAccrued, stampDuty, suggestMethod, warrantyEnd,
+  contractDefaults, guaranteeAmount, guaranteeBase, normalizeContract, penaltyAccrued, stampDuty, suggestMethod, warrantyEnd,
   type Guarantee, type GuaranteeForm, type GuaranteeType, type ProcurementMethod, type ProjectContract, type StampMethod,
 } from "@/lib/gov-contract";
 
@@ -23,16 +23,15 @@ const money = (n: number) => n.toLocaleString("th-TH", { minimumFractionDigits: 
 const todayBkk = () => todayIn();
 
 const Field = ({ label, tip, children, className }: { label: string; tip?: string; children: React.ReactNode; className?: string }) => (
-  <div className={cn("space-y-1", className)}>
-    <label className="text-[12px] font-bold text-white/70 ml-1 flex items-center">{label}{tip && <InfoTip text={tip} />}</label>
+  <FormField label={label} tip={tip ? <InfoTip text={tip} /> : undefined} className={className}>
     {children}
-  </div>
+  </FormField>
 );
 
 export function ContractPanel({ companyId, docId, project, canEdit }: { companyId: string; docId: string; project: any; canEdit: boolean }) {
   const sla = project?.planProfile ? docSla(normalizeProfile(project.planProfile, project.sectorType === "Private" ? "Private" : "Government")) : null;
-  const defaultValue = Number(project?.governmentDetails?.budgetAmount) || Number(project?.budgetSummary?.grandTotalWithVat) || 0;
-  const fallback = useMemo(() => ({ sector: project?.sectorType, value: defaultValue, warrantyMonths: project?.warrantyMonths, penaltyRatePct: Number(project?.planProfile?.penaltyRatePct) || 0 }), [project?.sectorType, defaultValue, project?.warrantyMonths, project?.planProfile?.penaltyRatePct]);
+  const { sector, value: offered, budget, warrantyMonths } = contractDefaults(project);
+  const fallback = useMemo(() => ({ sector, value: offered, budget, warrantyMonths, penaltyRatePct: Number(project?.planProfile?.penaltyRatePct) || 0 }), [sector, offered, budget, warrantyMonths, project?.planProfile?.penaltyRatePct]);
   const [c, setC] = useState<ProjectContract>(() => normalizeContract(project?.contract, fallback));
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -40,9 +39,9 @@ export function ContractPanel({ companyId, docId, project, canEdit }: { companyI
 
   const set = (patch: Partial<ProjectContract>) => setC((x) => ({ ...x, ...patch }));
   const setG = (i: number, patch: Partial<Guarantee>) => setC((x) => ({ ...x, guarantees: x.guarantees.map((g, k) => (k === i ? { ...g, ...patch } : g)) }));
-  const addG = (type: GuaranteeType) => setC((x) => ({ ...x, guarantees: [...x.guarantees, { id: `${type}-${Date.now().toString(36)}`, type, form: "BANK_GUARANTEE", percent: DEFAULT_GUARANTEE_PERCENT[type], amount: guaranteeAmount(DEFAULT_GUARANTEE_PERCENT[type], x.contractValue) }] }));
+  const addG = (type: GuaranteeType) => setC((x) => ({ ...x, guarantees: [...x.guarantees, { id: `${type}-${Date.now().toString(36)}`, type, form: "BANK_GUARANTEE", percent: DEFAULT_GUARANTEE_PERCENT[type], amount: guaranteeAmount(DEFAULT_GUARANTEE_PERCENT[type], guaranteeBase(type, x.contractValue, budget)) }] }));
 
-  const suggested = suggestMethod(project?.sectorType || "", c.contractValue);
+  const suggested = suggestMethod(sector || "", budget || c.contractValue);
   const today = todayBkk();
   const penalty = penaltyAccrued(c, today);
   const wEnd = warrantyEnd(c);
@@ -78,18 +77,18 @@ export function ContractPanel({ companyId, docId, project, canEdit }: { companyI
       ]} />
 
       <fieldset disabled={!canEdit} className="space-y-4">
-        <GlassCard className="p-5 space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <h3 className="flex items-center gap-2 text-[15px] font-bold text-white"><FileSignature size={17} className="text-nexus-teal" /> สัญญา / ใบสั่ง</h3>
-            {canEdit && <PillButton variant="save" onClick={save} disabled={saving} className="h-9 px-5 text-xs"><Save size={14} className="mr-1.5" /> {saving ? "กำลังบันทึก..." : "บันทึกข้อมูลสัญญา"}</PillButton>}
-          </div>
+        <FormCard
+          title="สัญญา / ใบสั่ง"
+          icon={<FileSignature size={15} />}
+          headerRight={canEdit ? <PillButton variant="save" onClick={save} disabled={saving} className="h-8 px-4 text-xs"><Save size={14} className="mr-1.5" /> {saving ? "กำลังบันทึก..." : "บันทึกข้อมูลสัญญา"}</PillButton> : undefined}
+        >
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
             <Field label="วิธีจัดซื้อจัดจ้าง" tip={`งานราชการ: วงเงินเกิน ${EBIDDING_THRESHOLD.toLocaleString("th-TH")} บาท (รวม VAT) ใช้ e-bidding · ไม่เกินใช้วิธีเฉพาะเจาะจง — ยึดตามประกาศของหน่วยงาน`}>
               <PillSelect value={c.method} onChange={(e) => set({ method: e.target.value as ProcurementMethod })} className="w-full h-9 text-sm">
                 {(Object.keys(METHOD_LABELS) as ProcurementMethod[]).map((m) => <option key={m} value={m}>{METHOD_LABELS[m]}{m === suggested ? " (แนะนำ)" : ""}</option>)}
               </PillSelect>
             </Field>
-            <Field label="มูลค่าตามสัญญา (รวม VAT)"><PillInput inputMode="decimal" value={c.contractValue || ""} onChange={(e) => set({ contractValue: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 })} className="w-full h-9 text-sm text-right font-mono" /></Field>
+            <Field label="มูลค่าตามสัญญา (รวม VAT)" tip="ค่าเริ่มต้นคือราคาที่เสนอของโครงการ แก้ให้ตรงกับสัญญาจริงได้ ใช้คิดหลักประกันสัญญา ค่าปรับ และอากรแสตมป์"><PillInput inputMode="decimal" value={c.contractValue || ""} onChange={(e) => set({ contractValue: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 })} className="w-full h-9 text-sm text-right font-mono" /></Field>
             <Field label="เลขที่สัญญา"><PillInput value={c.contractNo || ""} onChange={(e) => set({ contractNo: e.target.value })} className="w-full h-9 text-sm" /></Field>
             <Field label="เลขที่ใบสั่งซื้อ/ใบสั่งจ้าง"><PillInput value={c.orderNo || ""} onChange={(e) => set({ orderNo: e.target.value })} className="w-full h-9 text-sm" /></Field>
             <Field label="วันลงนามสัญญา">{dateInput(c.signDate, (v) => set({ signDate: v }))}</Field>
@@ -104,13 +103,17 @@ export function ContractPanel({ companyId, docId, project, canEdit }: { companyI
               {wEnd && <p>สิ้นสุดรับประกัน {wEnd}</p>}
             </div>
           </div>
-        </GlassCard>
+        </FormCard>
 
-        <GlassCard className="p-5 space-y-4">
-          <h3 className="flex items-center gap-2 text-[15px] font-bold text-white"><Stamp size={17} className="text-nexus-blue" /> อากรแสตมป์ (สัญญาจ้างทำของ)<InfoTip text="1 บาท ต่อทุก 1,000 บาทของค่าจ้าง (เศษคิดเป็น 1,000) · วิธีชำระ ปิดแสตมป์ / ชำระเป็นตัวเงิน / e-Stamp ให้เลือกตามที่หน่วยงานหรือสรรพากรกำหนด" /></h3>
+        <FormCard
+          title="อากรแสตมป์ (สัญญาจ้างทำของ)"
+          icon={<Stamp size={15} />}
+          accent="blue"
+          headerRight={<InfoTip text="1 บาท ต่อทุก 1,000 บาทของค่าจ้าง (เศษคิดเป็น 1,000) · วิธีชำระ ปิดแสตมป์ / ชำระเป็นตัวเงิน / e-Stamp ให้เลือกตามที่หน่วยงานหรือสรรพากรกำหนด" />}
+        >
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
             <Field label="ฐานคำนวณ (ค่าจ้างตามสัญญา)"><PillInput inputMode="decimal" value={c.stamp?.base ?? c.contractValue ?? ""} onChange={(e) => set({ stamp: { ...(c.stamp || { base: 0 }), base: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 } })} className="w-full h-9 text-sm text-right font-mono" /></Field>
-            <Field label="ค่าอากร (บาท)"><div className="h-9 px-4 rounded-full border border-white/10 bg-white/[0.03] flex items-center justify-end font-mono text-white">{duty.toLocaleString("th-TH")}</div></Field>
+            <Field label="ค่าอากร (บาท)"><ReadonlyFieldValue align="right" mono>{duty.toLocaleString("th-TH")}</ReadonlyFieldValue></Field>
             <Field label="วิธีชำระ">
               <PillSelect value={c.stamp?.method || ""} onChange={(e) => set({ stamp: { ...(c.stamp || { base: c.contractValue }), method: (e.target.value || undefined) as StampMethod } })} className="w-full h-9 text-sm">
                 <option value="">ยังไม่ระบุ</option>
@@ -120,19 +123,20 @@ export function ContractPanel({ companyId, docId, project, canEdit }: { companyI
             <Field label="เลขที่ใบเสร็จ/อ้างอิง"><PillInput value={c.stamp?.ref || ""} onChange={(e) => set({ stamp: { ...(c.stamp || { base: c.contractValue }), ref: e.target.value } })} className="w-full h-9 text-sm" /></Field>
           </div>
           <PillCheckbox label="ชำระอากรแล้ว" checked={!!c.stamp?.paid} onChange={(e) => set({ stamp: { ...(c.stamp || { base: c.contractValue }), paid: e.target.checked } })} />
-        </GlassCard>
+        </FormCard>
 
-        <GlassCard className="p-5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="flex items-center gap-2 text-[15px] font-bold text-white"><ShieldCheck size={17} className="text-nexus-teal" /> หลักประกัน<InfoTip text="ค่าตั้งต้น 5% ของวงเงิน (หลักประกันซอง/สัญญา) — แก้ตามเอกสารประกวดราคา/สัญญาของหน่วยงาน" /></h3>
-            {canEdit && (
-              <div className="flex flex-wrap gap-2">
-                {(["BID", "PERFORMANCE", "ADVANCE", "WARRANTY"] as GuaranteeType[]).map((t) => (
-                  <PillButton key={t} variant="glass" className="h-8 px-3 text-xs" onClick={() => addG(t)}><Plus size={13} className="mr-1" /> {GUARANTEE_LABELS[t]}</PillButton>
-                ))}
-              </div>
-            )}
-          </div>
+        <FormCard
+          title="หลักประกัน"
+          icon={<ShieldCheck size={15} />}
+          headerRight={
+            <div className="flex flex-wrap items-center gap-2">
+              <InfoTip text="ค่าตั้งต้น 5% · หลักประกันซองคิดจากวงเงินงบประมาณ หลักประกันสัญญาคิดจากมูลค่าตามสัญญา — แก้ตามเอกสารประกวดราคา/สัญญาของหน่วยงาน" />
+              {canEdit && (["BID", "PERFORMANCE", "ADVANCE", "WARRANTY"] as GuaranteeType[]).map((t) => (
+                <PillButton key={t} variant="glass" className="h-8 px-3 text-xs" onClick={() => addG(t)}><Plus size={13} className="mr-1" /> {GUARANTEE_LABELS[t]}</PillButton>
+              ))}
+            </div>
+          }
+        >
           {!c.guarantees.length && <p className="text-[12px] text-white/50">ยังไม่มีหลักประกัน — งานราชการที่ประกวดราคามักต้องวางหลักประกันซองตอนยื่น และหลักประกันสัญญาตอนทำสัญญา</p>}
           {c.guarantees.map((g, i) => (
             <div key={g.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-3 space-y-3">
@@ -146,7 +150,7 @@ export function ContractPanel({ companyId, docId, project, canEdit }: { companyI
                     {(Object.keys(GUARANTEE_FORM_LABELS) as GuaranteeForm[]).map((f) => <option key={f} value={f}>{GUARANTEE_FORM_LABELS[f]}</option>)}
                   </PillSelect>
                 </Field>
-                <Field label="%"><PillInput inputMode="decimal" value={g.percent} onChange={(e) => { const p = Number(e.target.value.replace(/[^\d.]/g, "")) || 0; setG(i, { percent: p, amount: guaranteeAmount(p, c.contractValue) }); }} className="w-full h-9 text-sm text-right font-mono" /></Field>
+                <Field label="%"><PillInput inputMode="decimal" value={g.percent} onChange={(e) => { const p = Number(e.target.value.replace(/[^\d.]/g, "")) || 0; setG(i, { percent: p, amount: guaranteeAmount(p, guaranteeBase(g.type, c.contractValue, budget)) }); }} className="w-full h-9 text-sm text-right font-mono" /></Field>
                 <Field label="จำนวนเงิน"><PillInput inputMode="decimal" value={g.amount} onChange={(e) => setG(i, { amount: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 })} className="w-full h-9 text-sm text-right font-mono" /></Field>
                 <Field label="เลขที่ / ธนาคาร"><PillInput value={[g.number, g.issuer].filter(Boolean).join(" / ")} onChange={(e) => { const [number, ...rest] = e.target.value.split("/"); setG(i, { number: number.trim(), issuer: rest.join("/").trim() }); }} placeholder="LG-001 / กสิกรไทย" className="w-full h-9 text-sm" /></Field>
                 <Field label="วันออก">{dateInput(g.issueDate, (v) => setG(i, { issueDate: v }))}</Field>
@@ -158,19 +162,18 @@ export function ContractPanel({ companyId, docId, project, canEdit }: { companyI
               </div>
             </div>
           ))}
-        </GlassCard>
+        </FormCard>
       </fieldset>
 
       {sla && (
-        <GlassCard className="p-5 space-y-2" >
+        <FormCard title={`ระดับการให้บริการ (SLA) ตามสัญญา${sla.rentMonths ? ` · ระยะเช่า ${sla.rentMonths} เดือน` : ""}`} cleanForm={false}>
           <div data-contract-sla className="space-y-2">
-            <h3 className="text-[14px] font-bold text-white">ระดับการให้บริการ (SLA) ตามสัญญา{sla.rentMonths ? ` · ระยะเช่า ${sla.rentMonths} เดือน` : ""}</h3>
             <ol className="list-decimal pl-5 space-y-1 text-[14px] text-white/80 leading-relaxed">
               {slaClauses(sla, sla.rentMonths ? "ผู้ให้เช่า" : "ผู้รับจ้าง").map((t, i) => <li key={i}>{t}</li>)}
             </ol>
             <p className="text-[12px] text-white/45">ข้อความเดียวกับในร่าง TOR หัวข้อการรับประกัน · แก้ค่าได้ที่ แก้ไขโครงการ › แผนงานและงวดงาน › ระดับการให้บริการ</p>
           </div>
-        </GlassCard>
+        </FormCard>
       )}
 
       <LetterBuilder companyId={companyId} project={project} contract={c} />

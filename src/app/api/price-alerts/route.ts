@@ -5,6 +5,8 @@ import { adminDb } from "@/lib/firebase-admin";
 import { can } from "@/lib/permissions";
 import { applyAlert } from "@/lib/price-alerts.server";
 import { auditServer } from "@/services/audit.server";
+import { getProduct } from "@/lib/product-store.server";
+import { movementInCurrentUnit } from "@/lib/stock-unit-convert";
 
 /**
  * แจ้งเตือนราคาทุนเปลี่ยน — POST { companyId, action, ... }
@@ -24,8 +26,8 @@ export async function POST(request: Request) {
     const user = await requireApiUser(request, companyId);
     const action = String(body.action || "");
     const col = adminDb.collection(`companies/${companyId}/price_alerts`);
-    const canSee = (docType: string) => (docType === "project" ? can(user.roles, "projects:view") : can(user.roles, "sales:cost"));
-    const canEdit = (docType: string) => (docType === "project" ? can(user.roles, "projects:edit") : can(user.roles, "sales:edit") && can(user.roles, "sales:cost"));
+    const canSee = (docType: string) => (can(user.roles, "sales:cost") && (docType !== "project" || can(user.roles, "projects:view")));
+    const canEdit = (docType: string) => (can(user.roles, "sales:cost") && can(user.roles, docType === "project" ? "projects:edit" : "sales:edit"));
     const deny = () => NextResponse.json({ success: false, error: "สิทธิ์การใช้งานไม่เพียงพอ" }, { status: 403 });
 
     if (action === "list") {
@@ -60,7 +62,8 @@ export async function POST(request: Request) {
       const productId = String(body.productId || "");
       if (!productId || productId.includes("/")) return NextResponse.json({ success: false, error: "ไม่ระบุสินค้า" }, { status: 400 });
       const snap = await adminDb.collection(`companies/${companyId}/stock_movements`).where("productId", "==", productId).limit(500).get();
-      const lots = snap.docs.map((d) => d.data()).filter((m) => m.type === "IN" && !m.isDeleted)
+      const product = (await getProduct(companyId, productId))?.data;
+      const lots = snap.docs.map((d) => movementInCurrentUnit(d.data(), product)).filter((m) => m.type === "IN" && !m.isDeleted)
         .map((m) => ({ at: tsIso(m.timestamp), qty: Number(m.quantity) || 0, unitCost: r2(Number(m.unitCost) || 0), wacBefore: r2(Number(m.oldWAC) || 0), wacAfter: r2(Number(m.newWAC) || 0), ref: String(m.referenceId || ""), party: String(m.partyName || "") }))
         .sort((x, y) => (x.at < y.at ? 1 : -1)).slice(0, 100);
       return NextResponse.json({ success: true, lots });

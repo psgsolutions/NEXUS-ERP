@@ -27,9 +27,12 @@ import {
   Wrench,
 } from "lucide-react";
 import {
+  DocumentPageHeader,
+  FormCard,
   PillButton,
   PillInput,
   PillSelect,
+  ReadonlyFieldValue,
   cn,
   Toast,
   NexusTable,
@@ -42,8 +45,35 @@ import { SmartSelect } from "@/components/ui/SmartComponents";
 import { useAuth } from "@/context/AuthContext";
 import { db } from "@/lib/firebase-client";
 import { doc, getDoc, getDocs, collection } from "firebase/firestore";
-import { can } from "@/lib/permissions";
+import { can, canViewCost } from "@/lib/permissions";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
+import { SellingCostsCard } from "@/components/commerce/SellingCostsCard";
+import { ProjectFinanceCard } from "@/components/projects/ProjectFinanceCard";
+import { ProjectProfitCard } from "@/components/projects/ProjectProfitCard";
+import {
+  normalizeProjectProfit,
+  projectProfitEstimate,
+  type ProjectProfitInput,
+} from "@/lib/project-profit";
+import {
+  applyFinanceExpenses,
+  computeProjectFinance,
+  effectiveBudgetAmount,
+  financeExpenseGap,
+  financeInstallments,
+  normalizeFinance,
+  operatingExpensesOf,
+  projectReferencePrice,
+  type FinanceContext,
+  type ProjectFinanceInput,
+} from "@/lib/project-finance";
+import {
+  normalizeSellingCosts,
+  sellingCostCustomerOf,
+  sellingCostErrors,
+  type SellingCostLine,
+  type SellingCostStatus,
+} from "@/lib/selling-costs";
 import {
   DocSectionsEditor, ExpensesEditor, FIELD_W, Field, NumCell, SpecChoiceEditor, TimelineEditor, type DocSource, type SpecRow,
 } from "@/components/projects/ProjectPlanEditors";
@@ -160,9 +190,17 @@ export default function NewProjectPage() {
   const [documentItems, setDocumentItems] = useState<any[]>([]);
   const [projectLabors, setProjectLabors] = useState<any[]>([]);
   const [expenseRows, setExpenseRows] = useState<ProjectExpense[] | null>(null); // null = ชุดมาตรฐาน (อัตโนมัติทุกแถว)
+  const [financeInput, setFinanceInput] = useState<ProjectFinanceInput | null>(null); // null = ค่าเริ่มต้นตามโครงการ
+  const [profitInput, setProfitInput] = useState<ProjectProfitInput | null>(null); // null = ค่าเริ่มต้นตามโครงการ
   const [targetMargin, setTargetMargin] = useState(10);
   const [quotation, setQuotation] = useState<{ id: string; docNo: string } | null>(null);
   const [quoting, setQuoting] = useState(false);
+  const canSeeCost = canViewCost(roles);
+  const [sellingCostLines, setSellingCostLines] = useState<SellingCostLine[]>([]);
+  const [sellingCostStatus, setSellingCostStatus] = useState<SellingCostStatus>("NONE");
+  const [sellingCostsLoadState, setSellingCostsLoadState] = useState<"loading" | "loaded" | "error">("loaded");
+  const [sellingCostsLoadError, setSellingCostsLoadError] = useState("");
+  const [importedQuotationId, setImportedQuotationId] = useState("");
 
   // ---------- 3: แผนงาน ----------
   const [timelineEdited, setTimelineEdited] = useState<TimelinePhase[] | null>(null); // null = ตามรูปแบบงาน
@@ -215,17 +253,17 @@ export default function NewProjectPage() {
   const durationDays = daysBetween(startDate, endDate);
 
   // ค่าใช้จ่าย: อัตราอัตโนมัติคำนวณจากต้นทุนอุปกรณ์/ค่าแรง รูปแบบงาน และระยะเวลา
-  const directBudget = useMemo(() => computeProjectBudget(lines, { startDate, endDate }), [lines, startDate, endDate]);
+  const directBudget = useMemo(() => computeProjectBudget(lines, { startDate, endDate, vatRate: vatRate / 100 }), [lines, startDate, endDate, vatRate]);
   const expenseCtx: ExpenseContext = useMemo(() => ({
     sector: sectorType, typeCode: projectTypeCode, equipCost: directBudget.equipCost, laborCost: directBudget.laborCost, durationDays,
   }), [sectorType, projectTypeCode, directBudget.equipCost, directBudget.laborCost, durationDays]);
   const expenses = useMemo(() => resolveExpenses(expenseRows ?? defaultExpenses(expenseCtx), expenseCtx), [expenseRows, expenseCtx]);
 
-  const budget = useMemo(() => computeProjectBudget(lines, { startDate, endDate, expenses }), [lines, startDate, endDate, expenses]);
+  const budget = useMemo(() => computeProjectBudget(lines, { startDate, endDate, expenses, vatRate: vatRate / 100 }), [lines, startDate, endDate, expenses, vatRate]);
   const expenseAmounts = useMemo(() => Object.fromEntries(budget.expenseLines.map((e) => [e.id, e.amount])), [budget.expenseLines]);
   const contractValue = budget.grandTotalWithVat;
   const fiscalYear = govFiscalYear ?? fiscalYearOf(startDate);
-  const budgetAmount = isGov && govBudgetAmount > 0 ? govBudgetAmount : contractValue;
+  const budgetAmount = effectiveBudgetAmount(isGov ? govBudgetAmount : 0, contractValue);
   const overBudget = isGov && govBudgetAmount > 0 && contractValue > govBudgetAmount + 0.009;
   const overRefPrice = isGov && govReferencePrice > 0 && contractValue > govReferencePrice + 0.009;
   const suggestedPrice = priceForMargin(budget.equipCost, budget.laborCost, expenses, targetMargin);
@@ -249,6 +287,40 @@ export default function NewProjectPage() {
   const timeline = planInstallable && (planProfile.installments.length || planProfile.procurement === "rent")
     ? (planProfile.procurement === "rent" ? billingTimeline({ ...planProfile, installments: planInstallments }, startDate, planWarrantyStart) : timelineFromInstallments(planProfile.installments, startDate))
     : baseTimeline;
+
+  // แผนการเงินโครงการ (หลักประกัน กระแสเงินสด ดอกเบี้ย ค่าปรับ และราคากลาง Factor F)
+  const financeCtx: FinanceContext = useMemo(() => ({
+    sector: sectorType,
+    typeCode: projectTypeCode,
+    eBidding: isGov && methodCode(govMethod) === "e-bidding",
+    budgetAmount,
+    price: budget.totalRev,
+    equipCost: budget.equipCost,
+    laborCost: budget.laborCost,
+    otherExpenses: operatingExpensesOf(budget.expenseLines),
+    vatRate,
+    startDate,
+    durationDays,
+    warrantyMonths,
+    installments: financeInstallments(timeline, startDate),
+  }), [
+    sectorType, projectTypeCode, isGov, govMethod, budgetAmount,
+    budget.totalRev, budget.equipCost, budget.laborCost, budget.expenseLines,
+    vatRate, startDate, durationDays, warrantyMonths, timeline,
+  ]);
+  const financeNormalized = useMemo(() => normalizeFinance(financeInput, financeCtx), [financeInput, financeCtx]);
+  const financePlan = useMemo(() => computeProjectFinance(financeNormalized, financeCtx), [financeNormalized, financeCtx]);
+  const financeReference = useMemo(() => projectReferencePrice(financeNormalized, financeCtx), [financeNormalized, financeCtx]);
+  const financeGap = useMemo(() => financeExpenseGap(budget.expenseLines, financePlan), [budget.expenseLines, financePlan]);
+  // ประเมินต้นทุนและกำไร (2 โหมด: กำไรจริง และตามไฟล์ Excel เดิม)
+  const profitNormalized = useMemo(() => normalizeProjectProfit(profitInput), [profitInput]);
+  const profitCtx = useMemo(() => ({
+    lines,
+    budgetAmount: isGov ? budgetAmount : 0,
+    otherExpenses: operatingExpensesOf(budget.expenseLines),
+    vatRatePct: vatRate,
+  }), [lines, isGov, budgetAmount, budget.expenseLines, vatRate]);
+  const profit = useMemo(() => projectProfitEstimate(profitNormalized, profitCtx), [profitNormalized, profitCtx]);
   const planCtx: PlanContext = useMemo(() => ({
     sector: sectorType, contracted: stage === "CONTRACTED", method: isGov ? methodCode(govMethod) : "specific",
     planStart: today(), contractStart: startDate, durationDays, warrantyMonths, installable: planInstallable,
@@ -368,6 +440,8 @@ export default function NewProjectPage() {
       setDocumentItems(form.items);
       setProjectLabors(form.labors);
       if (Array.isArray(d.expenses) && d.expenses.length) setExpenseRows(d.expenses);
+      setFinanceInput(d.financePlan ?? null);
+      setProfitInput(d.profitPlan ?? null);
       if (d.targetMargin) setTargetMargin(Number(d.targetMargin));
       if (d.planProfile) setPlanProfile(normalizeProfile(d.planProfile, d.sectorType === "Private" ? "Private" : "Government"));
       if (d.planOverrides) setPlanOverrides(normalizeOverrides(d.planOverrides));
@@ -388,7 +462,11 @@ export default function NewProjectPage() {
         setMaintRounds(Number(d.maintenanceOf.rounds) || 4);
         loadMaintSource(d.maintenanceOf.projectDocId, false);
       }
-      if (d.quotationDocId) setQuotation({ id: d.quotationDocId, docNo: d.clientReference || d.quotationDocId });
+      if (d.quotationDocId) {
+        setQuotation({ id: d.quotationDocId, docNo: d.clientReference || d.quotationDocId });
+        if (canSeeCost) setSellingCostsLoadState("loading");
+        setImportedQuotationId(d.quotationDocId);
+      }
       setVisited(new Set(STEPS.map((_, i) => i)));
       setEditLoaded(true);
     })().catch((e) => {
@@ -462,6 +540,8 @@ export default function NewProjectPage() {
         setProjectName(data.projectName || data.subject || "");
         setClientReference(docNo);
         setQuotation({ id: headerSnap.id, docNo });
+        if (canSeeCost) setSellingCostsLoadState("loading");
+        setImportedQuotationId(headerSnap.id);
         // รูปแบบเก่าเก็บชื่อลูกค้าไว้ใน customerId: จับคู่กับรายชื่อลูกค้าตามชื่อ
         const byId = rawCustomers.find((c: any) => c.id === data.customerId);
         const byName = rawCustomers.find((c: any) => (c.customerName || c.name) === (data.customerName || data.customerId));
@@ -535,7 +615,7 @@ export default function NewProjectPage() {
     let items = documentItems;
     let labors = projectLabors;
     for (let pass = 0; pass < 4; pass++) {
-      const b = computeProjectBudget([...items.map(normalizeItemLine), ...labors.map(normalizeLaborLine)], { expenses });
+      const b = computeProjectBudget([...items.map(normalizeItemLine), ...labors.map(normalizeLaborLine)], { expenses, vatRate: vatRate / 100 });
       const target = priceForMargin(b.equipCost, b.laborCost, expenses, targetMargin);
       if (b.totalRev > 0) {
         const k = target / b.totalRev;
@@ -556,42 +636,159 @@ export default function NewProjectPage() {
     showToast(`ปรับราคาขายให้ได้กำไรสุทธิไม่ต่ำกว่า ${targetMargin}% และปัดราคาต่อหน่วยเป็นเลขกลมแล้ว`, false);
   };
 
+  const loadQuotationSellingCosts = async (qId: string) => {
+    if (!canSeeCost || !currentCompanyId || !qId) return;
+    setSellingCostsLoadState("loading");
+    setSellingCostsLoadError("");
+    try {
+      const res = await apiFetch(
+        `/api/quotations/${encodeURIComponent(qId)}/selling-costs?companyId=${encodeURIComponent(currentCompanyId)}`,
+      );
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json.success) throw new Error(json.error || "โหลดข้อมูลค่าใช้จ่ายการขายไม่สำเร็จ");
+      setSellingCostLines(normalizeSellingCosts(json.lines));
+      setSellingCostStatus((json.status || "NONE") as SellingCostStatus);
+      setSellingCostsLoadState("loaded");
+    } catch (err: any) {
+      setSellingCostsLoadState("error");
+      setSellingCostsLoadError(err?.message || "โหลดข้อมูลค่าใช้จ่ายการขายไม่สำเร็จ");
+    }
+  };
+
+  useEffect(() => {
+    if (!importedQuotationId || !canSeeCost || !currentCompanyId) return;
+    loadQuotationSellingCosts(importedQuotationId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [importedQuotationId, canSeeCost, currentCompanyId]);
+
+  const matchedCustomerDoc = useMemo(
+    () => rawCustomers.find((c: any) => c.id === selectedCustomerId) || null,
+    [rawCustomers, selectedCustomerId],
+  );
+  const quotationLinesPayload = useMemo(
+    () => [
+      ...documentItems.map((it: any) => ({
+        itemType: it.itemType || "PRODUCT",
+        productId: it.productId || "",
+        sku: it.sku || "",
+        productName: it.name || "",
+        description: it.details || "",
+        details: it.details || "",
+        qty: Number(it.qty) || 0,
+        uom: it.unit || "ชิ้น",
+        costPrice: Number(it.cost) || 0,
+        unitPrice: Number(it.price) || 0,
+        discountType: it.discountType || "PERCENT",
+        discountValue: Number(it.discountValue) || 0,
+        whtRate: Number(it.whtRate) || 0,
+        isOptional: !!it.isOptional,
+        recipe: it.recipe || null,
+      })),
+      ...projectLabors
+        .filter((l: any) => l.name)
+        .map((l: any) => ({
+          itemType: "LABOR",
+          productName: l.name,
+          description: "",
+          qty: l.type === "per-point" ? Number(l.points) || 1 : 1,
+          uom: l.type === "per-point" ? "จุด" : "งาน",
+          costPrice: laborUnitCost(l),
+          unitPrice: Number(l.price) || 0,
+          discountType: "PERCENT",
+          discountValue: 0,
+          whtRate: 3,
+        })),
+    ],
+    [documentItems, projectLabors],
+  );
+  const quotationHeaderBase = useMemo(() => {
+    const cid = isNewCustomer ? "" : selectedCustomerId;
+    const taxId = matchedCustomerDoc?.taxId || matchedCustomerDoc?.customerTaxId || "";
+    const contact =
+      matchedCustomerDoc?.contactPerson ||
+      matchedCustomerDoc?.contact ||
+      matchedCustomerDoc?.primaryContact ||
+      siteContactName ||
+      "";
+    return {
+      customerId: cid,
+      customerName,
+      customerTaxId: taxId,
+      contactPerson: contact,
+      customerSnapshot: { customerId: cid, name: customerName, taxId, contactPerson: contact },
+      projectName,
+      quotationType: "PROJECT",
+      taxType: "EXCLUSIVE" as const,
+      currency: "THB",
+      exchangeRate: 1,
+      docDiscountType: "PERCENT" as const,
+      docDiscountValue: 0,
+      docDiscountAmount: 0,
+      discountTotal: 0,
+      referenceNo: isGov ? govEgpNo || govTorDocNo : pvtCustomerPO,
+      internalNotes: `สร้างจากหน้าสร้างโครงการ${projectId ? ` ${projectId}` : ""}`,
+    };
+  }, [
+    isNewCustomer,
+    selectedCustomerId,
+    matchedCustomerDoc,
+    siteContactName,
+    customerName,
+    projectName,
+    isGov,
+    govEgpNo,
+    govTorDocNo,
+    pvtCustomerPO,
+    projectId,
+  ]);
+  const sellingCostCustomer = useMemo(
+    () => sellingCostCustomerOf(quotationHeaderBase),
+    [quotationHeaderBase],
+  );
+  const sellingCostQuote = useMemo(
+    () => ({
+      lines: quotationLinesPayload,
+      taxType: quotationHeaderBase.taxType,
+      vatRate,
+      docDiscountType: quotationHeaderBase.docDiscountType,
+      docDiscountValue: quotationHeaderBase.docDiscountValue,
+    }),
+    [quotationLinesPayload, quotationHeaderBase.taxType, quotationHeaderBase.docDiscountType, quotationHeaderBase.docDiscountValue, vatRate],
+  );
+
   // ---------- ออก/ปรับปรุงใบเสนอราคาจากรายการ ----------
   const issueQuotation = async () => {
     if (!can(roles, "sales:edit")) return showToast("บัญชีของคุณไม่มีสิทธิ์ออกใบเสนอราคา", true);
     if (selectedCustomerId.trim().length < 2) { setStep(0); return showToast("กรุณาระบุลูกค้าก่อนออกใบเสนอราคา", true); }
     if (budget.equipCount + budget.laborCount === 0) return showToast("กรุณาเพิ่มรายการสินค้าหรืองานบริการก่อน", true);
+    const canSendSellingCosts = canSeeCost && sellingCostsLoadState === "loaded";
+    if (canSendSellingCosts && sellingCostLines.length > 0) {
+      const firstSellingErr = Object.values(sellingCostErrors(sellingCostLines, sellingCostCustomer))[0];
+      if (firstSellingErr) return showToast(`ค่าใช้จ่ายการขาย: ${firstSellingErr}`, true);
+    }
     const docDate = today();
     const vat = vatOf(budget.totalRev, vatRate);
-    const qLines = [
-      ...documentItems.map((it: any) => ({
-        itemType: it.itemType || "PRODUCT", productId: it.productId || "", sku: it.sku || "", productName: it.name || "",
-        description: it.details || "", details: it.details || "", qty: Number(it.qty) || 0, uom: it.unit || "ชิ้น",
-        costPrice: Number(it.cost) || 0, unitPrice: Number(it.price) || 0,
-        discountType: it.discountType || "PERCENT", discountValue: Number(it.discountValue) || 0, whtRate: Number(it.whtRate) || 0, isOptional: !!it.isOptional, recipe: it.recipe || null,
-      })),
-      ...projectLabors.filter((l: any) => l.name).map((l: any) => ({
-        itemType: "LABOR", productName: l.name, description: "", qty: l.type === "per-point" ? Number(l.points) || 1 : 1,
-        uom: l.type === "per-point" ? "จุด" : "งาน", costPrice: laborUnitCost(l), unitPrice: Number(l.price) || 0,
-        discountType: "PERCENT", discountValue: 0, whtRate: 3,
-      })),
-    ];
+    const qLines = quotationLinesPayload;
     const header = {
       docDate, date: docDate, validUntil: addDays(docDate, 30), validDays: 30,
-      customerId: isNewCustomer ? "" : selectedCustomerId, customerName,
-      customerSnapshot: { customerId: isNewCustomer ? "" : selectedCustomerId, name: customerName },
-      projectName, quotationType: "PROJECT", taxType: "EXCLUSIVE", currency: "THB", exchangeRate: 1,
+      ...quotationHeaderBase,
+      // ปรับปรุงใบเดิม: ไม่ส่งผู้ติดต่อ/เลขภาษี เพื่อไม่ทับค่าที่กรอกไว้ในใบเสนอราคา
+      ...(quotation ? { contactPerson: undefined, customerTaxId: undefined } : {}),
       subTotal: budget.totalRev, netTotal: budget.totalRev, vatAmount: vat, grandTotal: r2(budget.totalRev + vat), netPayable: r2(budget.totalRev + vat),
-      docDiscountType: "PERCENT", docDiscountValue: 0, docDiscountAmount: 0, discountTotal: 0,
-      referenceNo: isGov ? govEgpNo || govTorDocNo : pvtCustomerPO,
-      internalNotes: `สร้างจากหน้าสร้างโครงการ${projectId ? ` ${projectId}` : ""}`,
     };
     try {
       setQuoting(true);
       const res = await apiFetch(quotation ? `/api/quotations/${encodeURIComponent(quotation.id)}/save` : "/api/quotations/create", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ companyId: currentCompanyId, submit: false, header, lines: qLines, ...(isNewCustomer ? { newCustomer: { name: customerName } } : {}) }),
+        body: JSON.stringify({
+          companyId: currentCompanyId,
+          submit: false,
+          header,
+          lines: qLines,
+          ...(isNewCustomer ? { newCustomer: { name: customerName } } : {}),
+          ...(canSendSellingCosts ? { sellingCosts: sellingCostLines } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.error || "ออกใบเสนอราคาไม่สำเร็จ");
@@ -692,6 +889,8 @@ export default function NewProjectPage() {
         items: documentItems,
         labors: projectLabors,
         expenses,
+        financePlan: financeInput ?? {}, // {} = ยังไม่ปรับเอง ใช้ค่าเริ่มต้นที่เปลี่ยนตามโครงการ
+        profitPlan: profitInput ?? {}, // {} = ยังไม่ปรับเอง ใช้ค่าเริ่มต้นที่เปลี่ยนตามโครงการ
         targetMargin,
         timeline,
         ...(planInstallable ? { planProfile: planFull, planOverrides } : {}),
@@ -730,17 +929,11 @@ export default function NewProjectPage() {
 
   // ---------- ส่วนประกอบเล็ก ----------
   const segLabel = (text: string, extra?: React.ReactNode) => (
-    <label className="text-[12px] font-bold text-white/70 ml-1 flex items-center gap-1.5 min-h-[18px]">{text}{extra}</label>
+    <label className="text-[11px] font-medium text-white/45 pl-2.5 flex items-center gap-1.5 min-h-[16px]">{text}{extra}</label>
   );
   const segBtn = (activeOn: boolean) => cn(
     "h-9 px-4 rounded-full text-[12px] font-bold border transition-all flex items-center gap-1.5 whitespace-nowrap",
     activeOn ? "bg-nexus-teal/15 border-nexus-teal/40 text-nexus-teal" : "bg-white/[0.02] border-white/10 text-white/50 hover:text-white"
-  );
-  const cardTitle = (icon: React.ReactNode, text: string, right?: React.ReactNode) => (
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="text-sm font-bold text-white flex items-center gap-2">{icon} {text}</h3>
-      {right}
-    </div>
   );
   const row = (children: React.ReactNode) => <div className="flex flex-wrap gap-3">{children}</div>;
   const typeLabel = PROJECT_TYPES.find((t) => t.code === projectTypeCode)?.label || "ยังไม่เลือก";
@@ -749,32 +942,25 @@ export default function NewProjectPage() {
 
   // ---------- Header ----------
   const headerContent = (
-    <div className="flex flex-col gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-5 rounded-3xl backdrop-blur-xl">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div className="flex items-center gap-4 min-w-0">
-          <PillButton variant="glass" onClick={() => router.back()} className="w-9 h-9 p-0 flex items-center justify-center shrink-0">
-            <ArrowLeft size={20} />
-          </PillButton>
-          <div className="min-w-0">
-            <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-2xl font-semibold text-white tracking-tight">{editDocId ? "แก้ไขโครงการ" : "สร้างโครงการใหม่"}</h1>
-              <span className="px-3 py-1 rounded-full bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal text-sm font-mono font-bold">
-                {projectId || "ออกเลขเมื่อบันทึก"}
-              </span>
-              {isGov && stage !== "CONTRACTED" && (
-                <span className="px-3 py-1 rounded-full bg-warning/10 border border-warning/30 text-warning text-xs font-bold">แผนโครงการ</span>
-              )}
-            </div>
-            <p className="text-sm text-white/60 mt-1">กรอกทีละขั้น ระบบตั้งค่าใช้จ่าย แผนงาน และรายละเอียดโครงการให้อัตโนมัติ แก้ไขได้ทุกจุด</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap justify-end">
-          <PillButton variant="glass" onClick={() => router.back()} className="h-9 px-4 text-xs font-bold text-white/60">ยกเลิก</PillButton>
-          <PillButton variant="glass" onClick={() => handleSaveProject(true)} disabled={isSubmitting || !canCreate} className="h-9 px-4 text-xs font-bold">
-            {stage === "CONTRACTED" ? "บันทึกฉบับร่าง" : "บันทึกแผนโครงการ"}
-          </PillButton>
-        </div>
-      </div>
+    <div className="space-y-3">
+      <DocumentPageHeader
+        title={editDocId ? "แก้ไขโครงการ" : "สร้างโครงการใหม่"}
+        docNumber={projectId || "ออกเลขเมื่อบันทึก"}
+        badges={
+          isGov && stage !== "CONTRACTED" ? (
+            <span className="px-3 py-1 rounded-full bg-warning/10 border border-warning/30 text-warning text-xs font-bold">แผนโครงการ</span>
+          ) : undefined
+        }
+        subtitle="กรอกทีละขั้น ระบบตั้งค่าใช้จ่าย แผนงาน และรายละเอียดโครงการให้อัตโนมัติ แก้ไขได้ทุกจุด"
+        actions={
+          <>
+            <PillButton variant="glass" onClick={() => router.back()} className="h-9 px-4 text-xs font-bold text-white/60">ยกเลิก</PillButton>
+            <PillButton variant="glass" onClick={() => handleSaveProject(true)} disabled={isSubmitting || !canCreate} className="h-9 px-4 text-xs font-bold">
+              {stage === "CONTRACTED" ? "บันทึกฉบับร่าง" : "บันทึกแผนโครงการ"}
+            </PillButton>
+          </>
+        }
+      />
 
       {/* ขั้นตอน */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
@@ -807,9 +993,12 @@ export default function NewProjectPage() {
   // ---------- ขั้นที่ 1: ข้อมูลโครงการ ----------
   const maintDef = MAINTENANCE_LEVELS.find((l) => l.code === maintLevel) || MAINTENANCE_LEVELS[0];
   const maintenanceCard = maintSource && (
-    <GlassCard className="p-5 space-y-3 border-nexus-blue/25">
-      {cardTitle(<Wrench size={16} className="text-nexus-blue" />, `บำรุงรักษาอุปกรณ์จากโครงการ ${maintSource.projectId}`,
-        <span className="text-[11px] text-white/40 truncate max-w-[50%]" title={maintSource.name}>{maintSource.name}</span>)}
+    <FormCard
+      title={`บำรุงรักษาอุปกรณ์จากโครงการ ${maintSource.projectId}`}
+      icon={<Wrench size={15} />}
+      accent="blue"
+      headerRight={<span className="text-[11px] text-white/40 truncate max-w-[260px]" title={maintSource.name}>{maintSource.name}</span>}
+    >
       <div className="flex flex-wrap items-end gap-3">
         <div className="space-y-1.5">
           {segLabel("ระดับการบำรุงรักษา")}
@@ -852,13 +1041,13 @@ export default function NewProjectPage() {
           <Sparkles size={13} className="mr-1.5" /> สร้างรายการบำรุงรักษา
         </PillButton>
       </div>
-    </GlassCard>
+    </FormCard>
   );
 
   const stepGeneral = (
     <div className="space-y-4">
       {maintenanceCard}
-      <GlassCard className="p-5 space-y-4">
+      <FormCard title="ข้อมูลโครงการ" icon={<Briefcase size={15} />}>
         <div className="flex flex-wrap gap-x-6 gap-y-3">
           <div className="space-y-1.5">
             {segLabel("ประเภทลูกค้า")}
@@ -935,10 +1124,9 @@ export default function NewProjectPage() {
             <PillInput value={clientReference} onChange={(e) => setClientReference(e.target.value)} placeholder="เลขที่ใบเสนอราคา" className="w-full h-9 text-sm font-mono" />
           </Field>
         </>)}
-      </GlassCard>
+      </FormCard>
 
-      <GlassCard className="p-5 space-y-3">
-        {cardTitle(<Receipt size={16} className="text-nexus-teal" />, isGov ? "งบประมาณและการจัดซื้อจัดจ้าง" : "เงื่อนไขการว่าจ้าง")}
+      <FormCard title={isGov ? "งบประมาณและการจัดซื้อจัดจ้าง" : "เงื่อนไขการว่าจ้าง"} icon={<Receipt size={15} />}>
         {isGov ? (
           <>
             {row(<>
@@ -973,10 +1161,9 @@ export default function NewProjectPage() {
                 <PillInput value={govTorDocNo} onChange={(e) => setGovTorDocNo(e.target.value)} placeholder="เช่น TOR-2569-015" className="w-full h-9 text-sm font-mono" />
               </Field>
               <Field label="มูลค่าโครงการ (รวม VAT)" w={200} grow>
-                <div className={cn("h-9 px-4 rounded-full border flex items-center justify-end text-[12px] font-mono font-bold",
-                  overBudget || overRefPrice ? "border-warning/40 bg-warning/10 text-warning" : "border-white/10 bg-white/[0.02] text-white/80")}>
+                <ReadonlyFieldValue align="right" mono className={overBudget || overRefPrice ? "text-warning" : undefined}>
                   {baht(contractValue)}
-                </div>
+                </ReadonlyFieldValue>
               </Field>
             </>)}
             {(overBudget || overRefPrice) && (
@@ -997,10 +1184,9 @@ export default function NewProjectPage() {
             </Field>
           </>)
         )}
-      </GlassCard>
+      </FormCard>
 
-      <GlassCard className="p-5 space-y-3">
-        {cardTitle(<MapPin size={16} className="text-nexus-blue" />, "สถานที่และผู้ติดต่อหน้างาน")}
+      <FormCard title="สถานที่และผู้ติดต่อหน้างาน" icon={<MapPin size={15} />} accent="blue">
         {row(<>
           <Field label="สถานที่ดำเนินงาน" w={280} grow>
             <PillInput value={siteLocation} onChange={(e) => setSiteLocation(e.target.value)} placeholder="อาคาร / ชั้น / ที่อยู่ หรือลิงก์แผนที่" className="w-full h-9 text-sm" />
@@ -1031,7 +1217,7 @@ export default function NewProjectPage() {
             );
           })}
         </div>
-      </GlassCard>
+      </FormCard>
     </div>
   );
 
@@ -1062,14 +1248,23 @@ export default function NewProjectPage() {
 
   const stepItems = (
     <div className="space-y-4">
-      <GlassCard className="p-5 space-y-3">
-        {cardTitle(<FileSpreadsheet size={16} className="text-nexus-teal" />, `สินค้าและพัสดุ (${documentItems.length} รายการ)`, quotationActions)}
+      <FormCard
+        title={`สินค้าและพัสดุ (${documentItems.length} รายการ)`}
+        icon={<FileSpreadsheet size={15} />}
+        headerRight={quotationActions}
+        cleanForm={false}
+      >
         <DocumentItemsTable items={documentItems} onChange={(newItems) => setDocumentItems(newItems)} isLocked={false} taxType="EXCLUSIVE" />
-      </GlassCard>
+      </FormCard>
 
-      <GlassCard className="p-5 space-y-3">
-        {cardTitle(<Wrench size={16} className="text-nexus-blue" />, `งานบริการและค่าแรงติดตั้ง (${projectLabors.length} รายการ)`,
-          <PillButton variant="glass" onClick={() => setProjectLabors((prev) => [...prev, { id: Date.now(), name: "", type: "lump-sum", points: 1, materialCost: 0, laborCost: 0, cost: 0, price: 0 }])} className="h-8 px-3 text-xs font-bold text-nexus-blue border-nexus-blue/30">+ เพิ่มงานบริการ</PillButton>)}
+      <FormCard
+        title={`งานบริการและค่าแรงติดตั้ง (${projectLabors.length} รายการ)`}
+        icon={<Wrench size={15} />}
+        accent="blue"
+        headerRight={
+          <PillButton variant="glass" onClick={() => setProjectLabors((prev) => [...prev, { id: Date.now(), name: "", type: "lump-sum", points: 1, materialCost: 0, laborCost: 0, cost: 0, price: 0 }])} className="h-8 px-3 text-xs font-bold text-nexus-blue border-nexus-blue/30">+ เพิ่มงานบริการ</PillButton>
+        }
+      >
         {projectLabors.length === 0 ? (
           <div className="p-4 border border-dashed border-white/10 rounded-2xl text-center text-white/40 text-xs">ยังไม่มีงานบริการ — งานติดตั้ง เดินสาย ทดสอบระบบ ฝึกอบรม ฯลฯ</div>
         ) : (
@@ -1109,16 +1304,18 @@ export default function NewProjectPage() {
             })}
           </div>
         )}
-      </GlassCard>
+      </FormCard>
 
-      <GlassCard className="p-5 space-y-3">
-        {cardTitle(<Receipt size={16} className="text-warning" />, "ค่าใช้จ่ายดำเนินงานโครงการ",
-          <span className="text-[11px] text-white/40">อัตราอัตโนมัติตามขนาด รูปแบบงาน และระยะเวลาโครงการ · แก้ไขได้ทุกแถว</span>)}
+      <FormCard
+        title="ค่าใช้จ่ายดำเนินงานโครงการ"
+        icon={<Receipt size={15} />}
+        accent="warning"
+        headerRight={<span className="text-[11px] text-white/40">อัตราอัตโนมัติตามขนาด รูปแบบงาน และระยะเวลาโครงการ · แก้ไขได้ทุกแถว</span>}
+      >
         <ExpensesEditor expenses={expenses} amounts={expenseAmounts} onChange={(next) => setExpenseRows(next)} onReset={() => setExpenseRows(null)} />
-      </GlassCard>
+      </FormCard>
 
-      <GlassCard className="p-5 space-y-4">
-        {cardTitle(<Target size={16} className="text-nexus-teal" />, "กำไรและราคาขาย")}
+      <FormCard title="กำไรและราคาขาย" icon={<Target size={15} />}>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
             ["ต้นทุนตรง", baht(budget.totalCost), "text-white"],
@@ -1137,14 +1334,16 @@ export default function NewProjectPage() {
             <NumCell kind="pct" value={targetMargin} onChange={(v) => setTargetMargin(Math.min(80, v))} suffix="%" />
           </Field>
           <Field label="ราคาขายที่ได้กำไรตามเป้า (ก่อน VAT)" w={260} grow>
-            <div className="h-9 px-4 rounded-full border border-white/10 bg-white/[0.02] flex items-center justify-between gap-3 text-[12px]">
-              <b className="font-mono text-white">{suggestedPrice > 0 ? baht(suggestedPrice) : "-"}</b>
-              {suggestedPrice > 0 && budget.totalRev > 0 && (
-                <span className={cn("font-mono text-[12px]", suggestedPrice >= budget.totalRev ? "text-warning" : "text-nexus-teal")}>
-                  {suggestedPrice >= budget.totalRev ? "+" : ""}{baht(suggestedPrice - budget.totalRev)}
-                </span>
-              )}
-            </div>
+            <ReadonlyFieldValue mono>
+              <span className="inline-flex items-center gap-3">
+                <span>{suggestedPrice > 0 ? baht(suggestedPrice) : "-"}</span>
+                {suggestedPrice > 0 && budget.totalRev > 0 && (
+                  <span className={cn("font-mono text-[12px]", suggestedPrice >= budget.totalRev ? "text-warning" : "text-nexus-teal")}>
+                    {suggestedPrice >= budget.totalRev ? "+" : ""}{baht(suggestedPrice - budget.totalRev)}
+                  </span>
+                )}
+              </span>
+            </ReadonlyFieldValue>
           </Field>
           <PillButton variant="confirm" onClick={applyTargetMargin} disabled={!(budget.totalCost > 0)} className="h-9 px-4 text-xs font-bold" title="ปรับราคาขายทุกรายการตามสัดส่วน แล้วปัดราคาต่อหน่วยขึ้นเป็นเลขกลม">
             <Sparkles size={13} className="mr-1.5" /> ปรับราคาขายทุกรายการตามเป้า
@@ -1157,7 +1356,49 @@ export default function NewProjectPage() {
             {govReferencePrice > 0 && ` · ราคากลาง ${baht(govReferencePrice)}`}
           </p>
         )}
-      </GlassCard>
+      </FormCard>
+
+      <ProjectFinanceCard
+        ctx={financeCtx}
+        input={financeNormalized}
+        plan={financePlan}
+        reference={financeReference}
+        gap={financeGap}
+        isCustomized={financeInput !== null}
+        onChange={setFinanceInput}
+        onReset={() => setFinanceInput(null)}
+        onApplyExpenses={() => {
+          setExpenseRows(applyFinanceExpenses(expenses, financePlan));
+          showToast("ใส่ต้นทุนการเงินตามแผนลงงบค่าใช้จ่ายโครงการแล้ว", false);
+        }}
+      />
+
+      {canSeeCost && (
+        <ProjectProfitCard
+          input={profitNormalized}
+          result={profit}
+          defaultBidAmount={profitCtx.budgetAmount}
+          defaultOtherCost={profitCtx.otherExpenses}
+          vatRatePct={vatRate}
+          isCustomized={profitInput !== null}
+          onChange={setProfitInput}
+          onReset={() => setProfitInput(null)}
+        />
+      )}
+
+      {canSeeCost && (
+        <SellingCostsCard
+          lines={sellingCostLines}
+          onChange={setSellingCostLines}
+          quote={sellingCostQuote}
+          customer={sellingCostCustomer}
+          status={importedQuotationId ? sellingCostStatus : "NONE"}
+          loadState={sellingCostsLoadState}
+          loadError={sellingCostsLoadError}
+          onRetry={importedQuotationId ? () => loadQuotationSellingCosts(importedQuotationId) : undefined}
+          readOnly={!can(roles, "sales:edit")}
+        />
+      )}
     </div>
   );
 
@@ -1172,9 +1413,11 @@ export default function NewProjectPage() {
       projectDocId={editDocId}
     />
   ) : (
-    <GlassCard className="p-5 space-y-3">
-      {cardTitle(<CalendarRange size={16} className="text-nexus-teal" />, "แผนงานและงวดงาน",
-        <span className="text-[11px] text-white/40">{timelineEdited ? "แก้ไขเอง" : `แผนมาตรฐาน: ${typeLabel} · ${durationDays} วัน`}</span>)}
+    <FormCard
+      title="แผนงานและงวดงาน"
+      icon={<CalendarRange size={15} />}
+      headerRight={<span className="text-[11px] text-white/40">{timelineEdited ? "แก้ไขเอง" : `แผนมาตรฐาน: ${typeLabel} · ${durationDays} วัน`}</span>}
+    >
       <TimelineEditor
         phases={timeline}
         onChange={(next) => setTimelineEdited(next)}
@@ -1183,15 +1426,17 @@ export default function NewProjectPage() {
         startDate={startDate}
         endDate={endDate}
       />
-    </GlassCard>
+    </FormCard>
   );
 
   // ---------- ขั้นที่ 4: รายละเอียดโครงการ ----------
   const stepDocument = (
     <div className="space-y-4">
-    <GlassCard className="p-5 space-y-3">
-      {cardTitle(<ClipboardList size={16} className="text-nexus-teal" />, "รูปแบบคุณลักษณะเฉพาะของแต่ละรายการ",
-        <span className="text-[11px] text-white/40">เลือกได้หลายรูปแบบต่อรายการ · ข้อความไปอยู่ในหัวข้อคุณลักษณะเฉพาะ</span>)}
+    <FormCard
+      title="รูปแบบคุณลักษณะเฉพาะของแต่ละรายการ"
+      icon={<ClipboardList size={15} />}
+      headerRight={<span className="text-[11px] text-white/40">เลือกได้หลายรูปแบบต่อรายการ · ข้อความไปอยู่ในหัวข้อคุณลักษณะเฉพาะ</span>}
+    >
       <SpecChoiceEditor
         rows={specRows}
         library={specLibrary}
@@ -1201,13 +1446,17 @@ export default function NewProjectPage() {
         onReset={(id) => setSpecUser((prev) => { const n = { ...prev }; delete n[id]; return n; })}
         manageHref={can(roles, "settings:manage") ? "/settings?tab=specs" : undefined}
       />
-    </GlassCard>
-    <GlassCard className="p-5 space-y-4">
-      {cardTitle(<FileText size={16} className="text-nexus-teal" />, isGov ? "รายละเอียดโครงการ (ร่างขอบเขตของงาน)" : "รายละเอียดโครงการ",
+    </FormCard>
+    <FormCard
+      title={isGov ? "รายละเอียดโครงการ (ร่างขอบเขตของงาน)" : "รายละเอียดโครงการ"}
+      icon={<FileText size={15} />}
+      headerRight={
         <PillButton variant="glass" onClick={() => { setDocEdited({}); setDocSource({}); }} className="h-8 px-3 text-xs font-bold text-white/60">
           <Sparkles size={13} className="mr-1" /> สร้างใหม่ทั้งหมด
-        </PillButton>)}
-      <p className="text-[12px] text-white/45 -mt-2">เรียงหัวข้อตามแบบ{isGov ? "ร่างขอบเขตของงาน (TOR) ภาครัฐ" : "เอกสารโครงการ"} ข้อความที่แก้ไขหรือให้ AI เรียบเรียงจะบันทึกเป็นของโครงการนี้ และไม่ถูกสร้างทับ</p>
+        </PillButton>
+      }
+    >
+      <p className="text-[12px] text-white/45 -mt-1">เรียงหัวข้อตามแบบ{isGov ? "ร่างขอบเขตของงาน (TOR) ภาครัฐ" : "เอกสารโครงการ"} ข้อความที่แก้ไขหรือให้ AI เรียบเรียงจะบันทึกเป็นของโครงการนี้ และไม่ถูกสร้างทับ</p>
       <DocSectionsEditor
         defs={docDefs}
         sections={docSections}
@@ -1222,7 +1471,7 @@ export default function NewProjectPage() {
         onAi={runAi}
         aiBusy={aiBusy}
       />
-    </GlassCard>
+    </FormCard>
     </div>
   );
 
@@ -1236,8 +1485,7 @@ export default function NewProjectPage() {
 
   const stepReview = (
     <div className="space-y-4">
-      <GlassCard className="p-5 space-y-4">
-        {cardTitle(<Users size={16} className="text-nexus-blue" />, "ผู้จัดการโครงการและทีมงาน")}
+      <FormCard title="ผู้จัดการโครงการและทีมงาน" icon={<Users size={15} />} accent="blue">
         {row(<>
           <Field label="ผู้จัดการโครงการ" required w={240} grow>
             <SmartSelect allowCustom={false} inputClassName="h-9" value={projectManagerUid} onChange={setProjectManagerUid} placeholder="พิมพ์ชื่อผู้จัดการโครงการ" options={userOptions.map((u: any) => ({ value: u.uid, label: u.name }))} />
@@ -1270,7 +1518,7 @@ export default function NewProjectPage() {
             ))}
           </div>
         )}
-      </GlassCard>
+      </FormCard>
 
       {gpLow && (
         <div className={cn("p-4 rounded-2xl border flex items-start gap-3", budget.gpPercent < 0 ? "bg-danger/10 border-danger/30" : "bg-warning/10 border-warning/30")}>
@@ -1285,9 +1533,8 @@ export default function NewProjectPage() {
       )}
 
       <div className="grid grid-cols-1 2xl:grid-cols-2 gap-4">
-        <GlassCard className="p-5">
-          {cardTitle(<Briefcase size={16} className="text-nexus-teal" />, "ตรวจทานข้อมูล")}
-          <div className="mt-2">
+        <FormCard title="ตรวจทานข้อมูล" icon={<Briefcase size={15} />} cleanForm={false}>
+          <div>
             {reviewRow("ชื่อโครงการ", projectName)}
             {reviewRow(isGov ? "หน่วยงาน" : "ลูกค้า", customerName ? `${customerName}${isNewCustomer ? " (ใหม่)" : ""}` : "")}
             {reviewRow("รูปแบบงาน", `${typeLabel} · ${isGov ? "ภาครัฐ" : "เอกชน"}${isGov ? ` · ${PROJECT_STAGES.find((s) => s.code === stage)?.label}` : ""}`)}
@@ -1300,7 +1547,7 @@ export default function NewProjectPage() {
             {reviewRow("ผู้จัดการโครงการ", projectManagerName)}
             {reviewRow("ทีมงาน", assignedTeam.length ? assignedTeam.map((m) => m.name).join(", ") : "-")}
           </div>
-        </GlassCard>
+        </FormCard>
 
         <GlassCard className="p-0 overflow-hidden self-start">
           <NexusTable headers={["หมวด", "ต้นทุน", "ราคาขาย"]}>
@@ -1329,8 +1576,7 @@ export default function NewProjectPage() {
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <GlassCard className="p-5 space-y-2">
-          {cardTitle(<ClipboardList size={16} className="text-nexus-teal" />, `เอกสารบังคับ (${typeConfig?.requiredDocuments.length || 0} รายการ)`)}
+        <FormCard title={`เอกสารบังคับ (${typeConfig?.requiredDocuments.length || 0} รายการ)`} icon={<ClipboardList size={15} />} cleanForm={false}>
           {!typeConfig && <p className="text-[12px] text-white/40">เลือกรูปแบบงานเพื่อดูเอกสารที่ต้องใช้</p>}
           {typeConfig?.requiredDocuments.map((d) => (
             <div key={d.docCode} className="flex items-center justify-between gap-3 py-1.5 border-b border-white/5 last:border-0">
@@ -1338,9 +1584,8 @@ export default function NewProjectPage() {
               <span className={cn("text-[11px] font-bold px-2 py-0.5 rounded-full border whitespace-nowrap", d.isMandatory ? "text-warning border-warning/30 bg-warning/10" : "text-white/40 border-white/10")}>{d.isMandatory ? "บังคับ" : "ไม่บังคับ"}</span>
             </div>
           ))}
-        </GlassCard>
-        <GlassCard className="p-5 space-y-2">
-          {cardTitle(<ShieldCheck size={16} className="text-nexus-teal" />, "ขั้นตอนอนุมัติหลังส่ง")}
+        </FormCard>
+        <FormCard title="ขั้นตอนอนุมัติหลังส่ง" icon={<ShieldCheck size={15} />} cleanForm={false}>
           {APPROVAL_STEPS.map((s) => (
             <div key={s.stepOrder} className="flex items-start gap-3 py-1.5 border-b border-white/5 last:border-0">
               <span className="w-6 h-6 rounded-full bg-white/10 text-white/70 text-[12px] font-mono flex items-center justify-center shrink-0">{s.stepOrder}</span>
@@ -1350,7 +1595,7 @@ export default function NewProjectPage() {
               </div>
             </div>
           ))}
-        </GlassCard>
+        </FormCard>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 "use client";
-import { spreadOtherCosts } from "@/lib/stock-lots";
-import React, { Suspense, useEffect, useState } from "react";
+import { useToday } from "@/hooks/useToday";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { normalizePoStatus } from "@/lib/procurement-status";
 import { useSystemDialog } from "@/context/DialogContext";
@@ -8,7 +8,6 @@ import {
   Package,
   ShieldCheck,
   Truck,
-  ArrowLeft,
   FileText
 } from "lucide-react";
 import {
@@ -17,17 +16,23 @@ import {
   PillSelect,
   PillTextarea,
   PillTabs,
-  GlassCard,
+  FormCard,
+  FormField,
+  DocumentPageHeader,
   NexusDatePicker
 } from "@/components/ui/Base";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
 import { formatCurrency } from "@/lib/erp-logic";
-import { InfoTip, WhatHappens } from "@/components/guide/Guidance";
+import { WhatHappens } from "@/components/guide/Guidance";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { useWarehouses } from "@/hooks/useWarehouses";
 import { useSuppliers } from "@/hooks/useCustomers";
+import { useProducts } from "@/hooks/useProducts";
+import { purchaseLineForUnit, repricePurchaseLine, type PurchaseLineOptions } from "@/lib/line-units";
+import { poLineUnitCost, receiptLinesFromPo, receiptSummary } from "@/lib/goods-receipt-calc";
 import { apiFetch } from "@/lib/api-client";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 
@@ -40,23 +45,27 @@ function NewInventoryInScreen() {
   const { user, companyId } = useAuth();
 
   // ข้อมูลจริงของบริษัท
+  const { vatRate, loading: settingsLoading } = useCompanySettings();
   const { data: suppliers } = useSuppliers<any>();
+  const { data: products = [] } = useProducts<any>();
   const { warehouses, myLocations } = useWarehouses();
   const { data: rootPOs } = useRealtimeCollection<any>("purchase_orders");
   const { data: companyPOs } = useRealtimeCollection<any>(`companies/${companyId}/purchase_orders`);
+  const productById = useMemo(() => new Map<string, any>(products.map((p: any) => [p.id, p])), [products]);
 
   const [activeTab, setActiveTab] = useState("manual");
   const [items, setItems] = useState<any[]>([]);
   const [saving, setSaving] = useState(false);
+  const today = useToday();
   const [header, setHeader] = useState({
     supplierId: "",
     poRef: "",
     poDocPath: "",
     warehouseId: "",
-    date: new Date().toISOString().split('T')[0],
+    date: today,
     reference: "",
     note: "",
-    // ต้นทุนอื่นๆ ของบิล (ค่าส่ง ค่าขนย้าย ก่อน VAT) — กระจายเข้าต้นทุนต่อชิ้นตามสัดส่วนมูลค่า
+    // ต้นทุนอื่นๆ ของบิล (ค่าส่ง ค่าขนย้าย ก่อน VAT) — กระจายเข้าต้นทุนต่อหน่วยตามสัดส่วนมูลค่า
     otherCosts: "",
   });
 
@@ -77,10 +86,17 @@ function NewInventoryInScreen() {
   const receiveWarehouse = warehouseId.startsWith("@") ? warehouseId.slice(1) : warehouseId.split("-").slice(0, 2).join("-"); // รหัสคลังในเอกสาร
 
   // ใบสั่งซื้อที่ยังรับไม่ครบ (มีทั้งแบบเก็บที่ root และใต้บริษัท)
-  const openPOs = [
-    ...rootPOs.map((po: any) => ({ ...po, _path: `purchase_orders/${po.id}` })),
-    ...companyPOs.map((po: any) => ({ ...po, _path: `companies/${companyId}/purchase_orders/${po.id}` })),
-  ].filter((po: any) => !po.isSample && ["APPROVED", "PARTIAL_RECEIVED"].includes(normalizePoStatus(po.status))); // รับได้เฉพาะใบจริงที่อนุมัติแล้ว (ไม่รวมข้อมูลตัวอย่าง)
+  const openPOs = useMemo(
+    () => [
+      ...rootPOs.map((po: any) => ({ ...po, _path: `purchase_orders/${po.id}` })),
+      ...companyPOs.map((po: any) => ({ ...po, _path: `companies/${companyId}/purchase_orders/${po.id}` })),
+    ].filter((po: any) => !po.isSample && ["APPROVED", "PARTIAL_RECEIVED"].includes(normalizePoStatus(po.status))),
+    [rootPOs, companyPOs, companyId]
+  ); // รับได้เฉพาะใบจริงที่อนุมัติแล้ว (ไม่รวมข้อมูลตัวอย่าง)
+  const selectedPO = useMemo(
+    () => (activeTab === "po" && header.poDocPath ? openPOs.find((p: any) => p._path === header.poDocPath) ?? null : null),
+    [activeTab, header.poDocPath, openPOs]
+  );
   const poLabel = (po: any) => po.poCode || po.documentNo || po.poNo || po.id;
 
   const supplierName = (id: string) => {
@@ -88,13 +104,57 @@ function NewInventoryInScreen() {
     return sup ? (sup.name || sup.supplierName || sup.companyName || id) : "";
   };
 
-  // ต้นทุนรับเข้า: ตอนเลือกสินค้า ตารางใส่ราคาขาย จึงเปลี่ยนเป็นต้นทุนเฉลี่ยปัจจุบันเป็นค่าเริ่มต้น (แก้ได้)
-  const handleItemsChange = (newItems: any[]) => {
-    setItems(newItems.map((it) =>
-      it.productId && it._costInitFor !== it.productId
-        ? { ...it, price: Number(it.cost ?? it.costPrice ?? it.price ?? 0), _costInitFor: it.productId }
-        : it
-    ));
+  // โหมดรับเอง: ราคาซื้อเริ่มต้นตามผู้ขายที่เลือกและหน่วยสินค้า (เหมือนหน้าใบสั่งซื้อ)
+  const purchaseOptions = useMemo<PurchaseLineOptions>(
+    () => ({ supplierId: header.supplierId || undefined }),
+    [header.supplierId]
+  );
+
+  const repriceAllLines = (nextSupplierId: string) => {
+    const nextOpts: PurchaseLineOptions = { supplierId: nextSupplierId || undefined };
+    setItems((prev) =>
+      prev.map((line) => {
+        const raw = line.productId ? productById.get(line.productId) : null;
+        return raw ? repricePurchaseLine(line, raw, nextOpts) : line;
+      })
+    );
+  };
+
+  // โหมดรับจากใบสั่งซื้อ: บรรทัดที่มี poLineIndex ใช้หน่วยและราคาของใบสั่งซื้อเสมอ แก้ได้เฉพาะจำนวนที่รับ
+  // บรรทัดนอกใบสั่งซื้อ (ไม่มี poLineIndex): เติมราคาซื้อเริ่มต้นจาก purchaseLineForUnit() แทนราคาขายจากตาราง
+  const handlePoItemsChange = (newItems: any[]) => {
+    setItems((prev) => {
+      const prevById = new Map(prev.map((p) => [p.id, p]));
+      return newItems.map((it) => {
+        const orig = prevById.get(it.id);
+        if (it.poLineIndex === null || it.poLineIndex === undefined) {
+          const isNewProduct =
+            Boolean(it.productId) &&
+            (orig ? orig.productId !== it.productId : it.autoPrice === undefined || it.autoPrice === null);
+          if (!isNewProduct) return it;
+          const purch = purchaseLineForUnit(productById.get(it.productId), undefined, purchaseOptions);
+          if (!purch) {
+            return { ...it, price: 0, autoPrice: 0, priceSource: "NONE" as const };
+          }
+          return {
+            ...it,
+            unit: purch.unit,
+            price: purch.price,
+            autoPrice: purch.autoPrice,
+            priceSource: purch.priceSource,
+          };
+        }
+        if (orig) {
+          return { ...it, unit: orig.unit, price: orig.price, cost: orig.cost };
+        }
+        const poLine = selectedPO ? (selectedPO.items || [])[Number(it.poLineIndex)] : null;
+        if (poLine) {
+          const cost = poLineUnitCost(selectedPO, Number(it.poLineIndex), vatRate) ?? it.price;
+          return { ...it, unit: poLine.unit, price: cost, cost };
+        }
+        return it;
+      });
+    });
   };
 
   const handleBack = async () => {
@@ -108,24 +168,32 @@ function NewInventoryInScreen() {
     }
   };
 
-  const receivableItems = () => items
-    .filter((it) => it.itemType !== "GROUP_HEADER" && it.productId && (Number(it.qty) || 0) > 0)
-    .map((it) => ({
-      productId: it.productId,
-      sku: it.sku || "",
-      name: it.name || "",
-      unit: it.unit || "",
-      qtyReceived: Number(it.qty) || 0,
-      unitPrice: Number(it.price) || 0,
-      poLineIndex: it.poLineIndex ?? null,
-    }));
+  // ยอดสรุปทั้งหมดบนจอ (ต้นทุนหลังกระจาย ค่าสินค้า ต้นทุนอื่น มูลค่ารวม จำนวนเข้าคลัง และข้อความเตือนหน่วย)
+  const summary = useMemo(
+    () => receiptSummary(items, header.otherCosts, (id) => productById.get(id), selectedPO),
+    [items, header.otherCosts, productById, selectedPO]
+  );
+  const lineErrors = useMemo(
+    () => summary.lines.map((l) => l.error).filter((e): e is string => Boolean(e)),
+    [summary.lines]
+  );
 
   const handleSave = async () => {
     if (!companyId || !user) return void showAlert("ไม่พบข้อมูลผู้ใช้หรือรหัสบริษัท กรุณาเข้าสู่ระบบใหม่");
     if (activeTab === "po" && !header.poDocPath) return void showAlert("กรุณาเลือกใบสั่งซื้อ");
     if (activeTab === "manual" && !header.supplierId) return void showAlert("กรุณาเลือกผู้จัดจำหน่าย");
-    const lines = receivableItems();
-    if (lines.length === 0) return void showAlert("กรุณาเพิ่มรายการสินค้าที่มีในระบบ และจำนวนมากกว่า 0 อย่างน้อย 1 รายการ");
+    if (summary.lines.length === 0) return void showAlert("กรุณาเพิ่มรายการสินค้าที่มีในระบบ และจำนวนมากกว่า 0 อย่างน้อย 1 รายการ");
+    if (lineErrors.length > 0) return void showAlert(lineErrors.join("\n"));
+
+    const lines = summary.lines.map(({ line, qty, unit, unitCost }) => ({
+      productId: line.productId,
+      sku: line.sku || "",
+      name: line.name || "",
+      unit,
+      qtyReceived: qty,
+      unitPrice: unitCost,
+      poLineIndex: line.poLineIndex ?? null,
+    }));
 
     setSaving(true);
     try {
@@ -143,7 +211,7 @@ function NewInventoryInScreen() {
           receivedBy: user.email || user.uid,
           warehouse: receiveLocation,
           warehouseCode: receiveWarehouse,
-          otherCosts: Number(header.otherCosts) || 0,
+          otherCosts: summary.otherCosts,
           items: lines,
         }),
       });
@@ -168,238 +236,248 @@ function NewInventoryInScreen() {
       return;
     }
     setHeader((prev) => ({ ...prev, poDocPath: path, poRef: poLabel(po), supplierId: po.supplierId || "" }));
-    // รายการที่ยังรับไม่ครบ: จำนวนคงค้าง = สั่ง - รับแล้ว, ต้นทุน = ราคาในใบสั่งซื้อ
-    setItems((po.items || [])
-      .map((pi: any, idx: number) => ({
-        id: `${po.id}-${idx}`,
-        poLineIndex: idx,
-        productId: pi.productId,
-        sku: pi.sku,
-        name: pi.name || pi.description,
-        unit: pi.unit,
-        qty: Math.max(0, (Number(pi.qty ?? pi.qtyOrdered) || 0) - (Number(pi.qtyReceived) || 0)),
-        price: Number(pi.price ?? pi.unitCost ?? pi.cost ?? 0),
-        cost: Number(pi.price ?? pi.unitCost ?? pi.cost ?? 0),
-        itemType: pi.itemType || "PRODUCT",
-        _costInitFor: pi.productId,
-      }))
-      .filter((it: any) => it.qty > 0));
+    setItems(receiptLinesFromPo(po, vatRate));
   };
 
-  // มาจากหน้าใบสั่งซื้อ (?po=companies/.../purchase_orders/PO-xxx): เลือกใบสั่งซื้อให้อัตโนมัติ
+  // มาจากหน้าใบสั่งซื้อ (?po=companies/.../purchase_orders/PO-xxx): รอตั้งค่าบริษัทโหลดเสร็จก่อนแล้วค่อยเลือกใบสั่งซื้อเพื่อให้ใช้ vatRate ที่ถูก
   const poParam = searchParams.get("po") || "";
   useEffect(() => {
-    if (!poParam || header.poDocPath) return;
+    if (!poParam || header.poDocPath || settingsLoading) return;
     if (openPOs.some((p: any) => p._path === poParam)) {
       setActiveTab("po");
       selectPO(poParam);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [poParam, openPOs.length]);
+  }, [poParam, openPOs, settingsLoading]);
 
-  const goodsCost = items.reduce((acc, i) => acc + ((Number(i.qty) || 0) * (Number(i.price) || 0)), 0);
-  const otherCosts = Math.max(0, Number(header.otherCosts) || 0);
-  const totalCost = goodsCost + otherCosts;
-  // ต้นทุนต่อชิ้นหลังกระจายต้นทุนอื่น (แสดงตัวอย่างก่อนบันทึก — server คำนวณซ้ำ)
-  const landed = spreadOtherCosts(receivableItems().map((l) => ({ qty: l.qtyReceived, unitCost: l.unitPrice })), otherCosts);
+  // กรณีเลือกใบสั่งซื้อก่อนตั้งค่าบริษัทโหลดเสร็จ ให้ปรับราคาต่อหน่วยตาม vatRate จริงโดยคงจำนวนที่ผู้ใช้แก้ไว้
+  useEffect(() => {
+    if (activeTab !== "po" || !selectedPO || settingsLoading) return;
+    const fresh = receiptLinesFromPo(selectedPO, vatRate);
+    const byIdx = new Map<number, any>(fresh.map((l) => [Number(l.poLineIndex), l]));
+    setItems((prev) => {
+      let changed = false;
+      const next = prev.map((it) => {
+        if (it.poLineIndex === null || it.poLineIndex === undefined) return it;
+        const src = byIdx.get(Number(it.poLineIndex));
+        if (!src || (it.unit === src.unit && it.price === src.price && it.cost === src.cost)) return it;
+        changed = true;
+        return { ...it, unit: src.unit, price: src.price, cost: src.cost };
+      });
+      return changed ? next : prev;
+    });
+  }, [activeTab, selectedPO, vatRate, settingsLoading]);
 
   const headerContent = (
-    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white/[0.02] border border-white/5 p-4 sm:p-6 rounded-3xl backdrop-blur-xl">
-      <div className="flex items-center gap-4">
-        <PillButton variant="glass" onClick={handleBack} className="w-9 h-9 p-0 flex items-center justify-center">
-          <ArrowLeft size={20} />
-        </PillButton>
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold text-white uppercase tracking-tight">
-              บันทึกรับสินค้าเข้าคลัง
-            </h1>
-            <span className="px-3 py-1 rounded-full bg-nexus-teal/10 border border-nexus-teal/30 text-nexus-teal text-sm font-mono font-bold select-none cursor-default pointer-events-none">
-              GR-NEW
-            </span>
-          </div>
-          <p className="text-sm text-white/60 font-medium mt-1">
-            รับสินค้าเข้าคลังสินค้า อ้างอิงใบสั่งซื้อหรือรับเข้าโดยตรง (ปรับสต็อก ต้นทุนเฉลี่ย และลงบัญชีสินค้าคงเหลือ/เจ้าหนี้)
-          </p>
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap">
-        <PillTabs
-          tabs={[
-            { id: "manual", label: "รับเข้าด้วยตนเอง", icon: <Package size={14} /> },
-            { id: "po", label: "รับจากใบสั่งซื้อ (PO)", icon: <FileText size={14} /> }
-          ]}
-          activeTab={activeTab}
-          onTabChange={(tab) => {
-            setActiveTab(tab);
-            setItems([]);
-            setHeader(prev => ({ ...prev, poRef: "", poDocPath: "", supplierId: "" }));
-          }}
-        />
-        <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-white/50" onClick={handleBack}>
-          ยกเลิก
-        </PillButton>
-        <PillButton variant="save" className="h-8 px-5 font-bold text-xs" onClick={handleSave} disabled={saving}>
-          <ShieldCheck size={14} className="mr-1.5" /> {saving ? "กำลังบันทึก..." : "บันทึกรับเข้าคลัง"}
-        </PillButton>
-      </div>
-    </div>
+    <DocumentPageHeader
+      title="บันทึกรับสินค้าเข้าคลัง"
+      docNumber="GR-NEW"
+      subtitle="รับสินค้าเข้าคลังสินค้า อ้างอิงใบสั่งซื้อหรือรับเข้าโดยตรง (ปรับสต็อก ต้นทุนเฉลี่ย และลงบัญชีสินค้าคงเหลือ/เจ้าหนี้)"
+      onBack={handleBack}
+      actions={
+        <>
+          <PillTabs
+            tabs={[
+              { id: "manual", label: "รับเข้าด้วยตนเอง", icon: <Package size={14} /> },
+              { id: "po", label: "รับจากใบสั่งซื้อ (PO)", icon: <FileText size={14} /> }
+            ]}
+            activeTab={activeTab}
+            onTabChange={(tab) => {
+              setActiveTab(tab);
+              setItems([]);
+              setHeader(prev => ({ ...prev, poRef: "", poDocPath: "", supplierId: "" }));
+            }}
+          />
+          <PillButton variant="glass" className="h-9 px-4 text-xs font-bold text-white/60" onClick={handleBack}>
+            ยกเลิก
+          </PillButton>
+          <PillButton variant="save" className="h-9 px-5 font-bold text-xs" onClick={handleSave} disabled={saving}>
+            <ShieldCheck size={14} className="mr-1.5" /> {saving ? "กำลังบันทึก..." : "บันทึกรับเข้าคลัง"}
+          </PillButton>
+        </>
+      }
+    />
   );
 
   const leftContent = (
     <div className="space-y-4">
-      <GlassCard className="p-8 space-y-8 animate-in fade-in duration-500 min-h-[60vh] border-white/5 bg-black/20">
+      <FormCard title="ข้อมูลการรับสินค้า" icon={<Package size={15} />}>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          <FormField label="วันที่ทำรายการ" required>
+            <NexusDatePicker value={header.date}
+              onChange={(e) => setHeader({...header, date: e.target.value})}
+              className="w-full h-9"
+            />
+          </FormField>
+          <FormField label="ตำแหน่งรับเข้า">
+            <PillSelect
+              value={warehouseId}
+              onChange={(e) => setHeader({...header, warehouseId: e.target.value})}
+              className="w-full text-cyan-400 font-bold h-9"
+            >
+              {warehouseOptions.map((w) => (
+                <option key={w.value} value={w.value}>{w.label}</option>
+              ))}
+            </PillSelect>
+          </FormField>
+        </div>
 
-        <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-6">
-            <Field label="วันที่ทำรายการ *">
-              <NexusDatePicker value={header.date}
-                onChange={(e) => setHeader({...header, date: e.target.value})}
-                className="w-full h-9 rounded-full px-6"
-              />
-            </Field>
-            <Field label="ตำแหน่งรับเข้า">
+        {activeTab === "po" ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+            <FormField label="อ้างอิงใบสั่งซื้อ" required>
               <PillSelect
-                value={warehouseId}
-                onChange={(e) => setHeader({...header, warehouseId: e.target.value})}
-                className="w-full text-cyan-400 border-cyan-500/30 font-bold h-9 rounded-full px-6"
+                value={header.poDocPath}
+                onChange={(e) => selectPO(e.target.value)}
+                className="w-full text-amber-400 h-9 font-mono text-[12px]"
               >
-                {warehouseOptions.map((w) => (
-                  <option key={w.value} value={w.value}>{w.label}</option>
+                <option value="">{openPOs.length === 0 ? "-- ไม่มีใบสั่งซื้อที่รอรับสินค้า --" : "-- เลือกใบสั่งซื้อ --"}</option>
+                {openPOs.map((po: any) => (
+                  <option key={po._path} value={po._path}>{poLabel(po)} • {po.supplierName || supplierName(po.supplierId) || "-"}</option>
                 ))}
               </PillSelect>
-            </Field>
+            </FormField>
+            <FormField label="ผู้จัดจำหน่าย">
+              <PillInput
+                value={supplierName(header.supplierId) || "-- อ้างอิงจาก PO --"}
+                readOnly
+                className="w-full h-9 opacity-60"
+              />
+            </FormField>
           </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+            <FormField label="ผู้จัดจำหน่าย" required>
+              <SmartSelect
+                allowCustom={false}
+                inputClassName="h-9"
+                value={header.supplierId}
+                onChange={(v) => {
+                  setHeader((prev) => ({ ...prev, supplierId: v }));
+                  repriceAllLines(v);
+                }}
+                placeholder={suppliers.length === 0 ? "ยังไม่มีข้อมูลผู้จัดจำหน่าย" : "พิมพ์ชื่อหรือรหัสคู่ค้า"}
+                options={suppliers.map((s: any) => ({ value: s.id, label: s.name || s.supplierName || s.companyName || s.id, description: [s.code || s.supplierCode, s.taxId].filter(Boolean).join(" • ") }))}
+              />
+            </FormField>
+            <FormField label="เอกสารอ้างอิง">
+              <PillInput
+                value={header.reference}
+                onChange={(e) => setHeader({...header, reference: e.target.value})}
+                placeholder="เช่น เลขที่ใบส่งของของผู้จำหน่าย"
+                className="w-full h-9 font-mono text-[12px]"
+              />
+            </FormField>
+          </div>
+        )}
+      </FormCard>
 
-          {activeTab === "po" ? (
-            <div className="grid grid-cols-2 gap-6">
-              <Field label="อ้างอิงใบสั่งซื้อ *">
-                <PillSelect
-                  value={header.poDocPath}
-                  onChange={(e) => selectPO(e.target.value)}
-                  className="w-full text-amber-400 border-amber-500/30 h-9 rounded-full px-6 font-mono text-[12px]"
-                >
-                  <option value="">{openPOs.length === 0 ? "-- ไม่มีใบสั่งซื้อที่รอรับสินค้า --" : "-- เลือกใบสั่งซื้อ --"}</option>
-                  {openPOs.map((po: any) => (
-                    <option key={po._path} value={po._path}>{poLabel(po)} • {po.supplierName || supplierName(po.supplierId) || "-"}</option>
-                  ))}
-                </PillSelect>
-              </Field>
-              <Field label="ผู้จัดจำหน่าย">
-                <PillInput
-                  value={supplierName(header.supplierId) || "-- อ้างอิงจาก PO --"}
-                  readOnly
-                  className="w-full h-9 rounded-full px-6 opacity-60"
-                />
-              </Field>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-6">
-              <Field label="ผู้จัดจำหน่าย *">
-                <SmartSelect allowCustom={false} inputClassName="h-9" value={header.supplierId} onChange={(v) => setHeader({...header, supplierId: v})} placeholder={suppliers.length === 0 ? "ยังไม่มีข้อมูลผู้จัดจำหน่าย" : "พิมพ์ชื่อหรือรหัสคู่ค้า"} options={suppliers.map((s: any) => ({ value: s.id, label: s.name || s.supplierName || s.companyName || s.id, description: [s.code || s.supplierCode, s.taxId].filter(Boolean).join(" • ") }))} />
-              </Field>
-              <Field label="เอกสารอ้างอิง">
-                <PillInput
-                  value={header.reference}
-                  onChange={(e) => setHeader({...header, reference: e.target.value})}
-                  placeholder="เช่น เลขที่ใบส่งของของผู้จำหน่าย"
-                  className="w-full h-9 rounded-full px-6 font-mono text-[12px]"
-                />
-              </Field>
-            </div>
-          )}
+      <FormCard title="รายการสินค้า" icon={<Truck size={15} />} accent="blue" cleanForm={false}>
+        <p className="text-[11px] text-white/45">
+          {activeTab === "po"
+            ? "หน่วยและราคาตามใบสั่งซื้อ (หักส่วนลดและไม่รวม VAT แล้ว) แก้ได้เฉพาะจำนวนที่รับ · สินค้านอกใบสั่งซื้อแก้ราคาได้"
+            : "ช่อง \"ราคา\" ในตาราง = ต้นทุนต่อหน่วยที่รับเข้า (เริ่มต้นจากราคาล่าสุดของผู้ขายหรือต้นทุนเฉลี่ย) ใช้คำนวณต้นทุนเฉลี่ยใหม่และลงบัญชีสินค้าคงเหลือ"}
+        </p>
+        <DocumentItemsTable
+          items={items}
+          onChange={activeTab === "po" ? handlePoItemsChange : setItems}
+          unitMode={activeTab === "manual" ? "purchase" : undefined}
+          purchaseOptions={activeTab === "manual" ? purchaseOptions : undefined}
+        />
+        {lineErrors.length > 0 && (
+          <div role="alert" className="rounded-2xl border border-warning/40 bg-warning/10 px-3 py-2 space-y-1 text-[12px] text-warning">
+            {lineErrors.map((msg, idx) => (
+              <p key={idx} className="leading-snug break-words">{msg}</p>
+            ))}
+          </div>
+        )}
+      </FormCard>
+
+      <FormCard title="ต้นทุนเพิ่มเติมและหมายเหตุ" accent="amber">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+          <FormField label="ต้นทุนอื่นๆ ของบิล (บาท ก่อน VAT)">
+            <PillInput inputMode="decimal" value={header.otherCosts} onChange={(e) => setHeader({ ...header, otherCosts: e.target.value.replace(/[^\d.]/g, "") })}
+              placeholder="ค่าส่ง ค่าขนย้าย ค่าภาษีนำเข้า" className="w-full h-9 text-right font-mono" />
+          </FormField>
+          <p className="text-[11px] text-white/45 md:pt-[22px] leading-snug">กระจายเข้าต้นทุนต่อหน่วยของสินค้าในบิลนี้ตามสัดส่วนมูลค่า แล้วเก็บเป็นต้นทุนของ Lot (ใช้คิดต้นทุนขายตอนขาย)</p>
         </div>
-
-        <div className="space-y-4 pt-6 border-t border-white/5">
-          <div className="flex items-center gap-2 mb-2">
-            <Truck size={16} className="text-white/40" />
-            <h4 className="text-[12px] font-semibold text-white/60 uppercase tracking-widest">รายการสินค้า</h4>
+        {summary.otherCosts > 0 && summary.lines.length > 0 && (
+          <div className="rounded-2xl border border-white/10 p-3 space-y-1.5" data-landed-preview>
+            <p className="text-[12px] font-bold text-white/70">ต้นทุนต่อหน่วยหลังกระจาย</p>
+            {summary.lines.map((entry, i) => (
+              <div key={`${entry.line.id ?? entry.line.productId}-${i}`} className="flex items-center gap-3 text-[12px] min-w-0">
+                <span className="flex-1 min-w-0 truncate text-white/80" title={entry.line.name || entry.line.sku}>
+                  {entry.line.name || entry.line.sku}
+                </span>
+                <span className="font-mono text-white/50 shrink-0 whitespace-nowrap">{formatCurrency(entry.unitCost)}</span>
+                <span className="text-white/40 shrink-0">→</span>
+                <span className="font-mono text-white font-bold shrink-0 whitespace-nowrap text-right">
+                  {formatCurrency(entry.landedCost)}{entry.unit ? ` / ${entry.unit}` : ""}
+                </span>
+              </div>
+            ))}
           </div>
-          <p className="text-[11px] text-white/40">
-            ช่อง &quot;ราคา&quot; ในตาราง = ต้นทุนต่อหน่วยที่รับเข้า (ค่าเริ่มต้นคือต้นทุนเฉลี่ยปัจจุบัน หรือราคาในใบสั่งซื้อ) ใช้คำนวณต้นทุนเฉลี่ยใหม่และลงบัญชีสินค้าคงเหลือ
-          </p>
-          <DocumentItemsTable
-            items={items}
-            onChange={handleItemsChange}
+        )}
+        <FormField label="หมายเหตุ">
+          <PillTextarea
+            rows={3}
+            value={header.note}
+            onChange={(e) => setHeader({...header, note: e.target.value})}
+            placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)..."
           />
-        </div>
-
-        <div className="space-y-3 pt-6 border-t border-white/5">
-          <div className="grid grid-cols-2 gap-6">
-            <Field label="ต้นทุนอื่นๆ ของบิล (บาท ก่อน VAT)">
-              <PillInput inputMode="decimal" value={header.otherCosts} onChange={(e) => setHeader({ ...header, otherCosts: e.target.value.replace(/[^\d.]/g, "") })}
-                placeholder="ค่าส่ง ค่าขนย้าย ค่าภาษีนำเข้า" className="w-full h-9 rounded-full px-6 text-right font-mono" />
-            </Field>
-            <p className="text-[11px] text-white/45 self-end pb-2">กระจายเข้าต้นทุนต่อชิ้นของสินค้าในบิลนี้ตามสัดส่วนมูลค่า แล้วเก็บเป็นต้นทุนของ Lot (ใช้คิดต้นทุนขายตอนขาย)</p>
-          </div>
-          {otherCosts > 0 && receivableItems().length > 0 && (
-            <div className="rounded-2xl border border-white/10 p-3 space-y-1" data-landed-preview>
-              <p className="text-[12px] font-bold text-white/70">ต้นทุนต่อชิ้นหลังกระจาย</p>
-              {receivableItems().map((l, i) => (
-                <div key={`${l.productId}-${i}`} className="flex items-center gap-3 text-[12px]">
-                  <span className="flex-1 min-w-0 truncate text-white/80">{l.name || l.sku}</span>
-                  <span className="font-mono text-white/50">{formatCurrency(l.unitPrice)}</span>
-                  <span className="text-white/40">→</span>
-                  <span className="font-mono text-white font-bold w-[110px] text-right">{formatCurrency(landed[i] ?? l.unitPrice)}</span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="space-y-6 pt-6 border-t border-white/5">
-          <Field label="หมายเหตุ">
-            <PillTextarea
-              className="h-24 rounded-2xl text-[14px] p-4 focus:border-cyan-400/40 custom-scrollbar"
-              value={header.note}
-              onChange={(e) => setHeader({...header, note: e.target.value})}
-              placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)..."
-            />
-          </Field>
-        </div>
-
-      </GlassCard>
+        </FormField>
+      </FormCard>
     </div>
   );
 
   const rightSidebar = (
-    <div className="bg-white/[0.02] border border-white/5 rounded-3xl p-5 shadow-2xl space-y-6 sticky top-0">
-      <div className="space-y-1 border-b border-white/5 pb-4">
-        <h5 className="text-[14px] font-bold text-white/80">สรุปการรับเข้า</h5>
-      </div>
+    <FormCard title="สรุปการรับเข้า" accent="emerald" cleanForm={false} className="sticky top-0 space-y-5">
       <WhatHappens items={[
-        "สร้าง Lot ใหม่ต่อรายการ (เลข LOT-) เก็บผู้ขาย ใบรับ และต้นทุนต่อชิ้นจริง ใช้ตัดแบบเข้าก่อนออกก่อนตอนขาย",
-        otherCosts > 0 && `กระจายต้นทุนอื่นๆ ${formatCurrency(otherCosts)} เข้าต้นทุนต่อชิ้นตามสัดส่วนมูลค่า`,
+        "สร้าง Lot ใหม่ต่อรายการ (เลข LOT-) เก็บผู้ขาย ใบรับ และต้นทุนต่อหน่วยจริง ใช้ตัดแบบเข้าก่อนออกก่อนตอนขาย",
+        summary.otherCosts > 0 && `กระจายต้นทุนอื่นๆ ${formatCurrency(summary.otherCosts)} เข้าต้นทุนต่อหน่วยตามสัดส่วนมูลค่า`,
         activeTab === "po" && header.poRef && "ปรับสถานะใบสั่งซื้อเป็นรับครบ / รับบางส่วน",
         "ตั้งยอดเจ้าหนี้ผู้ขาย และส่งรายการบัญชี (สินค้าคงเหลือ / เจ้าหนี้) ให้ฝ่ายบัญชีอนุมัติ",
         "จ่ายเงินผู้ขายภายหลังที่ จัดซื้อ › บันทึกรายจ่าย แล้วไปที่ การเงินและบัญชี › จ่ายชำระ",
       ]} />
 
-      <div className="relative z-10 space-y-4">
-        <div className="flex justify-between items-center pb-4 border-b border-white/5">
-          <span className="text-[11px] text-white/60 font-semibold uppercase tracking-widest">จำนวนรายการ</span>
-          <span className="text-[14px] font-mono font-bold text-white">{items.length} รายการ</span>
+      <div className="space-y-3">
+        <div className="flex justify-between items-center pb-3 border-b border-white/5">
+          <span className="text-[12px] text-white/55 font-semibold">จำนวนรายการ</span>
+          <span className="text-[14px] font-mono font-bold text-white">{summary.lines.length} รายการ</span>
         </div>
-        <div className="flex justify-between items-center pb-4 border-b border-white/5">
-          <span className="text-[11px] text-white/60 font-semibold uppercase tracking-widest">จำนวนชิ้นรวม</span>
-          <span className="text-[14px] font-mono font-bold text-white">{items.reduce((acc, i) => acc + (Number(i.qty) || 0), 0)} ชิ้น</span>
+        <div className="pb-3 border-b border-white/5 space-y-2" data-stock-in-summary>
+          <span className="text-[12px] text-white/55 font-semibold block">จำนวนที่จะเข้าคลัง</span>
+          {summary.lines.length === 0 ? (
+            <p className="text-[12px] text-white/40">ยังไม่มีรายการรับเข้า</p>
+          ) : (
+            <div className="space-y-2">
+              {summary.lines.map((entry, i) => (
+                <div key={`${entry.line.id ?? entry.line.productId}-${i}`} className="flex items-start justify-between gap-2 text-[12px] min-w-0">
+                  <span className="flex-1 min-w-0 truncate text-white/80" title={entry.line.name || entry.line.sku}>
+                    {entry.line.name || entry.line.sku}
+                  </span>
+                  <div className="shrink-0 text-right">
+                    <div className="font-mono font-bold text-white whitespace-nowrap">{entry.stockIn.text}</div>
+                    {entry.stockIn.baseText && (
+                      <div className="text-[11px] font-mono text-white/50 whitespace-nowrap">{entry.stockIn.baseText}</div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-        {otherCosts > 0 && (
-          <div className="flex justify-between items-center pb-4 border-b border-white/5">
-            <span className="text-[11px] text-white/60 font-semibold uppercase tracking-widest">ค่าสินค้า + ต้นทุนอื่น</span>
-            <span className="text-[12px] font-mono text-white/80">{formatCurrency(goodsCost)} + {formatCurrency(otherCosts)}</span>
+        {summary.otherCosts > 0 && (
+          <div className="flex justify-between items-center pb-3 border-b border-white/5">
+            <span className="text-[12px] text-white/55 font-semibold">ค่าสินค้า + ต้นทุนอื่น</span>
+            <span className="text-[12px] font-mono text-white/80">{formatCurrency(summary.goodsCost)} + {formatCurrency(summary.otherCosts)}</span>
           </div>
         )}
-        <div className="flex justify-between items-end pt-2">
-          <span className="text-[12px] text-white/80 font-semibold uppercase tracking-widest">มูลค่าต้นทุนรวม</span>
-          <span className="text-xl font-mono font-black text-emerald-400 drop-shadow-neon text-right">{formatCurrency(totalCost)}</span>
+        <div className="flex justify-between items-center pt-1">
+          <span className="text-[12px] text-white/80 font-semibold">มูลค่าต้นทุนรวม</span>
+          <span className="text-xl font-mono font-black text-emerald-400 text-right">{formatCurrency(summary.totalCost)}</span>
         </div>
       </div>
-
-      {/* Background glow */}
-      <div className="absolute bottom-0 right-0 w-48 h-48 bg-emerald-500/10 blur-[60px] translate-x-1/4 translate-y-1/4 rounded-full pointer-events-none" />
-    </div>
+    </FormCard>
   );
 
   return (
@@ -408,27 +486,6 @@ function NewInventoryInScreen() {
       leftContent={leftContent}
       rightSidebar={rightSidebar}
     />
-  );
-}
-
-function Field({ label, children, required }: { label: string, children: React.ReactNode, required?: boolean }) {
-  const cleanLabel = label.replace('*', '').trim();
-  const hasAsterisk = required || label.includes('*');
-  const parts = cleanLabel.split(' (');
-  const thaiText = parts[0];
-  const engText = parts.length > 1 ? '(' + parts[1] : '';
-
-  return (
-    <div className="space-y-2 w-full flex flex-col items-start justify-center">
-      <label className="text-[12px] font-bold text-white/70 flex flex-wrap items-center gap-1 ml-1">
-        <span className="flex items-center">
-          {thaiText}
-          {hasAsterisk && <span className="text-danger ml-1 font-bold">*</span>}
-        </span>
-        {engText && <span className="text-white/40 font-normal uppercase tracking-widest text-[11px]">{engText}</span>}
-      </label>
-      {children}
-    </div>
   );
 }
 

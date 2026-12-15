@@ -97,7 +97,7 @@
     "button": 3,
     "input": 0,
     "select": 0,
-    "textarea": 2
+    "textarea": 0
   },
   "src/app/(authenticated)/mobile/technician/page.tsx": {
     "button": 8,
@@ -155,7 +155,7 @@
     "button": 2,
     "input": 0,
     "select": 0,
-    "textarea": 1
+    "textarea": 0
   },
   "src/app/(authenticated)/sales/cndn/new/page.tsx": {
     "button": 1,
@@ -177,22 +177,22 @@
     "linkButton": 4
   },
   "src/app/(authenticated)/sales/quotations/new/page.tsx": {
-    "button": 19,
+    "button": 10,
     "input": 0,
     "select": 0,
-    "textarea": 3
+    "textarea": 0
   },
   "src/app/(authenticated)/sales/quotations/[id]/page.tsx": {
-    "button": 9,
+    "button": 8,
     "input": 0,
     "select": 0,
-    "textarea": 5
+    "textarea": 1
   },
   "src/app/(authenticated)/service/dispatch/page.tsx": {
     "button": 9,
     "input": 0,
     "select": 0,
-    "textarea": 1
+    "textarea": 0
   },
   "src/app/(authenticated)/settings/users/page.tsx": {
     "button": 2,
@@ -204,7 +204,7 @@
     "button": 5,
     "input": 0,
     "select": 0,
-    "textarea": 1
+    "textarea": 0
   },
   "src/app/d/[token]/page.tsx": {
     "linkButton": 3
@@ -241,12 +241,6 @@
     "select": 0,
     "textarea": 0
   },
-  "src/components/commerce/DocumentAttachmentsCard.tsx": {
-    "button": 1,
-    "input": 0,
-    "select": 0,
-    "textarea": 0
-  },
   "src/components/commerce/DocumentItemsTable.tsx": {
     "button": 10,
     "input": 4,
@@ -257,13 +251,13 @@
     "button": 1,
     "input": 0,
     "select": 0,
-    "textarea": 1
+    "textarea": 0
   },
   "src/components/commerce/SalesOrderModal.tsx": {
     "button": 1,
     "input": 0,
     "select": 0,
-    "textarea": 2
+    "textarea": 0
   },
   "src/components/dashboard/RevenueExpenseChart.tsx": {
     "button": 1,
@@ -282,7 +276,7 @@
     "button": 1,
     "input": 0,
     "select": 0,
-    "textarea": 1
+    "textarea": 0
   },
   "src/components/documents/PdfPages.tsx": {
     "button": 4,
@@ -383,7 +377,7 @@
     "button": 7,
     "input": 0,
     "select": 0,
-    "textarea": 3
+    "textarea": 0
   },
   "src/components/projects/ContractPanel.tsx": {
     "button": 1,
@@ -395,7 +389,7 @@
     "button": 1,
     "input": 0,
     "select": 0,
-    "textarea": 2
+    "textarea": 0
   },
   "src/components/projects/ProjectBillingPanel.tsx": {
     "linkButton": 1
@@ -404,13 +398,13 @@
     "button": 6,
     "input": 0,
     "select": 0,
-    "textarea": 2
+    "textarea": 0
   },
   "src/components/projects/SpecLibraryManager.tsx": {
     "button": 5,
     "input": 0,
     "select": 0,
-    "textarea": 1
+    "textarea": 0
   },
   "src/components/sales/OpportunityScorer.tsx": {
     "button": 1,

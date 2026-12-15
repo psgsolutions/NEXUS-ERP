@@ -7,6 +7,7 @@ import { auditServer } from "@/services/audit.server";
 import { notifyInTx } from "@/lib/notifications.server";
 import { can, canApproveQuotation, quotationApprovalLimit } from "@/lib/permissions";
 import { quoteLimitAmount } from "@/lib/quotation.server";
+import { approveSellingCosts, sellingCostPending, sellingCostRef } from "@/lib/selling-costs.server";
 
 /**
  * [API-SERVER] อนุมัติ / ตีกลับใบเสนอราคาที่รออนุมัติ
@@ -43,6 +44,10 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       if (decision === "approve" && !canApproveQuotation(apiUser.roles, amount)) {
         throw new ApiAuthError(403, `ยอด ${amount.toLocaleString("th-TH")} บาท เกินวงเงินอนุมัติของคุณ (${quotationApprovalLimit(apiUser.roles).toLocaleString("th-TH")} บาท) ต้องให้ผู้บริหารอนุมัติ`);
       }
+      // ค่าใช้จ่ายการขายที่รออนุมัติ: อนุมัติพร้อมใบ แต่ต้องเป็นผู้บริหาร (sales:approve)
+      const sellingSnap = decision === "approve" ? await tx.get(sellingCostRef(companyId, id)) : null;
+      const selling = sellingSnap?.data();
+      if (sellingCostPending(selling) && !can(apiUser.roles, "sales:approve")) throw new ApiAuthError(403, `${docNo} ต้องให้ผู้บริหารอนุมัติ`);
       const status = decision === "approve" ? "SENT" : "REJECTED";
       tx.update(ref, {
         status,
@@ -58,6 +63,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         timestamp: new Date().toISOString(),
         details: decision === "approve" ? "อนุมัติใบเสนอราคา" : `ตีกลับให้แก้ไข${comment ? `: ${comment}` : ""}`,
       });
+      if (selling && sellingCostPending(selling)) tx.update(sellingSnap!.ref, approveSellingCosts(selling, apiUser));
       const owner = q.salesPersonId || q.createdBy;
       if (owner) {
         notifyInTx(tx, companyId, {

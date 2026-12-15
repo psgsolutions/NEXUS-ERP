@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { where } from "firebase/firestore";
 import { ShoppingCart, X } from "lucide-react";
-import { GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, cn } from "@/components/ui/Base";
+import { FormCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, cn } from "@/components/ui/Base";
 import { WhatHappens } from "@/components/guide/Guidance";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
@@ -71,11 +71,14 @@ export function BoqPurchasePanel({ companyId, docId, project, lines, requester, 
   };
 
   return (
-    <GlassCard accentColor="teal" className="p-5 space-y-3">
-      <div className="flex items-center justify-between gap-3">
-        <h3 className="flex items-center gap-2 text-[15px] font-bold text-white"><ShoppingCart size={17} className="text-nexus-teal" /> ขอซื้อตาม BOQ</h3>
+    <FormCard
+      title="ขอซื้อตาม BOQ"
+      icon={<ShoppingCart size={15} />}
+      accent="teal"
+      headerRight={
         <button type="button" onClick={onClose} aria-label="ปิด" className="p-1.5 rounded-full text-white/50 hover:text-white"><X size={16} /></button>
-      </div>
+      }
+    >
       <WhatHappens items={["สร้างใบขอซื้อ 1 ใบ อ้างอิงโครงการนี้ (ต้นทุนเข้าโครงการเมื่อซื้อจริง)", "ผู้อนุมัติอนุมัติ แล้วแอดมินการเงินออกใบสั่งซื้อ/สั่งของ", "จำนวนที่ตั้งไว้ให้ = จำนวนใน BOQ ลบที่ขอซื้อไปแล้ว"]} />
       {msg && <div className={cn("p-3 rounded-xl text-xs font-bold border", msg.error ? "bg-danger/10 border-danger/20 text-danger" : "bg-nexus-teal/10 border-nexus-teal/20 text-nexus-teal")}>{msg.text}</div>}
       {!buyable.length ? (
@@ -105,6 +108,6 @@ export function BoqPurchasePanel({ companyId, docId, project, lines, requester, 
           </div>
         </>
       )}
-    </GlassCard>
+    </FormCard>
   );
 }

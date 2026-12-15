@@ -9,6 +9,8 @@
 import { bomToRecipe, defaultInputs, expandBom, jobBom, markupOf, salePrice, type BomInputs, type BomLineItem, type BomSettings, type BomSpec, type CodeResolver, type JobBomRow } from "./bom";
 import { normalizeRecipe, type ServiceRecipe } from "./service-recipe";
 import { exVat } from "@/lib/vat-markup";
+import { productUnitChain, rateOf, unitCostFactor, unitsEnabled } from "@/lib/product-units";
+import { unitLevel } from "@/lib/ref-prices";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -128,17 +130,37 @@ export function roundingLine(diff: number, s: BomSettings) {
 // สินค้ากลาง → รุ่นที่ซื้อจริง
 // ---------------------------------------------------------------------------
 /** per = จำนวนหน่วยของสินค้ากลางใน 1 หน่วยของรุ่นจริง (เช่น สายกลางหน่วย ม. · รุ่นจริงขายเป็นกล่อง 305 ม. → 305) */
-export interface RealModel { productId: string; primary?: boolean; per?: number }
+/** unit = หน่วยของรุ่นจริงที่ per อ้าง (server จำไว้ตอนบันทึก) — รุ่นจริงเปลี่ยนไปนับเป็นเมตรทีหลัง per ยังแปลถูก */
+export interface RealModel { productId: string; primary?: boolean; per?: number; unit?: string }
 
 export function normalizeRealModels(raw: unknown, selfId?: string): RealModel[] {
   if (!Array.isArray(raw)) return [];
   const seen = new Set<string>();
-  const list = raw.slice(0, 20).map((m: any) => ({ productId: String(m?.productId ?? "").trim().slice(0, 120), primary: !!m?.primary, per: num(m?.per) > 0 ? Math.round(num(m.per) * 10000) / 10000 : 1 }))
+  const list = raw.slice(0, 20).map((m: any) => ({ productId: String(m?.productId ?? "").trim().slice(0, 120), primary: !!m?.primary, per: num(m?.per) > 0 ? Math.round(num(m.per) * 10000) / 10000 : 1, unit: String(m?.unit ?? "").trim().slice(0, 40) }))
     .filter((m) => m.productId && m.productId !== selfId && !m.productId.includes("/") && !seen.has(m.productId) && (seen.add(m.productId), true));
   // รุ่นหลักมีได้รุ่นเดียว (ไม่ได้เลือก = รุ่นแรก)
   const pi = Math.max(0, list.findIndex((m) => m.primary));
-  return list.map((m, i) => ({ productId: m.productId, ...(i === pi ? { primary: true } : {}), ...(m.per !== 1 ? { per: m.per } : {}) }));
+  return list.map((m, i) => ({ productId: m.productId, ...(i === pi ? { primary: true } : {}), ...(m.per !== 1 ? { per: m.per } : {}), ...(m.unit ? { unit: m.unit } : {}) }));
 }
+
+/**
+ * จำนวนหน่วยสินค้ากลางใน 1 หน่วยสต็อกของรุ่นจริง
+ *  หน่วยเดียว = per ที่ตั้งไว้ (กล่อง = 305 ม.)
+ *  หลายหน่วย: หน่วยสินค้ากลางอยู่ในสายหน่วยของรุ่นจริง = ใช้สายหน่วย · ไม่อยู่ = per ÷ อัตราของหน่วยที่ per อ้าง
+ */
+export function modelPerStock(real: any, genericUnit: unknown, m: RealModel): number {
+  const per = m.per || 1;
+  if (!unitsEnabled(real)) return per;
+  const l = unitLevel(real, genericUnit);
+  return l ? 1 / l.rateToBase : per / (unitCostFactor(real, m.unit || real.unit) || 1);
+}
+
+/** หน่วยที่ใช้สั่งซื้อ: สินค้าหลายหน่วยซื้อเป็นบรรจุภัณฑ์หลัก (k = กี่หน่วยเล็กสุด) */
+const buyUnit = (p: any): { unit: string; k: number } | null => {
+  if (!unitsEnabled(p)) return null;
+  const unit = String(p.unitPricing.mainUnit), k = rateOf(unit, productUnitChain(p));
+  return k ? { unit, k } : null;
+};
 
 export const primaryModel = (p: any): RealModel | null => {
   const list = normalizeRealModels(p?.realModels, p?.id);
@@ -160,17 +182,20 @@ export function purchaseRows(rows: JobBomRow[], byId: Map<string, any>): Purchas
     const real = pm ? byId.get(pm.productId) : null;
     const key = real ? real.id : r.productId || r.code;
     // ราคากลางผูกกับสินค้าจริงคนละหน่วยโดยตรง (เช่น สาย ม. → กล่อง 305 ม.) = ซื้อสินค้านั้นเป็นหน่วยของมัน
-    const direct = !real && (r.per || 1) > 1;
-    const per = direct ? r.per! : pm?.per || 1;
+    const direct = !real && !!g && ((r.per || 1) !== 1 || unitsEnabled(g));
+    const perStock = direct ? r.per || 1 : real ? modelPerStock(real, r.unit, pm!) : 1;
+    const pack = real || direct ? buyUnit(real || g) : null;
+    // per = หน่วยสินค้ากลางใน 1 หน่วยซื้อ (สินค้าหลายหน่วยซื้อเป็นบรรจุภัณฑ์หลัก เช่น ขดละ 305 ม.)
+    const per = perStock * (pack?.k || 1);
     const qtyIn = real || direct ? r.qty / per : r.qty;
     // ต้นทุนประมาณการต่อหน่วยซื้อ: ต้นทุนจริงของรุ่นที่ซื้อ ถ้ายังไม่มี = ราคากลาง × จำนวนต่อหน่วยซื้อ
     const realCost = real ? num(real.pricing?.costWAC ?? real.costPrice ?? real.cost) : 0;
-    const unitCost = r2(real ? (realCost > 0 ? realCost : num(r.unitCost) * per) : direct ? num(r.unitCost) * per : num(r.unitCost));
+    const unitCost = r2(real ? (realCost > 0 ? realCost * (pack?.k || 1) : num(r.unitCost) * per) : direct ? num(r.unitCost) * per : num(r.unitCost));
     const cur = out.get(key);
     if (cur) { cur.qty += qtyIn; cur.genericQty += r.qty; continue; }
     out.set(key, {
       code: r.code, genericId: r.productId, genericName: r.name, genericQty: r.qty, genericUnit: r.unit,
-      productId: real?.id || r.productId, sku: String(real?.sku || g?.sku || ""), name: real?.name || r.name, unit: real?.unit || (direct ? r.baseUnit || g?.unit || r.unit : r.unit), qty: qtyIn, unitCost, mapped: !!real || direct, ...(r.missing ? { missing: true } : {}),
+      productId: real?.id || r.productId, sku: String(real?.sku || g?.sku || ""), name: real?.name || r.name, unit: pack?.unit || real?.unit || (direct ? r.baseUnit || g?.unit || r.unit : r.unit), qty: qtyIn, unitCost, mapped: !!real || direct, ...(r.missing ? { missing: true } : {}),
     });
   }
   return [...out.values()].map((p) => ({ ...p, qty: p.mapped ? Math.ceil(p.qty - 1e-9) : r2(p.qty) }));

@@ -58,3 +58,12 @@ export function splitRevenueByAccount(lines: unknown, subTotalBaht: unknown): Re
   largest.satang += total - shares.reduce((s, x) => s + x.satang, 0);
   return shares.filter((x) => x.satang !== 0).map((x) => named(x.code, x.satang));
 }
+
+/**
+ * บัญชีรายได้ของใบเพิ่มหนี้ (ยอดก่อน VAT)
+ * - ระบุรายการ → แยกตามชนิดของรายการที่เพิ่ม (line.amount = มูลค่าก่อน VAT ของรายการ)
+ * - ระบุยอดรวมอย่างเดียว → แบ่งตามสัดส่วนรายการในใบกำกับเดิม
+ */
+export function debitNoteRevenue(lines: { itemType?: unknown; amount: number }[] | null | undefined, invoiceItems: unknown, amountBaht: unknown): RevenueLine[] {
+  return splitRevenueByAccount(lines?.length ? lines.map((l) => ({ itemType: l.itemType, qty: 1, price: l.amount })) : invoiceItems, amountBaht);
+}

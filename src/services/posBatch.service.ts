@@ -9,6 +9,7 @@ import { assertPeriodOpen } from '@/lib/period-close-service';
 import { groupIdOfCompany } from '@/lib/company-group.server';
 import { fromSatang, roundBaht, toSatang, vatOf } from '@/lib/money';
 import { getCompanySettings } from '@/lib/company-settings.server';
+import { splitRevenueByAccount } from '@/lib/revenue-accounts';
 import { productBaseUnit, productUnitChain, unitPrice, unitsEnabled } from '@/lib/product-units';
 
 /**
@@ -52,7 +53,7 @@ const round2 = roundBaht;
 /**
  * ขายหน้าร้าน (ราคาแยก VAT ตามอัตราในตั้งค่าบริษัท) ใน transaction เดียว:
  *  - ตัดสต็อกสินค้า (products) ผ่าน stock engine + ลงต้นทุนขาย Dr 5111-00 / Cr 1141-00
- *  - บันทึกบิล (companies/{id}/sales_transactions) + รายได้ Dr เงินสด/ธนาคาร / Cr 4111-00 / Cr ภาษีขาย 2121-00
+ *  - บันทึกบิล (companies/{id}/sales_transactions) + รายได้ Dr เงินสด/ธนาคาร / Cr 4111-00 (สินค้า) หรือ 4112-00 (บริการ) / Cr ภาษีขาย 2121-00
  * ราคาใช้ราคาขายหน้าร้านจากฐานข้อมูล (ไม่เชื่อราคาที่หน้าเว็บส่งมา)
  */
 export async function processPOSBatchCheckout(payload: POSCheckoutPayload): Promise<POSCheckoutResult> {
@@ -68,7 +69,7 @@ export async function processPOSBatchCheckout(payload: POSCheckoutPayload): Prom
   if (qtyById.size === 0) throw new Error('ไม่มีรายการสินค้า');
 
   // ราคาและชื่อจากฐานข้อมูล
-  const lines: Array<{ productId: string; sku: string; name: string; qty: number; price: number; amount: number; stocked: boolean }> = [];
+  const lines: Array<{ productId: string; sku: string; name: string; qty: number; price: number; amount: number; itemType: string; stocked: boolean }> = [];
   const groupId = await groupIdOfCompany(companyId);
   for (const [productId, qty] of Array.from(qtyById.entries())) {
     const p = (await getProduct(companyId, productId, groupId))?.data;
@@ -76,7 +77,7 @@ export async function processPOSBatchCheckout(payload: POSCheckoutPayload): Prom
     // หน้าร้านขายเป็นหน่วยเล็กสุด: สินค้าหลายหน่วยใช้ราคาหน่วยเล็กสุดจากตารางหน่วย (รวมบวกปลีกและค่าที่แก้เอง)
     const unitTablePrice = unitsEnabled(p) ? unitPrice(productUnitChain(p), p.unitPricing, productBaseUnit(p)) : null;
     const price = unitTablePrice ?? Number(p.pricing?.pricePOS ?? p.price ?? p.unitPrice ?? 0);
-    lines.push({ productId, sku: p.sku || productId, name: p.name || productId, qty, price, amount: round2(price * qty), stocked: isStockItem(p) });
+    lines.push({ productId, sku: p.sku || productId, name: p.name || productId, qty, price, amount: round2(price * qty), itemType: String(p.itemType || p.productType || 'PRODUCT').toUpperCase(), stocked: isStockItem(p) });
   }
 
   const subTotal = round2(lines.reduce((s, l) => s + l.amount, 0));
@@ -141,7 +142,7 @@ export async function processPOSBatchCheckout(payload: POSCheckoutPayload): Prom
       status: 'draft',
       items: [
         { accountCode: account.code, accountName: account.name, debit: grandTotal, credit: 0 },
-        { accountCode: '4111-00', accountName: 'รายได้จากการขาย', debit: 0, credit: netBeforeVat },
+        ...splitRevenueByAccount(lines, netBeforeVat).map((r) => ({ accountCode: r.accountCode, accountName: r.accountName, debit: 0, credit: r.amount })),
         { accountCode: '2121-00', accountName: 'ภาษีขาย', debit: 0, credit: vatAmount },
       ],
       createdAt: now,

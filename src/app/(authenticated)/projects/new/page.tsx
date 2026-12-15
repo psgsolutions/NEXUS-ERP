@@ -49,6 +49,12 @@ import { can, canViewCost } from "@/lib/permissions";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
 import { SellingCostsCard } from "@/components/commerce/SellingCostsCard";
 import { ProjectFinanceCard } from "@/components/projects/ProjectFinanceCard";
+import { ProjectProfitCard } from "@/components/projects/ProjectProfitCard";
+import {
+  normalizeProjectProfit,
+  projectProfitEstimate,
+  type ProjectProfitInput,
+} from "@/lib/project-profit";
 import {
   applyFinanceExpenses,
   computeProjectFinance,
@@ -184,6 +190,7 @@ export default function NewProjectPage() {
   const [projectLabors, setProjectLabors] = useState<any[]>([]);
   const [expenseRows, setExpenseRows] = useState<ProjectExpense[] | null>(null); // null = ชุดมาตรฐาน (อัตโนมัติทุกแถว)
   const [financeInput, setFinanceInput] = useState<ProjectFinanceInput | null>(null); // null = ค่าเริ่มต้นตามโครงการ
+  const [profitInput, setProfitInput] = useState<ProjectProfitInput | null>(null); // null = ค่าเริ่มต้นตามโครงการ
   const [targetMargin, setTargetMargin] = useState(10);
   const [quotation, setQuotation] = useState<{ id: string; docNo: string } | null>(null);
   const [quoting, setQuoting] = useState(false);
@@ -304,6 +311,15 @@ export default function NewProjectPage() {
   const financePlan = useMemo(() => computeProjectFinance(financeNormalized, financeCtx), [financeNormalized, financeCtx]);
   const financeReference = useMemo(() => projectReferencePrice(financeNormalized, financeCtx), [financeNormalized, financeCtx]);
   const financeGap = useMemo(() => financeExpenseGap(budget.expenseLines, financePlan), [budget.expenseLines, financePlan]);
+  // ประเมินต้นทุนและกำไร (2 โหมด: กำไรจริง และตามไฟล์ Excel เดิม)
+  const profitNormalized = useMemo(() => normalizeProjectProfit(profitInput), [profitInput]);
+  const profitCtx = useMemo(() => ({
+    lines,
+    budgetAmount: isGov ? budgetAmount : 0,
+    otherExpenses: operatingExpensesOf(budget.expenseLines),
+    vatRatePct: vatRate,
+  }), [lines, isGov, budgetAmount, budget.expenseLines, vatRate]);
+  const profit = useMemo(() => projectProfitEstimate(profitNormalized, profitCtx), [profitNormalized, profitCtx]);
   const planCtx: PlanContext = useMemo(() => ({
     sector: sectorType, contracted: stage === "CONTRACTED", method: isGov ? methodCode(govMethod) : "specific",
     planStart: today(), contractStart: startDate, durationDays, warrantyMonths, installable: planInstallable,
@@ -424,6 +440,7 @@ export default function NewProjectPage() {
       setProjectLabors(form.labors);
       if (Array.isArray(d.expenses) && d.expenses.length) setExpenseRows(d.expenses);
       setFinanceInput(d.financePlan ?? null);
+      setProfitInput(d.profitPlan ?? null);
       if (d.targetMargin) setTargetMargin(Number(d.targetMargin));
       if (d.planProfile) setPlanProfile(normalizeProfile(d.planProfile, d.sectorType === "Private" ? "Private" : "Government"));
       if (d.planOverrides) setPlanOverrides(normalizeOverrides(d.planOverrides));
@@ -872,6 +889,7 @@ export default function NewProjectPage() {
         labors: projectLabors,
         expenses,
         financePlan: financeInput ?? {}, // {} = ยังไม่ปรับเอง ใช้ค่าเริ่มต้นที่เปลี่ยนตามโครงการ
+        profitPlan: profitInput ?? {}, // {} = ยังไม่ปรับเอง ใช้ค่าเริ่มต้นที่เปลี่ยนตามโครงการ
         targetMargin,
         timeline,
         ...(planInstallable ? { planProfile: planFull, planOverrides } : {}),
@@ -1353,6 +1371,19 @@ export default function NewProjectPage() {
           showToast("ใส่ต้นทุนการเงินตามแผนลงงบค่าใช้จ่ายโครงการแล้ว", false);
         }}
       />
+
+      {canSeeCost && (
+        <ProjectProfitCard
+          input={profitNormalized}
+          result={profit}
+          defaultBidAmount={profitCtx.budgetAmount}
+          defaultOtherCost={profitCtx.otherExpenses}
+          vatRatePct={vatRate}
+          isCustomized={profitInput !== null}
+          onChange={setProfitInput}
+          onReset={() => setProfitInput(null)}
+        />
+      )}
 
       {canSeeCost && (
         <SellingCostsCard

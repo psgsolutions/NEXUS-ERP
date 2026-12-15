@@ -22,6 +22,8 @@ import { BoqPurchasePanel } from "@/components/projects/BoqPurchasePanel";
 import { ProjectBillingPanel } from "@/components/projects/ProjectBillingPanel";
 import { ProjectCostPanel } from "@/components/projects/ProjectCostPanel";
 import { ProjectFinanceSummaryCard } from "@/components/projects/ProjectFinanceCard";
+import { ProjectProfitSummaryCard } from "@/components/projects/ProjectProfitCard";
+import { operatingExpensesOf } from "@/lib/project-finance";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
 import { apiFetch } from "@/lib/api-client";
 import { can, canViewCost } from "@/lib/permissions";
@@ -317,6 +319,13 @@ export default function ProjectDetailPage() {
     </div>
     {canSeeCost && p.financeSummary && (
       <ProjectFinanceSummaryCard summary={p.financeSummary} isGov={p.sectorType === "Government"} />
+    )}
+    {canSeeCost && p.profitSummary && (
+      <ProjectProfitSummaryCard
+        summary={p.profitSummary}
+        plan={p.profitPlan}
+        defaultOtherCost={operatingExpensesOf(Array.isArray(budget?.expenseLines) ? budget.expenseLines : [])}
+      />
     )}
     {!isLegacy && <ProjectCostPanel companyId={companyId || ""} docId={docId} budget={costBudget} revenue={budget.totalRev} />}
     </div>

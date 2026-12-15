@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convertAmountForTaxType, isAutoPriceApplied, priceWithVatRoundedUp, repriceForTaxType, withAutoPrice } from "@/lib/vat-markup";
+import { convertAmountForTaxType, isAutoPriceApplied, priceWithVatRoundedUp, repriceForTaxType, vatIncludedRate, withAutoPrice } from "@/lib/vat-markup";
 import { splitVatInclusive } from "@/lib/money";
 import { quoteLimitAmount, quotationTotals, normalizeLines } from "@/lib/quotation.server";
 
@@ -125,6 +125,15 @@ describe("withAutoPrice", () => {
     expect(isAutoPriceApplied(99.5, 99.5, undefined, 0)).toBe(true);
     expect(isAutoPriceApplied(99.5, 99.5, undefined, 7)).toBe(false);
     expect(isAutoPriceApplied(108, 99.5, 7, 7)).toBe(false);
+  });
+
+  it("ใบสั่งขาย (exclusive / inclusive / none): ยอดก่อน VAT คงเดิมทุกแบบ", () => {
+    const start = [{ price: 99.99, discountType: "AMOUNT", discountValue: 3.33 }];
+    const inclusive = repriceForTaxType(start, "EXCLUSIVE", "INCLUSIVE", 7);
+    expect(inclusive).toEqual([{ price: 106.99, discountType: "AMOUNT", discountValue: 3.56 }]);
+    expect(repriceForTaxType(inclusive, "INCLUSIVE", "NONE", 7)).toEqual(start);
+    expect(repriceForTaxType(start, "NONE", "EXCLUSIVE", 7)).toEqual(start);
+    expect([vatIncludedRate("inclusive", 7), vatIncludedRate("exclusive", 7), vatIncludedRate("none", 7)]).toEqual([7, 0, 0]);
   });
 
   it("โหมดรวม VAT ต่อชิ้น: ปัดขึ้นเป็นบาทเต็มเหมือนเดิมแม้ส่งอัตราที่รวมอยู่มาด้วย", () => {

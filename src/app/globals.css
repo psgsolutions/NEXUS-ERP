@@ -907,6 +907,9 @@ body {
 [data-theme="light"] .divide-white\/10 > :not([hidden]) ~ :not([hidden]) {
   border-color: rgb(var(--ink-rgb) / 0.09) !important;
 }
+[data-theme="light"] :is(.after\:bg-white\/10, .after\:bg-white\/15)::after {
+  background-color: rgb(var(--ink-rgb) / 0.16) !important;
+}
 
 /* สีตัวอักษรขาวและระดับความทึบ → สีหมึกเข้มอ่านชัดบนพื้นสว่าง (contrast >= 4.5:1) */
 [data-theme="light"] .text-white {

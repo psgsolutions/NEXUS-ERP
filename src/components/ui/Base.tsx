@@ -338,7 +338,7 @@ export function PillSelect({ className, children, value, onChange, placeholder =
                   : String(opt.value) === String(value ?? "")
                     ? "bg-nexus-teal/20 border-nexus-teal/30 text-nexus-teal font-black" 
                     : "border-transparent text-white/90 hover:bg-white/10 hover:text-white",
-                idx === frequentEnd && "mb-1.5 after:content-[''] after:absolute after:left-3 after:right-3 after:-bottom-1 after:h-px after:bg-white/10 relative"
+                idx === frequentEnd && idx < options.length - 1 && "mb-1.5 after:content-[''] after:absolute after:left-3 after:right-3 after:-bottom-1 after:h-px after:bg-white/15 relative"
               )}
             >
               <span className="truncate pr-2" title={nodeText(opt.label) || undefined}>{opt.label}</span>

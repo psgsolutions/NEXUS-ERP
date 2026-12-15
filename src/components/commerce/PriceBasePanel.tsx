@@ -14,8 +14,10 @@ const money = (v: number | null | undefined) => (v === null || v === undefined ?
  * ใช้แล้วบันทึกฐานที่ใช้ไว้ในบรรทัด (priceBase) · ต้นทุนของบรรทัดเปลี่ยนเป็นต้นทุนจริงของ Lot ที่หยิบ (ผู้เห็นต้นทุน)
  * ราคาที่ผู้ขายพิมพ์เองไม่ถูกเขียนทับ จนกว่าจะคลิกฐานใหม่
  */
-export function PriceBasePanel({ productId, qty, unit, customerId, currentPrice, currentBase, disabled, onApply }: {
+export function PriceBasePanel({ productId, qty, unit, customerId, currentPrice, currentBase, isApplied, disabled, onApply }: {
   productId: string; qty: number; unit?: string; customerId?: string; currentPrice: number; currentBase?: string; disabled?: boolean;
+  /** ราคาแนะนำนี้คือราคาที่อยู่ในบรรทัดหรือไม่ (รู้โหมด VAT ของใบ) */
+  isApplied: (basePrice: number) => boolean;
   onApply: (v: { price: number; priceBase: PriceBaseKey; cost?: number }) => void;
 }) {
   const { companyId } = useAuth();
@@ -61,7 +63,7 @@ export function PriceBasePanel({ productId, qty, unit, customerId, currentPrice,
       {data.shortQty > 0 && <p className="text-[11px] text-warning leading-snug break-words">สต็อกไม่พอ {data.shortQty} {data.baseUnit} — ส่วนที่ขาดคิดจากราคาซื้อล่าสุด/ต้นทุนเฉลี่ย</p>}
       <div className="grid grid-cols-1 gap-1 min-w-0">
         {list.filter((s) => s.available).map((s) => {
-          const on = currentBase === s.key && Math.abs((s.price || 0) - currentPrice) < 0.005;
+          const on = currentBase === s.key && s.price !== null && isApplied(s.price);
           const labelText = `${s.label}${s.key === "lastSold" && data.lastSoldDoc ? ` (${data.lastSoldDoc})` : ""}`;
           return (
             <PillButton key={s.key} variant="ghost" disabled={disabled || s.price === null} title={[labelText, s.hint].filter(Boolean).join(" — ")}

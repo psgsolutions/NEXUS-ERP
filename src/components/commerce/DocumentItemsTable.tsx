@@ -19,7 +19,7 @@ import { BomCalculator } from "@/components/inventory/BomCalculator";
 import { QuoteBomPanel } from "@/components/commerce/QuoteBomPanel";
 import { useBom } from "@/hooks/useBom";
 import { applyLineInputs, lineInputs, lineSpec, lineWarnings, linePriceByMarkup } from "@/lib/bom-quote";
-import { exVat, withAutoPrice } from "@/lib/vat-markup";
+import { exVat, isAutoPriceApplied, withAutoPrice } from "@/lib/vat-markup";
 import { hasLineContent } from "@/lib/item-draft";
 import { useNumberText } from "@/hooks/useNumberText";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
@@ -1067,6 +1067,7 @@ const InlineRow = ({
 
             {!isPurchaseMode && item.productId && item.itemType === "PRODUCT" && !isUnitInvalid && (
               <PriceBasePanel productId={item.productId} qty={Number(item.qty) || 1} unit={currentUnit} customerId={customerId} currentPrice={netPrice} currentBase={item.priceBase}
+                isApplied={(p) => isAutoPriceApplied(item.price, p, markupVatRate, includedVatRate)}
                 disabled={isLocked} onApply={(v) => updateItemFields(item.id, withAutoPrice({ price: v.price, priceBase: v.priceBase, ...(v.cost !== undefined ? { cost: v.cost, costPrice: v.cost } : {}) }, markupVatRate, includedVatRate))} />
             )}
             {canSeeCost && (

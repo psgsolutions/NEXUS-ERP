@@ -78,6 +78,10 @@ export function withAutoPrice<T extends { price?: unknown }>(fields: T, markupVa
   return { ...fields, price: after, vatMarkup: { before, after } };
 }
 
+/** ราคาในบรรทัดตรงกับราคาก่อน VAT ที่ระบบจะใส่ให้หรือไม่ (เทียบหลังบวก VAT และปัดแบบเดียวกับ withAutoPrice) */
+export const isAutoPriceApplied = (linePrice: unknown, basePrice: unknown, markupVatRate: number | undefined, includedVatRate = 0): boolean =>
+  toSatang(linePrice) === toSatang(withAutoPrice({ price: basePrice }, markupVatRate, includedVatRate).price);
+
 /** อัตรา VAT ที่แฝงอยู่ในราคาต่อหน่วยของใบ (0 = ราคาที่กรอกยังไม่รวม VAT) */
 export const vatIncludedRate = (taxType: unknown, vatRate: number): number => (String(taxType ?? "").toUpperCase().startsWith("INCLUSIVE") ? vatRate : 0);
 

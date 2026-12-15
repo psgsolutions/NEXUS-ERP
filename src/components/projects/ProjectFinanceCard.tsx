@@ -483,6 +483,7 @@ export function ProjectFinanceCard({
 
           <FormField label="กำหนดคืนเงินประกันผลงาน">
             <PillSelect
+              noUsageSort
               value={input.retentionReturn}
               onChange={(e) => patch({ retentionReturn: e.target.value as RetentionReturn })}
               className="w-full h-8 text-xs"

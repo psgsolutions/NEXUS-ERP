@@ -84,7 +84,7 @@ export function ContractPanel({ companyId, docId, project, canEdit }: { companyI
         >
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 items-start">
             <Field label="วิธีจัดซื้อจัดจ้าง" tip={`งานราชการ: วงเงินเกิน ${EBIDDING_THRESHOLD.toLocaleString("th-TH")} บาท (รวม VAT) ใช้ e-bidding · ไม่เกินใช้วิธีเฉพาะเจาะจง — ยึดตามประกาศของหน่วยงาน`}>
-              <PillSelect value={c.method} onChange={(e) => set({ method: e.target.value as ProcurementMethod })} className="w-full h-9 text-sm">
+              <PillSelect usageKey="contract-method" value={c.method} onChange={(e) => set({ method: e.target.value as ProcurementMethod })} className="w-full h-9 text-sm">
                 {(Object.keys(METHOD_LABELS) as ProcurementMethod[]).map((m) => <option key={m} value={m}>{METHOD_LABELS[m]}{m === suggested ? " (แนะนำ)" : ""}</option>)}
               </PillSelect>
             </Field>
@@ -115,7 +115,7 @@ export function ContractPanel({ companyId, docId, project, canEdit }: { companyI
             <Field label="ฐานคำนวณ (ค่าจ้างตามสัญญา)"><PillInput inputMode="decimal" value={c.stamp?.base ?? c.contractValue ?? ""} onChange={(e) => set({ stamp: { ...(c.stamp || { base: 0 }), base: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 } })} className="w-full h-9 text-sm text-right font-mono" /></Field>
             <Field label="ค่าอากร (บาท)"><ReadonlyFieldValue align="right" mono>{duty.toLocaleString("th-TH")}</ReadonlyFieldValue></Field>
             <Field label="วิธีชำระ">
-              <PillSelect value={c.stamp?.method || ""} onChange={(e) => set({ stamp: { ...(c.stamp || { base: c.contractValue }), method: (e.target.value || undefined) as StampMethod } })} className="w-full h-9 text-sm">
+              <PillSelect usageKey="stamp-method" value={c.stamp?.method || ""} onChange={(e) => set({ stamp: { ...(c.stamp || { base: c.contractValue }), method: (e.target.value || undefined) as StampMethod } })} className="w-full h-9 text-sm">
                 <option value="">ยังไม่ระบุ</option>
                 {(Object.keys(STAMP_LABELS) as StampMethod[]).map((m) => <option key={m} value={m}>{STAMP_LABELS[m]}</option>)}
               </PillSelect>
@@ -147,7 +147,7 @@ export function ContractPanel({ companyId, docId, project, canEdit }: { companyI
               </div>
               <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-3 items-start">
                 <Field label="รูปแบบ">
-                  <PillSelect value={g.form} onChange={(e) => setG(i, { form: e.target.value as GuaranteeForm })} className="w-full h-9 text-sm">
+                  <PillSelect usageKey="guarantee-form" value={g.form} onChange={(e) => setG(i, { form: e.target.value as GuaranteeForm })} className="w-full h-9 text-sm">
                     {(Object.keys(GUARANTEE_FORM_LABELS) as GuaranteeForm[]).map((f) => <option key={f} value={f}>{GUARANTEE_FORM_LABELS[f]}</option>)}
                   </PillSelect>
                 </Field>

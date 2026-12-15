@@ -84,7 +84,7 @@ export function ProjectPlanSection({ profile, onProfile, overrides, onOverrides,
             <PillInput value={profile.legacySystem} onChange={(e) => set({ legacySystem: e.target.value })} placeholder="ว่าง = ไม่มี เช่น DSS Pro" className="w-full h-9 text-sm" />
           </Field>
           <Field label="ห้องควบคุม" w={FIELD_W.select}>
-            <PillSelect value={profile.controlRoom} onChange={(e) => set({ controlRoom: e.target.value as any })} className="w-full h-9 text-sm">
+            <PillSelect usageKey="plan-control-room" value={profile.controlRoom} onChange={(e) => set({ controlRoom: e.target.value as any })} className="w-full h-9 text-sm">
               {CONTROL_ROOMS.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
             </PillSelect>
           </Field>
@@ -126,7 +126,7 @@ export function ProjectPlanSection({ profile, onProfile, overrides, onOverrides,
           {profile.sites.map((s, i) => (
             <div key={i} className="flex flex-wrap items-center gap-2">
               <PillInput value={s.name} onChange={(e) => set({ sites: profile.sites.map((x, k) => (k === i ? { ...x, name: e.target.value } : x)) })} placeholder="ชื่อพื้นที่ เช่น อาคาร A ชั้น 1-3" className="h-9 flex-1 min-w-[180px] text-sm" aria-label="ชื่อพื้นที่" />
-              <PillSelect value={s.env} onChange={(e) => set({ sites: profile.sites.map((x, k) => (k === i ? { ...x, env: e.target.value as any } : x)) })} className="h-9 w-[130px] text-sm">
+              <PillSelect noUsageSort value={s.env} onChange={(e) => set({ sites: profile.sites.map((x, k) => (k === i ? { ...x, env: e.target.value as any } : x)) })} className="h-9 w-[130px] text-sm">
                 <option value="indoor">ในอาคาร</option><option value="outdoor">นอกอาคาร</option>
               </PillSelect>
               <div className="w-[110px]"><NumCell value={s.points} onChange={(v) => set({ sites: profile.sites.map((x, k) => (k === i ? { ...x, points: Math.round(v) } : x)) })} suffix="จุด" /></div>
@@ -142,7 +142,7 @@ export function ProjectPlanSection({ profile, onProfile, overrides, onOverrides,
           {profile.openQuestions.map((q, i) => (
             <div key={i} className="flex flex-wrap items-center gap-2">
               <PillInput value={q.text} onChange={(e) => set({ openQuestions: profile.openQuestions.map((x, k) => (k === i ? { ...x, text: e.target.value } : x)) })} placeholder="เช่น ใช้ห้อง Server เดิมได้หรือไม่" className="h-9 flex-1 min-w-[200px] text-sm" aria-label="คำถาม" />
-              <PillSelect value={q.neededByTask} onChange={(e) => set({ openQuestions: profile.openQuestions.map((x, k) => (k === i ? { ...x, neededByTask: e.target.value } : x)) })} className="h-9 w-[260px] text-sm">
+              <PillSelect noUsageSort value={q.neededByTask} onChange={(e) => set({ openQuestions: profile.openQuestions.map((x, k) => (k === i ? { ...x, neededByTask: e.target.value } : x)) })} className="h-9 w-[260px] text-sm">
                 <option value="">ต้องได้คำตอบก่อนงาน...</option>
                 {plan.tasks.filter((t) => !t.recurring).map((t) => <option key={t.id} value={t.id}>{t.id} {t.name}</option>)}
               </PillSelect>
@@ -158,7 +158,7 @@ export function ProjectPlanSection({ profile, onProfile, overrides, onOverrides,
         <div data-plan-refs className="space-y-3">
         <div className="flex flex-wrap gap-3 items-end">
           <Field label="ประเภทลูกค้า" w={220}>
-            <PillSelect value={profile.clientKind} onChange={(e) => set({ clientKind: e.target.value as any })} className="w-full h-9 text-sm">
+            <PillSelect usageKey="plan-client-kind" value={profile.clientKind} onChange={(e) => set({ clientKind: e.target.value as any })} className="w-full h-9 text-sm">
               {CLIENT_KINDS.map((k) => <option key={k.code} value={k.code}>{k.label}</option>)}
             </PillSelect>
           </Field>
@@ -236,7 +236,7 @@ export function ProjectPlanSection({ profile, onProfile, overrides, onOverrides,
         {showSettings && (
           <div className="flex flex-wrap gap-3 items-end rounded-xl border border-white/10 p-3" data-plan-settings>
             <Field label="การนับวัน" w={200}>
-              <PillSelect value={profile.dayMode} onChange={(e) => set({ dayMode: e.target.value as any })} className="w-full h-9 text-sm">
+              <PillSelect noUsageSort value={profile.dayMode} onChange={(e) => set({ dayMode: e.target.value as any })} className="w-full h-9 text-sm">
                 <option value="calendar">วันปฏิทิน (สัญญาราชการ)</option><option value="working">วันทำงาน จ.–ศ.</option>
               </PillSelect>
             </Field>
@@ -302,18 +302,18 @@ export function ProjectPlanSection({ profile, onProfile, overrides, onOverrides,
         <div className="flex flex-wrap items-end gap-2 rounded-xl border border-white/10 p-3" data-plan-custom>
           <Field label="เพิ่มงานเอง" w={220} grow><PillInput value={newTask.name} onChange={(e) => setNewTask({ ...newTask, name: e.target.value })} placeholder="เช่น ขออนุญาตเข้าพื้นที่" className="w-full h-9 text-sm" /></Field>
           <Field label="ช่วง" w={170}>
-            <PillSelect value={String(newTask.phase)} onChange={(e) => setNewTask({ ...newTask, phase: Number(e.target.value) })} className="w-full h-9 text-sm">
+            <PillSelect noUsageSort value={String(newTask.phase)} onChange={(e) => setNewTask({ ...newTask, phase: Number(e.target.value) })} className="w-full h-9 text-sm">
               {Object.entries(PHASE_LABELS).map(([k, v]) => <option key={k} value={k}>{k}. {v}</option>)}
             </PillSelect>
           </Field>
           <Field label="ต่อจากงาน" w={200}>
-            <PillSelect value={newTask.after} onChange={(e) => setNewTask({ ...newTask, after: e.target.value })} className="w-full h-9 text-sm">
+            <PillSelect noUsageSort value={newTask.after} onChange={(e) => setNewTask({ ...newTask, after: e.target.value })} className="w-full h-9 text-sm">
               <option value="">— เริ่มต้นช่วง —</option>
               {plan.tasks.filter((t) => !t.recurring).map((t) => <option key={t.id} value={t.id}>{t.id} {t.name}</option>)}
             </PillSelect>
           </Field>
           <Field label="ผู้รับผิดชอบ" w={170}>
-            <PillSelect value={newTask.owner} onChange={(e) => setNewTask({ ...newTask, owner: e.target.value as OwnerKey })} className="w-full h-9 text-sm">
+            <PillSelect usageKey="plan-task-owner" value={newTask.owner} onChange={(e) => setNewTask({ ...newTask, owner: e.target.value as OwnerKey })} className="w-full h-9 text-sm">
               {(Object.keys(OWNERS) as OwnerKey[]).map((k) => <option key={k} value={k}>{OWNERS[k].label}</option>)}
             </PillSelect>
           </Field>

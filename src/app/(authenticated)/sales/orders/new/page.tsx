@@ -8,6 +8,7 @@ import { DocumentPageHeader, FormCard, FormField, ReadonlyFieldValue, PillButton
 import { computeDocTotals } from "@/lib/doc-totals";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
 import { formatCurrency } from "@/lib/erp-logic";
+import { repriceForTaxType, vatIncludedRate } from "@/lib/vat-markup";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { DocumentStepper } from "@/components/ui/DocumentStepper";
 import { useAuth } from "@/context/AuthContext";
@@ -67,6 +68,13 @@ export default function SalesOrderPage() {
   const { vatRate } = useCompanySettings();
   const wht = useMemo(() => computeDocTotals(items.filter((it) => it.itemType !== "GROUP_HEADER"), taxType, "lines", 0, vatRate), [items, taxType, vatRate]);
   const summary = { subtotal: wht.gross, discount: wht.discount, preVat: wht.subTotal, vat: wht.vatAmount, grandTotal: wht.grandTotal };
+
+  // เปลี่ยนประเภทราคา: แปลงราคาและส่วนลดแบบจำนวนเงินของทุกบรรทัด ให้ยอดก่อน VAT คงเดิม (เหมือนใบเสนอราคา)
+  const handleTaxTypeChange = (next: TaxType) => {
+    if (next === taxType) return;
+    setItems((prev) => repriceForTaxType(prev, taxType.toUpperCase(), next.toUpperCase(), vatRate));
+    setTaxType(next);
+  };
 
   // วงเงินเครดิต: วงเงินจากข้อมูลลูกค้า, ยอดค้าง = ใบแจ้งหนี้ที่ยังไม่ชำระของลูกค้ารายนี้
   const creditLimit = Number(customer?.creditLimit ?? customer?.credit_limit ?? 0);
@@ -237,7 +245,7 @@ export default function SalesOrderPage() {
         >
           <div className="space-y-3">
             <FormField label="ประเภทราคา" required>
-              <PillSelect value={taxType} onChange={(e) => setTaxType(e.target.value as TaxType)} className="w-full h-8">
+              <PillSelect value={taxType} onChange={(e) => handleTaxTypeChange(e.target.value as TaxType)} className="w-full h-8">
                 <option value="none">ไม่มีภาษี</option>
                 <option value="exclusive">แยกภาษี</option>
                 <option value="inclusive">รวมภาษี</option>
@@ -288,6 +296,7 @@ export default function SalesOrderPage() {
           items={items}
           onChange={setItems}
           unitMode="sale"
+          priceVat={taxType === "none" ? undefined : { rate: vatRate, included: vatIncludedRate(taxType, vatRate) > 0 }}
         />
       </FormCard>
 

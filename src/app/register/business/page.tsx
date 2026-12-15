@@ -272,7 +272,7 @@ export default function RegisterBusinessPage() {
 
               <div className="space-y-2 pt-2">
                 <label className="text-[11px] font-medium text-white/40 uppercase tracking-[0.1em] ml-2">จำนวนพนักงานในกิจการ</label>
-                <PillSelect value={employeeCount} onChange={(e) => setEmployeeCount(e.target.value)} className="h-9 px-4 bg-white/[0.03] border-white/10 font-sans max-w-[200px]">
+                <PillSelect noUsageSort value={employeeCount} onChange={(e) => setEmployeeCount(e.target.value)} className="h-9 px-4 bg-white/[0.03] border-white/10 font-sans max-w-[200px]">
                   <option value="" className="bg-surface-0">ระบุจำนวน...</option>
                   <option value="1-5" className="bg-surface-0">1 - 5 คน</option>
                   <option value="6-20" className="bg-surface-0">6 - 20 คน</option>

@@ -151,13 +151,13 @@ function SubledgersPage() {
       {ready && (tab === "ar-statement" || tab === "ap-statement") && (
         <div className="flex items-center gap-3">
           <span className="text-[12px] text-white/60 whitespace-nowrap">{tab === "ar-statement" ? "ลูกค้า" : "ผู้ขาย/ผู้รับเงิน"}</span>
-          <div className="w-[380px] max-w-full"><SmartSelect allowCustom={false} inputClassName="h-9" value={party} onChange={(v) => { if (v) setParty(v); }} placeholder={data.parties.length === 0 ? "ยังไม่มีข้อมูล" : "พิมพ์ชื่อเพื่อค้นหา"} options={data.parties.map((p: any) => ({ value: p.id, label: p.name }))} /></div>
+          <div className="w-[380px] max-w-full"><SmartSelect usageKey={tab === "ar-statement" ? "ar-party" : "ap-party"} allowCustom={false} inputClassName="h-9" value={party} onChange={(v) => { if (v) setParty(v); }} placeholder={data.parties.length === 0 ? "ยังไม่มีข้อมูล" : "พิมพ์ชื่อเพื่อค้นหา"} options={data.parties.map((p: any) => ({ value: p.id, label: p.name }))} /></div>
         </div>
       )}
       {ready && tab === "bank" && (
         <div className="flex items-center gap-3 flex-wrap">
           <span className="text-[12px] text-white/60 whitespace-nowrap">บัญชี</span>
-          <PillSelect value={bookId} onChange={(e) => setBookId(e.target.value)} className="h-9 px-4 w-[380px] max-w-full text-sm">
+          <PillSelect usageKey="bank-book" value={bookId} onChange={(e) => setBookId(e.target.value)} className="h-9 px-4 w-[380px] max-w-full text-sm">
             {data.books.map((b: any) => <option key={b.id} value={b.id}>{b.name}{b.active ? "" : " (ปิดใช้งาน)"} · {b.count} รายการ</option>)}
           </PillSelect>
           {canEdit && data.books.find((b: any) => b.id === bookId)?.account && (
@@ -430,6 +430,7 @@ function BankAccountDialog({ value, companyId, onClose, onSaved }: { value: any;
           <div className="space-y-1">
             <label className="text-[12px] font-bold text-white/70 ml-1">ประเภทบัญชี</label>
             <PillSelect
+              usageKey="bank-account-type"
               value={f.accountType}
               onChange={(e) => setF({ ...f, accountType: e.target.value })}
               disabled={isEdit && value.accountType === "EWALLET"}
@@ -538,7 +539,7 @@ function ReconcilePanel({ companyId, canEdit }: { companyId: string; canEdit: bo
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
             <label className="block text-[12px] font-bold text-white/70 ml-1">บัญชีธนาคาร</label>
-            <PillSelect value={bookId} onChange={(e) => setBookId(e.target.value)} className="h-9 px-4 w-[320px] max-w-full text-sm">
+            <PillSelect usageKey="reconcile-book" value={bookId} onChange={(e) => setBookId(e.target.value)} className="h-9 px-4 w-[320px] max-w-full text-sm">
               {books.length === 0 && <option value="">ยังไม่มีทะเบียนบัญชีธนาคาร</option>}
               {books.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
             </PillSelect>

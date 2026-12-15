@@ -74,11 +74,11 @@ export default function LogsPage() {
         <div className="p-5 max-w-[1800px] mx-auto space-y-3">
           <div className="flex flex-wrap items-center gap-3">
             <NexusSearchInput placeholder="ค้นหาเลขที่เอกสาร ผู้ดำเนินการ หรือโมดูล..." value={q} onChange={(e) => setQ(e.target.value)} kbd="F" className="flex-1 min-w-[240px]" />
-            <PillSelect value={action} onChange={(e) => setAction(e.target.value)} className="h-9 w-[140px] text-sm">
+            <PillSelect noUsageSort value={action} onChange={(e) => setAction(e.target.value)} className="h-9 w-[140px] text-sm">
               <option value="ALL">ทุกการกระทำ</option>
               {Object.entries(ACTION_TH).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </PillSelect>
-            <PillSelect value={module} onChange={(e) => setModule(e.target.value)} className="h-9 w-[180px] text-sm">
+            <PillSelect noUsageSort value={module} onChange={(e) => setModule(e.target.value)} className="h-9 w-[180px] text-sm">
               <option value="ALL">ทุกโมดูล</option>
               {modules.map((m) => <option key={m} value={m}>{m}</option>)}
             </PillSelect>

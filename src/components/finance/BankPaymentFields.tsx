@@ -71,7 +71,7 @@ export function BankPaymentFields({ method, value, onChange, purpose, chequeInco
         }
       >
         {active.length > 0 ? (
-          <PillSelect value={value.bankAccountId} onChange={(e) => set({ bankAccountId: e.target.value, bankAccount: "" })} className="w-full h-9 text-sm">
+          <PillSelect usageKey={isWallet ? "ewallet-account" : "bank-account"} value={value.bankAccountId} onChange={(e) => set({ bankAccountId: e.target.value, bankAccount: "" })} className="w-full h-9 text-sm">
             <option value="">{isWallet ? "เลือกบัญชี e-Wallet..." : "เลือกบัญชีธนาคาร..."}</option>
             {active.map((a: any) => <option key={a.id} value={a.id}>{a.name} {a.accountNo}</option>)}
           </PillSelect>

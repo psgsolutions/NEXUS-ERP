@@ -119,7 +119,7 @@ function EmployeeForm() {
 
       <FormCard title="ข้อมูลส่วนตัว" accent="teal">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {field("คำนำหน้า", <PillSelect value={form.prefix} onChange={(e) => set("prefix", e.target.value)} className="w-full h-9 text-sm">{PREFIXES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}</PillSelect>)}
+          {field("คำนำหน้า", <PillSelect usageKey="prefix" value={form.prefix} onChange={(e) => set("prefix", e.target.value)} className="w-full h-9 text-sm">{PREFIXES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}</PillSelect>)}
           {field("ชื่อ", text("firstName"), true)}
           {field("นามสกุล", text("lastName"), true)}
           {field("ชื่อเล่น", text("nickname"))}
@@ -133,8 +133,8 @@ function EmployeeForm() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           {field("ตำแหน่ง", <ChoiceInput historyKey="hr.position" value={form.position} onChange={(v) => set("position", v)} options={[...POSITIONS, ...staff.map((x: any) => x.position)]} placeholder="เลือกหรือพิมพ์ตำแหน่ง" className="w-full" />, true)}
           {field("แผนก", <ChoiceInput historyKey="org.department" value={form.department} onChange={(v) => set("department", v)} options={[...DEPARTMENTS, ...staff.map((x: any) => x.department)]} placeholder="เลือกหรือพิมพ์แผนก" className="w-full" />)}
-          {field("ประเภทการจ้าง", <PillSelect value={form.employmentType} onChange={(e) => set("employmentType", e.target.value)} className="w-full h-9 text-sm">{Object.entries(EMPLOYMENT_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</PillSelect>)}
-          {field("สถานะ", <PillSelect value={form.status} onChange={(e) => set("status", e.target.value)} className="w-full h-9 text-sm">{Object.entries(EMPLOYEE_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</PillSelect>)}
+          {field("ประเภทการจ้าง", <PillSelect usageKey="employment-type" value={form.employmentType} onChange={(e) => set("employmentType", e.target.value)} className="w-full h-9 text-sm">{Object.entries(EMPLOYMENT_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</PillSelect>)}
+          {field("สถานะ", <PillSelect noUsageSort value={form.status} onChange={(e) => set("status", e.target.value)} className="w-full h-9 text-sm">{Object.entries(EMPLOYEE_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</PillSelect>)}
           {field("วันที่เริ่มงาน", <PillInput type="date" value={form.joinDate} onChange={(e) => set("joinDate", e.target.value)} className="w-full h-9 text-sm font-mono" />)}
           {field("สถานที่ทำงานหลัก", <ChoiceInput historyKey="hr.workLocation" value={form.workLocation} onChange={(v) => set("workLocation", v)} options={[...WORK_LOCATIONS, ...staff.map((x: any) => x.workLocation)]} placeholder="เช่น สำนักงานใหญ่" className="w-full" />, false, "col-span-2 lg:col-span-3")}
         </div>
@@ -143,7 +143,7 @@ function EmployeeForm() {
       <FormCard title="เงินเดือนและบัญชีรับเงิน" accent="emerald">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           {field(form.employmentType === "daily" ? "ค่าจ้างต่อวัน" : "เงินเดือน", <PillInput inputMode="decimal" value={form.salary} onChange={(e) => set("salary", e.target.value.replace(/[^\d.]/g, ""))} placeholder="0.00" className="w-full h-9 text-sm text-right font-mono" />)}
-          {field("ประกันสังคม", <PillSelect value={form.socialSecurity ? "yes" : "no"} onChange={(e) => set("socialSecurity", e.target.value === "yes")} className="w-full h-9 text-sm"><option value="yes">หักประกันสังคม</option><option value="no">ไม่หัก</option></PillSelect>)}
+          {field("ประกันสังคม", <PillSelect noUsageSort value={form.socialSecurity ? "yes" : "no"} onChange={(e) => set("socialSecurity", e.target.value === "yes")} className="w-full h-9 text-sm"><option value="yes">หักประกันสังคม</option><option value="no">ไม่หัก</option></PillSelect>)}
           {field("ธนาคาร", <ChoiceInput historyKey="finance.bankName" value={form.bankName} onChange={(v) => set("bankName", v)} options={THAI_BANKS} placeholder="เลือกหรือพิมพ์ชื่อธนาคาร" className="w-full" />)}
           {field("เลขที่บัญชี", <PillInput value={form.bankAccount} onChange={(e) => set("bankAccount", e.target.value.replace(/[^\d-]/g, ""))} className="w-full h-9 text-sm font-mono" />)}
         </div>

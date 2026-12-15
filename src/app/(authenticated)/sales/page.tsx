@@ -82,17 +82,12 @@ import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { quotationCanDelete, QUOTATION_STAGE, quotationStage, quotationValidUntil, type QuotationStage } from "@/lib/quotation-status";
 import { useUrlTab } from "@/hooks/useUrlTab";
-import { thisMonthIn } from "@/lib/datetime";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
+import { docDateKey, thisMonthIn, todayIn } from "@/lib/datetime";
+import { daysBetween } from "@/lib/project-plan";
 
 
 // ---------- แปลงเอกสารจาก Firestore เป็นแถวในตาราง (ข้อมูลจริงเท่านั้น ไม่มี mock) ----------
-const toDateStr = (v: any): string => {
-  if (!v) return "-";
-  if (typeof v === "string") return v.split("T")[0];
-  if (v.seconds) return new Date(v.seconds * 1000).toISOString().split("T")[0];
-  if (v instanceof Date) return v.toISOString().split("T")[0];
-  return "-";
-};
 const toMoney = (n: any): string => `฿${Number(n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const firstOf = (d: any, keys: string[]) => keys.map(k => d[k]).find(v => v !== undefined && v !== null && v !== "");
 
@@ -118,6 +113,7 @@ export default function SalesPage() {
   const router = useRouter();
 
   const { user, companyId, role: userRole, roles } = useAuth();
+  const { timezone } = useCompanySettings();
   const [activeTab, setActiveTab] = useUrlTab<SalesSubModule>("quotations");
   const [quoteFilter, setQuoteFilter] = useState<"all" | QuotationStage>("all");
   // เปิดแท็บ/ตัวกรองจาก URL เช่น /sales?tab=quotations&status=pending (หน้า /sales/quotations เดิมส่งต่อมาที่นี่)
@@ -240,6 +236,7 @@ export default function SalesPage() {
   useEffect(() => {
     if (!companyId) return;
 
+    const toDateStr = (v: any) => docDateKey(v, timezone) || "-";
     const LABEL: Record<string, string> = { quotations: "ใบเสนอราคา", sales_orders: "ใบสั่งขาย", invoices: "ใบแจ้งหนี้", receipts: "ใบเสร็จ", billing_notes: "ใบวางบิล", cndn: "ใบลดหนี้/เพิ่มหนี้" };
     const listen = (path: string, display: (d: any) => Record<string, any>, setter: (rows: any[]) => void, all = false) => {
       const col = collection(db, `companies/${companyId}/${path}`);
@@ -263,7 +260,7 @@ export default function SalesPage() {
       title: firstOf(d, ["projectName", "subject", "title"]) || "-",
       value: toMoney(firstOf(d, ["grandTotal", "totalRevenue", "netTotal"])),
       status: d.status || "DRAFT",
-      stage: quotationStage(d),
+      stage: quotationStage(d, todayIn(timezone)),
       validUntil: quotationValidUntil(d),
       canDelete: quotationCanDelete(d),
     }), setQuotationsList);
@@ -353,7 +350,7 @@ export default function SalesPage() {
       unsubCndn();
       unsubOpp();
     };
-  }, [companyId, listLimit]);
+  }, [companyId, listLimit, timezone]);
 
   const filteredCustomers = customersList.filter(c =>
     (c.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -396,9 +393,9 @@ export default function SalesPage() {
     }
   });
   // ตัวเลขหัวหน้า: ยอดขายเดือนนี้ (ใบแจ้งหนี้), อัตราปิดการขาย (ใบเสนอราคาที่ส่งแล้ว), ใบแจ้งหนี้ค้างชำระ
-  const thisMonth = thisMonthIn();
+  const thisMonth = thisMonthIn(timezone);
   const monthSales = invoicesList
-    .filter((inv: any) => !inv.isSample && toDateStr(firstOf(inv, ["issueDate", "issuedAt", "createdAt"])).startsWith(thisMonth))
+    .filter((inv: any) => !inv.isSample && docDateKey(firstOf(inv, ["issueDate", "issuedAt", "createdAt"]), timezone).startsWith(thisMonth))
     .reduce((sum: number, inv: any) => sum + Number(firstOf(inv, ["grandTotal", "totalRevenue", "totalAmount"]) || 0), 0);
   // อัตราปิดการขาย = ได้งาน ÷ ใบที่ส่งถึงลูกค้าแล้ว (ส่งแล้ว + ได้งาน + หมดอายุ)
   const decided = quotationsList.filter(q => ["sent", "won", "expired"].includes(q.stage));
@@ -420,8 +417,8 @@ export default function SalesPage() {
   const followUps = filteredQuotations
     .filter(q => q.stage === "sent")
     .map(q => {
-      const sentDate = toDateStr(firstOf(q, ["docDate", "issueDate", "createdAt"]));
-      const daysSince = sentDate === "-" ? 0 : Math.floor((Date.now() - new Date(sentDate).getTime()) / 86_400_000);
+      const sentDate = docDateKey(firstOf(q, ["docDate", "issueDate", "createdAt"]), timezone);
+      const daysSince = sentDate ? daysBetween(sentDate, todayIn(timezone)) : 0;
       return { ...q, daysSince };
     })
     .filter(q => q.daysSince > 7)

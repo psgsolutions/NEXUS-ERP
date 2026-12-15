@@ -3,7 +3,7 @@ import { getRecord } from "@/lib/master-store.server";
 import type { ApiUser } from "./api-auth";
 import { PROJECT_TYPE_CONFIGS, ProjectTypeCode } from "@/types/database";
 import { computeProjectBudget, milestoneAmounts, normalizeItemLine, normalizeLaborLine } from "./project-budget";
-import { computeProjectFinance, financeInstallments, normalizeFinance, operatingExpensesOf, projectReferencePrice } from "./project-finance";
+import { computeProjectFinance, effectiveBudgetAmount, financeInstallments, normalizeFinance, operatingExpensesOf, projectReferencePrice } from "./project-finance";
 import { normalizeProjectProfit, projectProfitEstimate } from "./project-profit";
 import { getCompanySettings } from "./company-settings.server";
 import { milestoneStatus } from "./project-milestones";
@@ -137,12 +137,15 @@ export async function buildProjectFields(body: any, apiUser: ApiUser, companyId:
     return { ...m, status: milestoneStatus(m) };
   });
 
+  const govSector = sectorType === "Government";
+  const budgetAmount = effectiveBudgetAmount(govSector ? body.governmentDetails?.budgetAmount : 0, contractValue);
+
   // ---- แผนการเงิน (หลักประกัน กระแสเงินสด ดอกเบี้ย) — คำนวณซ้ำที่ server เก็บเฉพาะค่าที่กรอกและยอดสรุป ----
   let finance: Record<string, any> = {};
   if (body.financePlan && typeof body.financePlan === "object") {
     const ctx = {
       sector: sectorType as "Government" | "Private", typeCode, eBidding: sectorType === "Government" && methodCode(body.governmentDetails?.procurementMethod) === "e-bidding",
-      budgetAmount: Math.max(0, Number(body.governmentDetails?.budgetAmount) || 0), price: budget.totalRev, equipCost: budget.equipCost, laborCost: budget.laborCost,
+      budgetAmount, price: budget.totalRev, equipCost: budget.equipCost, laborCost: budget.laborCost,
       otherExpenses: operatingExpensesOf(budget.expenseLines), vatRate, startDate, durationDays, warrantyMonths: warrantyMonthsN,
       installments: financeInstallments(timeline, startDate),
     };
@@ -158,7 +161,7 @@ export async function buildProjectFields(body: any, apiUser: ApiUser, companyId:
   if (body.profitPlan && typeof body.profitPlan === "object") {
     const profitPlan = normalizeProjectProfit(body.profitPlan);
     const { items: _items, errors: _errors, ...profitSummary } = projectProfitEstimate(profitPlan, {
-      lines, budgetAmount: Math.max(0, Number(body.governmentDetails?.budgetAmount) || 0), otherExpenses: operatingExpensesOf(budget.expenseLines), vatRatePct: vatRate,
+      lines, budgetAmount: govSector ? budgetAmount : 0, otherExpenses: operatingExpensesOf(budget.expenseLines), vatRatePct: vatRate,
     });
     profit = { profitPlan: Object.keys(body.profitPlan).length ? profitPlan : null, profitSummary };
   }

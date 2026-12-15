@@ -1484,9 +1484,11 @@ export default function QuotationCreationPage() {
             <h3 className="text-xl font-bold text-white">บันทึกใบเสนอราคาสำเร็จ!</h3>
             <p className="text-white/60">คุณต้องการทำสิ่งใดต่อไป?</p>
             <div className="flex flex-col gap-3">
-              <PillButton onClick={() => router.push(`/projects/new?fromQuotationId=${savedQuotationId}`)} className="w-full h-12 bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 font-bold justify-center">
-                <Building2 size={18} className="mr-2" /> แปลงเป็นโครงการทันที
-              </PillButton>
+              {can(roles, "projects:edit") && (
+                <PillButton onClick={() => router.push(`/projects/new?fromQuotationId=${savedQuotationId}`)} className="w-full h-12 bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 font-bold justify-center">
+                  <Building2 size={18} className="mr-2" /> แปลงเป็นโครงการทันที
+                </PillButton>
+              )}
               <PillButton onClick={() => router.push("/sales/quotations")} className="w-full h-12 bg-white/5 text-white/80 hover:bg-white/10 font-bold justify-center">
                 กลับสู่หน้ารายการใบเสนอราคา
               </PillButton>

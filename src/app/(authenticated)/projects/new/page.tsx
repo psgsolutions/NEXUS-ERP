@@ -58,6 +58,7 @@ import {
 import {
   applyFinanceExpenses,
   computeProjectFinance,
+  effectiveBudgetAmount,
   financeExpenseGap,
   financeInstallments,
   normalizeFinance,
@@ -262,7 +263,7 @@ export default function NewProjectPage() {
   const expenseAmounts = useMemo(() => Object.fromEntries(budget.expenseLines.map((e) => [e.id, e.amount])), [budget.expenseLines]);
   const contractValue = budget.grandTotalWithVat;
   const fiscalYear = govFiscalYear ?? fiscalYearOf(startDate);
-  const budgetAmount = isGov && govBudgetAmount > 0 ? govBudgetAmount : contractValue;
+  const budgetAmount = effectiveBudgetAmount(isGov ? govBudgetAmount : 0, contractValue);
   const overBudget = isGov && govBudgetAmount > 0 && contractValue > govBudgetAmount + 0.009;
   const overRefPrice = isGov && govReferencePrice > 0 && contractValue > govReferencePrice + 0.009;
   const suggestedPrice = priceForMargin(budget.equipCost, budget.laborCost, expenses, targetMargin);

@@ -187,6 +187,8 @@ export const ROUTE_PERMISSIONS: { prefix: string; any: Permission[] }[] = [
   { prefix: "/customers", any: ["sales:view"] },
   { prefix: "/sales", any: ["sales:view"] },
   { prefix: "/pos", any: ["sales:billing"] },
+  // สร้าง/แก้ไขโครงการ: แสดงต้นทุนทุกรายการ จึงเปิดได้เฉพาะผู้ที่แก้ไขโครงการได้ (ฝ่ายขายดูโครงการได้อย่างเดียว)
+  { prefix: "/projects/new", any: ["projects:edit"] },
   { prefix: "/projects", any: ["projects:view"] },
   { prefix: "/service", any: ["projects:edit", "sales:edit", "inventory:edit", "procurement:edit", "projects:approve"] },
   // งานของฉัน: ทุกตำแหน่งที่อาจได้รับมอบหมายงาน (ช่าง คลัง จัดซื้อ ขาย โครงการ บุคคล)

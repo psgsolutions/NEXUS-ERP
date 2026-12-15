@@ -100,6 +100,15 @@ export interface FinanceContext {
   installments: { dueDay: number; payPct: number }[];
 }
 
+/**
+ * วงเงินงบประมาณที่ใช้คิดหลักประกันและประเมินกำไร (รวม VAT): ยังไม่กรอกวงเงินให้ใช้มูลค่าโครงการ
+ * หน้าจอและ server ต้องเรียกตัวนี้ทั้งคู่ ยอดที่บันทึกจะได้ตรงกับที่เห็น
+ */
+export function effectiveBudgetAmount(govBudget: unknown, contractValue: number): number {
+  const n = Number(govBudget);
+  return Number.isFinite(n) && n > 0 ? n : Math.max(0, contractValue);
+}
+
 const TYPES = FINANCE_GUARANTEE_TYPES.map((t) => t.code);
 const clamp = (v: unknown, d: number, min: number, max: number) => {
   const n = v === "" || v === null || v === undefined ? NaN : Number(v);

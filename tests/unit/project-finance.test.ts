@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { constructionReferencePrice, factorF } from "@/lib/factor-f";
 import { computeProjectBudget, milestoneAmounts } from "@/lib/project-budget";
 import {
+  effectiveBudgetAmount,
   applyFinanceExpenses, computeProjectFinance, defaultFinance, financeExpenseGap, financeInstallments, normalizeFinance, operatingExpensesOf, projectReferencePrice,
   type FinanceContext,
 } from "@/lib/project-finance";
@@ -137,5 +138,14 @@ describe("งวดเงินตามสัญญา", () => {
     expect(Math.round(a.reduce((s, v) => s + v, 0) * 100)).toBe(100001);
     expect(a[3]).toBe(0);
     expect(milestoneAmounts(1000, [30])).toEqual([300]);
+  });
+});
+
+describe("วงเงินงบประมาณที่ใช้คำนวณ", () => {
+  it("ยังไม่กรอกวงเงิน ใช้มูลค่าโครงการ · กรอกแล้วใช้ที่กรอก", () => {
+    expect(effectiveBudgetAmount(0, 107_000)).toBe(107_000);
+    expect(effectiveBudgetAmount(undefined, 107_000)).toBe(107_000);
+    expect(effectiveBudgetAmount("x", 107_000)).toBe(107_000);
+    expect(effectiveBudgetAmount(500_000, 107_000)).toBe(500_000);
   });
 });

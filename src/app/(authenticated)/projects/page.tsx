@@ -10,7 +10,7 @@ import {
 import { GanttChart, type GanttItem } from "@/components/projects/GanttChart";
 import { EmptyGuide } from "@/components/guide/Guidance";
 import { useAuth } from "@/context/AuthContext";
-import { canViewCost } from "@/lib/permissions";
+import { can, canViewCost } from "@/lib/permissions";
 import { useCompanyProjects } from "@/hooks/useCompanyProjects";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { useContractors } from "@/hooks/useCustomers";
@@ -173,7 +173,7 @@ export default function ProjectsPage() {
       <section className="module-toolbar">
         <PillTabs className="module-tabs flex-1 min-w-[min(100%,520px)]" tabs={tabs} activeTab={activeTab} onTabChange={(id: any) => setActiveTab(id)} />
         <div className="module-toolbar-actions">
-          {activeTab === "list" && (
+          {activeTab === "list" && can(roles, "projects:edit") && (
             <PillButton variant="primary" onClick={() => router.push("/projects/new")} className="h-8 px-5 shadow-neon-teal">
               <Plus size={14} className="mr-1.5" /> เริ่มโครงการใหม่
             </PillButton>

@@ -199,7 +199,8 @@ export interface ProjectProfitContext {
   vatRatePct: number;
 }
 
-const MAX_LOANS = 10;
+/** จำนวนเงินกู้สูงสุดต่อโครงการ (หน้าจอและ server ใช้ค่าเดียวกัน) */
+export const MAX_PROFIT_LOANS = 10;
 const bounded = (v: unknown, fallback: number, max: number) => {
   const n = empty(v) ? NaN : Number(v);
   return Number.isFinite(n) ? Math.min(max, Math.max(0, n)) : fallback;
@@ -221,7 +222,7 @@ export function normalizeProjectProfit(raw: any): ProjectProfitInput {
     negotiationCost: bounded(r.negotiationCost, 0, 1e11),
     entertainmentCost: bounded(r.entertainmentCost, 0, 1e11),
     otherCost: nullable(r.otherCost, 1e11),
-    loans: (Array.isArray(r.loans) ? r.loans : []).slice(0, MAX_LOANS).map((l: any) => ({
+    loans: (Array.isArray(r.loans) ? r.loans : []).slice(0, MAX_PROFIT_LOANS).map((l: any) => ({
       name: text(l?.name), bank: text(l?.bank), annualRate: bounded(l?.annualRate, 0, 1), days: Math.round(bounded(l?.days, 0, 3650)), principal: bounded(l?.principal, 0, 1e12),
     })),
   };

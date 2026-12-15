@@ -25,6 +25,7 @@ import { useNumberText } from "@/hooks/useNumberText";
 import { formatAmount, formatCurrency } from "@/lib/company-settings";
 import {
   DEFAULT_PROFIT_MODE,
+  MAX_PROFIT_LOANS,
   PROFIT_MODES,
   newProfitLoan,
   normalizeProjectProfit,
@@ -35,8 +36,6 @@ import {
   type ProfitMode,
   type ProjectProfitInput,
 } from "@/lib/project-profit";
-
-const MAX_PROFIT_LOANS = 10;
 
 export type ProjectProfitSummaryData = Omit<ProfitEstimateResult, "items" | "errors">;
 

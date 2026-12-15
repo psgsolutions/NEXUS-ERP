@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convertAmountForTaxType, priceWithVatRoundedUp, repriceForTaxType, vatIncludedRate, withAutoPrice } from "@/lib/vat-markup";
+import { convertAmountForTaxType, isAutoPriceApplied, priceWithVatRoundedUp, repriceForTaxType, vatIncludedRate, withAutoPrice } from "@/lib/vat-markup";
 import { splitVatInclusive } from "@/lib/money";
 import { quoteLimitAmount, quotationTotals, normalizeLines } from "@/lib/quotation.server";
 
@@ -117,6 +117,14 @@ describe("withAutoPrice", () => {
     for (const price of [0.01, 1, 99.5, 99.99, 1234.56]) {
       expect(repriceForTaxType([withAutoPrice({ price }, undefined, 7)], "INCLUSIVE", "EXCLUSIVE", 7)[0].price).toBe(price);
     }
+  });
+
+  it("ราคาแนะนำที่เลือกอยู่: เทียบถูกทุกโหมด VAT รวมโหมดที่ปัดขึ้นเป็นบาทเต็ม", () => {
+    expect(isAutoPriceApplied(107, 99.5, 7, 7)).toBe(true);
+    expect(isAutoPriceApplied(106.47, 99.5, undefined, 7)).toBe(true);
+    expect(isAutoPriceApplied(99.5, 99.5, undefined, 0)).toBe(true);
+    expect(isAutoPriceApplied(99.5, 99.5, undefined, 7)).toBe(false);
+    expect(isAutoPriceApplied(108, 99.5, 7, 7)).toBe(false);
   });
 
   it("ใบสั่งขาย (exclusive / inclusive / none): ยอดก่อน VAT คงเดิมทุกแบบ", () => {

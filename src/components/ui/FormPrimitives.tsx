@@ -84,7 +84,7 @@ export function FormCard({
             <span />
           )}
           {headerRight !== undefined && (
-            <div data-compact-controls="" className="flex items-center gap-1.5 shrink-0">
+            <div data-compact-controls="" className="flex items-center gap-1.5 shrink-0 max-w-full min-w-0">
               {headerRight}
             </div>
           )}

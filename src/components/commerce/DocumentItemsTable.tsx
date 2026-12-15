@@ -19,7 +19,7 @@ import { BomCalculator } from "@/components/inventory/BomCalculator";
 import { QuoteBomPanel } from "@/components/commerce/QuoteBomPanel";
 import { useBom } from "@/hooks/useBom";
 import { applyLineInputs, lineInputs, lineSpec, lineWarnings, linePriceByMarkup } from "@/lib/bom-quote";
-import { exVat, withAutoPrice } from "@/lib/vat-markup";
+import { exVat, isAutoPriceApplied, withAutoPrice } from "@/lib/vat-markup";
 import { hasLineContent } from "@/lib/item-draft";
 import { useNumberText } from "@/hooks/useNumberText";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
@@ -1004,7 +1004,7 @@ const InlineRow = ({
             {/* ราคาเปรียบเทียบจากผู้จำหน่าย ต่อหน่วยของบรรทัด · เป็นราคาทุน เอกสารขายแสดงเฉพาะผู้ดูต้นทุนได้ */}
             {!isLocked && item.productId && !isUnitInvalid && (isPurchaseMode || canSeeCost) && (
               <div className="pt-2 border-t border-white/10 space-y-1.5">
-                <label className="text-[12px] text-nexus-teal font-semibold tracking-wider">ราคาเปรียบเทียบจากผู้จำหน่าย</label>
+                <label className="block text-[12px] text-nexus-teal font-semibold tracking-wider">ราคาเปรียบเทียบจากผู้จำหน่าย</label>
                 <SupplierPriceSelector
                   productId={item.productId}
                   unit={currentUnit}
@@ -1067,6 +1067,7 @@ const InlineRow = ({
 
             {!isPurchaseMode && item.productId && item.itemType === "PRODUCT" && !isUnitInvalid && (
               <PriceBasePanel productId={item.productId} qty={Number(item.qty) || 1} unit={currentUnit} customerId={customerId} currentPrice={netPrice} currentBase={item.priceBase}
+                isApplied={(p) => isAutoPriceApplied(item.price, p, markupVatRate, includedVatRate)}
                 disabled={isLocked} onApply={(v) => updateItemFields(item.id, withAutoPrice({ price: v.price, priceBase: v.priceBase, ...(v.cost !== undefined ? { cost: v.cost, costPrice: v.cost } : {}) }, markupVatRate, includedVatRate))} />
             )}
             {canSeeCost && (
@@ -1292,17 +1293,19 @@ export function DocumentItemsTable({
 
   const updateItem = (id: number, field: string, value: any) => updateItemFields(id, { [field]: value });
 
+  const showVatNote = (markupVatRate !== undefined || Boolean(priceVat?.included)) && !isLocked;
+
   return (
     <div ref={containerRef} className="nexus-items-table border border-white/10 rounded-xl bg-white/[0.01] shadow-2xl">
-      {(markupVatRate !== undefined || priceVat?.included) && !isLocked && (
-        <div role="note" className="flex items-start gap-2 px-3 py-2 rounded-t-xl border-b border-warning/30 bg-warning/10 text-[12px] font-bold text-warning">
+      {showVatNote && (
+        <div role="note" className="flex items-start gap-2 px-3 py-2 rounded-t-xl border-b border-warning/30 bg-warning/10 text-[12px] font-bold text-warning leading-snug">
           <AlertTriangle size={14} className="shrink-0 mt-0.5" />
-          <span>{markupVatRate !== undefined ? "โหมดรวม VAT ต่อชิ้น: ราคาที่ระบบใส่ให้บวก VAT และปัดขึ้นเป็นบาทเต็มแล้ว" : "โหมดรวม VAT: ราคาที่ระบบใส่ให้บวก VAT แล้ว"} · ราคาที่พิมพ์เองถือว่ารวม VAT แล้ว ระบบไม่บวกให้</span>
+          <span className="min-w-0">{markupVatRate !== undefined ? "โหมดรวม VAT ต่อชิ้น: ราคาที่ระบบใส่ให้บวก VAT และปัดขึ้นเป็นบาทเต็มแล้ว" : "โหมดรวม VAT: ราคาที่ระบบใส่ให้บวก VAT แล้ว"} · ราคาที่พิมพ์เองถือว่ารวม VAT แล้ว ระบบไม่บวกให้</span>
         </div>
       )}
       {/* Header Row */}
       <div
-        className={cn(ITEM_GRID, "text-[12px] font-bold text-white/60 tracking-wide px-2 py-2 border-b border-white/10 bg-white/[0.03] rounded-t-xl")}
+        className={cn(ITEM_GRID, "text-[12px] font-bold text-white/60 tracking-wide px-2 py-2 border-b border-white/10 bg-white/[0.03]", !showVatNote && "rounded-t-xl")}
         style={gridStyle(tier)}
       >
         {TIER_COLUMNS[tier].map(([k]) => (

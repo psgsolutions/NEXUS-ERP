@@ -85,52 +85,58 @@ export function SupplierPriceSelector({
         <ChevronDown size={12} className={cn("transition-transform duration-200", isOpen && "rotate-180")} />
       </PillButton>
 
-      <FloatingLayer ref={floatingRef} anchorRef={anchorRef} open={isOpen} matchWidth={false} minWidth={288} maxHeight={360} className="w-72 bg-neutral-900/95 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl p-3 space-y-2">
-          <div className="flex items-center justify-between border-b border-white/10 pb-2 px-1">
-            <span className="text-[12px] font-bold text-white flex items-center gap-1.5">
-              <Tag size={13} className="text-nexus-teal" />
-              เปรียบเทียบราคาซัพพลายเออร์ล่าสุด
+      <FloatingLayer ref={floatingRef} anchorRef={anchorRef} open={isOpen} matchWidth={false} minWidth={340} maxHeight={360} className="w-[340px] max-w-[calc(100vw-16px)] bg-neutral-900/95 backdrop-blur-xl border border-white/15 rounded-2xl shadow-2xl p-3 space-y-2">
+          <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-2 px-1">
+            <span className="text-[12px] font-bold text-white flex items-center gap-1.5 min-w-0">
+              <Tag size={13} className="text-nexus-teal shrink-0" />
+              <span className="truncate">เปรียบเทียบราคาซัพพลายเออร์ล่าสุด</span>
             </span>
-            <span className="text-[11px] text-white/40 font-mono">สูงสุด 3 ราย</span>
+            <span className="text-[11px] text-white/40 font-mono shrink-0 whitespace-nowrap">สูงสุด 3 ราย</span>
           </div>
 
           <div className="space-y-1.5 max-h-56 overflow-y-auto custom-scrollbar">
             {history.length === 0 && (
-              <p className="text-[12px] text-white/50 px-1 py-2">
+              <p className={cn("text-[12px] leading-snug px-1 py-2", failed ? "text-danger" : "text-white/50")}>
                 {loading ? "กำลังโหลดราคา..." : failed ? "โหลดราคาไม่สำเร็จ ปิดแล้วเปิดใหม่อีกครั้ง" : emptyText || "ยังไม่มีประวัติราคา"}
               </p>
             )}
-            {history.map((rec, idx) => (
-              <div
-                key={idx}
-                onClick={() => {
-                  onSelectPrice(rec.price, rec.supplierName, rec.supplierId);
-                  setIsOpen(false);
-                }}
-                className="flex items-center justify-between p-2 rounded-xl bg-white/[0.03] hover:bg-nexus-teal/10 border border-white/5 hover:border-nexus-teal/30 cursor-pointer transition-all group"
-              >
-                <div className="space-y-0.5 truncate pr-2">
-                  <p className="text-[12px] font-bold text-white group-hover:text-nexus-teal truncate">
-                    {rec.supplierName}
-                  </p>
-                  {(rec.docNo || rec.date) && (
-                    <p className="text-[11px] text-white/40 font-mono">
-                      {rec.docNo} {rec.date ? `(${rec.date})` : ""}
+            {history.map((rec, idx) => {
+              const refText = [rec.docNo, rec.date ? `(${rec.date})` : ""].filter(Boolean).join(" ");
+              return (
+                <div
+                  key={idx}
+                  onClick={() => {
+                    onSelectPrice(rec.price, rec.supplierName, rec.supplierId);
+                    setIsOpen(false);
+                  }}
+                  className="flex items-center justify-between gap-2 p-2 rounded-xl bg-white/[0.03] hover:bg-nexus-teal/10 border border-white/5 hover:border-nexus-teal/30 cursor-pointer transition-all group"
+                >
+                  <div className="flex-1 min-w-0 space-y-0.5">
+                    <p
+                      className="text-[12px] font-bold text-white group-hover:text-nexus-teal truncate"
+                      title={rec.supplierName}
+                    >
+                      {rec.supplierName}
                     </p>
-                  )}
-                </div>
+                    {refText && (
+                      <p className="text-[11px] text-white/40 font-mono truncate" title={refText}>
+                        {refText}
+                      </p>
+                    )}
+                  </div>
 
-                <div className="text-right shrink-0">
-                  <span className="text-[14px] font-black font-mono text-nexus-teal">
-                    {exchangeRate && exchangeRate !== 1 ? "" : "฿"}{rec.price.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                    <span className="text-[11px] font-bold text-white/50">/{rec.unit}</span>
-                  </span>
-                  <p className="text-[11px] text-white/50 group-hover:text-nexus-teal font-bold flex items-center justify-end gap-0.5">
-                    <Check size={10} /> เลือกราคานี้
-                  </p>
+                  <div className="text-right shrink-0">
+                    <span className="text-[14px] font-black font-mono text-nexus-teal whitespace-nowrap">
+                      {exchangeRate && exchangeRate !== 1 ? "" : "฿"}{rec.price.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {rec.unit && <span className="text-[11px] font-bold text-white/50">/{rec.unit}</span>}
+                    </span>
+                    <p className="text-[11px] text-white/50 group-hover:text-nexus-teal font-bold flex items-center justify-end gap-0.5 whitespace-nowrap">
+                      <Check size={10} className="shrink-0" /> เลือกราคานี้
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
       </FloatingLayer>
     </div>

@@ -92,6 +92,7 @@ export async function POST(request: Request) {
             phone: str(sup.phone || sup.phoneNumber, 40), email: str(sup.email, 160), contactName: str(sup.contactPerson || sup.contactName || sup.contact_name, 120),
           } : null,
           items,
+          productIds: Array.from(new Set(items.map((it) => it.productId).filter(Boolean))), // ค้นราคาเปรียบเทียบผู้ขายโดยไม่อ่านทุกใบ
           subTotal: r2(t.subTotal * rate), vatAmount: r2(t.vatAmount * rate), totalAmount: r2(t.grandTotal * rate),
           totalAmountForeign: t.grandTotal, discountTotal: r2(t.discount * rate),
           whtAmount: r2(t.whtAmount * rate), netPayable: r2(t.netPayable * rate),

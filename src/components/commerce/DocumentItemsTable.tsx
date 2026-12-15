@@ -1000,12 +1000,15 @@ const InlineRow = ({
               </div>
             )}
 
-            {/* ราคาเปรียบเทียบจากผู้จำหน่าย (เดิมซ้อนอยู่ใต้ช่องราคา) · ซ่อนเมื่อสินค้าหลายหน่วยเพราะยังไม่รองรับการแปลงหน่วย */}
-            {!isLocked && !isMultiUnit && (item.productId || item.name) && (
+            {/* ราคาเปรียบเทียบจากผู้จำหน่าย ต่อหน่วยของบรรทัด · เป็นราคาทุน เอกสารขายแสดงเฉพาะผู้ดูต้นทุนได้ */}
+            {!isLocked && item.productId && !isUnitInvalid && (isPurchaseMode || canSeeCost) && (
               <div className="pt-2 border-t border-white/10 space-y-1.5">
                 <label className="text-[12px] text-nexus-teal font-semibold tracking-wider">ราคาเปรียบเทียบจากผู้จำหน่าย</label>
                 <SupplierPriceSelector
-                  productId={item.productId || item.name}
+                  productId={item.productId}
+                  unit={currentUnit}
+                  exchangeRate={isPurchaseMode ? purchaseOptions?.exchangeRate : undefined}
+                  vatInclusive={isPurchaseMode && purchaseOptions?.vatInclusiveRate !== undefined}
                   onSelectPrice={(price) => updateItemFields(item.id, isPurchaseMode ? { price } : withAutoPrice({ price }, markupVatRate))}
                   emptyText="ยังไม่มีประวัติราคาจากผู้จำหน่ายสำหรับสินค้านี้"
                 />
@@ -1061,8 +1064,8 @@ const InlineRow = ({
               </div>
             )}
 
-            {!isPurchaseMode && item.productId && item.itemType === "PRODUCT" && (!isMultiUnit || currentUnit === baseUnit) && (
-              <PriceBasePanel productId={item.productId} qty={Number(item.qty) || 1} customerId={customerId} currentPrice={netPrice} currentBase={item.priceBase}
+            {!isPurchaseMode && item.productId && item.itemType === "PRODUCT" && !isUnitInvalid && (
+              <PriceBasePanel productId={item.productId} qty={Number(item.qty) || 1} unit={currentUnit} customerId={customerId} currentPrice={netPrice} currentBase={item.priceBase}
                 disabled={isLocked} onApply={(v) => updateItemFields(item.id, withAutoPrice({ price: v.price, priceBase: v.priceBase, ...(v.cost !== undefined ? { cost: v.cost, costPrice: v.cost } : {}) }, markupVatRate))} />
             )}
             {canSeeCost && (

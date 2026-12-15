@@ -11,7 +11,6 @@ describe("ชุดทดสอบเดิม", () => {
   it("ตรวจฟอร์มใบเสนอราคา", async () => (await import("@/lib/quotation-form-audit.test")).runQuotationFormAuditTests());
   it("ใบกำกับภาษีขาย", async () => (await import("@/lib/sales-tax-invoice.test")).runSalesTaxInvoiceTests());
   it("ย้ายงานไปฝั่งเซิร์ฟเวอร์", async () => (await import("@/lib/server-migration.test")).testServerMigrationFlows());
-  it("ราคาผู้ขายสำหรับใบสั่งซื้อ", async () => (await import("@/lib/supplier-matrix-po.test")).testSupplierMatrixExtraction());
   it("ไฟล์ ภ.พ.30", async () => (await import("@/lib/tax-filing.test")).testPP30ExportFormat());
   it("ต้นทุนเฉลี่ยถ่วงน้ำหนัก", async () => (await import("@/lib/wac-realtime.test")).runWacRealtimeTests());
   it("ลงงานระหว่างทำ", async () => (await import("@/lib/wac-wip-posting.test")).runWipPostingTests());

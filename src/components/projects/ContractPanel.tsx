@@ -82,7 +82,7 @@ export function ContractPanel({ companyId, docId, project, canEdit }: { companyI
           icon={<FileSignature size={15} />}
           headerRight={canEdit ? <PillButton variant="save" onClick={save} disabled={saving} className="h-8 px-4 text-xs"><Save size={14} className="mr-1.5" /> {saving ? "กำลังบันทึก..." : "บันทึกข้อมูลสัญญา"}</PillButton> : undefined}
         >
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 items-start">
             <Field label="วิธีจัดซื้อจัดจ้าง" tip={`งานราชการ: วงเงินเกิน ${EBIDDING_THRESHOLD.toLocaleString("th-TH")} บาท (รวม VAT) ใช้ e-bidding · ไม่เกินใช้วิธีเฉพาะเจาะจง — ยึดตามประกาศของหน่วยงาน`}>
               <PillSelect value={c.method} onChange={(e) => set({ method: e.target.value as ProcurementMethod })} className="w-full h-9 text-sm">
                 {(Object.keys(METHOD_LABELS) as ProcurementMethod[]).map((m) => <option key={m} value={m}>{METHOD_LABELS[m]}{m === suggested ? " (แนะนำ)" : ""}</option>)}
@@ -111,7 +111,7 @@ export function ContractPanel({ companyId, docId, project, canEdit }: { companyI
           accent="blue"
           headerRight={<InfoTip text="1 บาท ต่อทุก 1,000 บาทของค่าจ้าง (เศษคิดเป็น 1,000) · วิธีชำระ ปิดแสตมป์ / ชำระเป็นตัวเงิน / e-Stamp ให้เลือกตามที่หน่วยงานหรือสรรพากรกำหนด" />}
         >
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 items-start">
             <Field label="ฐานคำนวณ (ค่าจ้างตามสัญญา)"><PillInput inputMode="decimal" value={c.stamp?.base ?? c.contractValue ?? ""} onChange={(e) => set({ stamp: { ...(c.stamp || { base: 0 }), base: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 } })} className="w-full h-9 text-sm text-right font-mono" /></Field>
             <Field label="ค่าอากร (บาท)"><ReadonlyFieldValue align="right" mono>{duty.toLocaleString("th-TH")}</ReadonlyFieldValue></Field>
             <Field label="วิธีชำระ">
@@ -128,8 +128,9 @@ export function ContractPanel({ companyId, docId, project, canEdit }: { companyI
         <FormCard
           title="หลักประกัน"
           icon={<ShieldCheck size={15} />}
+          headerClassName="flex-wrap"
           headerRight={
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 max-w-full">
               <InfoTip text="ค่าตั้งต้น 5% · หลักประกันซองคิดจากวงเงินงบประมาณ หลักประกันสัญญาคิดจากมูลค่าตามสัญญา — แก้ตามเอกสารประกวดราคา/สัญญาของหน่วยงาน" />
               {canEdit && (["BID", "PERFORMANCE", "ADVANCE", "WARRANTY"] as GuaranteeType[]).map((t) => (
                 <PillButton key={t} variant="glass" className="h-8 px-3 text-xs" onClick={() => addG(t)}><Plus size={13} className="mr-1" /> {GUARANTEE_LABELS[t]}</PillButton>
@@ -144,7 +145,7 @@ export function ContractPanel({ companyId, docId, project, canEdit }: { companyI
                 <p className="text-[14px] font-bold text-white">{GUARANTEE_LABELS[g.type]}</p>
                 {canEdit && <button type="button" aria-label="ลบหลักประกัน" onClick={() => setC((x) => ({ ...x, guarantees: x.guarantees.filter((_, k) => k !== i) }))} className="p-1.5 rounded-full text-white/40 hover:text-danger"><Trash2 size={15} /></button>}
               </div>
-              <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-3">
+              <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-3 items-start">
                 <Field label="รูปแบบ">
                   <PillSelect value={g.form} onChange={(e) => setG(i, { form: e.target.value as GuaranteeForm })} className="w-full h-9 text-sm">
                     {(Object.keys(GUARANTEE_FORM_LABELS) as GuaranteeForm[]).map((f) => <option key={f} value={f}>{GUARANTEE_FORM_LABELS[f]}</option>)}

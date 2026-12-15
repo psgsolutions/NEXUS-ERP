@@ -34,8 +34,8 @@ export function InfoTip({ text, className }: { text: React.ReactNode; className?
       >
         <Info size={14} />
       </button>
-      <FloatingLayer anchorRef={ref} open={open} matchWidth={false} minWidth={260} maxHeight={260}>
-        <div className="max-w-[320px] p-3 rounded-xl border border-white/10 bg-surface-0/95 backdrop-blur-xl shadow-2xl text-[12px] leading-relaxed text-white/85 font-normal normal-case tracking-normal">
+      <FloatingLayer anchorRef={ref} open={open} matchWidth={false} fit minWidth={260} fitMaxWidth={320} maxHeight={260}>
+        <div className="p-3 rounded-xl border border-white/10 bg-surface-0/95 backdrop-blur-xl shadow-2xl text-[12px] leading-relaxed text-white/85 font-normal normal-case tracking-normal break-words">
           {text}
         </div>
       </FloatingLayer>

@@ -49,6 +49,12 @@ export interface BaseInputs {
   newestLotCost: number | null; oldestLotCost: number | null; lastPurchaseCost: number | null;
   listPrice: number | null; lastSoldPrice: number | null; qty: number;
 }
+/** ต้นทุนและราคาต่อหน่วยเล็กสุด → ต่อหน่วยที่ขาย (rate = 1 หน่วยที่ขาย เท่ากับกี่หน่วยเล็กสุด) · fifoCost เป็นยอดรวมจึงไม่คูณ · ราคาตั้งและราคาขายล่าสุดต้องส่งเป็นต่อหน่วยที่ขายมาแล้ว */
+export function scaleBaseInputs(inp: BaseInputs, rate: number): BaseInputs {
+  if (rate === 1) return inp;
+  const x = (v: number | null) => (v === null ? null : v * rate);
+  return { ...inp, pickedUnitCosts: inp.pickedUnitCosts.map((c) => c * rate), newestLotCost: x(inp.newestLotCost), oldestLotCost: x(inp.oldestLotCost), lastPurchaseCost: x(inp.lastPurchaseCost) };
+}
 export interface BaseSuggestion { key: PriceBaseKey; label: string; hint: string; base: number | null; price: number | null; gpPct: number | null; available: boolean }
 
 /** GP% จริงของราคาขายต่อหน่วย เทียบต้นทุนจริงต่อหน่วย */

@@ -108,7 +108,7 @@ export function AttachmentPicker({ pending, onPending, ownerType, ownerId, disab
               ? <iframe title={view.name} src={view.data} className="w-[90vw] h-[85vh] rounded-xl bg-white" />
               // eslint-disable-next-line @next/next/no-img-element -- ไฟล์แนบ (data URL)
               : <img src={view.data} alt={view.name} className="max-w-[92vw] max-h-[85vh] rounded-xl" />}
-            <div className="flex gap-2">
+            <div className="flex gap-2" data-on-dark="">
               <a href={view.data} download={view.name} className="h-9 px-4 rounded-full text-xs font-bold flex items-center bg-white/10 text-white border border-white/20">ดาวน์โหลด</a>
               <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={() => setView(null)}>ปิด</PillButton>
             </div>

@@ -1,4 +1,5 @@
 import { normalizeRecipe, type ServiceRecipe } from "@/lib/service-recipe";
+import { fromSatang, prorateSatang, toSatang, vatOf } from "./money";
 import { expenseAmount, type ProjectExpense } from "./project-templates";
 
 /**
@@ -162,6 +163,18 @@ export function linesToForm(lines: any[]): { items: any[]; labors: any[] } {
   return { items, labors };
 }
 
+/** แบ่งมูลค่าสัญญา (รวม VAT) ตามสัดส่วนงวด · น้ำหนักครบ 100% ผลรวมเท่ามูลค่าสัญญาพอดี (เศษสตางค์ลงงวดสุดท้ายที่มีเงิน) */
+export function milestoneAmounts(contractInclVat: number, weights: number[]): number[] {
+  const total = toSatang(contractInclVat);
+  const bp = weights.map((w) => Math.max(0, Math.round(num(w) * 100)));
+  const out = bp.map((w) => prorateSatang(total, w, 10_000));
+  if (bp.reduce((s, w) => s + w, 0) === 10_000) {
+    const last = bp.reduce((k, w, i) => (w > 0 ? i : k), -1);
+    if (last >= 0) out[last] += total - out.reduce((s, v) => s + v, 0);
+  }
+  return out.map(fromSatang);
+}
+
 export interface ProjectBudgetOptions {
   contingencyRate?: number; // สัดส่วนเงินสำรองความเสี่ยงของต้นทุน (ค่าเริ่มต้น 5%)
   vatRate?: number; // ค่าเริ่มต้น 7%
@@ -197,7 +210,7 @@ export function computeProjectBudget(lines: ProjectLine[], opts: ProjectBudgetOp
   const grossProfit = round2(totalRev - totalCost);
   const netProfit = round2(totalRev - grandTotalCost);
   const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 10 : 0);
-  const vatAmount = round2(totalRev * vatRate);
+  const vatAmount = vatOf(totalRev, vatRate * 100);
 
   let durationDays = 1;
   if (opts.startDate && opts.endDate) {

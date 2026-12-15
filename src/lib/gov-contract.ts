@@ -72,6 +72,18 @@ export function stampDuty(base: number): number {
   return base > 0 ? Math.ceil(base / 1000) : 0;
 }
 
+/** วงเงินงบประมาณ (ใช้เลือกวิธีจัดซื้อและหลักประกันการเสนอราคา) และมูลค่าสัญญาตั้งต้น = ราคาที่เสนอรวม VAT ของโครงการ */
+export function contractDefaults(project: any): { sector?: string; value: number; budget: number; warrantyMonths?: number } {
+  const offered = num(project?.budgetSummary?.grandTotalWithVat);
+  const budget = num(project?.governmentDetails?.budgetAmount);
+  return { sector: project?.sectorType, value: offered || budget, budget: budget || offered, warrantyMonths: project?.warrantyMonths };
+}
+
+/** ฐานคิดหลักประกัน: การเสนอราคาคิดจากวงเงินงบประมาณ นอกนั้นคิดจากมูลค่าตามสัญญา */
+export function guaranteeBase(type: GuaranteeType, contractValue: number, budget?: number): number {
+  return type === "BID" ? num(budget) || num(contractValue) : num(contractValue);
+}
+
 export function guaranteeAmount(percent: number, base: number): number {
   return r2((num(percent, 0, 100) / 100) * num(base));
 }
@@ -101,12 +113,12 @@ export function penaltyAccrued(c: ProjectContract, asOf: string): { daysLate: nu
 
 /** ทำความสะอาดข้อมูลจากหน้าจอ (ใช้ที่ server) */
 /** fallback.penaltyRatePct = ค่าปรับจากแผนงานโครงการ (ใช้เมื่อสัญญายังไม่ได้กรอกเอง) */
-export function normalizeContract(raw: any, fallback: { sector?: string; value?: number; warrantyMonths?: number; penaltyRatePct?: number } = {}): ProjectContract {
+export function normalizeContract(raw: any, fallback: { sector?: string; value?: number; budget?: number; warrantyMonths?: number; penaltyRatePct?: number } = {}): ProjectContract {
   const r = raw && typeof raw === "object" ? raw : {};
   const contractValue = r2(num(r.contractValue ?? fallback.value));
   const methods = Object.keys(METHOD_LABELS) as ProcurementMethod[];
   const c: ProjectContract = {
-    method: methods.includes(r.method) ? r.method : suggestMethod(fallback.sector || "", contractValue),
+    method: methods.includes(r.method) ? r.method : suggestMethod(fallback.sector || "", num(fallback.budget) || contractValue),
     contractValue,
     guarantees: [],
   };
@@ -129,7 +141,7 @@ export function normalizeContract(raw: any, fallback: { sector?: string; value?:
     c.guarantees.push({
       id: str(g.id, 40) || `${g.type}-${c.guarantees.length + 1}`,
       type: g.type, form: forms.includes(g.form) ? g.form : "BANK_GUARANTEE", percent,
-      amount: g.amount !== undefined && g.amount !== "" ? r2(num(g.amount)) : guaranteeAmount(percent, contractValue),
+      amount: g.amount !== undefined && g.amount !== "" ? r2(num(g.amount)) : guaranteeAmount(percent, guaranteeBase(g.type, contractValue, fallback.budget)),
       ...(str(g.number) ? { number: str(g.number) } : {}), ...(str(g.issuer) ? { issuer: str(g.issuer) } : {}),
       ...(date(g.issueDate) ? { issueDate: date(g.issueDate) } : {}), ...(date(g.expiryDate) ? { expiryDate: date(g.expiryDate) } : {}),
       ...(g.returned === true ? { returned: true } : {}), ...(date(g.returnDate) ? { returnDate: date(g.returnDate) } : {}),

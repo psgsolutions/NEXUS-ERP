@@ -29,6 +29,14 @@ describe("ตำแหน่งและสิทธิ์", () => {
     expect(canAccessRoute(["SALES"], "/pos")).toBe(true);
   });
 
+  it("ฝ่ายขายดูโครงการได้ แต่เปิดหน้าสร้าง/แก้ไขโครงการ (แสดงต้นทุน) ไม่ได้", () => {
+    expect(canAccessRoute(["SALES"], "/projects")).toBe(true);
+    expect(canAccessRoute(["SALES"], "/projects/PRJ-1")).toBe(true);
+    expect(canAccessRoute(["SALES"], "/projects/new")).toBe(false);
+    expect(canAccessRoute(["ENGINEER"], "/projects/new")).toBe(true);
+    expect(canAccessRoute(["EXECUTIVE"], "/projects/new")).toBe(true);
+  });
+
   it("เปิดหน้าได้ตามสิทธิ์ (prefix ยาวกว่ามาก่อน)", () => {
     expect(canAccessRoute(["SALES"], "/finance/receipts/new")).toBe(true);
     expect(canAccessRoute(["SALES"], "/finance/journal")).toBe(false);

@@ -46,6 +46,7 @@ import { CommandPalette } from "@/components/ui/CommandPalette";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
+import { ThemeSwitcher } from "@/components/ui/ThemeSwitcher";
 import { cn, PillButton, NexusSearchInput } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { auth as firebaseAuth } from "@/lib/firebase-client";
@@ -78,6 +79,7 @@ export default function AuthenticatedLayout({
   const [isProfileOpen, setIsProfileOpen] = React.useState(false);
   const profileRef = React.useRef<HTMLDivElement>(null);
   const [isSecurityOpen, setIsSecurityOpen] = React.useState(false);
+  const [isThemeOpen, setIsThemeOpen] = React.useState(false);
   const profileMenuRef = React.useRef<HTMLDivElement>(null);
   // เมนูผู้ใช้อยู่ชั้นบนสุด (portal) จึงต้องปิดเองเมื่อคลิกข้างนอกหรือกด Esc
   React.useEffect(() => {
@@ -110,8 +112,11 @@ export default function AuthenticatedLayout({
       
       {/* [1] Sidebar — พับเหลือไอคอน (72px) · เอาเม้าวางขยายทับเนื้อหา (240px) · เอาเม้าออกพับทันที
           ข้างในกว้าง 240px ตายตัว (แค่ถูกตัดตอนพับ) → ไม่มีการจัดวางใหม่ระหว่างขยาย ลื่นและเร็ว */}
-      <aside className="w-[72px] hidden lg:block relative flex-shrink-0 z-[100]" data-app-sidebar>
-       <div className="group/sb absolute inset-y-0 left-0 w-[72px] hover:w-[240px] hover:delay-[60ms] transition-[width,box-shadow] duration-[120ms] hover:duration-150 ease-out overflow-hidden flex flex-col border-r border-white/5 bg-surface-0 hover:shadow-[12px_0_40px_rgba(0,0,0,0.55)]">
+      <aside className="w-[72px] hidden lg:block relative flex-shrink-0 z-[100]" data-app-sidebar data-theme-open={isThemeOpen ? "true" : undefined}>
+       <div className={cn(
+         "group/sb absolute inset-y-0 left-0 w-[72px] hover:w-[240px] hover:delay-[60ms] transition-[width,box-shadow] duration-[120ms] hover:duration-150 ease-out overflow-hidden flex flex-col border-r border-white/5 bg-surface-0 hover:shadow-[12px_0_40px_rgba(0,0,0,0.55)]",
+         isThemeOpen && "w-[240px] shadow-[12px_0_40px_rgba(0,0,0,0.55)]"
+       )}>
         <div className="w-[240px] px-3 py-4 flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar">
           {/* Brand Header */}
           <div className="flex items-center gap-3 mb-4 px-1">
@@ -179,7 +184,9 @@ export default function AuthenticatedLayout({
              </div>
           </Link>
           
-          <div className="opacity-0 group-hover/sb:opacity-100 transition-opacity duration-150"><ConnectionStatus className="w-full justify-center text-[11px] py-1 bg-white/[0.02] border-white/5" /></div>
+          <div className={cn("transition-opacity duration-150", isThemeOpen ? "opacity-100" : "opacity-0 group-hover/sb:opacity-100")}><ConnectionStatus className="w-full justify-center text-[11px] py-1 bg-white/[0.02] border-white/5" /></div>
+
+          <ThemeSwitcher variant="sidebar" onOpenChange={setIsThemeOpen} />
           
           <button 
             onClick={handleLogout}
@@ -187,7 +194,7 @@ export default function AuthenticatedLayout({
             title="ออกจากระบบ"
           >
             <LogOut size={14} className="shrink-0" />
-            <span className="opacity-0 group-hover/sb:opacity-100 transition-opacity duration-150 whitespace-nowrap">ออกจากระบบ</span>
+            <span className={cn("transition-opacity duration-150 whitespace-nowrap", isThemeOpen ? "opacity-100" : "opacity-0 group-hover/sb:opacity-100")}>ออกจากระบบ</span>
           </button>
         </div>
        </div>
@@ -295,6 +302,9 @@ export default function AuthenticatedLayout({
                        <ShieldCheck size={15} className="text-white/20 group-hover:text-nexus-teal transition-colors" />
                        <span className="text-[11px] font-semibold uppercase tracking-wider">ความปลอดภัย</span>
                     </button>
+
+                    <div className="h-px bg-white/5 my-2 mx-2" />
+                    <ThemeSwitcher variant="menu" />
                     
                     <div className="h-px bg-white/5 my-2 mx-2" />
                     

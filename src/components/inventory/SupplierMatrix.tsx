@@ -10,13 +10,22 @@ interface SupplierMatrixProps {
   supplierConfig: ProductSupplierInfo[];
   suppliersList: { value: string; label: string }[];
   onChange: (config: ProductSupplierInfo[]) => void;
+  /** เปิดใช้สินค้าหลายหน่วยอยู่หรือไม่ (ถ้าใช่ ป้ายราคาทุนและ MOQ จะแสดงต่อหน่วยหลัก) */
+  multiUnit?: boolean;
+  /** หน่วยหลักของสินค้า (ใช้กำกับป้าย "บาท/<หน่วยหลัก>" และ "จำนวนสั่งซื้อขั้นต่ำ (<หน่วยหลัก>)") */
+  costUnit?: string;
 }
 
 export function SupplierMatrix({
   supplierConfig,
   suppliersList,
-  onChange
+  onChange,
+  multiUnit = false,
+  costUnit,
 }: SupplierMatrixProps) {
+  const unitClean = String(costUnit || "").trim();
+  const costLabel = multiUnit && unitClean ? `ราคาทุนล่าสุด (บาท/${unitClean})` : "ราคาทุนล่าสุด (฿)";
+  const moqLabel = multiUnit && unitClean ? `จำนวนสั่งซื้อขั้นต่ำ (${unitClean})` : "จำนวนสั่งซื้อขั้นต่ำ (MOQ)";
   const handleAddSupplier = () => {
     const newSupplier: ProductSupplierInfo = {
       supplierId: suppliersList[0]?.value || "SUPP-001",
@@ -89,7 +98,7 @@ export function SupplierMatrix({
                 supplier.isPrimary ? "bg-nexus-teal/5 border-nexus-teal/30" : "bg-white/[0.02] border-white/10 hover:border-white/20"
               )}
             >
-              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-start">
                 <FormField
                   label="ผู้จำหน่าย"
                   action={supplier.isPrimary ? (
@@ -115,7 +124,7 @@ export function SupplierMatrix({
                   />
                 </FormField>
 
-                <FormField label="ราคาทุนล่าสุด (฿)">
+                <FormField label={costLabel}>
                   <StepperInput
                     value={supplier.latestCost || 0}
                     onChange={(val) => handleUpdateSupplier(idx, "latestCost", val)}
@@ -132,8 +141,8 @@ export function SupplierMatrix({
                 </FormField>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end pt-1">
-                <FormField label="จำนวนสั่งซื้อขั้นต่ำ (MOQ)">
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-start pt-1">
+                <FormField label={moqLabel} className="sm:col-span-2">
                   <StepperInput
                     value={supplier.moq || 1}
                     onChange={(val) => handleUpdateSupplier(idx, "moq", val)}
@@ -141,7 +150,7 @@ export function SupplierMatrix({
                   />
                 </FormField>
 
-                <FormField label="ระยะเวลารับประกัน (เดือน)">
+                <FormField label="ระยะเวลารับประกัน (เดือน)" className="sm:col-span-2">
                   <StepperInput
                     value={supplier.supplierWarrantyPeriod || 12}
                     onChange={(val) => handleUpdateSupplier(idx, "supplierWarrantyPeriod", val)}

@@ -9,25 +9,14 @@ import { normalizePoStatus } from "@/lib/procurement-status";
 import { companyLocations } from "@/lib/warehouse.server";
 import { prepareSequence } from "@/lib/sequence-server";
 import { can } from "@/lib/permissions";
-import { lineDiscount } from "@/lib/doc-totals";
 import { afterGoodsReceipt, costsBefore } from "@/lib/price-alerts.server";
 import { spreadOtherCosts } from "@/lib/stock-lots";
 import { todayIn } from "@/lib/datetime";
 import { getCompanySettings } from "@/lib/company-settings.server";
-import { applyUnitFactors } from "@/lib/product-units.server";
-import { toBaseMovement } from "@/lib/product-units";
+import { poLineUnitCost, receiptProductError, receiptTotal, receiptUnitError } from "@/lib/goods-receipt-calc";
+import { getRecords } from "@/lib/master-store.server";
+import { lineUnitFields, toBaseMovement } from "@/lib/product-units";
 
-/** ราคาทุนต่อหน่วยตามใบสั่งซื้อ (หลังส่วนลดบรรทัด ก่อน VAT เป็นบาท) — ไม่เชื่อราคาที่หน้าจอส่งมา */
-function poUnitCost(po: any, idx: number, vatRate: number): number | null {
-  const pi = (po?.items || [])[idx];
-  if (!pi) return null;
-  const qty = Number(pi.qty ?? pi.qtyOrdered) || 0;
-  if (qty <= 0) return null;
-  const net = (qty * (Number(pi.price ?? pi.unitPrice) || 0) - lineDiscount(pi)) / qty;
-  const inclusive = String(po.vatType || "").toLowerCase().startsWith("incl");
-  const rate = Number(po.exchangeRate) || 1;
-  return Math.round((inclusive ? (net * 100) / (100 + vatRate) : net) * rate * 10000) / 10000;
-}
 const isStockLine = (pi: any) => !!pi?.productId && !["SERVICE", "LABOR"].includes(String(pi?.itemType || "PRODUCT").toUpperCase());
 
 /**
@@ -92,22 +81,31 @@ export async function POST(request: Request) {
     }
 
     // 3. Collect Stock Movements for all received items
-    let totalReceiptAmount = 0;
     const movements: StockMovement[] = [];
     // ราคาซื้อต่อหน่วย: ราคาในใบสั่งซื้อก่อน แล้วจึงราคาที่กรอก
     for (const item of items) {
-      const fromPo = poPre && item.poLineIndex !== null && item.poLineIndex !== undefined ? poUnitCost(poPre, Number(item.poLineIndex), vatRate) : null;
+      const fromPo = poPre && item.poLineIndex !== null && item.poLineIndex !== undefined ? poLineUnitCost(poPre, Number(item.poLineIndex), vatRate) : null;
       item.buyPrice = fromPo ?? Math.max(0, Number(item.unitPrice || item.price || item.cost || 0));
       item.priceSource = fromPo !== null ? "PO" : "MANUAL";
     }
     // หน่วยหลายขนาด: รับตามใบสั่งซื้อใช้ตัวแปลงที่บันทึกในใบสั่งซื้อ (ราคาตั้งตามหน่วยนั้น) · รับเองคิดจากข้อมูลสินค้า
-    const manualUnits = await applyUnitFactors(companyId, items.map((it: any) => ({ productId: String(it.productId || ""), unit: String(it.unit || "") })), "unit");
-    items.forEach((it: any, i: number) => {
+    // หน่วยที่ไม่รู้จัก หรือไม่ตรงกับใบสั่งซื้อ = ไม่บันทึก (นับเป็น 1 จะทำให้สต็อกและต้นทุนผิด)
+    const productIds = Array.from(new Set<string>(items.map((it: any) => String(it.productId || "")).filter(Boolean)));
+    const products = productIds.length ? await getRecords("products", companyId, productIds) : new Map<string, Record<string, any>>();
+    const lineErrors: string[] = [];
+    items.forEach((it: any) => {
+      const product = products.get(String(it.productId || ""));
       const pl = poPre && it.poLineIndex !== null && it.poLineIndex !== undefined ? (poPre.items || [])[Number(it.poLineIndex)] : null;
-      it.uomConversionFactor = pl ? (Number(pl.uomConversionFactor) > 0 ? Number(pl.uomConversionFactor) : 1) : manualUnits[i].uomConversionFactor;
-      it.baseUom = pl ? String(pl.baseUom || pl.unit || it.unit || "") : manualUnits[i].baseUom;
+      if (it.productId && Number(it.qtyReceived || it.qty || 0) > 0) {
+        const lineError = receiptProductError(it, poPre) ?? receiptUnitError(product, it, pl);
+        if (lineError) lineErrors.push(lineError);
+      }
+      const manual = lineUnitFields(product, String(it.unit || ""));
+      it.uomConversionFactor = pl ? (Number(pl.uomConversionFactor) > 0 ? Number(pl.uomConversionFactor) : 1) : manual.uomConversionFactor;
+      it.baseUom = pl ? String(pl.baseUom || pl.unit || it.unit || "") : manual.baseUom;
       if (pl?.unit) it.unit = pl.unit;
     });
+    if (lineErrors.length) return NextResponse.json({ success: false, error: lineErrors.join(" · ") }, { status: 400 });
     // ต้นทุนอื่นๆ ของบิล (ค่าส่ง ค่าขนย้าย ก่อน VAT): กระจายเข้าต้นทุนต่อหน่วยตามสัดส่วนมูลค่าของรายการที่เข้าคลัง
     const otherCosts = Math.round(Math.max(0, Number(body.otherCosts) || 0) * 100) / 100;
     const stockIdx = items.map((it: any, i: number) => i).filter((i: number) => items[i].productId && Number(items[i].qtyReceived || items[i].qty || 0) > 0);
@@ -120,7 +118,6 @@ export async function POST(request: Request) {
       const unitPrice = item.landedCost ?? item.buyPrice;
       item.unitCost = unitPrice;
       if (qty > 0 && item.productId) {
-        totalReceiptAmount += qty * unitPrice;
         // สต็อกนับเป็นหน่วยเล็กสุด: 2 ขด × 305 = 610 เมตร ต้นทุนเมตรละ ราคาขด ÷ 305 (มูลค่ารวมเท่าเดิม)
         const base = toBaseMovement(qty, unitPrice, item.uomConversionFactor);
         item.baseQty = base.quantity;
@@ -139,7 +136,7 @@ export async function POST(request: Request) {
         });
       }
     }
-    totalReceiptAmount = Math.round(totalReceiptAmount * 100) / 100;
+    const totalReceiptAmount = receiptTotal(stockIdx.map((i: number) => ({ qty: Number(items[i].qtyReceived || items[i].qty || 0), landedCost: items[i].landedCost })));
     if (movements.length === 0) {
       return NextResponse.json(
         { success: false, error: "[Validation Error] No receivable items (productId and qty > 0 required)." },
@@ -175,6 +172,11 @@ export async function POST(request: Request) {
       const po: any = snap.data();
       if (!snap.exists || (po.companyId && po.companyId !== companyId)) throw new Error("ไม่พบใบสั่งซื้อ");
       if (!["APPROVED", "PARTIAL_RECEIVED"].includes(normalizePoStatus(po.status))) throw new Error("ใบสั่งซื้อนี้ยังไม่อนุมัติหรือรับสินค้าครบแล้ว");
+      // ตรวจซ้ำกับใบสั่งซื้อล่าสุดในทรานแซกชัน (รวมใบสั่งซื้อรุ่นเก่าที่อยู่นอกบริษัท)
+      for (const it of items) {
+        const productError = it.productId && Number(it.qtyReceived || it.qty || 0) > 0 ? receiptProductError(it, po) : null;
+        if (productError) throw new Error(productError);
+      }
       const poItems = (po.items || []).map((pi: any, idx: number) => {
         const got = items.filter((l: any) => Number(l.poLineIndex) === idx && l.poLineIndex !== null && l.poLineIndex !== undefined)
           .reduce((sum: number, l: any) => sum + (Number(l.qtyReceived || l.qty) || 0), 0);
@@ -213,7 +215,7 @@ export async function POST(request: Request) {
         buyPrice: Number(it.buyPrice) || 0, priceSource: String(it.priceSource || "MANUAL"),
         poLineIndex: it.poLineIndex === null || it.poLineIndex === undefined ? null : Number(it.poLineIndex),
       })),
-      totalAmount: Math.round(totalReceiptAmount * 100) / 100,
+      totalAmount: totalReceiptAmount,
       otherCosts,
       projectId: lotBase.projectId, projectName: lotBase.projectName,
       status: "received",

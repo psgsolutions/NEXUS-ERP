@@ -180,12 +180,15 @@ export const ROUTE_PERMISSIONS: { prefix: string; any: Permission[] }[] = [
   { prefix: "/finance/receipts", any: ["finance:view", "sales:billing"] },
   { prefix: "/finance/payouts", any: ["finance:edit", "projects:edit"] },
   { prefix: "/finance/advances", any: ["finance:edit", "projects:edit", "inventory:edit", "sales:edit", "hr:edit"] },
+  { prefix: "/finance/petty-cash", any: ["finance:view", "projects:edit", "inventory:edit", "sales:edit", "hr:edit", "procurement:edit"] },
   { prefix: "/finance", any: ["finance:view"] },
   { prefix: "/procurement", any: ["procurement:view", "finance:view"] },
   { prefix: "/inventory", any: ["inventory:view"] },
   { prefix: "/customers", any: ["sales:view"] },
   { prefix: "/sales", any: ["sales:view"] },
   { prefix: "/pos", any: ["sales:billing"] },
+  // สร้าง/แก้ไขโครงการ: แสดงต้นทุนทุกรายการ จึงเปิดได้เฉพาะผู้ที่แก้ไขโครงการได้ (ฝ่ายขายดูโครงการได้อย่างเดียว)
+  { prefix: "/projects/new", any: ["projects:edit"] },
   { prefix: "/projects", any: ["projects:view"] },
   { prefix: "/service", any: ["projects:edit", "sales:edit", "inventory:edit", "procurement:edit", "projects:approve"] },
   // งานของฉัน: ทุกตำแหน่งที่อาจได้รับมอบหมายงาน (ช่าง คลัง จัดซื้อ ขาย โครงการ บุคคล)

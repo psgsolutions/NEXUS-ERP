@@ -5,7 +5,7 @@ import { adminDb } from "@/lib/firebase-admin";
 import { can } from "@/lib/permissions";
 import { auditServer } from "@/services/audit.server";
 import { normalizeProjectStatus } from "@/lib/project-status";
-import { normalizeContract } from "@/lib/gov-contract";
+import { contractDefaults, normalizeContract } from "@/lib/gov-contract";
 
 /**
  * [API-SERVER] สัญญาและหลักประกันของโครงการ (วิธีจัดซื้อ เลขที่สัญญา/ใบสั่ง วันส่งมอบ ค่าปรับ อากรแสตมป์ หลักประกัน)
@@ -32,11 +32,7 @@ export async function POST(request: Request) {
     const p = snap.data()!;
     if (normalizeProjectStatus(p.status) === "Cancelled") throw new ApiAuthError(409, "โครงการถูกยกเลิกแล้ว");
 
-    const contract = normalizeContract(body.contract, {
-      sector: p.sectorType,
-      value: Number(p.governmentDetails?.budgetAmount) || Number(p.budgetSummary?.grandTotalWithVat) || 0,
-      warrantyMonths: p.warrantyMonths,
-    });
+    const contract = normalizeContract(body.contract, contractDefaults(p));
     if (contract.dueDate && contract.startDate && contract.dueDate < contract.startDate) throw new ApiAuthError(400, "วันครบกำหนดส่งมอบอยู่ก่อนวันเริ่มงาน");
     for (const g of contract.guarantees) {
       if (g.expiryDate && g.issueDate && g.expiryDate < g.issueDate) throw new ApiAuthError(400, `${g.number || "หลักประกัน"}: วันหมดอายุอยู่ก่อนวันออก`);

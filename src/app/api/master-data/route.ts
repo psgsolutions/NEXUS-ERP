@@ -1,5 +1,6 @@
 import { normalizePackOf } from "@/lib/repack";
 import { normalizeConversions, normalizeUnitPricing, productBaseUnit, resolveUnitChain, unitsEnabled } from "@/lib/product-units";
+import { repackPatch } from "@/lib/stock-packs";
 import { stampModelUnit } from "@/lib/product-units.server";
 import { getRecord, getRecords } from "@/lib/master-store.server";
 import { NextResponse } from "next/server";
@@ -19,6 +20,7 @@ import { canEditMaster, companiesInGroup, groupIdOfCompany } from "@/lib/company
 import { auditServer } from "@/services/audit.server";
 import { processStockMovements } from "@/lib/stock-service";
 import { LEGACY_ROOT } from "@/lib/master-store.server";
+import { parseOpeningStock } from "@/lib/opening-stock";
 import { normalizeDocProfile } from "@/lib/customer-doc-profile";
 import { MASTER_SCHEMAS, isMasterEntity, mergeRecord, splitChanges, uniqueKeyDocId, uniqueKeyValue, type EditScope, type MasterEntity } from "@/lib/master-data";
 import { zonedParts } from "@/lib/datetime";
@@ -66,6 +68,11 @@ const PROTECTED: Record<MasterEntity, string[]> = {
   suppliers: ["apBalance", "outstanding", "balance"],
   contractors: ["apBalance", "outstanding", "balance"],
 };
+
+/** ยอดยกมาไม่ถูกต้อง = 400 พร้อมข้อความ */
+function openingOf(raw: any, serialized: boolean) {
+  try { return parseOpeningStock(raw, { serialized }); } catch (e: any) { throw new ApiAuthError(400, e.message); }
+}
 
 /** หมายเลขเครื่องจากช่องกรอก (คั่นด้วยขึ้นบรรทัด/จุลภาค) — ใช้เป็นรหัสเอกสาร จึงห้าม / และยาวไม่เกิน 60 */
 function parseOpeningSerials(raw: unknown): string[] {
@@ -365,7 +372,12 @@ export async function POST(request: Request) {
       if ("packOf" in bag) { const po = normalizePackOf(bag.packOf); if (po) bag.packOf = po; else delete bag.packOf; }
       // หน่วยหลายขนาด: แก้ rateToBase ให้สะสมจริง และราคาหน่วยหลักต้องอยู่ในสายหน่วย (ข้อมูลของบริษัท)
       const unitKeys = ["conversions", "unitPricing", "baseUnit", "unit"].some((k) => k in bag);
-      const cur = action === "update" && body.id && unitKeys ? (await getRecord("products", companyId, str(body.id, 120)))?.data || {} : {};
+      const curRecord = action === "update" && body.id && unitKeys ? await getRecord("products", companyId, str(body.id, 120)) : null;
+      // บริษัทยังไม่ได้ใช้สินค้านี้ = ไม่รู้หน่วยเดิม ห้ามเดาเป็น "ชิ้น" (สายหน่วยและบรรจุภัณฑ์หลักจะถูกบันทึกผิด)
+      if (!curRecord && (action === "update" || action === "adopt") && ("conversions" in bag || "unitPricing" in bag)) {
+        throw new ApiAuthError(409, "บริษัทนี้ยังไม่ได้ใช้สินค้านี้ — นำสินค้ามาใช้ในบริษัทก่อน แล้วจึงตั้งหน่วยและราคาต่อหน่วย");
+      }
+      const cur = curRecord?.data || {};
       // เปิดใช้หลายหน่วยแล้ว: สต็อก Lot และเอกสารนับเป็นหน่วยเล็กสุด เปลี่ยนหน่วยตรง ๆ ไม่ได้ · หน้าสินค้าส่งหน่วยเดิมกลับมา = ไม่แตะหน่วยกลางของเครือ
       if (unitsEnabled(cur)) {
         const own = productBaseUnit(cur);
@@ -381,6 +393,13 @@ export async function POST(request: Request) {
         const chain = resolveUnitChain(base, "conversions" in bag ? bag.conversions : cur.conversions);
         const pricing = "unitPricing" in bag ? bag.unitPricing : cur.unitPricing;
         if ("unitPricing" in bag || pricing) bag.unitPricing = pricing && typeof pricing === "object" ? normalizeUnitPricing(pricing, chain) : null;
+        // แก้อัตราบรรจุของหน่วยหลัก (1 ขด = 305 → 300 เมตร): ราคาต่อขดคงเดิม จึงคิดราคาผู้ขาย/โครงการ/ส่งต่อหน่วยเล็กสุดใหม่ (ค่าที่ส่งมาเองชนะ)
+        if (action === "update" && "conversions" in bag) {
+          const patch = repackPatch(cur, chain);
+          if (patch.supplierConfig && !("supplierConfig" in bag)) bag.supplierConfig = patch.supplierConfig;
+          if (patch.pricing) bag.pricing = { ...patch.pricing, ...(bag.pricing && typeof bag.pricing === "object" ? bag.pricing : {}) };
+          if (patch.wholesalePrice !== undefined && !("wholesalePrice" in bag)) bag.wholesalePrice = patch.wholesalePrice;
+        }
         // เปิดใช้หลายหน่วยครั้งแรก: จำหน่วยเดิมที่ราคากลางและ "รุ่นที่ซื้อจริง" อ้างอยู่ ก่อนหน่วยของสินค้าจะเปลี่ยน
         if (action === "update" && !unitsEnabled(cur) && unitsEnabled(bag)) {
           const oldUnit = str(cur.unit || cur.baseUnit, 40).trim();
@@ -406,9 +425,8 @@ export async function POST(request: Request) {
       // สร้างรายการใหม่ = ค่าที่กรอกเป็นค่ากลาง (identity + shared) ส่วนที่เหลือเป็นของบริษัท
       const { master, local } = splitChanges(entity, data, "group");
       protectLocal(entity, local);
-      const opening = entity === "products" ? { qty: Math.floor(Number(body.openingStock?.qty) || 0), unitCost: Math.max(0, Number(body.openingStock?.unitCost) || 0) } : { qty: 0, unitCost: 0 };
+      const opening = openingOf(entity === "products" ? body.openingStock : null, !!(data.isSerialized || data.isSerialTracked));
       const postOpeningJournal = body.openingStock?.postJournal !== false;
-      if (opening.qty < 0 || opening.qty > 10_000_000) throw new ApiAuthError(400, "จำนวนยกมาไม่ถูกต้อง");
       if (opening.qty > 0 && !isStockItem(data)) throw new ApiAuthError(400, "งานบริการไม่มียอดสต็อกยกมา");
       // หมายเลขเครื่องของยอดยกมา (สินค้าคุม S/N): ต้องครบเท่าจำนวน ไม่ซ้ำ และยังไม่มีในระบบ
       const openingSerials = entity === "products" ? parseOpeningSerials(body.openingStock?.serials) : [];
@@ -442,7 +460,7 @@ export async function POST(request: Request) {
         return id;
       });
       if (opening.qty > 0) {
-        const amount = Math.round(opening.qty * opening.unitCost * 100) / 100;
+        const amount = opening.amount;
         await processStockMovements([{ companyId, productId: id, type: "IN", quantity: opening.qty, unitCost: opening.unitCost, referenceId: `OPEN-${id}`, userId: apiUser.email || apiUser.uid, ...(openingSerials.length ? { snList: openingSerials } : {}) }], (tx) => {
           if (amount <= 0 || !postOpeningJournal) return;
           tx.set(adminDb.collection(`companies/${companyId}/journal_entries`).doc(), {
@@ -490,7 +508,10 @@ export async function POST(request: Request) {
         const all = { ...master, ...local };
         const hits = [...(await findDuplicates(null, groupId, entity, { ...legacy.data(), ...all }, id)), ...(await legacyDuplicates(entity, companyId, all, id))];
         if (hits.length) throw new ApiAuthError(409, dupMessage(entity, hits));
-        await legacy.ref.set({ ...all, updatedAt: now, updatedBy: apiUser.uid }, { merge: true });
+        const batch = adminDb.batch();
+        batch.set(legacy.ref, { ...all, updatedAt: now, updatedBy: apiUser.uid }, { merge: true });
+        if ("unitPricing" in all) batch.update(legacy.ref, { unitPricing: all.unitPricing });
+        await batch.commit();
         return NextResponse.json({ success: true, id, legacy: true, updated: Object.keys(all), ignored });
       }
       // ตัวตนทางภาษี (เลข สาขา หน่วยงาน ชื่อบนใบกำกับ) ของคู่ค้าที่มีเอกสารภาษีแล้ว แก้ได้เฉพาะฝ่ายบัญชี
@@ -525,6 +546,9 @@ export async function POST(request: Request) {
           const localData = { ...local, companyId, groupId, updatedAt: now, updatedBy: apiUser.uid };
           // docProfile แทนที่ทั้งก้อน (merge ปกติจะเก็บค่าย่อยที่ผู้ใช้ลบออกไว้)
           tx.set(localCol.doc(id), localData, "docProfile" in local ? { mergeFields: Object.keys(localData) } : { merge: true });
+          // unitPricing แทนที่ทั้งก้อนเช่นกัน: ราคาที่แก้เองรายหน่วย (overrides) ที่ผู้ใช้กด "ใช้ค่าคำนวณ" ต้องหายจริง
+          // ใช้ update แยก เพราะฟิลด์อื่นที่ส่งมาพร้อมกัน (เช่น pricing.pricePOS) ยังต้อง merge เพื่อไม่ล้าง costWAC
+          if ("unitPricing" in local) tx.update(localCol.doc(id), { unitPricing: local.unitPricing });
         }
       });
       return NextResponse.json({ success: true, id, updatedMaster: Object.keys(master), updatedLocal: Object.keys(local), ignored });

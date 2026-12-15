@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
+import { copySellingCosts, sellingCostRef } from "@/lib/selling-costs.server";
 import { adminDb } from '@/lib/firebase-admin';
 import * as admin from 'firebase-admin';
 import { can } from "@/lib/permissions";
@@ -46,6 +47,9 @@ export async function POST(
       const blocked = revisionBlockReason(orig, docNo);
       if (blocked) throw new ApiAuthError(blocked.includes("ตัวอย่าง") ? 400 : 409, blocked);
       const linesSnap = await tx.get(origRef.collection('lines'));
+      // ค่าใช้จ่ายการขาย (ภายใน) ติดไปฉบับใหม่ และต้องอนุมัติใหม่
+      const selling = copySellingCosts((await tx.get(sellingCostRef(companyId, origSnap.id))).data(), newRef.id, apiUser);
+      if (selling) tx.set(sellingCostRef(companyId, newRef.id), selling);
       return writeQuotationRevision(tx, {
         companyId, origRef, orig, origId: origSnap.id, newRef,
         oldLines: linesSnap.docs.map((d) => d.data()), uid: apiUser.uid, changeSummary,

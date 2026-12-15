@@ -280,7 +280,7 @@ export default function RepackPage() {
             <h3 className="text-[14px] font-bold text-white flex items-center gap-2"><Printer size={15} /> ฉลากสินค้า</h3>
             <label className="flex items-center gap-2 text-[12px] text-white/70">จำนวนฉลาก
               <PillInput inputMode="numeric" value={copies} onChange={(e) => setCopies(e.target.value)} className="h-8 w-[90px] text-right font-mono" data-label-copies /></label>
-            <div className="w-[150px]"><PillSelect value={size} onChange={(e) => setSize(e.target.value)} className="h-8 w-full text-[12px]" aria-label="ขนาดฉลาก">{Object.entries(SIZES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</PillSelect></div>
+            <div className="w-[150px]"><PillSelect noUsageSort value={size} onChange={(e) => setSize(e.target.value)} className="h-8 w-full text-[12px]" aria-label="ขนาดฉลาก">{Object.entries(SIZES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</PillSelect></div>
             <PillCheckbox label="แสดงราคาขาย" checked={showPrice} onChange={(e) => setShowPrice(e.target.checked)} />
             <span className="flex-1" />
             <PillButton variant="primary" className="h-9 px-4 text-xs" onClick={() => window.print()} disabled={!toPrint.length}><Printer size={13} /> พิมพ์ {toPrint.length} ดวง</PillButton>

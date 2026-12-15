@@ -57,7 +57,7 @@ export default function StockAgingPage() {
         </div>
         <PillInput type="date" value={asOf} max={todayBkk()} onChange={(e) => e.target.value && setAsOf(e.target.value)} className="h-9 w-[170px] text-sm font-mono" aria-label="ณ วันที่" />
         <div className="w-[170px]">
-          <PillSelect value={String(slowDays)} onChange={(e) => setSlowDays(Number(e.target.value))} className="h-9 w-full text-sm">
+          <PillSelect noUsageSort value={String(slowDays)} onChange={(e) => setSlowDays(Number(e.target.value))} className="h-9 w-full text-sm">
             {[30, 60, 90, 180, 365].map((d) => <option key={d} value={d}>ช้า = ไม่เบิกเกิน {d} วัน</option>)}
           </PillSelect>
         </div>

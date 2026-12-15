@@ -166,12 +166,12 @@ export default function PutawayPage() {
       <FormCard title="เลือกต้นทาง ปลายทาง และสแกนบาร์โค้ด" icon={<ScanLine size={15} />}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField label="ต้นทาง">
-            <PillSelect value={source} onChange={(e) => { setSource(e.target.value); setLines([]); setTarget(null); focusScan(); }} className="w-full h-9 text-[12px] font-bold">
+            <PillSelect usageKey="putaway-source" value={source} onChange={(e) => { setSource(e.target.value); setLines([]); setTarget(null); focusScan(); }} className="w-full h-9 text-[12px] font-bold">
               {sourceOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </PillSelect>
           </FormField>
           <FormField label="ปลายทาง (ยิงบาร์โค้ดชั้นวาง หรือเลือก)">
-            <PillSelect value={target?.code || ""} onChange={(e) => { setTarget(rackLocations.find((l) => l.code === e.target.value) || null); focusScan(); }} className={cn("w-full h-9 text-[12px] font-bold", target ? "text-nexus-teal" : "")}>
+            <PillSelect usageKey="putaway-target" value={target?.code || ""} onChange={(e) => { setTarget(rackLocations.find((l) => l.code === e.target.value) || null); focusScan(); }} className={cn("w-full h-9 text-[12px] font-bold", target ? "text-nexus-teal" : "")}>
               <option value="">{rackLocations.length === 0 ? "ยังไม่มีชั้นวางในผังคลัง" : "-- ยิงหรือเลือกชั้นวาง --"}</option>
               {rackLocations.filter((l) => l.code !== source).map((l) => <option key={l.code} value={l.code}>{l.code} • {l.label}</option>)}
             </PillSelect>

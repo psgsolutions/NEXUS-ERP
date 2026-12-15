@@ -39,7 +39,7 @@ export default function SerialListPage() {
         <div className="p-5 max-w-[1800px] mx-auto space-y-3">
           <div className="flex flex-wrap items-center gap-3">
             <NexusSearchInput placeholder="ค้นหาหมายเลขเครื่อง สินค้า หรือเอกสารอ้างอิง..." value={q} onChange={(e) => setQ(e.target.value)} kbd="F" className="flex-1 min-w-[240px]" />
-            <PillSelect value={status} onChange={(e) => setStatus(e.target.value)} className="h-9 w-[190px] text-sm">
+            <PillSelect noUsageSort value={status} onChange={(e) => setStatus(e.target.value)} className="h-9 w-[190px] text-sm">
               <option value="ALL">ทุกสถานะ</option>
               {Object.entries(SERIAL_STATUS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
             </PillSelect>

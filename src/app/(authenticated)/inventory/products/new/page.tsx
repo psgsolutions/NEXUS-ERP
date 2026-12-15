@@ -1631,6 +1631,7 @@ export default function NewProductPage() {
                 <div className="min-w-0">
                   <Field label="ประเภทภาษี">
                     <SmartSelect
+                      noUsageSort
                       options={taxTypeOptions}
                       value={formData.taxType}
                       onChange={(val) => setFormData(prev => ({ ...prev, taxType: val }))}
@@ -1642,6 +1643,7 @@ export default function NewProductPage() {
                 <div className="min-w-0">
                   <Field label="สถานะการจำหน่าย">
                     <SmartSelect
+                      noUsageSort
                       options={lifecycleStatusOptions}
                       value={formData.lifecycleStatus}
                       onChange={(val) => setFormData(prev => ({ ...prev, lifecycleStatus: val }))}
@@ -1969,6 +1971,7 @@ export default function NewProductPage() {
                       <div className="min-w-0">
                         <Field label="หน่วยจัดเก็บ">
                           <SmartSelect
+                            usageKey="package-unit"
                             options={uomOptions}
                             value={formData.packageUnit}
                             onChange={(val) => setFormData(prev => ({ ...prev, packageUnit: val }))}
@@ -1994,6 +1997,7 @@ export default function NewProductPage() {
                       <div className="min-w-0">
                         <Field label="หน่วยขาย">
                           <SmartSelect
+                            usageKey="base-unit"
                             options={uomOptions}
                             value={formData.baseUnit}
                             onChange={(val) => setFormData(prev => ({ ...prev, baseUnit: val }))}
@@ -2119,6 +2123,7 @@ export default function NewProductPage() {
                     <div className="min-w-0">
                       <Field label="หน่วยยอดยกมา">
                         <PillSelect
+                          noUsageSort
                           value={effectiveOpeningUnit}
                           onChange={(e) => setOpeningUnit(e.target.value)}
                           aria-label="หน่วยยอดยกมา"
@@ -2240,6 +2245,7 @@ export default function NewProductPage() {
                     const orphaned = Boolean(currentVal && !chainUnitNames.includes(currentVal));
                     return (
                       <PillSelect
+                        noUsageSort
                         value={currentVal}
                         onChange={(e) => {
                           setStockLevelUnits((prev) => ({ ...prev, [fieldKey]: e.target.value }));

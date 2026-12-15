@@ -91,18 +91,18 @@ function LabelsPage() {
           <PillSelect value={wh} onChange={(e) => { setWh(e.target.value); setZone("ALL"); setRack("ALL"); }} className="h-9 px-4 w-[200px] text-sm">
             {(data?.warehouses || []).map((w: any) => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}
           </PillSelect>
-          <PillSelect value={zone} onChange={(e) => { setZone(e.target.value); setRack("ALL"); }} className="h-9 px-4 w-[170px] text-sm">
+          <PillSelect noUsageSort value={zone} onChange={(e) => { setZone(e.target.value); setRack("ALL"); }} className="h-9 px-4 w-[170px] text-sm">
             <option value="ALL">ทุกโซน</option>
             <option value="RECV">พื้นที่รับสินค้า</option>
             {zones.map((z) => <option key={z.code} value={z.code}>โซน {z.code}{z.name ? ` · ${z.name}` : ""}</option>)}
           </PillSelect>
           {zone !== "ALL" && zone !== "RECV" && (
-            <PillSelect value={rack} onChange={(e) => setRack(e.target.value)} className="h-9 px-4 w-[160px] text-sm">
+            <PillSelect noUsageSort value={rack} onChange={(e) => setRack(e.target.value)} className="h-9 px-4 w-[160px] text-sm">
               <option value="ALL">ทุกชั้นวาง</option>
               {racks.map((r) => <option key={r.code} value={r.code}>{r.code}{r.name ? ` · ${r.name}` : ""}</option>)}
             </PillSelect>
           )}
-          <PillSelect value={size} onChange={(e) => setSize(e.target.value as SizeKey)} className="h-9 px-4 w-[230px] text-sm">
+          <PillSelect noUsageSort value={size} onChange={(e) => setSize(e.target.value as SizeKey)} className="h-9 px-4 w-[230px] text-sm">
             {Object.entries(SIZES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
           </PillSelect>
           {zone === "ALL" && (

@@ -194,7 +194,7 @@ function CnDnForm() {
             <PillInput inputMode="decimal" disabled={!!byLines} value={byLines ? String(byLines.amount) : amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1"))} placeholder="0.00" className="w-full h-8 text-right font-mono" />
           </FormField>
           <FormField label="เหตุผล" required>
-            <PillSelect value={reason || "NONE"} onChange={(e) => setReason(e.target.value === "NONE" ? "" : e.target.value)} className="w-full h-8">
+            <PillSelect noUsageSort value={reason || "NONE"} onChange={(e) => setReason(e.target.value === "NONE" ? "" : e.target.value)} className="w-full h-8">
               <option value="NONE">เลือกเหตุผล</option>
               {CNDN_REASONS[type].map((r) => <option key={r} value={r}>{r}</option>)}
             </PillSelect>

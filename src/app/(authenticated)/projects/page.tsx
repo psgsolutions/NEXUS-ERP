@@ -10,6 +10,7 @@ import {
 import { GanttChart, type GanttItem } from "@/components/projects/GanttChart";
 import { EmptyGuide } from "@/components/guide/Guidance";
 import { useAuth } from "@/context/AuthContext";
+import { canViewCost } from "@/lib/permissions";
 import { useCompanyProjects } from "@/hooks/useCompanyProjects";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { useContractors } from "@/hooks/useCustomers";
@@ -33,8 +34,11 @@ const WO_STATUS: Record<string, { label: string; badge: "active" | "pending" | "
 
 export default function ProjectsPage() {
   const router = useRouter();
-  const { companyId } = useAuth();
-  const [activeTab, setActiveTab] = useUrlTab<Tab>("list");
+  const { companyId, roles } = useAuth();
+  const canSeeCost = canViewCost(roles);
+  const [urlTab, setActiveTab] = useUrlTab<Tab>("list");
+  // เปิดลิงก์แท็บต้นทุนโดยไม่มีสิทธิ์ = กลับไปรายการโครงการ
+  const activeTab: Tab = urlTab === "costing" && !canSeeCost ? "list" : urlTab;
   const [searchQuery, setSearchQuery] = useState("");
 
   const { data: dbProjects } = useCompanyProjects();
@@ -136,7 +140,7 @@ export default function ProjectsPage() {
     { id: "list", label: "โครงการ", icon: <Briefcase size={14} /> },
     { id: "planning", label: "งวดงาน", icon: <Target size={14} /> },
     { id: "report", label: "รายงานบริการ", icon: <ClipboardList size={14} /> },
-    { id: "costing", label: "งบประมาณ & กำไร", icon: <BarChart3 size={14} /> },
+    ...(canSeeCost ? [{ id: "costing", label: "งบประมาณ & กำไร", icon: <BarChart3 size={14} /> }] : []),
     { id: "contractors", label: "ผู้รับเหมา", icon: <Users size={14} /> },
   ];
   const searchPlaceholder: Record<Tab, string> = {
@@ -301,7 +305,7 @@ export default function ProjectsPage() {
               <GlassCard accentColor="blue" className="p-5">
                 <h4 className="text-sm font-bold text-nexus-teal mb-4">ภาพรวมโครงการที่กำลังดำเนินการ</h4>
                 <div className="space-y-3">
-                  <HealthItem label="ใช้งบประมาณไปแล้ว" value={projectStats.budgetUse === null ? "-" : `${projectStats.budgetUse}%`} color={projectStats.budgetUse !== null && projectStats.budgetUse > 100 ? "bg-danger" : "bg-nexus-teal"} />
+                  {canSeeCost && <HealthItem label="ใช้งบประมาณไปแล้ว" value={projectStats.budgetUse === null ? "-" : `${projectStats.budgetUse}%`} color={projectStats.budgetUse !== null && projectStats.budgetUse > 100 ? "bg-danger" : "bg-nexus-teal"} />}
                   <HealthItem label="ความคืบหน้าเฉลี่ย" value={projectStats.avgProgress === null ? "-" : `${projectStats.avgProgress}%`} color="bg-nexus-blue" />
                   <div className="flex justify-between items-center text-sm font-medium pt-1">
                     <span className="text-white/60">โครงการรออนุมัติ</span>

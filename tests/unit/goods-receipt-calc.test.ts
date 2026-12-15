@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { poLineUnitCost, receiptLinesFromPo, receiptSummary, receiptUnitError } from "@/lib/goods-receipt-calc";
+import { poLineUnitCost, receiptLinesFromPo, receiptProductError, receiptSummary, receiptUnitError } from "@/lib/goods-receipt-calc";
 import { toBaseMovement } from "@/lib/product-units";
 
 const cable = { id: "C", name: "สาย UTP", unit: "เมตร", baseUnit: "เมตร", conversions: [{ toUnit: "ขด", relativeRate: 305, relativeToUnit: "เมตร", rateToBase: 305 }], unitPricing: { mainUnit: "ขด" } };
@@ -32,6 +32,21 @@ describe("ตรวจหน่วยที่รับ", () => {
   it("ตามใบสั่งซื้อ: ต้องเป็นหน่วยเดียวกับใบสั่งซื้อ", () => {
     expect(receiptUnitError(cable, { unit: "เมตร" }, { unit: "ขด" })).toContain("ขด");
     expect(receiptUnitError(cable, { unit: "ขด" }, { unit: "ขด" })).toBeNull();
+  });
+});
+
+describe("สินค้าต้องตรงกับใบสั่งซื้อ", () => {
+  const po = { items: [{ productId: "P", name: "สวิตช์ A", qty: 1 }, { name: "ของพิมพ์ชื่อเอง", qty: 1 }] };
+  it("รับสินค้าอื่นแทนไม่ได้ และยอดตัวอย่างแจ้งเตือน", () => {
+    expect(receiptProductError({ productId: "P", poLineIndex: 0 }, po)).toBeNull();
+    expect(receiptProductError({ productId: "C", name: "สาย UTP", poLineIndex: 0 }, po)).toContain("สวิตช์ A");
+    expect(receiptSummary([{ productId: "C", unit: "ขด", qty: 1, price: 1, poLineIndex: 0 }], 0, productOf, po).lines[0].error).toContain("แก้ใบสั่งซื้อก่อน");
+  });
+  it("บรรทัดที่ไม่ได้ผูกสินค้า และสินค้านอกใบสั่งซื้อ รับได้ · บรรทัดที่ไม่มีจริง รับไม่ได้", () => {
+    expect(receiptProductError({ productId: "C", poLineIndex: 1 }, po)).toBeNull();
+    expect(receiptProductError({ productId: "C" }, po)).toBeNull();
+    expect(receiptProductError({ productId: "C", poLineIndex: null }, po)).toBeNull();
+    expect(receiptProductError({ productId: "C", poLineIndex: 9 }, po)).toContain("ไม่พบบรรทัด");
   });
 });
 

@@ -42,23 +42,23 @@ export function SignSlotsEditor({ slots, fallbackLabels, onChange, disabled }: {
           </div>
           <div className="grid grid-cols-2 gap-2 pl-6">
             <FormField label="เส้นเซ็น">
-              <PillSelect value={s.line || "solid"} onChange={(e) => set(i, { line: e.target.value === "solid" ? undefined : (e.target.value as SignSlot["line"]) })} disabled={disabled} className="h-8 w-full text-[12px]">
+              <PillSelect noUsageSort value={s.line || "solid"} onChange={(e) => set(i, { line: e.target.value === "solid" ? undefined : (e.target.value as SignSlot["line"]) })} disabled={disabled} className="h-8 w-full text-[12px]">
                 {SIGN_LINE_STYLES.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
               </PillSelect>
             </FormField>
             <FormField label="หน้าที่ (ชื่อช่อง)">
-              <PillSelect value={s.hideLabel ? "hide" : s.labelPos || "below"} onChange={(e) => { const v = e.target.value; set(i, { hideLabel: v === "hide" || undefined, labelPos: v === "above" ? "above" : undefined }); }} disabled={disabled} className="h-8 w-full text-[12px]">
+              <PillSelect noUsageSort value={s.hideLabel ? "hide" : s.labelPos || "below"} onChange={(e) => { const v = e.target.value; set(i, { hideLabel: v === "hide" || undefined, labelPos: v === "above" ? "above" : undefined }); }} disabled={disabled} className="h-8 w-full text-[12px]">
                 <option value="below">ใต้เส้นเซ็น</option><option value="above">เหนือเส้นเซ็น</option><option value="hide">ไม่แสดง</option>
               </PillSelect>
             </FormField>
             <FormField label="ชื่อใต้เส้น">
-              <PillSelect value={s.name || ""} onChange={(e) => set(i, { name: (e.target.value || undefined) as SignSlot["name"] })} disabled={disabled} className="h-8 w-full text-[12px]">
+              <PillSelect noUsageSort value={s.name || ""} onChange={(e) => set(i, { name: (e.target.value || undefined) as SignSlot["name"] })} disabled={disabled} className="h-8 w-full text-[12px]">
                 <option value="">ไม่แสดง</option>
                 {SIGN_NAME_MODES.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
               </PillSelect>
             </FormField>
             <FormField label="วันที่">
-              <PillSelect value={s.date || "blank"} onChange={(e) => set(i, { date: e.target.value as SignSlot["date"] })} disabled={disabled} className="h-8 w-full text-[12px]">
+              <PillSelect noUsageSort value={s.date || "blank"} onChange={(e) => set(i, { date: e.target.value as SignSlot["date"] })} disabled={disabled} className="h-8 w-full text-[12px]">
                 {SIGN_DATE_MODES.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}
               </PillSelect>
             </FormField>

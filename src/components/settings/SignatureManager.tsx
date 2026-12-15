@@ -104,7 +104,7 @@ export function SignatureManager() {
           <p className="text-[12px] text-white/45">ตั้งลายเซ็นให้ผู้ใช้ในบริษัท — ทุกลายเซ็นผูกกับบัญชีผู้ใช้คนนั้น และต้องยืนยันความยินยอมจากเจ้าของ</p>
           <div className="flex items-center gap-2">
             <div className="flex-1 min-w-0">
-              <PillSelect value={addFor} onChange={(e) => setAddFor(String(e.target.value))} className="h-9 w-full text-sm">
+              <PillSelect usageKey="sig-add-user" value={addFor} onChange={(e) => setAddFor(String(e.target.value))} className="h-9 w-full text-sm">
                 <option value="">เลือกผู้ใช้ที่จะตั้งลายเซ็น…</option>
                 {users.filter((u) => !withSig.has(u.uid)).map((u) => <option key={u.uid} value={u.uid}>{u.name}</option>)}
               </PillSelect>
@@ -123,7 +123,7 @@ export function SignatureManager() {
                 <div className="flex flex-wrap items-center gap-2 text-[12px] text-amber-200/90">
                   <Link2 size={13} /> ลายเซ็นรุ่นเดิมยังไม่ผูกกับบัญชีผู้ใช้ — เลือกเจ้าของ:
                   <div className="min-w-[200px] flex-1">
-                    <PillSelect value="" onChange={async (e) => { const uid = String(e.target.value); if (!uid) return; try { setData({ ...data, ...(await call({ action: "bindSigner", signerId: s.id, userId: uid })) }); } catch (err: any) { showAlert(err.message, "ผูกไม่สำเร็จ", "error"); } }} className="h-8 w-full text-[12px]">
+                    <PillSelect usageKey="sig-bind-user" value="" onChange={async (e) => { const uid = String(e.target.value); if (!uid) return; try { setData({ ...data, ...(await call({ action: "bindSigner", signerId: s.id, userId: uid })) }); } catch (err: any) { showAlert(err.message, "ผูกไม่สำเร็จ", "error"); } }} className="h-8 w-full text-[12px]">
                       <option value="">เลือกผู้ใช้…</option>
                       {users.filter((u) => !withSig.has(u.uid)).map((u) => <option key={u.uid} value={u.uid}>{u.name}</option>)}
                     </PillSelect>

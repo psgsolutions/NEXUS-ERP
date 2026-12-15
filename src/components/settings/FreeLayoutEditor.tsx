@@ -114,9 +114,9 @@ const RIcon = ({ title, onClick, disabled, on, children }: { title: string; onCl
     className={cn("h-8 min-w-8 px-1.5 rounded-full flex items-center justify-center text-[12px] border transition-colors disabled:opacity-30", on ? "bg-nexus-teal/15 border-nexus-teal/30 text-nexus-teal" : "border-transparent text-white/75 hover:bg-white/10")}>{children}</button>
 );
 /** ตัวเลือกในริบบอน (dropdown ของระบบ) */
-const RSelect = ({ width, title, value, onChange, children }: { width: number; title: string; value: string; onChange: (v: string) => void; children: React.ReactNode }) => (
+const RSelect = ({ width, title, value, onChange, children, noUsageSort, usageKey }: { width: number; title: string; value: string; onChange: (v: string) => void; children: React.ReactNode; noUsageSort?: boolean; usageKey?: string }) => (
   <div style={{ width }} title={title}>
-    <PillSelect value={value} onChange={(e) => onChange(String(e.target.value))} className="h-8 pl-3 pr-7 text-[12px] font-medium">{children}</PillSelect>
+    <PillSelect value={value} onChange={(e) => onChange(String(e.target.value))} aria-label={title} noUsageSort={noUsageSort} usageKey={usageKey} className="h-8 pl-3 pr-7 text-[12px] font-medium">{children}</PillSelect>
   </div>
 );
 /** ตัวเลขปรับละเอียด: − ค่า + (พิมพ์ค่าเองได้) */
@@ -1180,12 +1180,12 @@ export function FreeLayoutEditor({ docType, theme, layout, onChange, letterhead,
         {b.kind === "field" && (
           <div className="space-y-2 rounded-xl border border-white/10 p-2.5">
             <Field label="ข้อมูลที่แสดง">
-              <PillSelect value={b.field || "number"} onChange={(e) => update(it, { field: String(e.target.value) })} className="h-8 w-full text-sm">
+              <PillSelect usageKey="block-field" value={b.field || "number"} onChange={(e) => update(it, { field: String(e.target.value) })} className="h-8 w-full text-sm">
                 {fieldOptions.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
               </PillSelect>
             </Field>
             <Field label="แสดงในกล่องนี้">
-              <PillSelect value={b.show === "label" ? "label" : b.hideLabel ? "value" : "both"} onChange={(e) => { const v = String(e.target.value); update(it, { show: v === "label" ? "label" : undefined, hideLabel: v === "value" ? true : undefined }); }} className="h-8 w-full text-sm">
+              <PillSelect noUsageSort value={b.show === "label" ? "label" : b.hideLabel ? "value" : "both"} onChange={(e) => { const v = String(e.target.value); update(it, { show: v === "label" ? "label" : undefined, hideLabel: v === "value" ? true : undefined }); }} className="h-8 w-full text-sm">
                 <option value="both">หัวข้อ : ข้อมูล</option><option value="label">เฉพาะหัวข้อ</option><option value="value">เฉพาะข้อมูล</option>
               </PillSelect>
             </Field>
@@ -1211,7 +1211,7 @@ export function FreeLayoutEditor({ docType, theme, layout, onChange, letterhead,
         {b.kind === "text" && (
           <div className="space-y-1.5">
             <textarea ref={textRef} value={b.text || ""} onChange={(e) => update(it, { text: e.target.value })} className="w-full min-h-[70px] rounded-xl bg-white/[0.03] border border-white/10 px-3 py-2 text-[12px] leading-[1.9] text-white" />
-            <PillSelect value="" onChange={(e) => { const k = String(e.target.value); if (!k) return; const el = textRef.current, cur = b.text || "", at = el ? el.selectionStart : cur.length; update(it, { text: `${cur.slice(0, at)}{{${k}}}${cur.slice(at)}` }); }} className="h-8 w-full text-[12px]">
+            <PillSelect usageKey="block-var" value="" onChange={(e) => { const k = String(e.target.value); if (!k) return; const el = textRef.current, cur = b.text || "", at = el ? el.selectionStart : cur.length; update(it, { text: `${cur.slice(0, at)}{{${k}}}${cur.slice(at)}` }); }} className="h-8 w-full text-[12px]">
               <option value="">+ แทรกข้อมูลจากฐานข้อมูล…</option>
               {variables.map((v) => <option key={v.key} value={v.key}>{v.label} · {v.source}</option>)}
             </PillSelect>
@@ -1244,7 +1244,7 @@ export function FreeLayoutEditor({ docType, theme, layout, onChange, letterhead,
             {rowPadEditor(it, 3.5)}
             {lineSliders(it)}
             <Field label="รูปแบบตาราง">
-              <PillSelect value={b.table || theme.table} onChange={(e) => (e.target.value === theme.table && !b.table ? undefined : update(it, { table: e.target.value as any }))} className="h-8 w-full text-sm">
+              <PillSelect usageKey="block-table" value={b.table || theme.table} onChange={(e) => (e.target.value === theme.table && !b.table ? undefined : update(it, { table: e.target.value as any }))} className="h-8 w-full text-sm">
                 {([["tint", "หัวตารางสีอ่อน"], ["solid", "หัวตารางสีทึบ"], ["lines", "เส้นบาง"], ["grid", "เส้นครบ"], ["zebra", "แถวสลับสี"]] as const).map(([v, l]) => <option key={v} value={v}>{l}{v === theme.table ? " (แม่แบบ)" : ""}</option>)}
               </PillSelect>
             </Field>
@@ -1260,14 +1260,14 @@ export function FreeLayoutEditor({ docType, theme, layout, onChange, letterhead,
         {b.kind === "totals" && lineSliders(it)}
         {b.kind === "totals" && (
           <Field label="รูปแบบยอดรวม">
-            <PillSelect value={b.totalsStyle || theme.totals} onChange={(e) => (e.target.value === theme.totals && !b.totalsStyle ? undefined : update(it, { totalsStyle: e.target.value as any }))} className="h-8 w-full text-sm">
+            <PillSelect usageKey="block-totals" value={b.totalsStyle || theme.totals} onChange={(e) => (e.target.value === theme.totals && !b.totalsStyle ? undefined : update(it, { totalsStyle: e.target.value as any }))} className="h-8 w-full text-sm">
               {([["solid", "พื้นสีเต็ม"], ["outline", "กรอบสี"], ["plain", "เส้นคั่น"], ["grid", "ตารางป้าย/ยอด"]] as const).map(([v, l]) => <option key={v} value={v}>{l}{v === theme.totals ? " (แม่แบบ)" : ""}</option>)}
             </PillSelect>
           </Field>
         )}
         {b.kind === "party" && (
           <Field label="กรอบข้อมูลลูกค้า">
-            <PillSelect value={b.partyStyle || theme.party} onChange={(e) => (e.target.value === theme.party && !b.partyStyle ? undefined : update(it, { partyStyle: e.target.value as any }))} className="h-8 w-full text-sm">
+            <PillSelect usageKey="block-party" value={b.partyStyle || theme.party} onChange={(e) => (e.target.value === theme.party && !b.partyStyle ? undefined : update(it, { partyStyle: e.target.value as any }))} className="h-8 w-full text-sm">
               {([["accent-bar", "แถบสีด้านซ้าย"], ["boxed", "กรอบเต็ม"], ["plain", "เส้นใต้"], ["none", "ไม่มีกรอบ"]] as const).map(([v, l]) => <option key={v} value={v}>{l}{v === theme.party ? " (แม่แบบ)" : ""}</option>)}
             </PillSelect>
           </Field>
@@ -1284,7 +1284,7 @@ export function FreeLayoutEditor({ docType, theme, layout, onChange, letterhead,
             </Field>
             <div className="grid grid-cols-2 gap-2">
               <Field label="กรอบแต่ละช่อง">
-                <PillSelect value={b.slotFrame || ""} onChange={(e) => (e.target.value ? update(it, { slotFrame: e.target.value as FreeBlock["slotFrame"] }) : unset(it, "slotFrame"))} className="h-8 w-full text-[12px]">
+                <PillSelect noUsageSort value={b.slotFrame || ""} onChange={(e) => (e.target.value ? update(it, { slotFrame: e.target.value as FreeBlock["slotFrame"] }) : unset(it, "slotFrame"))} className="h-8 w-full text-[12px]">
                   <option value="">ตามแม่แบบ ({theme.signatures === "box" ? "มีกรอบ" : "ไม่มีกรอบ"})</option>
                   <option value="none">ไม่มีกรอบ</option><option value="solid">กรอบเส้นทึบ</option><option value="dashed">กรอบเส้นประ</option><option value="dotted">กรอบเส้นจุด</option>
                 </PillSelect>
@@ -1315,7 +1315,7 @@ export function FreeLayoutEditor({ docType, theme, layout, onChange, letterhead,
         {b.kind === "sign" && (
           <div className="space-y-1.5 rounded-xl border border-white/10 p-2.5">
             <Field label="ลายเซ็นของ">
-              <PillSelect value={b.signer ? `signer:${b.signer}` : `slot:${b.slot || ""}`} onChange={(e) => { const raw = String(e.target.value), i = raw.indexOf(":"), t = raw.slice(0, i), v = raw.slice(i + 1); update(it, t === "signer" ? { signer: v, slot: undefined } : { slot: v, signer: undefined }); }} className="h-8 w-full text-sm">
+              <PillSelect usageKey="block-signer" value={b.signer ? `signer:${b.signer}` : `slot:${b.slot || ""}`} onChange={(e) => { const raw = String(e.target.value), i = raw.indexOf(":"), t = raw.slice(0, i), v = raw.slice(i + 1); update(it, t === "signer" ? { signer: v, slot: undefined } : { slot: v, signer: undefined }); }} className="h-8 w-full text-sm">
                 {defaultSignatures.map((l) => <option key={`slot:${l}`} value={`slot:${l}`}>ช่อง: {l}</option>)}
                 {signers.map((p) => <option key={`signer:${p.id}`} value={`signer:${p.id}`}>{p.name}{p.position ? ` (${p.position})` : ""} เสมอ</option>)}
               </PillSelect>
@@ -1330,7 +1330,7 @@ export function FreeLayoutEditor({ docType, theme, layout, onChange, letterhead,
         {b.kind === "copy" && (
           <div className="space-y-2 rounded-xl border border-white/10 p-2.5">
             <Field label="รูปแบบป้าย">
-              <PillSelect value={b.copyStyle || "box"} onChange={(e) => (e.target.value === "box" ? unset(it, "copyStyle") : update(it, { copyStyle: e.target.value as any }))} className="h-8 w-full text-sm">
+              <PillSelect usageKey="block-copy-style" value={b.copyStyle || "box"} onChange={(e) => (e.target.value === "box" ? unset(it, "copyStyle") : update(it, { copyStyle: e.target.value as any }))} className="h-8 w-full text-sm">
                 {COPY_STYLES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
               </PillSelect>
             </Field>
@@ -1359,7 +1359,7 @@ export function FreeLayoutEditor({ docType, theme, layout, onChange, letterhead,
         )}
         {(b.kind === "image" || b.kind === "logo") && (
           <Field label="การวางรูปในกรอบ">
-            <PillSelect value={b.fit || ""} onChange={(e) => (e.target.value ? update(it, { fit: e.target.value as FreeBlock["fit"] }) : unset(it, "fit"))} className="h-8 w-full text-[12px]">
+            <PillSelect noUsageSort value={b.fit || ""} onChange={(e) => (e.target.value ? update(it, { fit: e.target.value as FreeBlock["fit"] }) : unset(it, "fit"))} className="h-8 w-full text-[12px]">
               <option value="">พอดีกรอบ (เห็นทั้งรูป)</option><option value="cover">เต็มกรอบ (ตัดส่วนเกิน)</option><option value="fill">ยืดเต็มกรอบ</option>
             </PillSelect>
           </Field>
@@ -1374,7 +1374,7 @@ export function FreeLayoutEditor({ docType, theme, layout, onChange, letterhead,
         )}
         {b.kind === "line" && (
           <Field label="หัวลูกศร">
-            <PillSelect value={b.arrow || ""} onChange={(e) => (e.target.value ? update(it, { arrow: e.target.value as FreeBlock["arrow"] }) : unset(it, "arrow"))} className="h-8 w-full text-[12px]">
+            <PillSelect noUsageSort value={b.arrow || ""} onChange={(e) => (e.target.value ? update(it, { arrow: e.target.value as FreeBlock["arrow"] }) : unset(it, "arrow"))} className="h-8 w-full text-[12px]">
               <option value="">ไม่มี</option><option value="end">ปลายทาง →</option><option value="start">ต้นทาง ←</option><option value="both">สองทาง ↔</option>
             </PillSelect>
           </Field>
@@ -1659,7 +1659,7 @@ export function FreeLayoutEditor({ docType, theme, layout, onChange, letterhead,
             <RBtn icon={<Merge size={18} />} label="รวมกล่อง" title="รวมชิ้นที่แยกกลับเป็นกล่องเดิม" disabled={!canMerge} onClick={mergeSplit} />
           </RGroup>
           <RGroup label="มุมมอง">
-            <RSelect width={136} title="ขนาดกระดาษบนจอ" value={String(zoom)} onChange={(v) => setZoom(v === "fit" ? "fit" : Number(v))}>
+            <RSelect noUsageSort width={136} title="ขนาดกระดาษบนจอ" value={String(zoom)} onChange={(v) => setZoom(v === "fit" ? "fit" : Number(v))}>
               <option value="fit">เต็มพื้นที่</option><option value="1">75%</option><option value="1.333">ขนาดจริง 100%</option><option value="1.667">125%</option><option value="2">150%</option><option value="2.667">200%</option>
             </RSelect>
             <RBtn icon={<Eye size={18} />} label="ดู PDF" on={showPdf} onClick={() => setShowPdf((v) => !v)} />
@@ -1725,7 +1725,7 @@ export function FreeLayoutEditor({ docType, theme, layout, onChange, letterhead,
         <>
           <RGroup label="หน้ากระดาษ">
             <div className="flex flex-col gap-1">
-              <RSelect width={170} title="ขนาดกระดาษ" value={layout.paper || "A4"} onChange={(v) => setPage({ paper: v as PaperSize })}>
+              <RSelect noUsageSort width={170} title="ขนาดกระดาษ" value={layout.paper || "A4"} onChange={(v) => setPage({ paper: v as PaperSize })}>
                 {(Object.keys(PAPERS) as PaperSize[]).map((k) => <option key={k} value={k}>{PAPERS[k].label}</option>)}
               </RSelect>
               <div className="flex items-center gap-0.5">
@@ -1757,10 +1757,10 @@ export function FreeLayoutEditor({ docType, theme, layout, onChange, letterhead,
             <RBtn icon={<RulerIcon size={18} />} label="ไม้บรรทัด" on={ui.ruler} onClick={() => setUiPart({ ruler: !ui.ruler })} />
             <RBtn icon={<Magnet size={18} />} label={snapOn ? "ดูดติด" : "วางอิสระ"} on={snapOn} title="ดูดติดกริดและแนวกล่องอื่น (Alt ค้าง = วางอิสระชั่วคราว)" onClick={() => setSnapOn((v) => !v)} />
             <div className="flex flex-col gap-1">
-              <RSelect width={132} title="เส้นกริด" value={gridMode} onChange={(v) => setGridMode(v as any)}>
+              <RSelect noUsageSort width={132} title="เส้นกริด" value={gridMode} onChange={(v) => setGridMode(v as any)}>
                 <option value="drag">กริด: ขณะลาก</option><option value="always">กริด: ตลอด</option><option value="off">กริด: ปิด</option>
               </RSelect>
-              <RSelect width={132} title="ระยะกริด" value={String(grid)} onChange={(v) => setGrid(Number(v))}>
+              <RSelect noUsageSort width={132} title="ระยะกริด" value={String(grid)} onChange={(v) => setGrid(Number(v))}>
                 {[1, 2, 2.5, 5, 10, 20].map((g) => <option key={g} value={String(g)}>ระยะกริด {g} pt</option>)}
               </RSelect>
             </div>
@@ -1815,10 +1815,10 @@ export function FreeLayoutEditor({ docType, theme, layout, onChange, letterhead,
           <RGroup label="แบบอักษร">
             <div className="flex flex-col gap-1">
               <div className="flex items-center gap-1">
-                <RSelect width={160} title="ฟอนต์" value={t0.font || theme.font} onChange={(v) => patchSel(textSel, { font: (v === theme.font ? undefined : v) as FontFamily | undefined })}>
+                <RSelect usageKey="ribbon-font" width={160} title="ฟอนต์" value={t0.font || theme.font} onChange={(v) => patchSel(textSel, { font: (v === theme.font ? undefined : v) as FontFamily | undefined })}>
                   {(Object.keys(FONT_LABELS) as FontFamily[]).map((f) => <option key={f} value={f}>{FONT_LABELS[f].split(" (")[0]}{f === theme.font ? " (ธีม)" : ""}</option>)}
                 </RSelect>
-                <RSelect width={72} title="ขนาดตัวอักษร (pt)" value={t0?.kind === "copy" && t0.fontSize === undefined ? "fit" : String(textSize)} onChange={(v) => patchSel(textSel, { fontSize: v === "fit" ? undefined : Number(v) })}>
+                <RSelect noUsageSort width={72} title="ขนาดตัวอักษร (pt)" value={t0?.kind === "copy" && t0.fontSize === undefined ? "fit" : String(textSize)} onChange={(v) => patchSel(textSel, { fontSize: v === "fit" ? undefined : Number(v) })}>
                   {/* ป้ายต้นฉบับ/สำเนา: ไม่ตั้งขนาด = ตัวอักษรพอดีกล่อง */}
                   {t0?.kind === "copy" && <option value="fit">พอดีกล่อง</option>}
                   {[...new Set([...SIZES, textSize])].sort((a, b) => a - b).map((v) => <option key={v} value={String(v)}>{Math.round(v * 100) / 100}</option>)}
@@ -1850,7 +1850,7 @@ export function FreeLayoutEditor({ docType, theme, layout, onChange, letterhead,
                 <Stepper title="ระยะบรรทัด (เท่าของขนาดตัวอักษร) — บีบให้แถวเตี้ยลงได้ถึง 0.8" label="บรรทัด" value={t0.lineHeight ?? 1.35} step={0.05} min={LINE_HEIGHT.min} max={LINE_HEIGHT.max} onChange={(v) => patchSel(textSel, { lineHeight: v })} />
                 {gapOf(t0) !== null && <Stepper title="ระยะระหว่างหัวข้อกับหัวข้อ (pt) — ตาราง: ระยะบน-ล่างในแถว" label="หัวข้อ" value={gapOf(t0)!} step={0.5} min={0} max={30} onChange={(v) => patchSel(textSel, (b) => gapPatch(b, v))} />}
                 {theme.bilingual && <Stepper title="ระยะภายในหัวข้อ: บรรทัดไทย → บรรทัดอังกฤษ (pt, ติดลบ = บีบเข้า)" label="ไทย–อังกฤษ" value={t0.subGap ?? 0} step={0.5} min={SUB_GAP.min} max={SUB_GAP.max} onChange={(v) => patchSel(textSel, { subGap: v || undefined })} />}
-                <RSelect width={120} title="ระยะห่างตัวอักษร" value={String(t0.letterSpacing ?? 0)} onChange={(v) => patchSel(textSel, { letterSpacing: Number(v) || undefined })}>
+                <RSelect noUsageSort width={120} title="ระยะห่างตัวอักษร" value={String(t0.letterSpacing ?? 0)} onChange={(v) => patchSel(textSel, { letterSpacing: Number(v) || undefined })}>
                   {[...new Set([-0.5, 0, 0.5, 1, 2, 3, t0.letterSpacing ?? 0])].sort((a, b) => a - b).map((v) => <option key={v} value={String(v)}>ตัวอักษร {v > 0 ? "+" : ""}{v}</option>)}
                 </RSelect>
               </div>
@@ -1876,10 +1876,10 @@ export function FreeLayoutEditor({ docType, theme, layout, onChange, letterhead,
                 <div className="flex items-center gap-1"><span className="text-[11px] text-white/50 w-8">เส้น</span>{colorChips(s0.kind === "line" ? s0.color : s0.border, (v) => patchSel(boxSel, (b) => (b.kind === "line" ? { color: v } : { border: v })), s0.kind === "line" ? undefined : "ไม่มี")}</div>
               </div>
               <div className="flex flex-col gap-1">
-                <RSelect width={108} title="ความหนาเส้น" value={String(s0.kind === "line" ? Math.min(s0.w, s0.h) : s0.borderWidth ?? 1)} onChange={(x) => { const v = Number(x); patchSel(boxSel, (b) => (b.kind === "line" ? (b.h > b.w ? { w: v } : { h: v }) : { borderWidth: v })); }}>
+                <RSelect noUsageSort width={108} title="ความหนาเส้น" value={String(s0.kind === "line" ? Math.min(s0.w, s0.h) : s0.borderWidth ?? 1)} onChange={(x) => { const v = Number(x); patchSel(boxSel, (b) => (b.kind === "line" ? (b.h > b.w ? { w: v } : { h: v }) : { borderWidth: v })); }}>
                   {[...new Set([0.5, 0.75, 1, 1.5, 2, 3, 4, 6, s0.kind === "line" ? Math.min(s0.w, s0.h) : s0.borderWidth ?? 1])].sort((a, b) => a - b).map((v) => <option key={v} value={String(v)}>เส้น {v} pt</option>)}
                 </RSelect>
-                <RSelect width={108} title="รูปแบบเส้น" value={s0.dash || "solid"} onChange={(v) => patchSel(boxSel, { dash: v === "solid" ? undefined : (v as any) })}>
+                <RSelect noUsageSort width={108} title="รูปแบบเส้น" value={s0.dash || "solid"} onChange={(v) => patchSel(boxSel, { dash: v === "solid" ? undefined : (v as any) })}>
                   <option value="solid">เส้นทึบ</option><option value="dashed">เส้นประ</option><option value="dotted">เส้นจุด</option>
                 </RSelect>
               </div>
@@ -1891,7 +1891,7 @@ export function FreeLayoutEditor({ docType, theme, layout, onChange, letterhead,
               <RIcon title="วงกลม/วงรี" on={s0.kind === "shape" && s0.shape !== "triangle"} onClick={() => patchSel(boxSel, () => ({ kind: "shape", shape: "ellipse", radii: undefined }))}><Circle size={15} /></RIcon>
               <RIcon title="สามเหลี่ยม" on={s0.shape === "triangle"} onClick={() => patchSel(boxSel, () => ({ kind: "shape", shape: "triangle", radii: undefined }))}><Triangle size={15} /></RIcon>
               {s0.kind === "rect" && (
-                <RSelect width={112} key="r" title="มุมโค้ง (ปรับแยกมุมที่แผงขวา)" value={String(s0.radii ? "x" : s0.radius ?? 0)} onChange={(v) => { if (v !== "x") patchSel(boxSel, { radius: Number(v), radii: undefined }); }}>
+                <RSelect noUsageSort width={112} key="r" title="มุมโค้ง (ปรับแยกมุมที่แผงขวา)" value={String(s0.radii ? "x" : s0.radius ?? 0)} onChange={(v) => { if (v !== "x") patchSel(boxSel, { radius: Number(v), radii: undefined }); }}>
                   {s0.radii && <option value="x">แยกแต่ละมุม</option>}
                   {[...new Set([0, 2, 4, 8, 12, 20, 30, s0.radius ?? 0])].sort((a, b) => a - b).map((v) => <option key={v} value={String(v)}>{v ? `โค้ง ${v}` : "เหลี่ยม"}</option>)}
                 </RSelect>
@@ -1900,12 +1900,12 @@ export function FreeLayoutEditor({ docType, theme, layout, onChange, letterhead,
           )}
           {!["line", "shape", "rect"].includes(s0.kind) && (
             <RGroup label="มุม · ขอบใน">
-              <RSelect width={112} title="มุมโค้ง (ปรับแยกมุมที่แผงขวา)" value={String(s0.radii ? "x" : s0.radius ?? themeRadius)} onChange={(v) => { if (v !== "x") patchSel(boxSel, { radius: Number(v), radii: undefined }); }}>
+              <RSelect noUsageSort width={112} title="มุมโค้ง (ปรับแยกมุมที่แผงขวา)" value={String(s0.radii ? "x" : s0.radius ?? themeRadius)} onChange={(v) => { if (v !== "x") patchSel(boxSel, { radius: Number(v), radii: undefined }); }}>
                 {s0.radii && <option value="x">แยกแต่ละมุม</option>}
                 {[...new Set([0, 2, 4, 8, 12, 20, 30, s0.radius ?? themeRadius])].sort((a, b) => a - b).map((v) => <option key={v} value={String(v)}>{v ? `โค้ง ${v}` : "เหลี่ยม"}{s0.radius === undefined && v === themeRadius ? " (แม่แบบ)" : ""}</option>)}
               </RSelect>
               {TEXT_BLOCKS.includes(s0.kind) && s0.kind !== "items" && (
-                <RSelect width={120} title="ระยะห่างจากกรอบถึงข้อความ" value={String(s0.pad ?? blockPad(s0))} onChange={(v) => patchSel(boxSel, { pad: Number(v) })}>
+                <RSelect noUsageSort width={120} title="ระยะห่างจากกรอบถึงข้อความ" value={String(s0.pad ?? blockPad(s0))} onChange={(v) => patchSel(boxSel, { pad: Number(v) })}>
                   {[...new Set([0, 2, 4, 6, 8, 12, 16, s0.pad ?? blockPad(s0)])].sort((a, b) => a - b).map((v) => <option key={v} value={String(v)}>ขอบใน {v}{s0.pad === undefined && v === blockPad(s0) ? " (อัตโนมัติ)" : ""}</option>)}
                 </RSelect>
               )}

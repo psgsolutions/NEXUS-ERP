@@ -63,7 +63,7 @@ export function PricingRulesSettings() {
             <PillInput inputMode="decimal" value={String(p.targetGpPct)} disabled={!canEdit} onChange={(e) => setP({ ...p, targetGpPct: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 })} className="h-9 w-full text-right font-mono" />
           </FormField>
           <FormField label="ฐานราคาตั้งต้น">
-            <PillSelect value={p.defaultBase} disabled={!canEdit} onChange={(e) => setP({ ...p, defaultBase: e.target.value as any })} className="h-9 w-full text-[12px]">
+            <PillSelect usageKey="price-base" value={p.defaultBase} disabled={!canEdit} onChange={(e) => setP({ ...p, defaultBase: e.target.value as any })} className="h-9 w-full text-[12px]">
               {PRICE_BASES.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
             </PillSelect>
           </FormField>
@@ -73,12 +73,12 @@ export function PricingRulesSettings() {
           {p.rules.length === 0 && <p className="text-[12px] text-white/45">ยังไม่มีกฎ — ทุกสินค้าใช้ markup ตั้งต้น</p>}
           {p.rules.map((r, i) => (
             <div key={i} className="flex items-center gap-2">
-              <PillSelect value={r.type} disabled={!canEdit} onChange={(e) => setRule(i, { type: e.target.value as any, key: "" })} className="h-9 w-[110px] text-[12px]">
+              <PillSelect noUsageSort value={r.type} disabled={!canEdit} onChange={(e) => setRule(i, { type: e.target.value as any, key: "" })} className="h-9 w-[110px] text-[12px]">
                 <option value="category">หมวด</option><option value="brand">ยี่ห้อ</option>
               </PillSelect>
               <div className="flex-1 min-w-0">
                 {r.type === "category" ? (
-                  <PillSelect value={r.key} disabled={!canEdit} onChange={(e) => setRule(i, { key: e.target.value })} className="h-9 w-full text-[12px]">
+                  <PillSelect usageKey="rule-category" value={r.key} disabled={!canEdit} onChange={(e) => setRule(i, { key: e.target.value })} className="h-9 w-full text-[12px]">
                     <option value="">เลือกหมวด</option>
                     {cats.map((c) => <option key={c.code} value={c.code}>{c.code} · {c.label}</option>)}
                   </PillSelect>

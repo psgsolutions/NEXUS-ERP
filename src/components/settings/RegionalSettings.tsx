@@ -94,22 +94,22 @@ export function RegionalSettings() {
       >
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
           {field("เขตเวลา", errors.timezone, (
-            <PillSelect value={form.timezone} disabled={!canEdit} onChange={(e) => set("timezone")(e.target.value)} className="h-9 w-full text-[12px]">
+            <PillSelect usageKey="regional-timezone" value={form.timezone} disabled={!canEdit} onChange={(e) => set("timezone")(e.target.value)} className="h-9 w-full text-[12px]">
               {(TIMEZONES.some(([v]) => v === form.timezone) ? TIMEZONES : [[form.timezone, form.timezone] as [string, string], ...TIMEZONES]).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </PillSelect>
           ))}
           {field("สกุลเงินหลัก", errors.currency, (
-            <PillSelect value={form.currency} disabled={!canEdit} onChange={(e) => set("currency")(e.target.value)} className="h-9 w-full text-[12px]">
+            <PillSelect usageKey="regional-currency" value={form.currency} disabled={!canEdit} onChange={(e) => set("currency")(e.target.value)} className="h-9 w-full text-[12px]">
               {(CURRENCIES.some(([v]) => v === form.currency) ? CURRENCIES : [[form.currency, form.currency] as [string, string], ...CURRENCIES]).map(([v, l]) => <option key={v} value={v}>{v} · {l}</option>)}
             </PillSelect>
           ))}
           {field("รูปแบบตัวเลข", errors.locale, (
-            <PillSelect value={form.locale} disabled={!canEdit} onChange={(e) => set("locale")(e.target.value)} className="h-9 w-full text-[12px]">
+            <PillSelect usageKey="regional-locale" value={form.locale} disabled={!canEdit} onChange={(e) => set("locale")(e.target.value)} className="h-9 w-full text-[12px]">
               {(LOCALES.some(([v]) => v === form.locale) ? LOCALES : [[form.locale, form.locale] as [string, string], ...LOCALES]).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </PillSelect>
           ))}
           {field("ปีที่แสดง", errors.calendar, (
-            <PillSelect value={form.calendar} disabled={!canEdit} onChange={(e) => set("calendar")(e.target.value)} className="h-9 w-full text-[12px]">
+            <PillSelect noUsageSort value={form.calendar} disabled={!canEdit} onChange={(e) => set("calendar")(e.target.value)} className="h-9 w-full text-[12px]">
               <option value="buddhist">พุทธศักราช (พ.ศ.)</option>
               <option value="gregorian">คริสต์ศักราช (ค.ศ.)</option>
             </PillSelect>

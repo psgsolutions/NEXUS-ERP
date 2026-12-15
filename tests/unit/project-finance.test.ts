@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { constructionReferencePrice, factorF } from "@/lib/factor-f";
 import { computeProjectBudget, milestoneAmounts } from "@/lib/project-budget";
 import {
+  effectiveBudgetAmount,
   applyFinanceExpenses, computeProjectFinance, defaultFinance, financeExpenseGap, financeInstallments, normalizeFinance, operatingExpensesOf, projectReferencePrice,
   type FinanceContext,
 } from "@/lib/project-finance";
@@ -52,9 +53,9 @@ describe("แผนการเงินโครงการ", () => {
     expect(bid.amount).toBe(535_000); // 5% ของวงเงินงบประมาณ
     expect(perf.amount).toBe(535_000);
     expect(perf.days).toBe(180 + 730);
-    expect(perf.fee).toBe(26_676.71); // 535,000 × 2% × 910/365
-    expect(bid.fee).toBe(3_517.81);
-    expect(r.guaranteeFees).toBe(30_194.52);
+    expect(perf.fee).toBe(33_345.89); // 535,000 × 2.5% × 910/365
+    expect(bid.fee).toBe(4_397.26);
+    expect(r.guaranteeFees).toBe(37_743.15);
     expect(r.peakGuaranteeLine).toBe(1_070_000);
     expect(r.stamp).toBe(10_000);
   });
@@ -137,5 +138,14 @@ describe("งวดเงินตามสัญญา", () => {
     expect(Math.round(a.reduce((s, v) => s + v, 0) * 100)).toBe(100001);
     expect(a[3]).toBe(0);
     expect(milestoneAmounts(1000, [30])).toEqual([300]);
+  });
+});
+
+describe("วงเงินงบประมาณที่ใช้คำนวณ", () => {
+  it("ยังไม่กรอกวงเงิน ใช้มูลค่าโครงการ · กรอกแล้วใช้ที่กรอก", () => {
+    expect(effectiveBudgetAmount(0, 107_000)).toBe(107_000);
+    expect(effectiveBudgetAmount(undefined, 107_000)).toBe(107_000);
+    expect(effectiveBudgetAmount("x", 107_000)).toBe(107_000);
+    expect(effectiveBudgetAmount(500_000, 107_000)).toBe(500_000);
   });
 });

@@ -3,7 +3,8 @@ import { getRecord } from "@/lib/master-store.server";
 import type { ApiUser } from "./api-auth";
 import { PROJECT_TYPE_CONFIGS, ProjectTypeCode } from "@/types/database";
 import { computeProjectBudget, milestoneAmounts, normalizeItemLine, normalizeLaborLine } from "./project-budget";
-import { computeProjectFinance, financeInstallments, normalizeFinance, operatingExpensesOf, projectReferencePrice } from "./project-finance";
+import { computeProjectFinance, effectiveBudgetAmount, financeInstallments, normalizeFinance, operatingExpensesOf, projectReferencePrice } from "./project-finance";
+import { normalizeProjectProfit, projectProfitEstimate } from "./project-profit";
 import { getCompanySettings } from "./company-settings.server";
 import { milestoneStatus } from "./project-milestones";
 import { billingTimeline, checkPlan, generatePlan, methodCode, normalizeOverrides, normalizeProfile, normalizeTemplate, timelineFromInstallments } from "./project-plan";
@@ -136,12 +137,15 @@ export async function buildProjectFields(body: any, apiUser: ApiUser, companyId:
     return { ...m, status: milestoneStatus(m) };
   });
 
+  const govSector = sectorType === "Government";
+  const budgetAmount = effectiveBudgetAmount(govSector ? body.governmentDetails?.budgetAmount : 0, contractValue);
+
   // ---- แผนการเงิน (หลักประกัน กระแสเงินสด ดอกเบี้ย) — คำนวณซ้ำที่ server เก็บเฉพาะค่าที่กรอกและยอดสรุป ----
   let finance: Record<string, any> = {};
   if (body.financePlan && typeof body.financePlan === "object") {
     const ctx = {
       sector: sectorType as "Government" | "Private", typeCode, eBidding: sectorType === "Government" && methodCode(body.governmentDetails?.procurementMethod) === "e-bidding",
-      budgetAmount: Math.max(0, Number(body.governmentDetails?.budgetAmount) || 0), price: budget.totalRev, equipCost: budget.equipCost, laborCost: budget.laborCost,
+      budgetAmount, price: budget.totalRev, equipCost: budget.equipCost, laborCost: budget.laborCost,
       otherExpenses: operatingExpensesOf(budget.expenseLines), vatRate, startDate, durationDays, warrantyMonths: warrantyMonthsN,
       installments: financeInstallments(timeline, startDate),
     };
@@ -150,6 +154,16 @@ export async function buildProjectFields(body: any, apiUser: ApiUser, companyId:
     const reference = projectReferencePrice(financePlan, ctx);
     // {} = ผู้ใช้ยังไม่ปรับเอง: ไม่ตรึงค่าเริ่มต้น เพื่อให้เปลี่ยนตามวงเงินและวิธีจัดซื้อเมื่อแก้โครงการ
     finance = { financePlan: Object.keys(body.financePlan).length ? financePlan : null, financeSummary: { ...summary, ...(reference ? { reference } : {}) } };
+  }
+
+  // ---- ประเมินกำไรตามไฟล์ Excel (2 โหมด) — คำนวณซ้ำที่ server · {} = ผู้ใช้ยังไม่ปรับเอง ----
+  let profit: Record<string, any> = {};
+  if (body.profitPlan && typeof body.profitPlan === "object") {
+    const profitPlan = normalizeProjectProfit(body.profitPlan);
+    const { items: _items, errors: _errors, ...profitSummary } = projectProfitEstimate(profitPlan, {
+      lines, budgetAmount: govSector ? budgetAmount : 0, otherExpenses: operatingExpensesOf(budget.expenseLines), vatRatePct: vatRate,
+    });
+    profit = { profitPlan: Object.keys(body.profitPlan).length ? profitPlan : null, profitSummary };
   }
 
   // ---- รายละเอียดโครงการ ----
@@ -217,6 +231,7 @@ export async function buildProjectFields(body: any, apiUser: ApiUser, companyId:
     warrantyMonths: Math.min(120, Math.max(0, Math.round(Number(body.warrantyMonths) || 0))),
     milestones,
     ...finance,
+    ...profit,
     // แม่แบบแผนงาน: ข้อมูลระบบ/หน้างาน การปรับแผนเอง และแผนงานที่สร้างได้ล่าสุด (ไว้ติดตามงาน)
     ...(planProfile ? { planProfile, planOverrides, plan: planSnapshot } : {}),
     docSections,

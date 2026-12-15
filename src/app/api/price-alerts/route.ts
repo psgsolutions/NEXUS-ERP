@@ -26,8 +26,8 @@ export async function POST(request: Request) {
     const user = await requireApiUser(request, companyId);
     const action = String(body.action || "");
     const col = adminDb.collection(`companies/${companyId}/price_alerts`);
-    const canSee = (docType: string) => (docType === "project" ? can(user.roles, "projects:view") : can(user.roles, "sales:cost"));
-    const canEdit = (docType: string) => (docType === "project" ? can(user.roles, "projects:edit") : can(user.roles, "sales:edit") && can(user.roles, "sales:cost"));
+    const canSee = (docType: string) => (can(user.roles, "sales:cost") && (docType !== "project" || can(user.roles, "projects:view")));
+    const canEdit = (docType: string) => (can(user.roles, "sales:cost") && can(user.roles, docType === "project" ? "projects:edit" : "sales:edit"));
     const deny = () => NextResponse.json({ success: false, error: "สิทธิ์การใช้งานไม่เพียงพอ" }, { status: 403 });
 
     if (action === "list") {

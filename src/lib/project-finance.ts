@@ -1,6 +1,7 @@
 import { divRound, fromSatang, percentOfSatang, prorateSatang, toSatang, vatOf } from "./money";
 import { addDays } from "./project-plan";
 import { constructionReferencePrice } from "./factor-f";
+import { DEFAULT_PROFIT_RATES, rateToPct } from "./project-profit";
 import { stampDuty, type GuaranteeType } from "./gov-contract";
 import type { ProjectExpense } from "./project-templates";
 
@@ -99,6 +100,15 @@ export interface FinanceContext {
   installments: { dueDay: number; payPct: number }[];
 }
 
+/**
+ * วงเงินงบประมาณที่ใช้คิดหลักประกันและประเมินกำไร (รวม VAT): ยังไม่กรอกวงเงินให้ใช้มูลค่าโครงการ
+ * หน้าจอและ server ต้องเรียกตัวนี้ทั้งคู่ ยอดที่บันทึกจะได้ตรงกับที่เห็น
+ */
+export function effectiveBudgetAmount(govBudget: unknown, contractValue: number): number {
+  const n = Number(govBudget);
+  return Number.isFinite(n) && n > 0 ? n : Math.max(0, contractValue);
+}
+
 const TYPES = FINANCE_GUARANTEE_TYPES.map((t) => t.code);
 const clamp = (v: unknown, d: number, min: number, max: number) => {
   const n = v === "" || v === null || v === undefined ? NaN : Number(v);
@@ -115,7 +125,7 @@ export function defaultFinance(c: Pick<FinanceContext, "sector" | "typeCode" | "
       PERFORMANCE: { enabled: gov, form: "BANK_GUARANTEE", percent: GOV_FINANCE_RULES.guaranteePct },
       ADVANCE: { enabled: gov, form: "BANK_GUARANTEE", percent: 100 },
     },
-    bidDays: 120, guaranteeFeePct: 2, guaranteeMinFee: 0, cashMarginPct: 0,
+    bidDays: 120, guaranteeFeePct: rateToPct(DEFAULT_PROFIT_RATES.guaranteeInterestRate), guaranteeMinFee: 0, cashMarginPct: 0,
     advancePct: 0, retentionPct: 0, retentionReturn: "WARRANTY",
     whtPct: gov ? GOV_FINANCE_RULES.whtPct : 0,
     collectDays: 45, equipmentPayDay: 30, interestPct: 6,

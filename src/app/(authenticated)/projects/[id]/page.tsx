@@ -22,6 +22,8 @@ import { BoqPurchasePanel } from "@/components/projects/BoqPurchasePanel";
 import { ProjectBillingPanel } from "@/components/projects/ProjectBillingPanel";
 import { ProjectCostPanel } from "@/components/projects/ProjectCostPanel";
 import { ProjectFinanceSummaryCard } from "@/components/projects/ProjectFinanceCard";
+import { ProjectProfitSummaryCard } from "@/components/projects/ProjectProfitCard";
+import { operatingExpensesOf } from "@/lib/project-finance";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
 import { apiFetch } from "@/lib/api-client";
 import { can, canViewCost } from "@/lib/permissions";
@@ -256,14 +258,14 @@ export default function ProjectDetailPage() {
   );
 
   const boq = (
-    <NexusTable headers={["ที่", "รายการ", "ประเภท", "จำนวน", "หน่วย", "ราคาต่อหน่วย", "จำนวนเงิน", "ต้นทุนรวม"]}>
+    <NexusTable headers={["ที่", "รายการ", "ประเภท", "จำนวน", "หน่วย", "ราคาต่อหน่วย", "จำนวนเงิน", ...(canSeeCost ? ["ต้นทุนรวม"] : [])]}>
       {lines.length === 0 && (
-        <NexusTableRow><NexusTableCell colSpan={8} className="text-center py-10 text-white/40">ยังไม่มีรายการ</NexusTableCell></NexusTableRow>
+        <NexusTableRow><NexusTableCell colSpan={canSeeCost ? 8 : 7} className="text-center py-10 text-white/40">ยังไม่มีรายการ</NexusTableCell></NexusTableRow>
       )}
       {lines.map((l: any, i: number) =>
         l.kind === "GROUP" ? (
           <NexusTableRow key={l.lineId || i} className="bg-nexus-teal/5">
-            <NexusTableCell colSpan={8} className="font-bold text-nexus-teal">{l.name}</NexusTableCell>
+            <NexusTableCell colSpan={canSeeCost ? 8 : 7} className="font-bold text-nexus-teal">{l.name}</NexusTableCell>
           </NexusTableRow>
         ) : (
           <NexusTableRow key={l.lineId || i}>
@@ -274,7 +276,7 @@ export default function ProjectDetailPage() {
             <NexusTableCell>{l.unit}</NexusTableCell>
             <NexusTableCell mono>{baht(l.unitPrice)}</NexusTableCell>
             <NexusTableCell mono>{baht(l.amount)}</NexusTableCell>
-            <NexusTableCell className="text-white/60">{baht(l.costAmount)}</NexusTableCell>
+            {canSeeCost && <NexusTableCell className="text-white/60">{baht(l.costAmount)}</NexusTableCell>}
           </NexusTableRow>
         )
       )}
@@ -294,6 +296,8 @@ export default function ProjectDetailPage() {
       <FormCard title="งบประมาณที่อนุมัติ" icon={<Wallet size={15} />} cleanForm={false}>
         <div>
           {financeRow("ราคาขายก่อนภาษี", baht(budget.totalRev), "text-nexus-teal")}
+          {/* ต้นทุนและกำไร: เฉพาะผู้มีสิทธิ์เห็นต้นทุน */}
+          {canSeeCost && <>
           {financeRow("ต้นทุนสินค้าและพัสดุ", baht(budget.equipCost))}
           {financeRow("ต้นทุนงานบริการและค่าแรง", baht(budget.laborCost))}
           {Array.isArray(budget.expenseLines)
@@ -301,11 +305,12 @@ export default function ProjectDetailPage() {
             : financeRow(`สำรองความเสี่ยง (${Math.round((budget.contingencyRate ?? 0.05) * 100)}%)`, baht(budget.contingencyBuffer))}
           {financeRow("กำไรขั้นต้น", `${baht(budget.grossProfit)} (${budget.gpPercent}%)`, budget.grossProfit < 0 ? "text-danger" : "text-white")}
           {financeRow("กำไรสุทธิ", `${baht(budget.netProfit)} (${budget.netProfitPercent}%)`, budget.netProfit < 0 ? "text-danger" : "text-white")}
+          </>}
           {financeRow("ภาษีมูลค่าเพิ่ม", baht(budget.vatAmount))}
           {financeRow("มูลค่ารวมภาษี", baht(budget.grandTotalWithVat))}
         </div>
       </FormCard>
-      <FormCard title="งบต้นทุนตามหมวด" icon={<ClipboardList size={15} />} accent="warning" cleanForm={false}>
+      {canSeeCost && <FormCard title="งบต้นทุนตามหมวด" icon={<ClipboardList size={15} />} accent="warning" cleanForm={false}>
         <div>
           {financeRow("วัสดุและอุปกรณ์", baht(budget.equipCost))}
           {financeRow("ค่าแรงและผู้รับเหมา", baht(budget.laborCost))}
@@ -313,12 +318,19 @@ export default function ProjectDetailPage() {
           {financeRow("รวมงบต้นทุน", baht(costBudget.materials + costBudget.labor + costBudget.operating))}
         </div>
         <p className="text-[12px] text-white/40">ต้นทุนจริงด้านล่างคำนวณจากใบสั่งซื้อโครงการ ผู้รับเหมา ใบเบิกค่าใช้จ่ายที่ระบุโครงการ ค่าใช้จ่ายหน้างาน และสินค้าที่เบิกจากคลังตามใบสั่งขายของโครงการ</p>
-      </FormCard>
+      </FormCard>}
     </div>
     {canSeeCost && p.financeSummary && (
       <ProjectFinanceSummaryCard summary={p.financeSummary} isGov={p.sectorType === "Government"} />
     )}
-    {!isLegacy && <ProjectCostPanel companyId={companyId || ""} docId={docId} budget={costBudget} revenue={budget.totalRev} />}
+    {canSeeCost && p.profitSummary && (
+      <ProjectProfitSummaryCard
+        summary={p.profitSummary}
+        plan={p.profitPlan}
+        defaultOtherCost={operatingExpensesOf(Array.isArray(budget?.expenseLines) ? budget.expenseLines : [])}
+      />
+    )}
+    {!isLegacy && canSeeCost && <ProjectCostPanel companyId={companyId || ""} docId={docId} budget={costBudget} revenue={budget.totalRev} />}
     </div>
   );
 
@@ -358,7 +370,7 @@ export default function ProjectDetailPage() {
   const leftContent = (
     <div className="space-y-4 pb-10">
       {/* ต้นทุนสินค้าใน BOQ เปลี่ยน (รับสินค้าล็อตใหม่ราคาต่างเกิน 5%) — ข้อมูลโครงการอัปเดตเองแบบเรียลไทม์ */}
-      {companyId && docId && <PriceAlertBanner companyId={companyId} docType="project" docId={docId} />}
+      {canSeeCost && companyId && docId && <PriceAlertBanner companyId={companyId} docType="project" docId={docId} />}
       {message && (
         <div className={cn("p-3 rounded-xl text-xs font-bold border", message.error ? "bg-danger/10 border-danger/20 text-danger" : "bg-nexus-teal/10 border-nexus-teal/20 text-nexus-teal")}>
           {message.text}
@@ -439,9 +451,11 @@ export default function ProjectDetailPage() {
       {/* ตัวเลขสำคัญ */}
       <GlassCard className="p-4 space-y-1">
         {financeRow("มูลค่าโครงการ", baht(budget.totalRev), "text-nexus-teal")}
+        {canSeeCost && <>
         {financeRow("ต้นทุนประมาณการ", baht(budget.totalCost))}
         {financeRow("กำไรขั้นต้น", `${budget.gpPercent}%`, budget.gpPercent < 15 ? "text-warning" : "text-white")}
         {financeRow("ต้นทุนจริง", <button type="button" className="text-nexus-teal hover:underline" onClick={() => setTab("finance")}>ดูเทียบงบ →</button>)}
+        </>}
         <div className="pt-3">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-[12px] text-white/60">ความคืบหน้า</span>

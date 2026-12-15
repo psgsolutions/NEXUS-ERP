@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
-import { can } from "@/lib/permissions";
+import { canViewCost } from "@/lib/permissions";
 import { projectCostLines } from "@/lib/project-costs";
 
 /**
@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
-    if (!["projects:view", "finance:view"].some((p) => can(apiUser.roles, p as any))) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
+    if (!canViewCost(apiUser.roles)) throw new ApiAuthError(403, "ไม่มีสิทธิ์ดูต้นทุนโครงการ");
     const projectDocId = str(body.projectDocId, 120);
     if (!projectDocId || projectDocId.includes("/")) throw new ApiAuthError(400, "ไม่พบโครงการ");
     const base = `companies/${companyId}`;

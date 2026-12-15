@@ -66,10 +66,14 @@ export function repriceForTaxType<T extends Line>(lines: T[], from: string, to: 
   });
 }
 
-/** ราคาที่ระบบใส่ให้เอง (เลือกสินค้า / สูตร BOM / ประวัติราคา) เป็นราคาก่อน VAT — โหมดบวกเพิ่มต้องบวกก่อนใส่ลงบรรทัด */
-export function withAutoPrice<T extends { price?: unknown }>(fields: T, markupVatRate: number | undefined): T & { vatMarkup?: { before: number; after: number } } {
+/**
+ * ราคาที่ระบบใส่ให้เอง (เลือกสินค้า / สูตร BOM / ประวัติราคา) เป็นราคาก่อน VAT — ใบที่ราคารวม VAT ต้องบวกก่อนใส่ลงบรรทัด
+ *  markupVatRate = โหมดรวม VAT ต่อชิ้น (INCLUSIVE_AUTO) ปัดขึ้นเป็นบาทเต็ม · includedVatRate = โหมดรวม VAT (INCLUSIVE) บวกตรงสตางค์
+ */
+export function withAutoPrice<T extends { price?: unknown }>(fields: T, markupVatRate: number | undefined, includedVatRate = 0): T & { vatMarkup?: { before: number; after: number } } {
   const before = Number(fields.price) || 0;
-  if (markupVatRate === undefined || !before) return fields;
+  if (!before) return fields;
+  if (markupVatRate === undefined) return includedVatRate ? { ...fields, price: fromBase(before, "INCLUSIVE", includedVatRate, false) } : fields;
   const after = priceWithVatRoundedUp(before, markupVatRate);
   return { ...fields, price: after, vatMarkup: { before, after } };
 }

@@ -10,7 +10,7 @@ import { docSla, normalizeProfile, slaClauses } from "@/lib/project-plan";
 import { todayIn } from "@/lib/datetime";
 import {
   DEFAULT_GUARANTEE_PERCENT, EBIDDING_THRESHOLD, GUARANTEE_FORM_LABELS, GUARANTEE_LABELS, METHOD_LABELS, STAMP_LABELS,
-  guaranteeAmount, normalizeContract, penaltyAccrued, stampDuty, suggestMethod, warrantyEnd,
+  contractDefaults, guaranteeAmount, guaranteeBase, normalizeContract, penaltyAccrued, stampDuty, suggestMethod, warrantyEnd,
   type Guarantee, type GuaranteeForm, type GuaranteeType, type ProcurementMethod, type ProjectContract, type StampMethod,
 } from "@/lib/gov-contract";
 
@@ -30,8 +30,8 @@ const Field = ({ label, tip, children, className }: { label: string; tip?: strin
 
 export function ContractPanel({ companyId, docId, project, canEdit }: { companyId: string; docId: string; project: any; canEdit: boolean }) {
   const sla = project?.planProfile ? docSla(normalizeProfile(project.planProfile, project.sectorType === "Private" ? "Private" : "Government")) : null;
-  const defaultValue = Number(project?.governmentDetails?.budgetAmount) || Number(project?.budgetSummary?.grandTotalWithVat) || 0;
-  const fallback = useMemo(() => ({ sector: project?.sectorType, value: defaultValue, warrantyMonths: project?.warrantyMonths, penaltyRatePct: Number(project?.planProfile?.penaltyRatePct) || 0 }), [project?.sectorType, defaultValue, project?.warrantyMonths, project?.planProfile?.penaltyRatePct]);
+  const { sector, value: offered, budget, warrantyMonths } = contractDefaults(project);
+  const fallback = useMemo(() => ({ sector, value: offered, budget, warrantyMonths, penaltyRatePct: Number(project?.planProfile?.penaltyRatePct) || 0 }), [sector, offered, budget, warrantyMonths, project?.planProfile?.penaltyRatePct]);
   const [c, setC] = useState<ProjectContract>(() => normalizeContract(project?.contract, fallback));
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -39,9 +39,9 @@ export function ContractPanel({ companyId, docId, project, canEdit }: { companyI
 
   const set = (patch: Partial<ProjectContract>) => setC((x) => ({ ...x, ...patch }));
   const setG = (i: number, patch: Partial<Guarantee>) => setC((x) => ({ ...x, guarantees: x.guarantees.map((g, k) => (k === i ? { ...g, ...patch } : g)) }));
-  const addG = (type: GuaranteeType) => setC((x) => ({ ...x, guarantees: [...x.guarantees, { id: `${type}-${Date.now().toString(36)}`, type, form: "BANK_GUARANTEE", percent: DEFAULT_GUARANTEE_PERCENT[type], amount: guaranteeAmount(DEFAULT_GUARANTEE_PERCENT[type], x.contractValue) }] }));
+  const addG = (type: GuaranteeType) => setC((x) => ({ ...x, guarantees: [...x.guarantees, { id: `${type}-${Date.now().toString(36)}`, type, form: "BANK_GUARANTEE", percent: DEFAULT_GUARANTEE_PERCENT[type], amount: guaranteeAmount(DEFAULT_GUARANTEE_PERCENT[type], guaranteeBase(type, x.contractValue, budget)) }] }));
 
-  const suggested = suggestMethod(project?.sectorType || "", c.contractValue);
+  const suggested = suggestMethod(sector || "", budget || c.contractValue);
   const today = todayBkk();
   const penalty = penaltyAccrued(c, today);
   const wEnd = warrantyEnd(c);
@@ -88,7 +88,7 @@ export function ContractPanel({ companyId, docId, project, canEdit }: { companyI
                 {(Object.keys(METHOD_LABELS) as ProcurementMethod[]).map((m) => <option key={m} value={m}>{METHOD_LABELS[m]}{m === suggested ? " (แนะนำ)" : ""}</option>)}
               </PillSelect>
             </Field>
-            <Field label="มูลค่าตามสัญญา (รวม VAT)"><PillInput inputMode="decimal" value={c.contractValue || ""} onChange={(e) => set({ contractValue: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 })} className="w-full h-9 text-sm text-right font-mono" /></Field>
+            <Field label="มูลค่าตามสัญญา (รวม VAT)" tip="ค่าเริ่มต้นคือราคาที่เสนอของโครงการ แก้ให้ตรงกับสัญญาจริงได้ ใช้คิดหลักประกันสัญญา ค่าปรับ และอากรแสตมป์"><PillInput inputMode="decimal" value={c.contractValue || ""} onChange={(e) => set({ contractValue: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 })} className="w-full h-9 text-sm text-right font-mono" /></Field>
             <Field label="เลขที่สัญญา"><PillInput value={c.contractNo || ""} onChange={(e) => set({ contractNo: e.target.value })} className="w-full h-9 text-sm" /></Field>
             <Field label="เลขที่ใบสั่งซื้อ/ใบสั่งจ้าง"><PillInput value={c.orderNo || ""} onChange={(e) => set({ orderNo: e.target.value })} className="w-full h-9 text-sm" /></Field>
             <Field label="วันลงนามสัญญา">{dateInput(c.signDate, (v) => set({ signDate: v }))}</Field>
@@ -130,7 +130,7 @@ export function ContractPanel({ companyId, docId, project, canEdit }: { companyI
           icon={<ShieldCheck size={15} />}
           headerRight={
             <div className="flex flex-wrap items-center gap-2">
-              <InfoTip text="ค่าตั้งต้น 5% ของวงเงิน (หลักประกันซอง/สัญญา) — แก้ตามเอกสารประกวดราคา/สัญญาของหน่วยงาน" />
+              <InfoTip text="ค่าตั้งต้น 5% · หลักประกันซองคิดจากวงเงินงบประมาณ หลักประกันสัญญาคิดจากมูลค่าตามสัญญา — แก้ตามเอกสารประกวดราคา/สัญญาของหน่วยงาน" />
               {canEdit && (["BID", "PERFORMANCE", "ADVANCE", "WARRANTY"] as GuaranteeType[]).map((t) => (
                 <PillButton key={t} variant="glass" className="h-8 px-3 text-xs" onClick={() => addG(t)}><Plus size={13} className="mr-1" /> {GUARANTEE_LABELS[t]}</PillButton>
               ))}
@@ -150,7 +150,7 @@ export function ContractPanel({ companyId, docId, project, canEdit }: { companyI
                     {(Object.keys(GUARANTEE_FORM_LABELS) as GuaranteeForm[]).map((f) => <option key={f} value={f}>{GUARANTEE_FORM_LABELS[f]}</option>)}
                   </PillSelect>
                 </Field>
-                <Field label="%"><PillInput inputMode="decimal" value={g.percent} onChange={(e) => { const p = Number(e.target.value.replace(/[^\d.]/g, "")) || 0; setG(i, { percent: p, amount: guaranteeAmount(p, c.contractValue) }); }} className="w-full h-9 text-sm text-right font-mono" /></Field>
+                <Field label="%"><PillInput inputMode="decimal" value={g.percent} onChange={(e) => { const p = Number(e.target.value.replace(/[^\d.]/g, "")) || 0; setG(i, { percent: p, amount: guaranteeAmount(p, guaranteeBase(g.type, c.contractValue, budget)) }); }} className="w-full h-9 text-sm text-right font-mono" /></Field>
                 <Field label="จำนวนเงิน"><PillInput inputMode="decimal" value={g.amount} onChange={(e) => setG(i, { amount: Number(e.target.value.replace(/[^\d.]/g, "")) || 0 })} className="w-full h-9 text-sm text-right font-mono" /></Field>
                 <Field label="เลขที่ / ธนาคาร"><PillInput value={[g.number, g.issuer].filter(Boolean).join(" / ")} onChange={(e) => { const [number, ...rest] = e.target.value.split("/"); setG(i, { number: number.trim(), issuer: rest.join("/").trim() }); }} placeholder="LG-001 / กสิกรไทย" className="w-full h-9 text-sm" /></Field>
                 <Field label="วันออก">{dateInput(g.issueDate, (v) => setG(i, { issueDate: v }))}</Field>

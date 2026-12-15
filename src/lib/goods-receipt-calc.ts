@@ -62,6 +62,20 @@ export function receiptUnitError(product: Doc | null | undefined, line: Doc, poL
   return `${name}: ${unit ? `ไม่มีหน่วย "${unit}"` : "ยังไม่ได้เลือกหน่วย"} เลือกได้: ${chain.map((l) => l.unit).reverse().join(", ")}`;
 }
 
+/**
+ * ตรวจว่าสินค้าที่รับตรงกับบรรทัดในใบสั่งซื้อ · null = ใช้ได้ (ผู้ใช้ตัดสิน 2026-12-14: รับรุ่นแทนต้องแก้ใบสั่งซื้อก่อน)
+ * บรรทัดใบสั่งซื้อที่ไม่ได้ผูกสินค้า (พิมพ์ชื่อเอง) เลือกสินค้าตอนรับได้
+ */
+export function receiptProductError(line: Doc, po: Doc | null | undefined): string | null {
+  if (!po || line.poLineIndex === null || line.poLineIndex === undefined) return null;
+  const poLine = (po.items || [])[Number(line.poLineIndex)];
+  if (!poLine) return `${clean(line.name) || "สินค้า"}: ไม่พบบรรทัดนี้ในใบสั่งซื้อ กรุณาเลือกใบสั่งซื้อใหม่`;
+  const want = clean(poLine.productId);
+  if (!want || want === clean(line.productId)) return null;
+  const ordered = clean(poLine.name) || clean(poLine.description) || clean(poLine.sku) || `รายการ ${Number(line.poLineIndex) + 1}`;
+  return `สินค้าที่รับไม่ตรงกับใบสั่งซื้อ: สั่ง "${ordered}" แต่เลือกรับ "${clean(line.name) || clean(line.sku) || "สินค้าอื่น"}" ถ้าผู้ขายส่งรุ่นอื่นแทน กรุณาแก้ใบสั่งซื้อก่อน`;
+}
+
 export interface ReceiptLineSummary {
   line: Doc;
   qty: number;
@@ -72,7 +86,7 @@ export interface ReceiptLineSummary {
   landedCost: number;
   /** จำนวนที่จะเข้าคลัง เช่น "2 ขด" (total = "610 เมตร" เมื่อเป็นสินค้าหลายหน่วย) */
   stockIn: ReturnType<typeof stockText>;
-  /** ข้อความเตือนหน่วย · null = ใช้ได้ */
+  /** ข้อความเตือนสินค้าหรือหน่วย (ห้ามบันทึก) · null = ใช้ได้ */
   error: string | null;
 }
 
@@ -105,7 +119,7 @@ export function receiptSummary(items: Doc[], otherCostsIn: unknown, productOf: (
     return {
       line, ...costs[i], unit: clean(line.unit), landedCost: landed[i],
       stockIn: stockText(shown, lineBaseQty({ qty: costs[i].qty, uomConversionFactor: factor })),
-      error: receiptUnitError(product, line, poLine),
+      error: receiptProductError(line, po) ?? receiptUnitError(product, line, poLine),
     };
   });
   return { lines, goodsCost: roundBaht(costs.reduce((s, c) => s + c.qty * c.unitCost, 0)), otherCosts, totalCost: receiptTotal(lines) };

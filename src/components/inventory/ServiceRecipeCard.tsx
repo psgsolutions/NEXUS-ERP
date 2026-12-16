@@ -1,5 +1,6 @@
 "use client";
 
+import { roundBaht } from "@/lib/money";
 import React, { useEffect, useMemo, useState } from "react";
 import { Calculator, ListTree, Maximize2, Save } from "lucide-react";
 import { FormCard, Modal, PillButton } from "@/components/ui/Base";
@@ -99,7 +100,7 @@ function BomRecipeCard({ companyId, product, canEdit, spec, savedInputs }: { com
       const res = expandBom(draftSpec, inputs, settings, resolve);
       if (res.missing.length) throw new Error(`ยังไม่มีราคากลางของ ${res.missing.join(", ")}`);
       const recipe = { ...bomToRecipe(draftSpec, res.items, product?.unit || "จุด"), bomInputs: inputs };
-      const price = Math.round(salePrice(res.costPerUnit, settings.markup) * 100) / 100;
+      const price = roundBaht(salePrice(res.costPerUnit, settings.markup));
       const r = await apiFetch("/api/master-data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId, action: "update", entity: "products", id: product.id, scope: "company",
         changes: { serviceRecipe: recipe, pricing: { priceProject: price, pricePOS: price }, unitPrice: price } }) });
       const d = await r.json().catch(() => ({}));

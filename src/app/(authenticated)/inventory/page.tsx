@@ -1,5 +1,6 @@
 "use client";
 
+import { lineTotal } from "@/lib/line-amounts";
 import { STOCK_STATE_BADGE, STOCK_STATE_LABEL, stockState, stockValue, stockValueTotal } from "@/lib/stock-status";
 import { kitLine, kitMarginPct, kitTotals } from "@/lib/kit-calc";
 import { assetBookValue } from "@/lib/depreciation";
@@ -311,7 +312,7 @@ function CreateKitModal({ isOpen, onClose, products, onSave }: CreateKitModalPro
                         </div>
                         <div className="text-right">
                           <div className="text-xs text-white/40 uppercase mb-0.5">รวมทุน</div>
-                          <div className="font-mono font-bold text-white text-xs not-italic">฿{((item.pricing?.costWAC || 0) * item.qty).toLocaleString()}</div>
+                          <div className="font-mono font-bold text-white text-xs not-italic">฿{lineTotal(item.qty, item.pricing?.costWAC).toLocaleString()}</div>
                         </div>
                       </div>
                     </div>

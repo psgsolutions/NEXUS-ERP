@@ -8,6 +8,7 @@
  *  - ค่าแรง: ที่เสนอ (ราคากลาง) เทียบอัตราช่างที่ผูกรหัสค่าแรงกลาง
  */
 
+import { lineTotal } from "@/lib/line-amounts";
 import React, { useMemo } from "react";
 import { AlertTriangle, Layers, ShoppingCart } from "lucide-react";
 import { NexusTable, NexusTableCell, NexusTableRow, PillButton, cn } from "@/components/ui/Base";
@@ -43,7 +44,7 @@ export function QuoteBomPanel({ items, settings, resolve, products, isLocked, on
 
   const rounding = items.find((i) => i.bomRounding);
   const roundingOk = rounding ? Math.abs(Number(rounding.cost || 0) - Math.max(0, q.roundingDiff)) < 0.005 : q.roundingDiff <= 0.005;
-  const entered = q.sale + (rounding ? Number(rounding.price || 0) * Number(rounding.qty || 1) : 0);
+  const entered = q.sale + (rounding ? lineTotal(rounding.qty || 1, rounding.price) : 0);
   // กำไรคิดจากยอดก่อน VAT เสมอ · แสดงยอดรวม VAT คู่กันให้เทียบกับท้ายบิล
   const sale = exVat(entered, includedRate);
   const saleWithVat = !priceVat ? null : priceVat.included ? entered : entered + vatOf(entered, priceVat.rate);

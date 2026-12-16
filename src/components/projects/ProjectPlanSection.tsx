@@ -7,6 +7,7 @@
  *  - แผนงาน: รายการงานที่ระบบสร้าง แก้จำนวนวัน/ข้าม/เพิ่มงานเองได้ + ผลตรวจกฎ (หยุด/เตือน)
  */
 
+import { sumBaht } from "@/lib/money";
 import React, { useMemo, useState } from "react";
 import { AlertTriangle, CalendarRange, FileText, HelpCircle, ListChecks, MapPin, OctagonX, Plus, RotateCcw, Settings2, Trash2 } from "lucide-react";
 import { FormCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillCheckbox, PillInput, PillSelect, cn } from "@/components/ui/Base";
@@ -43,7 +44,7 @@ export function ProjectPlanSection({ profile, onProfile, overrides, onOverrides,
 
   const sitePts = profile.sites.reduce((s, x) => s + (Number(x.points) || 0), 0);
   const instPts = installments.reduce((s, x) => s + (Number(x.points) || 0), 0);
-  const instPct = Math.round(installments.reduce((s, x) => s + (Number(x.payPct) || 0), 0) * 100) / 100;
+  const instPct = sumBaht(installments.map((x) => x.payPct));
   const pay = planBillingAmounts(full, contractValue, ctx.contractStart, plan.warrantyStart);
   const setInst = (i: number, patch: Partial<PlanInstallment>) => onInstallments(installments.map((x, k) => (k === i ? { ...x, ...patch } : x)));
   const ov = (id: string, patch: Partial<{ days: number; skip: boolean }> | null) => {
@@ -198,7 +199,7 @@ export function ProjectPlanSection({ profile, onProfile, overrides, onOverrides,
         <p className="text-[12px] text-white/45 -mt-1">ครบกำหนด = จำนวนวันนับจากวันเริ่มสัญญา ({thDate(ctx.contractStart)}) · งวดเงินคิดจากมูลค่ารวม VAT {baht(contractValue)}</p>
         {profile.procurement === "rent" && profile.rent.months > 0 && (
           <p className="text-[12px] text-nexus-teal" data-rent-summary>
-            สัญญาเช่า: งวดติดตั้งรวม {instPct}% · ค่าเช่า {Math.round((100 - instPct) * 100) / 100}% แบ่ง {profile.rent.months} เดือน = เดือนละ {baht(pay.rentMonthly)}{pay.rentLast !== pay.rentMonthly && ` (เดือนสุดท้าย ${baht(pay.rentLast)})`} เริ่มเดือนแรกหลังตรวจรับ ({thDate(plan.warrantyStart)})
+            สัญญาเช่า: งวดติดตั้งรวม {instPct}% · ค่าเช่า {sumBaht([100, -instPct])}% แบ่ง {profile.rent.months} เดือน = เดือนละ {baht(pay.rentMonthly)}{pay.rentLast !== pay.rentMonthly && ` (เดือนสุดท้าย ${baht(pay.rentLast)})`} เริ่มเดือนแรกหลังตรวจรับ ({thDate(plan.warrantyStart)})
           </p>
         )}
         {installments.map((it, i) => (
@@ -215,7 +216,7 @@ export function ProjectPlanSection({ profile, onProfile, overrides, onOverrides,
           </div>
         ))}
         <PillButton variant="ghost" className="h-8 px-3 text-[12px] text-nexus-teal normal-case tracking-normal" data-add-installment
-          onClick={() => onInstallments([...installments, { no: installments.length + 1, dueDay: Math.max(ctx.durationDays, (installments[installments.length - 1]?.dueDay || 0) + 30), payPct: Math.max(0, Math.round((100 - instPct) * 100) / 100), points: 0, scope: "" }])}>
+          onClick={() => onInstallments([...installments, { no: installments.length + 1, dueDay: Math.max(ctx.durationDays, (installments[installments.length - 1]?.dueDay || 0) + 30), payPct: Math.max(0, sumBaht([100, -instPct])), points: 0, scope: "" }])}>
           <Plus size={12} /> เพิ่มงวด
         </PillButton>
         </div>

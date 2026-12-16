@@ -1,5 +1,6 @@
 "use client";
 
+import { lineTotal } from "@/lib/line-amounts";
 import { ModuleActionMenu } from "@/components/ui/ModuleActions";
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
@@ -52,12 +53,12 @@ const ACTION_TH: Record<string, string> = {
 function legacyLines(p: any): any[] {
   const eq = (p.equipments || []).map((e: any, i: number) => ({
     lineId: `E${i}`, kind: "PRODUCT", sku: e.sku || "", name: e.name || "-", qty: Number(e.qty) || 0, unit: e.unit || "ชิ้น",
-    unitPrice: Number(e.price) || 0, unitCost: Number(e.cost) || 0, amount: (Number(e.qty) || 0) * (Number(e.price) || 0), costAmount: (Number(e.qty) || 0) * (Number(e.cost) || 0),
+    unitPrice: Number(e.price) || 0, unitCost: Number(e.cost) || 0, amount: lineTotal(e.qty, e.price), costAmount: lineTotal(e.qty, e.cost),
   }));
   const lb = (p.labors || []).map((l: any, i: number) => {
     const qty = l.type === "per-point" ? Number(l.points) || 1 : 1;
     const unitCost = l.type === "per-point" ? (Number(l.materialCost) || 0) + (Number(l.laborCost) || 0) : Number(l.cost) || 0;
-    return { lineId: `L${i}`, kind: "LABOR", sku: "", name: l.name || "-", qty, unit: l.type === "per-point" ? "จุด" : "งาน", unitPrice: Number(l.price) || 0, unitCost, amount: qty * (Number(l.price) || 0), costAmount: qty * unitCost };
+    return { lineId: `L${i}`, kind: "LABOR", sku: "", name: l.name || "-", qty, unit: l.type === "per-point" ? "จุด" : "งาน", unitPrice: Number(l.price) || 0, unitCost, amount: lineTotal(qty, l.price), costAmount: lineTotal(qty, unitCost) };
   });
   return [...eq, ...lb];
 }

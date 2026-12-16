@@ -2,8 +2,9 @@ import { dateKeyIn } from "./datetime";
 /**
  * ต้นทุนจริงของโครงการเทียบงบประมาณ (ฟังก์ชันล้วน)
  * คำนวณจากเอกสารต้นทาง ไม่ใช้ตัวนับสะสม (ไม่คลาดเคลื่อนเมื่อมีการยกเลิกเอกสาร)
+ * ตารางรวมโครงการใช้ยอดสรุป costSummary ที่เก็บบนเอกสารโครงการ (project-costs.server.ts)
  *
- *  วัสดุ/อุปกรณ์   = ค่าใช้จ่ายจากใบสั่งซื้อประเภท "โครงการ" + ต้นทุนสินค้าที่เบิกจากคลังตามใบสั่งขายของโครงการ
+ *  วัสดุ/อุปกรณ์   = ค่าใช้จ่ายจากใบสั่งซื้อประเภท "โครงการ" + ต้นทุนสินค้าที่เบิกจากคลังตามใบสั่งขายและใบงานช่างของโครงการ
  *  ค่าแรง/ผู้รับเหมา = ค่าใช้จ่ายผู้รับเหมา (Subcontract)
  *  ค่าใช้จ่ายดำเนินงาน = ใบเบิกค่าใช้จ่ายที่ระบุโครงการ + ค่าใช้จ่ายหน้างาน (บันทึกจากหน้าช่าง)
  *  ผูกพันแล้ว       = ใบสั่งซื้อประเภทโครงการที่อนุมัติแล้วแต่ยังไม่ตั้งเป็นค่าใช้จ่าย
@@ -39,7 +40,7 @@ export function projectCostLines(input: {
   expenses: any[];          // companies/{c}/expenses ที่ projectId = โครงการ
   purchaseOrders: any[];    // ใบสั่งซื้อที่ projectId = โครงการ
   siteJournals: any[];      // รายการบัญชีค่าใช้จ่ายหน้างาน (projectId = โครงการ)
-  stockIssueJournals: { soNo: string; journal: any }[]; // รายการบัญชีต้นทุนขายจากการเบิกตามใบสั่งขายของโครงการ
+  stockIssueJournals: { soNo: string; journal: any }[]; // รายการบัญชีต้นทุนขายจากการเบิกตามใบสั่งขาย/ใบงานของโครงการ (soNo = เลขเอกสาร)
 }): { lines: CostLine[]; committed: CostLine[] } {
   const lines: CostLine[] = [];
   const poById = new Map(input.purchaseOrders.map((p) => [String(p.poCode || p.documentNo || p.id), p]));
@@ -93,10 +94,49 @@ export function projectCostLines(input: {
 
 export interface BudgetByCategory { materials: number; labor: number; operating: number }
 
+/** งบต้นทุนตามหมวดจากสรุปงบโครงการ (computeProjectBudget) */
+export const costBudgetOf = (b: any): BudgetByCategory => ({
+  materials: Number(b?.equipCost) || 0,
+  labor: Number(b?.laborCost) || 0,
+  operating: Number(Array.isArray(b?.expenseLines) ? b.expensesTotal : b?.contingencyBuffer) || 0,
+});
+
+/** ยอดสรุปต้นทุนที่เก็บบนเอกสารโครงการ · at = เวลาเริ่มอ่านเอกสาร (ms) */
+export interface CostSummary extends Record<CostCategory, { actual: number; committed: number }> { actual: number; committed: number; at: number }
+
+const CATEGORIES = Object.keys(COST_CATEGORY_TH) as CostCategory[];
+
+export function summarizeCosts(lines: CostLine[], committed: CostLine[], at = 0): CostSummary {
+  const sum = (arr: CostLine[], c?: CostCategory) => r2(arr.filter((l) => !c || l.category === c).reduce((s, l) => s + l.amount, 0));
+  const of = (c: CostCategory) => ({ actual: sum(lines, c), committed: sum(committed, c) });
+  return { materials: of("materials"), labor: of("labor"), operating: of("operating"), actual: sum(lines), committed: sum(committed), at };
+}
+
+/** จำนวนโครงการที่คำนวณยอดสรุปใหม่ได้ต่อคำขอ */
+export const PROJECT_COST_BATCH = 10;
+const COST_MAX_AGE_MS = 24 * 3600e3;
+
+/**
+ * ยอดสรุปต้นทุนต้องคำนวณใหม่ไหม: ยังไม่เคยคำนวณ, มีเอกสารต้นทุนเปลี่ยนหลังคำนวณ หรือเกิน 24 ชม.
+ * key = ค่ายอดทั้งชุด ใช้เทียบว่ายอดเปลี่ยนไหม
+ */
+export function projectCostState(p: any, now: number): { stale: boolean; key: string } {
+  const s: CostSummary | undefined = p?.costSummary;
+  const at = Number(s?.at) || 0;
+  return {
+    stale: !at || (Number(p?.costStaleAt) || 0) >= at || now - at > COST_MAX_AGE_MS,
+    key: s ? CATEGORIES.map((c) => `${s[c]?.actual ?? 0}/${s[c]?.committed ?? 0}`).join("|") : "",
+  };
+}
+
 export function costVsBudget(budget: BudgetByCategory, lines: CostLine[], committed: CostLine[]) {
-  const sum = (arr: CostLine[], c: CostCategory) => r2(arr.filter((l) => l.category === c).reduce((s, l) => s + l.amount, 0));
-  const rows = (Object.keys(COST_CATEGORY_TH) as CostCategory[]).map((c) => {
-    const b = r2(Number(budget[c]) || 0), actual = sum(lines, c), comm = sum(committed, c);
+  return compareCosts(budget, summarizeCosts(lines, committed));
+}
+
+/** เทียบงบกับยอดสรุป (ใช้ทั้งหน้าโครงการและตารางรวมโครงการ ผลจึงตรงกัน) */
+export function compareCosts(budget: BudgetByCategory, summary: CostSummary) {
+  const rows = CATEGORIES.map((c) => {
+    const b = r2(Number(budget[c]) || 0), actual = r2(Number(summary[c]?.actual) || 0), comm = r2(Number(summary[c]?.committed) || 0);
     return { category: c, label: COST_CATEGORY_TH[c], budget: b, actual, committed: comm, remaining: r2(b - actual - comm), usedPercent: b > 0 ? Math.round(((actual + comm) / b) * 1000) / 10 : null };
   });
   const total = {

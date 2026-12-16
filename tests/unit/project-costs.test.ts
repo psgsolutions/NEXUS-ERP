@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { costVsBudget, forecastProfit, projectCostLines } from "@/lib/project-costs";
+import { costVsBudget, forecastProfit, projectCostLines, projectCostState, summarizeCosts } from "@/lib/project-costs";
+import { projectOutlook, projectsBudgetUse } from "@/lib/project-outlook";
 
 const input = {
   expenses: [
@@ -37,5 +38,30 @@ describe("project actual cost vs budget", () => {
     expect(cmp.total).toMatchObject({ budget: 67000, actual: 56700, committed: 12000, remaining: -1700 });
     // วัสดุเกินงบ 6,500 -> ต้นทุนคาด = 46,500 + 25,000 + 2,200 = 73,700
     expect(forecastProfit(100000, cmp)).toEqual({ expectedCost: 73700, profit: 26300, percent: 26.3 });
+  });
+});
+
+describe("ยอดสรุปต้นทุนบนเอกสารโครงการ", () => {
+  const { lines, committed } = projectCostLines(input);
+  const costSummary = summarizeCosts(lines, committed, 1000);
+  const budgetSummary = { equipCost: 40000, laborCost: 25000, expenseLines: [], expensesTotal: 2000 };
+  const project = { budget: 100000, allocatedCost: 67000, actualCost: 700, progress: 10, budgetSummary, costSummary };
+
+  it("รวมใบสั่งซื้อ ค่าแรง เบิกคลัง และค่าใช้จ่ายหน้างาน แยกยอดผูกพัน", () => {
+    expect(costSummary).toMatchObject({ actual: 56700, committed: 12000, materials: { actual: 34500, committed: 12000 }, labor: { actual: 20000, committed: 0 }, operating: { actual: 2200, committed: 0 }, at: 1000 });
+  });
+  it("ตารางรวมได้กำไรคาดการณ์เท่าหน้ารายละเอียด แม้ซื้อของครบตั้งแต่ต้นงาน", () => {
+    const detail = forecastProfit(100000, costVsBudget({ materials: 40000, labor: 25000, operating: 2000 }, lines, committed));
+    expect(projectOutlook(project)).toMatchObject({ actual: 56700, committed: 12000, forecast: detail.expectedCost, profit: detail.profit, margin: detail.percent, use: 103 });
+    expect(projectsBudgetUse([project, { allocatedCost: 70400, actualCost: 0 }])).toBe(50);
+  });
+  it("คำนวณใหม่เมื่อยังไม่เคย มีเอกสารเปลี่ยน หรือเกิน 24 ชม.", () => {
+    expect(projectCostState({}, 2000).stale).toBe(true);
+    expect(projectCostState({ costSummary }, 2000).stale).toBe(false);
+    expect(projectCostState({ costSummary, costStaleAt: 999 }, 2000).stale).toBe(false);
+    expect(projectCostState({ costSummary, costStaleAt: 1000 }, 2000).stale).toBe(true);
+    expect(projectCostState({ costSummary }, 1001 + 24 * 3600e3).stale).toBe(true);
+    expect(projectCostState({ costSummary }, 0).key).toBe(projectCostState({ costSummary: { ...costSummary, at: 5 } }, 0).key);
+    expect(projectCostState({ costSummary: summarizeCosts(lines, [], 1000) }, 0).key).not.toBe(projectCostState({ costSummary }, 0).key);
   });
 });

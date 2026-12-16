@@ -8,6 +8,7 @@ import { processStockMovements, type StockMovement } from "@/lib/stock-service";
 import { notifyInTx } from "@/lib/notifications.server";
 import { syncPlanFromJob } from "@/lib/project-plan.server";
 import { auditServer } from "@/services/audit.server";
+import { markProjectCostStale } from "@/lib/project-costs.server";
 import { JOB_TYPES, OPEN_JOB_STATUSES, canDispatchJobs, type Job, type JobItem, type JobStatus } from "@/lib/jobs";
 
 /**
@@ -250,6 +251,7 @@ export async function POST(request: Request) {
         const movements: StockMovement[] = materials.map((m, i) => ({ companyId, productId: m.productId!, type: "OUT", quantity: Number(((Number(m.qty) || 0) * issued[i].uomConversionFactor).toPrecision(12)), referenceId: jobNo, userId: apiUser.email || apiUser.uid, ...(pj.warehouseLocation ? { fromLocation: pj.warehouseLocation } : {}) }));
         try {
           await processStockMovements(movements, (tx) => doAccept(tx, current!), validate);
+          await markProjectCostStale(companyId, pj.links?.projectId);
         } catch (e: any) {
           if (e instanceof ApiAuthError) throw e;
           throw new ApiAuthError(409, `รับงานไม่ได้: ${e.message}`);

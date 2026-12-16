@@ -7,6 +7,7 @@ import { EXPENSE_ACCOUNTS } from "@/lib/payables";
 import { roundBaht, vatOf } from "@/lib/money";
 import { todayIn } from "./datetime";
 import { getCompanySettings } from "./company-settings.server";
+import { markProjectCostStale } from "@/lib/project-costs.server";
 
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
 const r2 = roundBaht;
@@ -53,6 +54,7 @@ export async function createExpenseClaim(apiUser: ApiUser, companyId: string, in
     });
     return code;
   });
+  await markProjectCostStale(companyId, projectId);
   await auditServer.logCreate(apiUser.uid, companyId, "EXPENSE_CLAIM", id, { total: r2(subtotal + vat), ...(input.source ? { source: input.source } : {}) });
   return id;
 }

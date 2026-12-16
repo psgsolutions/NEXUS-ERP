@@ -1,3 +1,4 @@
+import { projectSpend } from "./project-outlook";
 import { listProducts } from "@/lib/product-store.server";
 import { adminDb } from "@/lib/firebase-admin";
 import { lastMonthKeys, lowStockProducts, activeProjects, monthlyProfitAndLoss, overdueInvoices, toMillis } from "@/lib/dashboard-metrics";
@@ -77,7 +78,7 @@ export async function buildBusinessSnapshot(companyId: string) {
     },
     projects: activeProjects(rows(projects)).slice(0, 25).map((p) => {
       const full = rows(projects).find((x) => x.id === p.id) || {};
-      return { code: p.code, name: p.name, status: PROJECT_STATUS_TH[p.status], progress: p.progress, endDate: dateOf(full.endDate), contractValue: r2(Number(full.budget) || 0), budgetCost: r2(Number(full.allocatedCost) || 0), actualCost: r2(Number(full.actualCost) || 0) };
+      return { code: p.code, name: p.name, status: PROJECT_STATUS_TH[p.status], progress: p.progress, endDate: dateOf(full.endDate), contractValue: r2(Number(full.budget) || 0), budgetCost: r2(Number(full.allocatedCost) || 0), actualCost: projectSpend(full).actual, committedCost: projectSpend(full).committed };
     }),
     workOrders: {
       open: rows(workOrders).filter((w) => String(w.status || "").toUpperCase() !== "COMPLETED").length,

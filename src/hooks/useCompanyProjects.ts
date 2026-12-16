@@ -6,7 +6,7 @@ import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 
 /**
  * โครงการของบริษัท: companies/{companyId}/projects (ที่เก็บหลัก)
- * รวมโครงการรุ่นเก่าที่อยู่ใน projects (root) เฉพาะที่ยังไม่มีในที่เก็บหลัก — ไม่นับซ้ำ
+ * รวมโครงการรุ่นเก่าที่อยู่ใน projects (root) เฉพาะที่ยังไม่มีในที่เก็บหลัก — ไม่นับซ้ำ (isLegacyRoot)
  */
 export function useCompanyProjects() {
   const { companyId } = useAuth();
@@ -15,7 +15,7 @@ export function useCompanyProjects() {
 
   const data = useMemo(() => {
     const ids = new Set(own.map((p: any) => p.id));
-    return [...own, ...legacy.filter((p: any) => !ids.has(p.id))];
+    return [...own, ...legacy.filter((p: any) => !ids.has(p.id)).map((p: any) => ({ ...p, isLegacyRoot: true }))];
   }, [own, legacy]);
 
   return { data, loading };

@@ -311,6 +311,7 @@ function NewInventoryInScreen() {
           </FormField>
           <FormField label="ตำแหน่งรับเข้า">
             <PillSelect
+              usageKey="warehouse"
               value={warehouseId}
               onChange={(e) => setHeader({...header, warehouseId: e.target.value})}
               className="w-full text-cyan-400 font-bold h-9"
@@ -326,6 +327,7 @@ function NewInventoryInScreen() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
             <FormField label="อ้างอิงใบสั่งซื้อ" required>
               <PillSelect
+                usageKey="po-ref"
                 value={header.poDocPath}
                 onChange={(e) => selectPO(e.target.value)}
                 className="w-full text-amber-400 h-9 font-mono text-[12px]"

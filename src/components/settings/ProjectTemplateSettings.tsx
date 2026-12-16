@@ -180,18 +180,18 @@ export function ProjectTemplateSettings() {
           <div key={x.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-white/[0.03] px-3 py-2">
             <span className="w-10 font-mono text-[12px] text-white/50">{x.id}</span>
             <PillInput value={x.name} disabled={!canEdit} onChange={(e) => setExtra(i, { name: e.target.value })} className="h-8 flex-1 min-w-[200px] text-[12px]" aria-label="ชื่องาน" />
-            <PillSelect value={String(x.phase)} disabled={!canEdit} onChange={(e) => setExtra(i, { phase: Number(e.target.value) })} className="h-8 w-[170px] text-[12px]">
+            <PillSelect noUsageSort value={String(x.phase)} disabled={!canEdit} onChange={(e) => setExtra(i, { phase: Number(e.target.value) })} className="h-8 w-[170px] text-[12px]">
               {Object.entries(PHASE_LABELS).map(([k, v]) => <option key={k} value={k}>{k}. {v}</option>)}
             </PillSelect>
-            <PillSelect value={x.after[0] || ""} disabled={!canEdit} onChange={(e) => setExtra(i, { after: e.target.value ? [e.target.value] : [] })} className="h-8 w-[150px] text-[12px]" aria-label="ต่อจากงาน">
+            <PillSelect noUsageSort value={x.after[0] || ""} disabled={!canEdit} onChange={(e) => setExtra(i, { after: e.target.value ? [e.target.value] : [] })} className="h-8 w-[150px] text-[12px]" aria-label="ต่อจากงาน">
               <option value="">— เริ่มต้นช่วง —</option>
               {allIds.filter((id) => id !== x.id).map((id) => <option key={id} value={id}>ต่อจาก {id}</option>)}
             </PillSelect>
             <div className="w-[96px]"><NumCell value={x.days} disabled={!canEdit} onChange={(v) => setExtra(i, { days: Math.max(1, Math.round(v)) })} suffix="วัน" /></div>
-            <PillSelect value={x.owner} disabled={!canEdit} onChange={(e) => setExtra(i, { owner: e.target.value as OwnerKey })} className="h-8 w-[170px] text-[12px]">
+            <PillSelect usageKey="extra-task-owner" value={x.owner} disabled={!canEdit} onChange={(e) => setExtra(i, { owner: e.target.value as OwnerKey })} className="h-8 w-[170px] text-[12px]">
               {(Object.keys(OWNERS) as OwnerKey[]).map((k) => <option key={k} value={k}>{OWNERS[k].label}</option>)}
             </PillSelect>
-            <PillSelect value={x.systems?.[0] || ""} disabled={!canEdit} onChange={(e) => setExtra(i, { systems: e.target.value ? [e.target.value as SystemType] : undefined })} className="h-8 w-[150px] text-[12px]" aria-label="ใช้กับระบบ">
+            <PillSelect noUsageSort value={x.systems?.[0] || ""} disabled={!canEdit} onChange={(e) => setExtra(i, { systems: e.target.value ? [e.target.value as SystemType] : undefined })} className="h-8 w-[150px] text-[12px]" aria-label="ใช้กับระบบ">
               <option value="">ทุกโครงการ</option>
               {SYSTEM_TYPES.map((s) => <option key={s.code} value={s.code}>เฉพาะ {SYS_LABEL[s.code]}</option>)}
             </PillSelect>

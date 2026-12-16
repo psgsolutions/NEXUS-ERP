@@ -280,7 +280,7 @@ function ReceiptForm() {
                   />
                 </NexusTableCell>
                 <NexusTableCell title={l.selected && whtAmount > 0 ? `ภาษีถูกหัก ${baht(whtAmount)} บาท` : undefined}>
-                  <PillSelect value={String(l.whtRate)} onChange={(e) => setLine(o, { whtRate: Number(e.target.value) })} className="h-9 w-[92px] pl-4 pr-8 text-sm" disabled={!l.selected}>
+                  <PillSelect noUsageSort value={String(l.whtRate)} onChange={(e) => setLine(o, { whtRate: Number(e.target.value) })} className="h-9 w-[92px] pl-4 pr-8 text-sm" disabled={!l.selected}>
                     {whtRates.map((r) => <option key={r} value={String(r)}>{r}%</option>)}
                   </PillSelect>
                 </NexusTableCell>

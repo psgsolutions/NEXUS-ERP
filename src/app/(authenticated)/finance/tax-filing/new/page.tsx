@@ -136,7 +136,7 @@ export default function NewTaxFilingPage() {
         {step === 1 && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <FormField label="ประเภทแบบภาษี">
-              <PillSelect value={taxType} onChange={(e) => setTaxType(e.target.value as TaxType)} className="w-full h-9">
+              <PillSelect noUsageSort value={taxType} onChange={(e) => setTaxType(e.target.value as TaxType)} className="w-full h-9">
                 <option value="VAT30">{TAX_LABEL.VAT30}</option>
                 <option value="PND3">{TAX_LABEL.PND3}</option>
                 <option value="PND53">{TAX_LABEL.PND53}</option>

@@ -116,7 +116,7 @@ export default function ExpensePhotosPage() {
           <div className="flex flex-wrap items-center gap-2">
             <PillTabs className="flex-1 min-w-[260px]" tabs={[{ id: "open", label: `รอยืนยัน (${counts.open})` }, { id: "done", label: `ยืนยันแล้ว (${counts.done})` }, { id: "rejected", label: `ไม่อนุมัติ (${counts.rejected})` }]} activeTab={tab} onTabChange={(id: any) => setTab(id)} />
             {can(roles, "finance:view") && (
-              <div className="w-[170px]"><PillSelect value={scope} onChange={(e) => setScope(e.target.value as any)} className="h-9 w-full text-[12px]"><option value="all">ของทุกคน</option><option value="mine">ของฉัน</option></PillSelect></div>
+              <div className="w-[170px]"><PillSelect noUsageSort value={scope} onChange={(e) => setScope(e.target.value as any)} className="h-9 w-full text-[12px]"><option value="all">ของทุกคน</option><option value="mine">ของฉัน</option></PillSelect></div>
             )}
             <PillButton variant="ghost" className="h-9 px-3 text-xs" onClick={load}><RefreshCw size={13} /> โหลดใหม่</PillButton>
           </div>
@@ -202,7 +202,7 @@ function InboxCard({ item, canConfirm, mine, employees, projects, post, onDone, 
         <AttachmentPicker ownerType={item.status === "CONFIRMED" ? "expense" : "photo_inbox"} ownerId={item.status === "CONFIRMED" ? item.expenseId || item.id : item.id} disabled={!editable} />
         <fieldset disabled={!editable} className="space-y-2.5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <PillSelect value={d.docType} onChange={(e) => set({ docType: e.target.value as InboxDocType })} className="h-9 w-full text-sm">
+            <PillSelect noUsageSort value={d.docType} onChange={(e) => set({ docType: e.target.value as InboxDocType })} className="h-9 w-full text-sm">
               {(Object.keys(INBOX_DOC_TYPES) as InboxDocType[]).map((k) => <option key={k} value={k}>{INBOX_DOC_TYPES[k]}</option>)}
             </PillSelect>
             <PillInput type="date" value={d.date} onChange={(e) => set({ date: e.target.value })} className="h-9 w-full text-sm font-mono" />

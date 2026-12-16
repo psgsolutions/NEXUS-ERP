@@ -287,7 +287,7 @@ function PaymentForm() {
                   {p.certWhtRate !== null ? (
                     <span className="text-[12px] text-white/70" title="ใช้อัตราตามหนังสือรับรองที่ออกไว้แล้ว">{p.certWhtRate}% (50 ทวิ)</span>
                   ) : (
-                    <PillSelect value={String(l.whtRate)} onChange={(e) => setLine(p, { whtRate: Number(e.target.value) })} className="h-9 w-[92px] pl-4 pr-8 text-sm" disabled={!l.selected}>
+                    <PillSelect noUsageSort value={String(l.whtRate)} onChange={(e) => setLine(p, { whtRate: Number(e.target.value) })} className="h-9 w-[92px] pl-4 pr-8 text-sm" disabled={!l.selected}>
                       {whtRates.map((r) => <option key={r} value={String(r)}>{r}%</option>)}
                     </PillSelect>
                   )}

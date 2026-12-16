@@ -472,6 +472,7 @@ export default function WhtReceivedPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           <PillSelect
+            noUsageSort
             value={preset}
             onChange={(e) => handlePresetChange(e.target.value)}
             className="h-9 px-4 w-[140px] text-[14px]"
@@ -524,6 +525,7 @@ export default function WhtReceivedPage() {
         />
         {tab === "list" && (
           <PillSelect
+            noUsageSort
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
             className="h-9 px-4 w-full md:w-[210px] text-[14px]"

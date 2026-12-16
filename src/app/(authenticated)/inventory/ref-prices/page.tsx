@@ -294,7 +294,7 @@ export default function RefPricesPage() {
                   <NexusTableCell><span className={cn("text-[12px]", TONE[r.status])}>{REF_STATUS_TH[r.status]}</span></NexusTableCell>
                   <NexusTableCell>
                     <div className="space-y-1 min-w-[300px]" data-ref-row={r.code}>
-                      <PillSelect value={val} onChange={(e) => { const v = e.target.value; setD(r.code, v.startsWith("p:") ? { kind: "link", productId: v.slice(2) } : { kind: v as any, productId: undefined }); }} className={cn("h-8 w-full text-[12px]", st === "check" && "border-warning/50")} aria-label={`จับคู่ ${r.code}`}>
+                      <PillSelect noUsageSort value={val} onChange={(e) => { const v = e.target.value; setD(r.code, v.startsWith("p:") ? { kind: "link", productId: v.slice(2) } : { kind: v as any, productId: undefined }); }} className={cn("h-8 w-full text-[12px]", st === "check" && "border-warning/50")} aria-label={`จับคู่ ${r.code}`}>
                         {cs.map((c) => <option key={c.productId} value={`p:${c.productId}`}>{c.score === 1 ? "✓ " : `${Math.round(c.score * 100)}% `}{c.sku} {c.name} [{c.unit}]</option>)}
                         {extra.map((p: any) => <option key={p.id} value={`p:${p.id}`}>{p.sku} {p.name} [{p.unit}]</option>)}
                         <option value="create">+ สร้างสินค้าใหม่ ({isServiceCategory(r.category) ? "งานบริการ" : "สินค้า"} · {unitOf(r.unit)})</option>
@@ -338,7 +338,7 @@ export default function RefPricesPage() {
                   {BOM_SETTING_FIELDS.filter((f) => f.group === g).map((f) => (
                     <FormField key={f.key} label={f.label} className="w-[180px]">
                       {f.options ? (
-                        <PillSelect value={String(editSet[f.key])} disabled={!canEdit} onChange={(e) => setBset((cur) => ({ ...(cur || bom.settings), [f.key]: e.target.value }))} className="h-9 w-full text-sm">
+                        <PillSelect noUsageSort value={String(editSet[f.key])} disabled={!canEdit} onChange={(e) => setBset((cur) => ({ ...(cur || bom.settings), [f.key]: e.target.value }))} className="h-9 w-full text-sm">
                           {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
                         </PillSelect>
                       ) : (
@@ -378,7 +378,7 @@ export default function RefPricesPage() {
                 </NexusTableCell>
                 <NexusTableCell>
                   {canEdit ? (
-                    <PillSelect value={x.refCostStatus} onChange={(e) => setRef(x.productId, { status: e.target.value })} className={cn("h-8 w-[170px] text-[12px]", TONE[x.refCostStatus as RefStatus])} aria-label={`สถานะราคา ${x.bomCode}`}>
+                    <PillSelect noUsageSort value={x.refCostStatus} onChange={(e) => setRef(x.productId, { status: e.target.value })} className={cn("h-8 w-[170px] text-[12px]", TONE[x.refCostStatus as RefStatus])} aria-label={`สถานะราคา ${x.bomCode}`}>
                       {(Object.keys(REF_STATUS_TH) as RefStatus[]).map((k) => <option key={k} value={k}>{REF_STATUS_TH[k]}</option>)}
                     </PillSelect>
                   ) : <span className={TONE[x.refCostStatus as RefStatus]}>{REF_STATUS_TH[x.refCostStatus as RefStatus]}</span>}

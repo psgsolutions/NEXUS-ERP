@@ -160,7 +160,7 @@ export default function FinancialReportsPage() {
         <PillTabs className="flex-1 min-w-[min(100%,520px)]" tabs={TABS} activeTab={tab} onTabChange={(id) => setTab(id as ReportId)} />
         <div className="flex items-center gap-2 flex-wrap">
           {isSales(tab) && (
-            <div data-year-picker><PillSelect value={yearOf(from, to)} placeholder="ทั้งปี…" onChange={(e) => { const y = e.target.value; if (!y) return; setFrom(`${y}-01`); setTo(y === thisMonth().slice(0, 4) ? thisMonth() : `${y}-12`); }} className="h-9 w-[130px] px-4 text-sm font-mono" aria-label="ทั้งปี">
+            <div data-year-picker><PillSelect noUsageSort value={yearOf(from, to)} placeholder="ทั้งปี…" onChange={(e) => { const y = e.target.value; if (!y) return; setFrom(`${y}-01`); setTo(y === thisMonth().slice(0, 4) ? thisMonth() : `${y}-12`); }} className="h-9 w-[130px] px-4 text-sm font-mono" aria-label="ทั้งปี">
               <option value="">ทั้งปี…</option>
               {[...new Set([Number(thisMonth().slice(0, 4)), ...years])].sort((a, b) => b - a).map((y) => <option key={y} value={String(y)}>ปี {y + 543}</option>)}
             </PillSelect></div>

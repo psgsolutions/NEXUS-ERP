@@ -1113,7 +1113,7 @@ export default function NewProjectPage() {
             <NumCell value={warrantyMonths} onChange={(v) => setWarrantyMonths(Math.min(120, Math.round(v)))} suffix="เดือน" />
           </Field>
           <Field label="ความสำคัญ" w={136}>
-            <PillSelect value={projectPriority} onChange={(e) => setProjectPriority(e.target.value)} className="w-full h-9 text-sm">
+            <PillSelect noUsageSort value={projectPriority} onChange={(e) => setProjectPriority(e.target.value)} className="w-full h-9 text-sm">
               <option value="ทั่วไป">ทั่วไป</option>
               <option value="ปานกลาง">ปานกลาง</option>
               <option value="เร่งด่วน">เร่งด่วน</option>
@@ -1134,7 +1134,7 @@ export default function NewProjectPage() {
                 <NumCell kind="year" value={fiscalYear} onChange={(v) => setGovFiscalYear(Math.round(v) || null)} />
               </Field>
               <Field label="แหล่งงบประมาณ" w={196}>
-                <PillSelect value={govBudgetSource} onChange={(e) => setGovBudgetSource(e.target.value)} className="w-full h-9 text-sm">
+                <PillSelect usageKey="budget-source" value={govBudgetSource} onChange={(e) => setGovBudgetSource(e.target.value)} className="w-full h-9 text-sm">
                   {BUDGET_SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}
                 </PillSelect>
               </Field>
@@ -1145,7 +1145,7 @@ export default function NewProjectPage() {
                 <NumCell kind="money" value={govReferencePrice} onChange={(v) => setGovReferencePrice(v)} warn={overRefPrice} />
               </Field>
               <Field label="วิธีจัดซื้อจัดจ้าง" w={280} grow>
-                <PillSelect value={govMethod} onChange={(e) => setGovMethod(e.target.value)} className="w-full h-9 text-sm">
+                <PillSelect usageKey="procurement-method" value={govMethod} onChange={(e) => setGovMethod(e.target.value)} className="w-full h-9 text-sm">
                   {PROCUREMENT_METHODS.map((m) => <option key={m} value={m}>{m}</option>)}
                 </PillSelect>
               </Field>
@@ -1492,6 +1492,7 @@ export default function NewProjectPage() {
           </Field>
           <Field label="เพิ่มทีมงาน" w={240} grow>
             <PillSelect
+              usageKey="add-team-member"
               value=""
               onChange={(e) => {
                 const u = userOptions.find((x: any) => x.uid === e.target.value);

@@ -145,7 +145,7 @@ export function ExpensesEditor({ expenses, onChange, onReset, amounts }: {
               </button>
             )}
           </div>
-          <PillSelect value={e.basis} onChange={(ev) => update(e.id, { basis: ev.target.value as ExpenseBasis })} className="h-9 text-sm">
+          <PillSelect usageKey="expense-basis" value={e.basis} onChange={(ev) => update(e.id, { basis: ev.target.value as ExpenseBasis })} className="h-9 text-sm">
             {(Object.keys(EXPENSE_BASIS_TH) as ExpenseBasis[]).map((b) => <option key={b} value={b}>{EXPENSE_BASIS_TH[b]}</option>)}
           </PillSelect>
           <NumCell value={e.value} kind={e.basis === "AMOUNT" ? "money" : "pct"} onChange={(v) => update(e.id, { value: e.basis === "AMOUNT" ? v : Math.min(100, v) })} suffix={e.basis === "AMOUNT" ? "บาท" : "%"} />
@@ -362,6 +362,7 @@ export function SpecChoiceEditor({ rows, library, choices, autoIds, onChange, on
               </p>
             </div>
             <PillSelect
+              noUsageSort
               value={ch?.templateId || "NONE"}
               onChange={(e) => {
                 const id = e.target.value === "NONE" ? null : e.target.value;

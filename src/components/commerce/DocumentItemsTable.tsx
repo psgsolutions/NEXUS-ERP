@@ -674,8 +674,8 @@ const InlineRow = ({
           title={isUnitInvalid ? `หน่วย "${currentUnit || "-"}" ไม่อยู่ในสายหน่วยของสินค้า กรุณาเลือกหน่วยใหม่` : undefined}
           data-unit-invalid={isUnitInvalid ? "1" : undefined}
         >
-          {/* ใส่ noUsageSort เมื่อ claude/frequent-choices รวมเข้า main (รักษาลำดับใหญ่ไปเล็กจาก lineUnitOptions) */}
           <PillSelect
+            noUsageSort
             value={currentUnit}
             placeholder={currentUnit || "เลือกหน่วย"}
             onChange={(e) => handleUnitChange(e.target.value)}
@@ -783,6 +783,7 @@ const InlineRow = ({
 
   const renderWht = (inPanel = false) => !isLocked ? (
     <PillSelect
+      noUsageSort
       value={String(item.whtRate || 0)}
       onChange={(e) => updateItem(item.id, "whtRate", Number(e.target.value) || 0)}
       className={

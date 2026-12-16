@@ -665,6 +665,7 @@ export function ProductUnitsEditor({
                     {/* [relativeToUnit] */}
                     <div className="md:col-span-4 min-w-0">
                       <PillSelect
+                        noUsageSort
                         value={tier.relativeToUnit || baseUnit}
                         disabled={tierDisabled}
                         onChange={(e) => handleUpdateTier(tier.id, { relativeToUnit: e.target.value })}
@@ -730,6 +731,7 @@ export function ProductUnitsEditor({
         <div className="space-y-1.5 min-w-0">
           <label className="text-[11px] font-bold text-white/60 block truncate">บรรจุภัณฑ์หลัก</label>
           <PillSelect
+            noUsageSort
             value={effectiveMainUnit}
             disabled={readOnly}
             onChange={(e) => updateField("mainUnit", e.target.value)}

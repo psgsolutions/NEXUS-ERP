@@ -421,7 +421,7 @@ export function SmartSelect({
                       : value === opt.value
                         ? "bg-nexus-teal/20 border-nexus-teal/30 text-nexus-teal font-bold"
                         : "border-transparent text-white/85 hover:bg-nexus-teal/15",
-                    index === frequentEnd && "mb-1.5 relative after:content-[''] after:absolute after:left-3 after:right-3 after:-bottom-1 after:h-px after:bg-white/10"
+                    index === frequentEnd && index < Math.min(filteredOptions.length, MAX_SHOWN) - 1 && "mb-1.5 relative after:content-[''] after:absolute after:left-3 after:right-3 after:-bottom-1 after:h-px after:bg-white/15"
                   )}
                 >
                   <span className="font-bold flex items-start justify-between gap-2 w-full min-w-0">

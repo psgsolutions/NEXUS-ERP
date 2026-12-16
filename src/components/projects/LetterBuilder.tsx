@@ -116,7 +116,7 @@ export function LetterBuilder({ companyId, project, contract }: { companyId: str
             )}
             {kind === "GUARANTEE_RETURN" && returnable.length > 1 && (
               <FormField label="หลักประกันที่ขอคืน" className="md:col-span-2">
-                <PillSelect value={String(gIndex)} onChange={(e) => setGIndex(Number(e.target.value))} className="w-full h-9 text-sm">
+                <PillSelect noUsageSort value={String(gIndex)} onChange={(e) => setGIndex(Number(e.target.value))} className="w-full h-9 text-sm">
                   {returnable.map((g, i) => <option key={g.id} value={i}>{GUARANTEE_LABELS[g.type]} {g.number || ""}</option>)}
                 </PillSelect>
               </FormField>

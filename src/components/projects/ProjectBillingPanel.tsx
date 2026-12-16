@@ -136,7 +136,7 @@ export function ProjectBillingPanel({ companyId, docId, customerId }: { companyI
             tip={<InfoTip text="งานรับเหมา/บริการ ลูกค้านิติบุคคลมักหัก 3% จากยอดก่อน VAT — ตั้งไว้ที่นี่เพื่อให้ใบแจ้งหนี้แสดงยอดสุทธิที่ลูกค้าจะโอน และเป็นค่าเริ่มต้นตอนรับชำระ" />}
           >
             <div className="w-[120px]">
-              <PillSelect value={String(wht)} onChange={(e) => setWht(String(e.target.value))} disabled={!st.canBill} className="h-9 text-[14px]" aria-label="หัก ณ ที่จ่าย">
+              <PillSelect noUsageSort value={String(wht)} onChange={(e) => setWht(String(e.target.value))} disabled={!st.canBill} className="h-9 text-[14px]" aria-label="หัก ณ ที่จ่าย">
                 {whtRates.map((r) => <option key={r} value={String(r)}>{r === 0 ? "ไม่หัก" : `${r}%`}</option>)}
               </PillSelect>
             </div>

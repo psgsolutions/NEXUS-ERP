@@ -579,7 +579,7 @@ export default function NewSupplierPage() {
           </div>
 
           <FormField label="เครดิตเทอม">
-            <PillSelect value={form.payment_term} onChange={(e) => setForm({...form, payment_term: e.target.value})} className="w-full h-8">
+            <PillSelect noUsageSort value={form.payment_term} onChange={(e) => setForm({...form, payment_term: e.target.value})} className="w-full h-8">
               <option>Cash</option>
               <option>7 Days</option>
               <option>15 Days</option>

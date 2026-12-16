@@ -97,6 +97,7 @@ export function StockTransferModal({ isOpen, onClose, onConfirm }: StockTransfer
                 <div className="grid grid-cols-2 gap-3.5">
                   <FormField label="คลังต้นทาง">
                     <PillSelect 
+                      usageKey="transfer-from"
                       value={formData.fromWarehouse}
                       onChange={(e) => setFormData({...formData, fromWarehouse: e.target.value})}
                       className="w-full h-9 text-danger"
@@ -107,6 +108,7 @@ export function StockTransferModal({ isOpen, onClose, onConfirm }: StockTransfer
                   </FormField>
                   <FormField label="คลังปลายทาง">
                     <PillSelect 
+                      usageKey="transfer-to"
                       value={formData.toWarehouse}
                       onChange={(e) => setFormData({...formData, toWarehouse: e.target.value})}
                       className="w-full h-9 text-nexus-teal"
@@ -118,6 +120,7 @@ export function StockTransferModal({ isOpen, onClose, onConfirm }: StockTransfer
                 </div>
                 <FormField label="ผู้ทำรายการ">
                   <PillSelect 
+                    usageKey="transfer-requester"
                     value={formData.requester}
                     onChange={(e) => setFormData({...formData, requester: e.target.value})}
                     className="w-full h-9"
@@ -128,6 +131,7 @@ export function StockTransferModal({ isOpen, onClose, onConfirm }: StockTransfer
                 </FormField>
                 <FormField label="วัตถุประสงค์">
                   <PillSelect 
+                    usageKey="transfer-reason"
                     value={formData.reason}
                     onChange={(e) => setFormData({...formData, reason: e.target.value})}
                     className="w-full h-9"

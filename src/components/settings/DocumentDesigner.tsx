@@ -574,10 +574,10 @@ export function DocumentDesigner() {
           </div>
         </details>
         <div className="grid grid-cols-2 gap-2">
-          <Row label="ฟอนต์"><PillSelect value={theme.font} onChange={(e) => setTheme({ font: e.target.value as FontFamily })} className="h-9 w-full">{(Object.keys(FONT_LABELS) as FontFamily[]).map((f) => <option key={f} value={f}>{FONT_LABELS[f]}</option>)}</PillSelect></Row>
+          <Row label="ฟอนต์"><PillSelect usageKey="designer-font" value={theme.font} onChange={(e) => setTheme({ font: e.target.value as FontFamily })} className="h-9 w-full">{(Object.keys(FONT_LABELS) as FontFamily[]).map((f) => <option key={f} value={f}>{FONT_LABELS[f]}</option>)}</PillSelect></Row>
           <Row label={`ขนาดตัวอักษร ${theme.fontSize} pt`}><RangeNumber min={7.5} max={12} step={0.5} value={theme.fontSize} onChange={(e) => setTheme({ fontSize: Number(e.target.value) })} className="w-full accent-[#0d9488] h-9" /></Row>
           <Row label={`ขนาดโลโก้ ${theme.logoSize} pt`}><RangeNumber min={32} max={200} step={4} value={theme.logoSize} onChange={(e) => setTheme({ logoSize: Number(e.target.value) })} className="w-full accent-[#0d9488] h-9" /></Row>
-          <Row label="ตาราง"><PillSelect value={theme.table} onChange={(e) => setTheme({ table: e.target.value as any })} className="h-9 w-full"><option value="tint">หัวสีอ่อน</option><option value="solid">หัวสีทึบ</option><option value="lines">เส้นบาง</option><option value="grid">เส้นครบ</option><option value="zebra">แถวสลับสี</option></PillSelect></Row>
+          <Row label="ตาราง"><PillSelect usageKey="designer-table" value={theme.table} onChange={(e) => setTheme({ table: e.target.value as any })} className="h-9 w-full"><option value="tint">หัวสีอ่อน</option><option value="solid">หัวสีทึบ</option><option value="lines">เส้นบาง</option><option value="grid">เส้นครบ</option><option value="zebra">แถวสลับสี</option></PillSelect></Row>
         </div>
       </fieldset>
     </Step>
@@ -618,9 +618,9 @@ export function DocumentDesigner() {
       <fieldset disabled={!canEdit} className="px-3 pb-3 space-y-2.5">
         <Section title="รูปแบบส่วนต่าง ๆ" all>
           <div className="grid grid-cols-2 gap-2">
-            <Row label="ยอดรวม"><PillSelect value={theme.totals} onChange={(e) => setTheme({ totals: e.target.value as any })} className="h-9 w-full"><option value="solid">พื้นสีเต็ม</option><option value="outline">กรอบสี</option><option value="plain">เส้นคั่น</option><option value="grid">ตารางป้าย/ยอด</option></PillSelect></Row>
-            <Row label="กรอบลูกค้า"><PillSelect value={theme.party} onChange={(e) => setTheme({ party: e.target.value as any })} className="h-9 w-full"><option value="accent-bar">แถบสีซ้าย</option><option value="boxed">กรอบเต็ม</option><option value="plain">เส้นใต้</option><option value="none">ไม่มีกรอบ</option></PillSelect></Row>
-            <Row label="ช่องลงนาม"><PillSelect value={theme.signatures} onChange={(e) => setTheme({ signatures: e.target.value as any })} className="h-9 w-full"><option value="line">เส้นลงนาม</option><option value="box">กรอบลงนาม</option></PillSelect></Row>
+            <Row label="ยอดรวม"><PillSelect usageKey="designer-totals" value={theme.totals} onChange={(e) => setTheme({ totals: e.target.value as any })} className="h-9 w-full"><option value="solid">พื้นสีเต็ม</option><option value="outline">กรอบสี</option><option value="plain">เส้นคั่น</option><option value="grid">ตารางป้าย/ยอด</option></PillSelect></Row>
+            <Row label="กรอบลูกค้า"><PillSelect usageKey="designer-party" value={theme.party} onChange={(e) => setTheme({ party: e.target.value as any })} className="h-9 w-full"><option value="accent-bar">แถบสีซ้าย</option><option value="boxed">กรอบเต็ม</option><option value="plain">เส้นใต้</option><option value="none">ไม่มีกรอบ</option></PillSelect></Row>
+            <Row label="ช่องลงนาม"><PillSelect noUsageSort value={theme.signatures} onChange={(e) => setTheme({ signatures: e.target.value as any })} className="h-9 w-full"><option value="line">เส้นลงนาม</option><option value="box">กรอบลงนาม</option></PillSelect></Row>
             <Row label="ลายน้ำ"><PillInput value={theme.watermark} onChange={(e) => setTheme({ watermark: e.target.value })} placeholder="ไม่มี" className="h-9 w-full" /></Row>
             <Row label={`ขอบกระดาษ ${theme.margin} pt`}><RangeNumber min={20} max={60} step={2} value={theme.margin} onChange={(e) => setTheme({ margin: Number(e.target.value) })} className="w-full accent-[#0d9488] h-9" /></Row>
           </div>
@@ -635,13 +635,13 @@ export function DocumentDesigner() {
           <Section title="ผังของเอกสารนี้" doc={docName} open={false}>
             <Row label="ใช้รูปแบบจากเอกสารที่ออกแบบแล้ว (เฉพาะเอกสารนี้)">
               {/* ลอกรูปแบบ (ผัง กรอบ สี ระยะ มุม) จากเอกสารอื่น · ข้อมูลแสดงตามเอกสารนี้อัตโนมัติ */}
-              <PillSelect value="" onChange={(e) => { const src = String(e.target.value); if (src) change((d) => applyFormToAll(detachIfFollowing(d), src, [docType])); }} className="h-9 w-full">
+              <PillSelect usageKey="designer-copy-doc" value="" onChange={(e) => { const src = String(e.target.value); if (src) change((d) => applyFormToAll(detachIfFollowing(d), src, [docType])); }} className="h-9 w-full">
                 <option value="">เลือกเอกสารต้นแบบ…</option>
                 {DESIGNABLE_DOCS.filter((x) => x.type !== docType && shown.perDoc[x.type]?.free?.enabled).map((x) => <option key={x.type} value={x.type}>รูปแบบของ{x.title}</option>)}
               </PillSelect>
             </Row>
             <Row label="เริ่มผังใหม่จากแบบอื่น (เฉพาะเอกสารนี้)">
-              <PillSelect value="" onChange={(e) => { const id = String(e.target.value); if (id) change((d) => { const x = detachIfFollowing(d); return { ...x, perDoc: { ...x.perDoc, [docType]: { ...(x.perDoc[docType] || {}), free: templateLayout(id, docType, theme) } } }; }); }} className="h-9 w-full">
+              <PillSelect usageKey="designer-archetype" value="" onChange={(e) => { const id = String(e.target.value); if (id) change((d) => { const x = detachIfFollowing(d); return { ...x, perDoc: { ...x.perDoc, [docType]: { ...(x.perDoc[docType] || {}), free: templateLayout(id, docType, theme) } } }; }); }} className="h-9 w-full">
                 <option value="">เลือกผัง…</option>
                 {ARCHETYPES.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
               </PillSelect>
@@ -651,12 +651,12 @@ export function DocumentDesigner() {
           </Section>
         )}
         <Section title="หัวกระดาษ" doc={docName} open={!!letterhead || isLetter}>
-          <PillSelect value={per.letterhead || ""} onChange={(e) => assignLetterhead(docType, String(e.target.value) || undefined)} className="h-9 w-full">
+          <PillSelect usageKey="designer-letterhead" value={per.letterhead || ""} onChange={(e) => assignLetterhead(docType, String(e.target.value) || undefined)} className="h-9 w-full">
             <option value="">{isLetter ? "หัวหนังสือมาตรฐาน (กึ่งกลาง)" : "ตามแม่แบบ"}</option>
             {shown.letterheads.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
           </PillSelect>
           {shown.letterheads.length < 6 && (
-            <PillSelect value="" onChange={(e) => e.target.value && createLetterhead(e.target.value as any)} className="h-9 w-full">
+            <PillSelect usageKey="designer-new-lh" value="" onChange={(e) => e.target.value && createLetterhead(e.target.value as any)} className="h-9 w-full">
               <option value="">+ สร้างหัวกระดาษใหม่…</option>
               {LETTERHEAD_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </PillSelect>
@@ -715,14 +715,14 @@ export function DocumentDesigner() {
             {!isLetter && !realId && (
               <div className="flex items-center gap-2" data-sample-rows title="จำนวนแถวรายการในตัวอย่าง — ดูตาราง ยอดรวม และการขึ้นหน้าใหม่ตามจำนวนแถวจริงขณะจัดผัง (ไม่บันทึกลงเอกสาร)">
                 <div className="w-[200px]">
-                  <PillSelect value={String(sampleRows)} onChange={(e) => setRows(Number(e.target.value), sampleStyle)} className="h-8 w-full text-[12px]" aria-label="จำนวนแถวตัวอย่าง">
+                  <PillSelect noUsageSort value={String(sampleRows)} onChange={(e) => setRows(Number(e.target.value), sampleStyle)} className="h-8 w-full text-[12px]" aria-label="จำนวนแถวตัวอย่าง">
                     <option value="0">แถวรายการ: ตามตัวอย่าง</option>
                     {SAMPLE_ROW_COUNTS.map((n) => <option key={n} value={String(n)}>แถวรายการ: {n} แถว</option>)}
                   </PillSelect>
                 </div>
                 {sampleRows > 0 && (
                   <div className="w-[190px]">
-                    <PillSelect value={sampleStyle} onChange={(e) => setRows(sampleRows, e.target.value as SampleRowStyle)} className="h-8 w-full text-[12px]" aria-label="รูปแบบแถวตัวอย่าง">
+                    <PillSelect noUsageSort value={sampleStyle} onChange={(e) => setRows(sampleRows, e.target.value as SampleRowStyle)} className="h-8 w-full text-[12px]" aria-label="รูปแบบแถวตัวอย่าง">
                       {SAMPLE_ROW_STYLES.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
                     </PillSelect>
                   </div>
@@ -731,7 +731,7 @@ export function DocumentDesigner() {
             )}
             {realDocs.length > 0 && (
               <div className="w-[230px]" title="ดูตัวอย่างการออกแบบด้วยเอกสารจริง">
-                <PillSelect value={realId} onChange={(e) => pickReal(String(e.target.value))} className="h-8 w-full text-[12px]">
+                <PillSelect noUsageSort value={realId} onChange={(e) => pickReal(String(e.target.value))} className="h-8 w-full text-[12px]">
                   <option value="">ดูด้วย: ข้อมูลตัวอย่าง</option>
                   {realDocs.map((d) => <option key={d.id} value={d.id}>ดูด้วย: {d.label}</option>)}
                 </PillSelect>

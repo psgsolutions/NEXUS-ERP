@@ -136,7 +136,7 @@ export default function ReorderPage() {
               <div className="px-4 py-3 border-b border-white/5 flex flex-wrap items-center gap-3">
                 <Truck size={15} className={sid ? "text-nexus-teal" : "text-warning"} />
                 <div className="min-w-[220px] flex-1 max-w-[420px]">
-                  <SmartSelect allowCustom={false} inputClassName="h-9" value={sid} onChange={(v) => setSupOf((m) => ({ ...m, [k]: v }))} placeholder={g.supplierName ? `ยังไม่จับคู่: ${g.supplierName} — เลือกผู้ขาย` : "ยังไม่มีผู้ขาย — เลือกผู้ขาย"} options={activeSuppliers.map((s: any) => ({ value: s.id, label: s.code ? `${s.code} · ${s.name}` : s.name }))} />
+                  <SmartSelect usageKey="reorder-supplier" allowCustom={false} inputClassName="h-9" value={sid} onChange={(v) => setSupOf((m) => ({ ...m, [k]: v }))} placeholder={g.supplierName ? `ยังไม่จับคู่: ${g.supplierName} — เลือกผู้ขาย` : "ยังไม่มีผู้ขาย — เลือกผู้ขาย"} options={activeSuppliers.map((s: any) => ({ value: s.id, label: s.code ? `${s.code} · ${s.name}` : s.name }))} />
                 </div>
                 <span className="text-[11px] text-white/45">
                   {g.lines[0]?.supplierSource === "primary" ? "ผู้ขายหลักของสินค้า" : g.lines[0]?.supplierSource === "lot" ? "จาก Lot ที่รับล่าสุด" : "ไม่มีประวัติผู้ขาย"}

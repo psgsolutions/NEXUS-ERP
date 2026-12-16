@@ -182,7 +182,7 @@ export default function CustomerDetailPage() {
               <FormField label="วงเงินเครดิต (บาท)" tip={<InfoTip text="ใช้ตรวจตอนอนุมัติใบสั่งขาย · 0 = ไม่จำกัด" />}><PillInput inputMode="decimal" value={basic.creditLimit} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, creditLimit: e.target.value.replace(/[^\d.]/g, "") })} className="w-full h-8 text-right font-mono" /></FormField>
               <FormField label="เครดิต (วัน)"><PillInput inputMode="numeric" value={basic.creditTermDays} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, creditTermDays: e.target.value.replace(/\D/g, "") })} className="w-full h-8 text-right font-mono" /></FormField>
               <FormField label="สถานะ" tip={<InfoTip text="ระงับใช้งาน = ข้อมูลและประวัติยังอยู่ แต่เลือกใช้ในเอกสารใหม่ไม่ได้ · เปลี่ยนกลับเป็นใช้งานได้ทุกเมื่อ" />}>
-                <PillSelect value={basic.active ? "active" : "inactive"} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, active: e.target.value === "active" })} className="w-full h-8">
+                <PillSelect noUsageSort value={basic.active ? "active" : "inactive"} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, active: e.target.value === "active" })} className="w-full h-8">
                   <option value="active">ใช้งาน</option>
                   <option value="inactive">ระงับใช้งาน</option>
                 </PillSelect>
@@ -211,25 +211,25 @@ export default function CustomerDetailPage() {
             <fieldset disabled={!canEditProfile} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
                 <FormField label="ประเภทองค์กร" tip={<InfoTip text="ตั้งค่าตั้งต้นของเอกสารทั้งหมดให้เหมาะกับองค์กรประเภทนี้ (แก้รายช่องได้)" />}>
-                  <PillSelect value={effective.orgType} onChange={(e) => setP({ orgType: e.target.value as OrgType })} className="w-full h-8">
+                  <PillSelect usageKey="org-type" value={effective.orgType} onChange={(e) => setP({ orgType: e.target.value as OrgType })} className="w-full h-8">
                     {(Object.keys(ORG_LABELS) as OrgType[]).map((o) => <option key={o} value={o}>{ORG_LABELS[o]}</option>)}
                   </PillSelect>
                 </FormField>
                 <FormField label="แสดงราคาในใบเสนอราคา">
-                  <PillSelect value={profile.priceDisplay || ""} onChange={(e) => setP({ priceDisplay: (e.target.value || undefined) as any })} className="w-full h-8">
+                  <PillSelect noUsageSort value={profile.priceDisplay || ""} onChange={(e) => setP({ priceDisplay: (e.target.value || undefined) as any })} className="w-full h-8">
                     <option value="">ตามประเภทองค์กร ({defaults.priceDisplay === "INCLUSIVE" ? "รวม VAT" : "ก่อน VAT"})</option>
                     <option value="EXCLUSIVE">ราคาก่อน VAT (บวก VAT ท้ายเอกสาร)</option>
                     <option value="INCLUSIVE">ราคารวม VAT แล้ว</option>
                   </PillSelect>
                 </FormField>
                 <FormField label="วิธีวางบิล / รับเงิน">
-                  <PillSelect value={profile.billingMethod || ""} onChange={(e) => setP({ billingMethod: (e.target.value || undefined) as BillingMethod })} className="w-full h-8">
+                  <PillSelect usageKey="billing-method" value={profile.billingMethod || ""} onChange={(e) => setP({ billingMethod: (e.target.value || undefined) as BillingMethod })} className="w-full h-8">
                     <option value="">ตามประเภทองค์กร ({BILLING_LABELS[defaults.billingMethod || "BILL_THEN_TRANSFER"]})</option>
                     {(Object.keys(BILLING_LABELS) as BillingMethod[]).map((b) => <option key={b} value={b}>{BILLING_LABELS[b]}</option>)}
                   </PillSelect>
                 </FormField>
                 <FormField label="ลูกค้ามักหัก ณ ที่จ่าย" tip={<InfoTip text="ส่วนราชการหักภาษี ณ ที่จ่าย 1% · เอกชนจ่ายค่าบริการมัก 3% · ใช้เป็นค่าเริ่มต้นตอนรับชำระ" />}>
-                  <PillSelect value={profile.whtRate === undefined || profile.whtRate === null ? "" : String(profile.whtRate)} onChange={(e) => setP({ whtRate: e.target.value === "" ? undefined : Number(e.target.value) })} className="w-full h-8">
+                  <PillSelect noUsageSort value={profile.whtRate === undefined || profile.whtRate === null ? "" : String(profile.whtRate)} onChange={(e) => setP({ whtRate: e.target.value === "" ? undefined : Number(e.target.value) })} className="w-full h-8">
                     <option value="">ตามประเภทองค์กร ({defaults.whtRate ? `${defaults.whtRate}%` : "ไม่หัก"})</option>
                     {whtRates.map((r) => <option key={r} value={r}>{r === 0 ? "ไม่หัก" : `${r}%`}</option>)}
                   </PillSelect>

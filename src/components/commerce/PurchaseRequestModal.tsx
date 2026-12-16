@@ -128,6 +128,7 @@ export function PurchaseRequestModal({ isOpen, onClose, onSave }: PurchaseReques
                     </FormField>
                     <FormField label="ลำดับความสำคัญ">
                       <PillSelect
+                        noUsageSort
                         value={header.priority}
                         onChange={(e) => setHeader({...header, priority: e.target.value})}
                         className={cn("w-full h-8", header.priority === "urgent" ? "text-danger" : "text-nexus-teal")}

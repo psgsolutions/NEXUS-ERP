@@ -690,7 +690,7 @@ export default function ProductDetailPage() {
               </FormField>
               <FormField label="สถานะสินค้า">
                 {ed("lifecycleStatus") ? (
-                  <PillSelect value={form.lifecycleStatus} onChange={(e) => setForm({ ...form, lifecycleStatus: e.target.value })} className="w-full">
+                  <PillSelect noUsageSort value={form.lifecycleStatus} onChange={(e) => setForm({ ...form, lifecycleStatus: e.target.value })} className="w-full">
                     {LIFECYCLE.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
                   </PillSelect>
                 ) : <ReadonlyFieldValue>{LIFECYCLE.find((x) => x.value === form.lifecycleStatus)?.label || form.lifecycleStatus}</ReadonlyFieldValue>}
@@ -856,6 +856,7 @@ export default function ProductDetailPage() {
                         data-stock-level-min-qty
                       />
                       <PillSelect
+                        noUsageSort
                         value={form.minStockUnit || mainUnit.unit}
                         onChange={(e) => setForm({ ...form, minStockUnit: e.target.value })}
                         className="w-28 shrink-0"
@@ -917,6 +918,7 @@ export default function ProductDetailPage() {
                         data-stock-level-reorder-qty
                       />
                       <PillSelect
+                        noUsageSort
                         value={form.reorderPointUnit || mainUnit.unit}
                         onChange={(e) => setForm({ ...form, reorderPointUnit: e.target.value })}
                         className="w-28 shrink-0"
@@ -978,6 +980,7 @@ export default function ProductDetailPage() {
                         data-stock-level-max-qty
                       />
                       <PillSelect
+                        noUsageSort
                         value={form.maxStockUnit || mainUnit.unit}
                         onChange={(e) => setForm({ ...form, maxStockUnit: e.target.value })}
                         className="w-28 shrink-0"

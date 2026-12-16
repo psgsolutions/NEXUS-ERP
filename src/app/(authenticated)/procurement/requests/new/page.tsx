@@ -281,6 +281,7 @@ export default function NewPurchaseRequestPage() {
                 </FormField>
                 <FormField label="ลำดับความสำคัญ" className="col-span-4">
                   <PillSelect
+                    noUsageSort
                     value={header.priority}
                     onChange={(e) => setHeader({...header, priority: e.target.value})}
                     className={cn("w-full h-8", header.priority === "urgent" ? "text-danger" : "text-nexus-teal")}
@@ -381,6 +382,7 @@ export default function NewPurchaseRequestPage() {
         <div className="flex items-center justify-between">
           <label className="text-[12px] font-bold text-white/60">รูปแบบภาษีมูลค่าเพิ่ม</label>
           <PillSelect 
+            noUsageSort
             value={vatMode} 
             onChange={(e) => handleVatModeChange(e.target.value as "exclude" | "include" | "none")}
             className="w-32 h-8 text-[12px] bg-white/[0.02] border-white/10"
@@ -393,6 +395,7 @@ export default function NewPurchaseRequestPage() {
         <div className="flex items-center justify-between">
           <label className="text-[12px] font-bold text-white/60">หัก ณ ที่จ่าย (WHT)</label>
           <PillSelect 
+            noUsageSort
             value={whtRate.toString()} 
             onChange={(e) => setWhtRate(Number(e.target.value))}
             className="w-32 h-8 text-[12px] bg-white/[0.02] border-white/10"

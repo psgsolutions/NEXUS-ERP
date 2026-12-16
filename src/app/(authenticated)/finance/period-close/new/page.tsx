@@ -139,12 +139,12 @@ export default function PeriodClosePage() {
       <FormCard title="เลือกงวดบัญชี">
         <div className="flex flex-wrap items-end gap-3">
           <FormField label="เดือน" className="w-[150px]">
-            <PillSelect value={String(sel.month)} onChange={(e) => setSel((s) => ({ ...s, month: Number(e.target.value) }))} className="w-full h-9 text-sm">
+            <PillSelect noUsageSort value={String(sel.month)} onChange={(e) => setSel((s) => ({ ...s, month: Number(e.target.value) }))} className="w-full h-9 text-sm">
               {THAI_MONTHS.map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}
             </PillSelect>
           </FormField>
           <FormField label="ปี" className="w-[110px]">
-            <PillSelect value={String(sel.year)} onChange={(e) => setSel((s) => ({ ...s, year: Number(e.target.value) }))} className="w-full h-9 text-sm">
+            <PillSelect noUsageSort value={String(sel.year)} onChange={(e) => setSel((s) => ({ ...s, year: Number(e.target.value) }))} className="w-full h-9 text-sm">
               {years.map((y) => <option key={y} value={String(y)}>{y + 543}</option>)}
             </PillSelect>
           </FormField>

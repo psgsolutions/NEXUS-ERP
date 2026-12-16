@@ -54,6 +54,7 @@ export function ChoiceInput({
       className={className}
       inputClassName={inputClassName}
       dropdownClassName={dropdownClassName}
+      usageKey={historyKey}
       customBadgeLabel={historyKey ? "ค่าใหม่" : "พิมพ์เอง"}
       customBannerMessage={
         historyKey

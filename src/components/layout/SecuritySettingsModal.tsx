@@ -27,7 +27,7 @@ export function SecuritySettingsModal({ isOpen, onClose }: { isOpen: boolean; on
     <Modal isOpen={isOpen} onClose={onClose} title="ความปลอดภัย" maxWidth="max-w-[520px]">
       <div className="p-6 space-y-4 nexus-clean-form" data-security-modal>
         <FormField label="ออกจากระบบอัตโนมัติเมื่อไม่ใช้งาน">
-          <PillSelect value={String(minutes)} onChange={(e) => setMinutes(Number(e.target.value))} className="h-9 w-full text-[14px]" aria-label="เวลาออกจากระบบอัตโนมัติ">
+          <PillSelect noUsageSort value={String(minutes)} onChange={(e) => setMinutes(Number(e.target.value))} className="h-9 w-full text-[14px]" aria-label="เวลาออกจากระบบอัตโนมัติ">
             {IDLE_CHOICES.map((m) => <option key={m} value={String(m)}>{choiceLabel(m)}{m === 30 ? " (ค่าเริ่มต้น)" : ""}</option>)}
           </PillSelect>
         </FormField>

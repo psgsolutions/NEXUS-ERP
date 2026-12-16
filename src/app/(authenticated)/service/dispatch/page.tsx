@@ -229,7 +229,7 @@ function JobForm({ initial, people, busy, onClose, onSave }: { initial: any; peo
         <Field label="เวลา"><PillInput type="time" value={f.scheduledTime || ""} onChange={(e) => set({ scheduledTime: e.target.value })} className="w-full h-9 text-sm" /></Field>
         <Field label="ใช้เวลาประมาณ (ชม.)"><PillInput type="number" value={f.estimatedHours || ""} onChange={(e) => set({ estimatedHours: e.target.value })} className="w-full h-9 text-sm font-mono" /></Field>
         <Field label="ความเร่งด่วน">
-          <PillSelect value={f.priority} onChange={(e) => set({ priority: e.target.value as JobPriority })} className="w-full h-9 text-sm">
+          <PillSelect noUsageSort value={f.priority} onChange={(e) => set({ priority: e.target.value as JobPriority })} className="w-full h-9 text-sm">
             {Object.entries(JOB_PRIORITY).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </PillSelect>
         </Field>

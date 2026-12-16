@@ -247,7 +247,7 @@ function ZoneEditor({ zone, canEdit, whCode, stock, ownerCtx, onChange, onRemove
         </Field>
         {ownerCtx.multi && (
           <Field label="บริษัทเจ้าของโซน">
-            <PillSelect value={zone.owner || INHERIT} disabled={!canEdit} onChange={(e) => onChange({ owner: e.target.value === INHERIT ? undefined : e.target.value })} className="h-9 px-4 w-[220px] text-sm">
+            <PillSelect noUsageSort value={zone.owner || INHERIT} disabled={!canEdit} onChange={(e) => onChange({ owner: e.target.value === INHERIT ? undefined : e.target.value })} className="h-9 px-4 w-[220px] text-sm">
               <option value={INHERIT}>ตามคลัง ({ownerName(ownerCtx, ownerCtx.whOwner)})</option>
               {ownerCtx.companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </PillSelect>
@@ -322,7 +322,7 @@ function RackEditor({ zone, rack, whCode, stock, canEdit, ownerCtx, onChange, on
         <Field label="ช่องต่อชั้น"><Stepper value={rack.bins} min={1} max={MAX_BINS} disabled={!canEdit} onChange={(n) => onChange({ bins: n })} /></Field>
         {ownerCtx.multi && (
           <Field label="บริษัทเจ้าของชั้นวาง">
-            <PillSelect value={rack.owner || INHERIT} disabled={!canEdit} onChange={(e) => onChange({ owner: e.target.value === INHERIT ? undefined : e.target.value })} className="h-9 px-4 w-[200px] text-sm">
+            <PillSelect noUsageSort value={rack.owner || INHERIT} disabled={!canEdit} onChange={(e) => onChange({ owner: e.target.value === INHERIT ? undefined : e.target.value })} className="h-9 px-4 w-[200px] text-sm">
               <option value={INHERIT}>ตามโซน ({ownerName(ownerCtx, zone.owner || ownerCtx.whOwner)})</option>
               {ownerCtx.companies.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </PillSelect>
@@ -342,7 +342,7 @@ function RackEditor({ zone, rack, whCode, stock, canEdit, ownerCtx, onChange, on
           {ownerCtx.multi && canEdit ? (
             <span className="flex items-center gap-2 text-[12px] text-white/60">
               กำหนดเจ้าของรายช่อง:
-              <PillSelect value={paint || PAINT_OFF} onChange={(e) => setPaint(e.target.value === PAINT_OFF ? "" : e.target.value)} className="h-8 px-3 w-[190px] text-[12px]">
+              <PillSelect noUsageSort value={paint || PAINT_OFF} onChange={(e) => setPaint(e.target.value === PAINT_OFF ? "" : e.target.value)} className="h-8 px-3 w-[190px] text-[12px]">
                 <option value={PAINT_OFF}>ปิด (คลิกเพื่อดูรหัส)</option>
                 {ownerCtx.companies.map((c) => <option key={c.id} value={c.id}>คลิกช่อง = {c.shortName}</option>)}
                 <option value="*">คลิกช่อง = ตามชั้นวาง</option>

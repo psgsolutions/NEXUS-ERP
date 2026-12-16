@@ -30,6 +30,11 @@ export async function loadProjectCosts(companyId: string, projectDocId: string):
     ...sos.docs.filter(live).map((d) => ({ ref: d.id, docNo: String(d.data().documentNo || d.id) })),
     ...jobs.docs.filter((d) => (d.data().equipment || []).some((e: any) => e.kind === "MATERIAL" && Number(e.issuedQty) > 0)).map((d) => ({ ref: String(d.data().jobNo || d.id), docNo: String(d.data().jobNo || d.id) })),
   ];
+  // ของที่ลูกค้าคืนเข้าคลังตามใบลดหนี้ของใบกำกับจากใบสั่งขายเหล่านี้ (รายการบัญชีอ้างเลขใบลดหนี้ เครดิตต้นทุนขาย = ต้นทุนลดลง)
+  const invoiceIds = Array.from(new Set(sos.docs.filter(live).map((d) => String(d.data().invoiceDocId || "")).filter(Boolean)));
+  const notes = (await Promise.all(invoiceIds.map((id) => where("cndn", "invoiceDocId", id)))).flatMap((q) => q.docs);
+  issues.push(...notes.filter((d) => d.data().stockReturned === true).map((d) => ({ ref: String(d.data().documentNo || d.id), docNo: String(d.data().documentNo || d.id) })));
+
   const stockIssueJournals = (await Promise.all(issues.map(async (x) =>
     (await where("journal_entries", "reference", x.ref)).docs.map((j) => ({ soNo: x.docNo, journal: { ...j.data(), id: j.id } }))))).flat();
 

@@ -14,6 +14,7 @@ import { auditServer } from "@/services/audit.server";
 import { CNDN_TYPE_TH, applyArDelta, arPaymentStatus } from "@/lib/cndn";
 import { todayIn } from "@/lib/datetime";
 import { getCompanySettings } from "@/lib/company-settings.server";
+import { markProjectCostStale } from "@/lib/project-costs.server";
 
 /**
  * [API-SERVER] ยกเลิกใบลดหนี้ / ใบเพิ่มหนี้
@@ -61,6 +62,7 @@ export async function POST(request: Request) {
     const factorOf = (l: any) => l.uomConversionFactor || oldUnitFactor(products.get(String(l.productId)), pre.createdAt);
 
     let result: any;
+    let projectId = ""; // ยกเลิกการรับคืนของ = ต้นทุนโครงการเปลี่ยน
     let pending: ((tx: admin.firestore.Transaction) => void) | null = null;
     const reads = async (tx: admin.firestore.Transaction) => {
       // ---- อ่าน ----
@@ -79,6 +81,7 @@ export async function POST(request: Request) {
       if (!invSnap.exists) throw new ApiAuthError(404, `ไม่พบใบกำกับภาษี ${d.invoiceNo || ""} ที่อ้างอิง`);
       const inv = invSnap.data()!;
       if (inv.isDeleted === true || String(inv.status || "").toLowerCase() === "cancelled") throw new ApiAuthError(409, `ใบกำกับภาษี ${d.invoiceNo} ถูกยกเลิกแล้ว`);
+      projectId = d.stockReturned === true ? String(inv.projectId || "") : "";
       const journalSnap = d.journalId ? await tx.get(adminDb.doc(`companies/${companyId}/journal_entries/${d.journalId}`)) : null;
       const cogsSnap = d.cogsJournalId ? await tx.get(adminDb.doc(`companies/${companyId}/journal_entries/${d.cogsJournalId}`)) : null;
 
@@ -138,6 +141,7 @@ export async function POST(request: Request) {
       await adminDb.runTransaction(async (tx) => { await reads(tx); writes(tx); });
     }
 
+    await markProjectCostStale(companyId, projectId);
     await auditServer.logUpdate(apiUser.uid, companyId, result.type === "CN" ? "CREDIT_NOTE" : "DEBIT_NOTE", result.docNo, { status: "issued" }, { status: "cancelled", reason, journal: result.journal });
     return NextResponse.json({ success: true, ...result });
   } catch (error: any) {

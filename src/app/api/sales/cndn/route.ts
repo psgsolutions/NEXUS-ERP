@@ -15,6 +15,7 @@ import { processStockMovements } from "@/lib/stock-service";
 import { isStockItem } from "@/lib/product-kind";
 import { todayIn } from "@/lib/datetime";
 import { getCompanySettings } from "@/lib/company-settings.server";
+import { markProjectCostStale } from "@/lib/project-costs.server";
 
 /**
  * [API-SERVER] ออกใบลดหนี้ / ใบเพิ่มหนี้ อ้างอิงใบกำกับภาษีเดิม
@@ -78,6 +79,7 @@ export async function POST(request: Request) {
     const cogsRef = adminDb.collection(`companies/${companyId}/journal_entries`).doc();
 
     let result: any;
+    let projectId = ""; // รับคืนของเข้าคลัง = ต้นทุนโครงการเปลี่ยน
     const reads = async (tx: admin.firestore.Transaction) => {
       // ---- อ่าน ----
       const snap = await tx.get(invRef);
@@ -175,6 +177,7 @@ export async function POST(request: Request) {
         createdBy: apiUser.uid, createdAt: now, updatedAt: now, isDeleted: false,
       });
       result.out = { id: docRef.id, docNo, invoiceNo: invNo, amount, vatAmount, totalAmount, balanceAfter, refundDue: ar.refundDue, stockReturned: returnToStock };
+      projectId = returnToStock ? String(inv.projectId || "") : "";
     };
     if (stockLines.length) {
       await processStockMovements(stockLines.map((l) => ({
@@ -186,6 +189,7 @@ export async function POST(request: Request) {
       await adminDb.runTransaction(async (tx) => { await reads(tx); writes(tx); });
     }
     result = result.out;
+    await markProjectCostStale(companyId, projectId);
 
     await auditServer.logCreate(apiUser.uid, companyId, type === "CN" ? "CREDIT_NOTE" : "DEBIT_NOTE", result.docNo, { invoice: result.invoiceNo, totalAmount: result.totalAmount, reason });
     return NextResponse.json({ success: true, type, ...result });

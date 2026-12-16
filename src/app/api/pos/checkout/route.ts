@@ -13,7 +13,7 @@ import { processPOSBatchCheckout, POSCheckoutPayload } from "@/services/posBatch
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { companyId, items, paymentMethod, cashReceived, discount, paymentRef, customer } = body as POSCheckoutPayload;
+    const { companyId, items, paymentMethod, cashReceived, discount, expectedTotal, paymentRef, customer } = body as POSCheckoutPayload;
     const apiUser = await requireApiUser(request, companyId);
     if (!can(apiUser.roles, "sales:billing")) throw new ApiAuthError(403, "ขายหน้าร้านได้เฉพาะผู้มีสิทธิ์ออกใบเสร็จ");
     const userId = apiUser.email || apiUser.uid;
@@ -43,6 +43,7 @@ export async function POST(request: Request) {
       paymentMethod,
       cashReceived,
       discount,
+      expectedTotal,
       paymentRef,
       customer,
     });

@@ -10,7 +10,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
-import { parseStatementCsv, type StatementRow } from "@/lib/subledgers";
+import { parseStatementCsv, reconcileResult, type StatementRow } from "@/lib/subledgers";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 import { thisMonthIn } from "@/lib/datetime";
 
@@ -528,10 +528,8 @@ function ReconcilePanel({ companyId, canEdit }: { companyId: string; canEdit: bo
     catch (e: any) { showAlert(e.message); } finally { setBusy(false); }
   };
   const book = result?.book;
-  const outstanding = book ? book.entries.filter((e: any) => !matchedKeys.has(e.key)) : [];
-  const unrecorded = rows.map((r, i) => ({ ...r, i })).filter((r) => !matchedRows.has(r.i));
-  const adjusted = book ? Math.round((book.closing - outstanding.reduce((s: number, e: any) => s + e.inAmount - e.outAmount, 0) + unrecorded.reduce((s, r) => s + r.amount, 0)) * 100) / 100 : 0;
-  const diff = closing === "" ? null : Math.round(((Number(closing) || 0) - adjusted) * 100) / 100;
+  const { outstanding, unrecorded, outstandingTotal, unrecordedTotal, adjusted, difference } = reconcileResult(book || { entries: [], closing: 0 }, rows, matches, closing);
+  const diff = closing === "" ? null : difference;
 
   return (
     <div className="space-y-4">
@@ -561,7 +559,7 @@ function ReconcilePanel({ companyId, canEdit }: { companyId: string; canEdit: bo
       {book && (
         <>
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            {[["ยอดตามสมุด สิ้นเดือน", book.closing], ["รายการในสมุดที่ธนาคารยังไม่ผ่าน", outstanding.reduce((s: number, e: any) => s + e.inAmount - e.outAmount, 0)], ["รายการในธนาคารที่ยังไม่บันทึก", unrecorded.reduce((s, r) => s + r.amount, 0)], ["ยอดตามสมุดหลังปรับ", adjusted]].map(([l, v]) => (
+            {[["ยอดตามสมุด สิ้นเดือน", book.closing], ["รายการในสมุดที่ธนาคารยังไม่ผ่าน", outstandingTotal], ["รายการในธนาคารที่ยังไม่บันทึก", unrecordedTotal], ["ยอดตามสมุดหลังปรับ", adjusted]].map(([l, v]) => (
               <div key={String(l)} className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3">
                 <p className="text-[12px] text-white/50 leading-normal">{l}</p>
                 <p className="text-[15px] font-bold font-mono text-white">{money(Number(v))}</p>

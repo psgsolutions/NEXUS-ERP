@@ -12,7 +12,7 @@ import { EXPENSE_ACCOUNTS } from "@/lib/payables";
 import { prepareAttachment } from "@/lib/attachments";
 import { AttachmentPicker, uploadAttachments } from "@/components/shared/AttachmentPicker";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
-import { INBOX_DOC_TYPES, INBOX_STATUS, needsSubstitute, normalizeInboxData, type InboxData, type InboxDocType, type InboxStatus } from "@/lib/expense-inbox";
+import { INBOX_DOC_TYPES, INBOX_STATUS, editInboxLine, needsSubstitute, normalizeInboxData, type InboxData, type InboxDocType, type InboxStatus } from "@/lib/expense-inbox";
 import { money, thaiDate } from "@/lib/documents/format";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 
@@ -165,7 +165,7 @@ function InboxCard({ item, canConfirm, mine, employees, projects, post, onDone, 
   const editable = open && (mine || canConfirm);
   useEffect(() => { setD(normalizeInboxData(item.data)); setDirty(false); }, [item.data]);
   const set = (patch: Partial<InboxData>) => { setD((x) => ({ ...x, ...patch })); setDirty(true); };
-  const setLine = (i: number, patch: Partial<InboxData["items"][number]>) => set({ items: d.items.map((l, j) => (j === i ? { ...l, ...patch, ...(patch.qty !== undefined || patch.unitPrice !== undefined ? { amount: Math.round(((patch.qty ?? l.qty) * (patch.unitPrice ?? l.unitPrice)) * 100) / 100 } : {}) } : l)) });
+  const setLine = (i: number, patch: Partial<InboxData["items"][number]>) => set({ items: d.items.map((l, j) => (j === i ? editInboxLine(l, patch) : l)) });
   const sum = normalizeInboxData({ ...d, subtotal: d.docType === "TAX_INVOICE" ? d.subtotal : 0, total: 0 });
 
   const run = async (label: string, fn: () => Promise<any>) => { setBusy(label); try { await fn(); } catch (e: any) { showAlert(e.message, "ไม่สำเร็จ", "error"); } finally { setBusy(""); } };

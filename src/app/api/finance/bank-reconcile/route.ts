@@ -3,7 +3,7 @@ import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
 import { can } from "@/lib/permissions";
-import { bankBook, matchStatement, type BankAccount, type StatementRow } from "@/lib/subledgers";
+import { bankBook, matchStatement, reconcileResult, type BankAccount, type StatementRow } from "@/lib/subledgers";
 import { monthEnd } from "@/lib/financial-reports";
 import { auditServer } from "@/services/audit.server";
 
@@ -64,14 +64,11 @@ export async function POST(request: Request) {
       const usedB = new Set(matches.map((m: any) => m.bookKey)), usedR = new Set(matches.map((m: any) => m.rowIndex));
       if (usedB.size !== matches.length || usedR.size !== matches.length) throw new ApiAuthError(400, "จับคู่ซ้ำ: แต่ละรายการจับคู่ได้ครั้งเดียว");
       const statementClosing = r2(Number(body.statementClosing) || 0);
-      const outstandingBook = book.entries.filter((e) => !usedB.has(e.key));
-      const unrecordedRows = rows.filter((_, i) => !usedR.has(i));
-      // ยอดตามสมุด ปรับด้วยรายการที่ธนาคารยังไม่ผ่าน และรายการในธนาคารที่ยังไม่บันทึก -> ควรเท่ายอด statement
-      const adjusted = r2(book.closing - outstandingBook.reduce((s, e) => s + e.inAmount - e.outAmount, 0) + unrecordedRows.reduce((s, r) => s + r.amount, 0));
+      const { outstanding, unrecorded, adjusted, difference } = reconcileResult(book, rows, matches, statementClosing);
       const doc = {
         companyId, bookId, month, rows, matches, statementClosing,
-        bookClosing: book.closing, adjustedBookBalance: adjusted, difference: r2(statementClosing - adjusted),
-        outstandingCount: outstandingBook.length, unrecordedCount: unrecordedRows.length,
+        bookClosing: book.closing, adjustedBookBalance: adjusted, difference,
+        outstandingCount: outstanding.length, unrecordedCount: unrecorded.length,
         reconciledBy: apiUser.uid, reconciledAt: admin.firestore.FieldValue.serverTimestamp(),
       };
       await recRef.set(doc);

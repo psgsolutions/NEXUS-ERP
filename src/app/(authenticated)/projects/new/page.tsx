@@ -1071,7 +1071,9 @@ export default function NewProjectPage() {
 
         {row(<>
           <Field label="ชื่อโครงการ" required w={320} grow>
-            <PillInput value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="เช่น จัดซื้อพร้อมติดตั้งระบบกล้องโทรทัศน์วงจรปิด อาคาร B" className="w-full h-9 text-sm font-bold" />
+            <FieldHistory k="quotation.projectName" value={projectName} onPick={setProjectName} className="w-full">
+              <PillInput value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="เช่น จัดซื้อพร้อมติดตั้งระบบกล้องโทรทัศน์วงจรปิด อาคาร B" className="w-full h-9 text-sm font-bold" />
+            </FieldHistory>
           </Field>
           <Field label={isGov ? "หน่วยงาน / ลูกค้า" : "ลูกค้า"} required w={260} grow>
             <SmartSelect

@@ -81,7 +81,7 @@ export default function CreatePayoutPage() {
       onBack={() => window.history.back()}
       actions={
         <>
-          <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-white/50" onClick={() => window.history.back()}>
+          <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-white/60" onClick={() => window.history.back()}>
             ยกเลิก
           </PillButton>
           <PillButton variant="confirm" className="h-8 px-5 font-bold text-xs" onClick={handleSave} disabled={loading}>
@@ -129,29 +129,59 @@ export default function CreatePayoutPage() {
       <FormCard
         title="รายการค่าแรงที่ดึงมา"
         cleanForm={false}
-        headerRight={<span className="text-[11px] text-white/40">ดึงรายการค่าแรงและงานบริการจากใบสั่งขาย · ใส่ยอดที่ตกลงจ่ายช่าง รายการที่เป็น 0 ไม่ถูกตั้งเบิก</span>}
+        headerRight={
+          laborItems.length > 0 ? (
+            <span className="text-[11px] font-mono text-white/50 whitespace-nowrap">
+              {laborItems.length} รายการ
+            </span>
+          ) : undefined
+        }
       >
+        <p className="text-[12px] text-white/55 leading-snug">
+          ดึงรายการค่าแรงและงานบริการจากใบสั่งขาย · ใส่ยอดที่ตกลงจ่ายช่าง รายการที่เป็น 0 ไม่ถูกตั้งเบิก
+        </p>
+
         <div className="border border-white/10 rounded-2xl overflow-hidden bg-white/[0.02] flex flex-col">
           <div className="flex gap-2 px-4 py-3 bg-white/[0.05] border-b border-white/10 text-[11px] font-semibold text-white/60">
-            <div className="w-8 text-center">ลำดับ</div>
-            <div className="flex-1">รายการ</div>
-            <div className="w-24 text-right">จำนวน</div>
-            <div className="w-32 text-right">ยอดจ่าย</div>
+            <div className="w-10 shrink-0 text-center">ลำดับ</div>
+            <div className="flex-1 min-w-0">รายการ</div>
+            <div className="w-24 shrink-0 text-right">จำนวน</div>
+            <div className="w-36 shrink-0 text-right pr-3">ยอดจ่าย</div>
           </div>
 
           <div className="flex flex-col divide-y divide-white/5">
             {laborItems.length === 0 ? (
-              <div className="py-14 text-center flex flex-col items-center justify-center gap-2">
-                 <HardHat size={32} className="text-white/10" />
-                 <span className="text-white/40 text-sm font-bold">{formData.soId ? "ใบสั่งขายนี้ไม่มีรายการค่าแรงหรืองานบริการ" : "เลือกใบสั่งขายเพื่อดึงรายการ"}</span>
+              <div className="py-12 px-4 text-center flex flex-col items-center justify-center gap-1.5">
+                <HardHat size={32} className={formData.soId ? "text-warning" : "text-white/25"} />
+                <span className={formData.soId ? "text-white/80 text-sm font-bold" : "text-white/60 text-sm font-bold"}>
+                  {formData.soId ? "ใบสั่งขายนี้ไม่มีรายการค่าแรงหรืองานบริการ" : "เลือกใบสั่งขายเพื่อดึงรายการ"}
+                </span>
+                <span className="text-xs text-white/45 max-w-md">
+                  {formData.soId
+                    ? "เลือกใบสั่งขายอื่นที่มีรายการค่าแรงหรืองานบริการเพื่อตั้งเบิก"
+                    : "ระบบจะดึงรายการค่าแรงและงานบริการจากใบสั่งขายที่เลือกมาให้กรอกยอดจ่าย"}
+                </span>
               </div>
             ) : (
               laborItems.map((item, index) => (
                 <div key={item.key} className="flex gap-2 px-4 py-2 items-center hover:bg-white/[0.02] transition-colors min-h-[40px]">
-                  <div className="w-8 text-center text-xs font-mono text-white/40">{index + 1}</div>
+                  <div className="w-10 shrink-0 text-center text-xs font-mono text-white/40">{index + 1}</div>
                   <div className="flex-1 min-w-0 truncate text-[12px] font-bold text-white" title={item.name}>{item.name}</div>
-                  <div className="w-24 text-right text-[12px] text-white/60 font-mono">{item.qty} <span className="font-sans">{item.unit}</span></div>
-                  <div className="w-32"><PillInput type="number" min={0} value={item.payoutAmount || ""} placeholder="0.00" aria-label={`ยอดจ่าย ${item.name}`} onChange={(e) => setLaborItems((cur) => cur.map((x) => (x.key === item.key ? { ...x, payoutAmount: Math.max(0, Number(e.target.value) || 0) } : x)))} className="w-full h-8 text-right font-mono text-[12px]" /></div>
+                  <div className="w-24 shrink-0 text-right truncate text-[12px] text-white/60 font-mono tabular-nums" title={`${item.qty} ${item.unit}`.trim()}>
+                    {item.qty} <span className="font-sans">{item.unit}</span>
+                  </div>
+                  <div className="w-36 shrink-0">
+                    <PillInput
+                      type="number"
+                      min={0}
+                      step="any"
+                      value={item.payoutAmount || ""}
+                      placeholder="0.00"
+                      aria-label={`ยอดจ่าย ${item.name}`}
+                      onChange={(e) => setLaborItems((cur) => cur.map((x) => (x.key === item.key ? { ...x, payoutAmount: Math.max(0, Number(e.target.value) || 0) } : x)))}
+                      className="w-full h-8 px-3 text-right font-mono tabular-nums text-[12px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    />
+                  </div>
                 </div>
               ))
             )}
@@ -169,10 +199,10 @@ export default function CreatePayoutPage() {
           <span className="font-mono text-[14px] font-bold text-white">{subTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>
         </div>
 
-        <div className="flex justify-between items-center text-red-400">
+        <div className="flex justify-between items-center text-danger">
           <span className="text-[12px] font-semibold flex flex-col gap-0.5">
             ภาษีหัก ณ ที่จ่าย
-            <span className="text-[11px] font-mono text-red-400/60 leading-none">{SUBCONTRACT_WHT_RATE}%</span>
+            <span className="text-[11px] font-mono text-danger/80 leading-none">{SUBCONTRACT_WHT_RATE}%</span>
           </span>
           <span className="font-mono text-[14px] font-bold">-{whtAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>
         </div>
@@ -180,7 +210,7 @@ export default function CreatePayoutPage() {
 
       <div className="pt-3 border-t border-white/5 text-right">
         <div className="text-[11px] font-semibold text-white/45 mb-1">ยอดจ่ายสุทธิ</div>
-        <div className="text-2xl font-mono text-cyan-400 font-black tracking-tight">{netTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</div>
+        <div className="text-2xl font-mono text-nexus-teal font-black tracking-tight">{netTotal.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</div>
       </div>
 
       <div className="pt-3 border-t border-white/5">

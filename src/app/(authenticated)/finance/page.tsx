@@ -373,7 +373,7 @@ export default function FinancePage() {
       <div className="p-5 space-y-3 max-w-[1800px] mx-auto xl:h-full">
 
       <div className="flex flex-col xl:flex-row items-start xl:items-stretch gap-4 xl:h-full">
-        <div className="flex-1 w-full min-w-0 space-y-10 xl:h-full xl:overflow-y-auto custom-scrollbar xl:pr-2">
+        <div className="flex-1 w-full min-w-0 space-y-10 xl:h-full xl:overflow-y-auto custom-scrollbar xl:pr-2 xl:-mt-1 xl:pt-1">
 
           <div className="space-y-3">
             <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">

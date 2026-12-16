@@ -26,7 +26,9 @@ import {
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { where } from "firebase/firestore";
 import { apiFetch } from "@/lib/api-client";
-import { assetBookValue, monthlyDepreciation } from "@/lib/depreciation";
+import { depreciationSummary } from "@/lib/depreciation";
+import { thisMonthIn } from "@/lib/datetime";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { formatCurrency } from "@/lib/erp-logic";
 import { useAuth } from "@/context/AuthContext";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
@@ -38,24 +40,21 @@ export default function NewAssetDepreciationPage() {
 
   const [step, setStep] = useState(1);
   // งวดค่าเสื่อม = เดือนปัจจุบัน (YYYY-MM)
-  const [period, setPeriod] = useState(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; });
+  const { timezone } = useCompanySettings();
+  const [pickedPeriod, setPeriod] = useState("");
+  const period = pickedPeriod || thisMonthIn(timezone);
   const { user, companyId: currentCompanyId } = useAuth();
   
   const { data: assets } = useRealtimeCollection("assets", currentCompanyId ? [where('companyId', '==', currentCompanyId)] : []);
 
   // สูตรเดียวกับที่ API ใช้บันทึกจริง (lib/depreciation)
-  const bookValue = assetBookValue;
-  const monthlyFor = (a: any) => (a.lastDepreciationPeriod === period ? 0 : monthlyDepreciation(a));
-  const depreciable = (assets || []).filter((a: any) => monthlyFor(a) > 0);
-
-  const totalAssets = depreciable.length;
-  const totalBookValue = (assets || []).reduce((sum: number, a: any) => sum + bookValue(a), 0);
-  const depreciationAmount = Math.round(depreciable.reduce((sum: number, a: any) => sum + monthlyFor(a), 0) * 100) / 100;
+  const summary = depreciationSummary(assets || [], period);
+  const totalAssets = summary.count;
 
   const assetSummary = {
     totalAssets,
-    totalBookValue,
-    depreciationAmount,
+    totalBookValue: summary.bookValue,
+    depreciationAmount: summary.amount,
     accountsAffected: totalAssets > 0 ? 2 : 0
   };
   const [isSaving, setIsSaving] = useState(false);
@@ -72,7 +71,7 @@ export default function NewAssetDepreciationPage() {
 
   const handleConfirm = async () => {
     if (!currentCompanyId || !user) return;
-    if (depreciable.length === 0) return void showAlert("ไม่มีสินทรัพย์ที่ต้องคิดค่าเสื่อมในงวดนี้");
+    if (summary.count === 0) return void showAlert("ไม่มีสินทรัพย์ที่ต้องคิดค่าเสื่อมในงวดนี้");
     setIsSaving(true);
     try {
       // บันทึกที่ server: คำนวณซ้ำจากข้อมูลจริง ปรับทรัพย์สิน กันประมวลผลซ้ำ และสร้างรายการบัญชี (ร่าง) ลงวันสิ้นงวด
@@ -147,7 +146,7 @@ export default function NewAssetDepreciationPage() {
                      </div>
                      <div className="text-right space-y-1">
                         <p className="text-[12px] font-semibold text-white/45">มูลค่าทางบัญชีรวมหลังหัก</p>
-                        <p className="text-2xl font-black text-white/80 font-mono tracking-tight">{formatCurrency(assetSummary.totalBookValue - assetSummary.depreciationAmount)}</p>
+                        <p className="text-2xl font-black text-white/80 font-mono tracking-tight">{formatCurrency(summary.bookValueAfter)}</p>
                      </div>
                   </div>
 

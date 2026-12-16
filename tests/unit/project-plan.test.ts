@@ -213,3 +213,20 @@ describe("SLA ในร่าง TOR/สัญญา", () => {
     expect(slaClauses(docSla(prof({ procurement: "rent" }))!).some((t) => /ค่าปรับ/.test(t))).toBe(false);
   });
 });
+
+import { planBillingAmounts } from "@/lib/project-plan";
+describe("ยอดเงินในแผนตรงกับงวดเงินที่บันทึก", () => {
+  const sum = (a: number[]) => Math.round(a.reduce((s, v) => s + v, 0) * 100) / 100;
+  const inst = (pcts: number[]) => pcts.map((payPct, i) => ({ no: i + 1, dueDay: 30 * (i + 1), payPct, points: 0, scope: "" }));
+  it("ซื้อ: รวมทุกงวดเท่ามูลค่าสัญญา เศษอยู่งวดสุดท้าย", () => {
+    const r = planBillingAmounts(prof({ procurement: "purchase", installments: inst([33.33, 33.33, 33.34]) }), 1000.01, "2027-04-01", "2027-07-01");
+    expect(r.installments).toHaveLength(3);
+    expect(sum(r.installments)).toBe(1000.01);
+    expect(r.rentMonthly).toBe(0);
+  });
+  it("เช่า: งวดติดตั้ง + ค่าเช่าทุกเดือนรวมเท่ามูลค่าสัญญา", () => {
+    const r = planBillingAmounts(prof({ procurement: "rent", installments: inst([30]) }), 1200000, "2027-04-01", "2027-07-01");
+    expect(r.installments).toEqual([360000]);
+    expect(sum([...r.installments, ...Array(11).fill(r.rentMonthly), r.rentLast])).toBe(1200000);
+  });
+});

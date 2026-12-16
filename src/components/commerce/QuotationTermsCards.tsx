@@ -8,6 +8,7 @@ import { FieldHistory } from "@/components/ui/FieldHistory";
 import { useBom } from "@/hooks/useBom";
 import { useSystemDialog } from "@/context/DialogContext";
 import { sowForLines } from "@/lib/bom-kinds";
+import { milestoneAmounts } from "@/lib/project-budget";
 import { useNumberText } from "@/hooks/useNumberText";
 
 /** งวดชำระของใบเสนอราคา (สัดส่วน % ของยอดรวม) */
@@ -57,6 +58,8 @@ export function QuotationPaymentSchedulesCard({
   className?: string;
 }) {
   const total = schedules.reduce((s, p) => s + (Number(p.percent) || 0), 0);
+  // ทุกงวดรวมเท่ายอดใบเสนอราคาพอดี (เศษสตางค์อยู่งวดสุดท้าย)
+  const amounts = milestoneAmounts(grandTotal, schedules.map((p) => Number(p.percent) || 0));
   const set = (id: string, patch: Partial<PaymentSchedule>) =>
     onSchedules(schedules.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   const addSchedule = () =>
@@ -94,7 +97,7 @@ export function QuotationPaymentSchedulesCard({
               {readOnly ? "ไม่มีการแบ่งงวดชำระ" : "คลิกเพื่อเพิ่มงวดชำระ หรือเว้นว่างหากชำระครั้งเดียว"}
             </div>
           ) : (
-            schedules.map((sch) => (
+            schedules.map((sch, i) => (
               <div
                 key={sch.id}
                 className="grid grid-cols-[minmax(0,1fr)_66px_88px_28px] items-center gap-x-1 px-1.5 py-[3px] min-h-[40px] border-b border-white/5 hover:bg-white/[0.02] transition-colors group/row"
@@ -112,7 +115,7 @@ export function QuotationPaymentSchedulesCard({
                   onChange={(next) => set(sch.id, { percent: next })}
                 />
                 <div className="text-right font-mono text-[12px] font-black text-nexus-teal whitespace-nowrap">
-                  {formatCurrency(grandTotal * ((Number(sch.percent) || 0) / 100))}
+                  {formatCurrency(amounts[i])}
                 </div>
                 <div className="flex justify-center">
                   {!readOnly && (

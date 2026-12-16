@@ -5,7 +5,7 @@ import { adminDb } from "@/lib/firebase-admin";
 import { can } from "@/lib/permissions";
 import { assertPeriodOpen } from "@/lib/period-close-service";
 import { auditServer } from "@/services/audit.server";
-import { monthlyDepreciation, assetBookValue, periodEndDate } from "@/lib/depreciation";
+import { depreciationForPeriod, assetBookValue, periodEndDate } from "@/lib/depreciation";
 import { thisMonthIn } from "@/lib/datetime";
 import { getCompanySettings } from "@/lib/company-settings.server";
 
@@ -47,8 +47,8 @@ export async function POST(request: Request) {
       const snaps = assetSnap.docs.length ? await tx.getAll(...assetSnap.docs.map((d) => d.ref)) : [];
       const now = admin.firestore.FieldValue.serverTimestamp();
       const items = snaps
-        .filter((s) => s.exists && s.data()!.isDeleted !== true && s.data()!.lastDepreciationPeriod !== period)
-        .map((s) => ({ s, a: s.data()!, amount: r2(monthlyDepreciation(s.data()!)) }))
+        .filter((s) => s.exists)
+        .map((s) => ({ s, a: s.data()!, amount: depreciationForPeriod(s.data()!, period) }))
         .filter((x) => x.amount > 0);
       if (!items.length) throw new ApiAuthError(400, "ไม่มีสินทรัพย์ที่ต้องคิดค่าเสื่อมในงวดนี้");
       const total = r2(items.reduce((sum, x) => sum + x.amount, 0));

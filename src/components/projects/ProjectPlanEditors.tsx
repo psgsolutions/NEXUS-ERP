@@ -16,6 +16,7 @@ import type { SpecChoice, SpecTemplate } from "@/lib/spec-library";
 import {
   EXPENSE_BASIS_TH, type DocSectionDef, type DocSectionKey, type ExpenseBasis, type ProjectExpense, type TimelinePhase,
 } from "@/lib/project-templates";
+import { milestoneAmounts } from "@/lib/project-budget";
 
 const baht = (n: number) => `฿${(Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -179,6 +180,7 @@ export function TimelineEditor({ phases, onChange, onRegenerate, contractValue, 
 }) {
   const update = (id: string, patch: Partial<TimelinePhase>) => onChange(phases.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   const totalWeight = r2(phases.reduce((s, p) => s + (Number(p.weight) || 0), 0));
+  const amounts = milestoneAmounts(contractValue, phases.map((p) => Number(p.weight) || 0));
   const weightOk = phases.length === 0 || Math.abs(totalWeight - 100) <= 0.01;
   const outOfRange = (p: TimelinePhase) => (startDate && p.startDate < startDate) || (endDate && p.endDate > endDate);
   // จอเล็ก (13") ซ่อนคอลัมน์ลำดับ/จำนวนวัน เพื่อให้แถวเดียวพอดีการ์ดโดยไม่ต้องเลื่อน
@@ -211,7 +213,7 @@ export function TimelineEditor({ phases, onChange, onRegenerate, contractValue, 
             <PillInput type="date" value={p.endDate} onChange={(e) => update(p.id, { endDate: e.target.value })} className={cn("h-9 text-[12px] font-mono px-3", (p.endDate < p.startDate || outOfRange(p)) && "border-warning/50")} />
             <span className="text-[12px] font-mono text-white/70 text-right hidden 2xl:block">{daysBetween(p.startDate, p.endDate) || "-"}</span>
             <NumCell value={p.weight} kind="pct" onChange={(v) => update(p.id, { weight: Math.min(100, v) })} suffix="%" />
-            <span className="text-[12px] font-mono text-white text-right whitespace-nowrap">{baht((contractValue * (Number(p.weight) || 0)) / 100)}</span>
+            <span className="text-[12px] font-mono text-white text-right whitespace-nowrap">{baht(amounts[i])}</span>
             <button type="button" onClick={() => onChange(phases.filter((x) => x.id !== p.id))} className="p-1 text-white/40 hover:text-danger justify-self-end" title="ลบงวดงาน"><Trash2 size={15} /></button>
           </div>
         ))}

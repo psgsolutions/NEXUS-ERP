@@ -1,26 +1,27 @@
 'use client';
 
 import { useSystemDialog } from "@/context/DialogContext";
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useRealtimeCollection } from '@/hooks/useRealtimeCollection';
 import { DocumentPageHeader, FormCard, FormField, PillInput, PillButton, PillTextarea } from '@/components/ui/Base';
 import { Save, HardHat, FileText } from 'lucide-react';
-import { db } from '@/lib/firebase-client';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useAuth } from '@/context/AuthContext';
 import { apiFetch } from "@/lib/api-client";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
-import { DocumentStepper } from "@/components/ui/DocumentStepper";
+import { canViewCost } from "@/lib/permissions";
+import { SUBCONTRACT_WHT_RATE, isPayoutOrder, payoutLinesOf, payoutOrderNo, payoutSummary, type PayoutLine } from "@/lib/subcontract-payout";
 import { FieldHistory } from "@/components/ui/FieldHistory";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 
 export default function CreatePayoutPage() {
   const { showAlert } = useSystemDialog();
-  const { user, companyId } = useAuth();
+  const { companyId, roles } = useAuth();
   const currentCompanyId = companyId || "";
 
   const { data: salesOrders } = useRealtimeCollection(currentCompanyId ? `companies/${currentCompanyId}/sales_orders` : '');
   
+  const orders = useMemo(() => salesOrders.filter(isPayoutOrder), [salesOrders]);
+
   const [formData, setFormData] = useState({
     soId: '',
     soCode: '',
@@ -29,41 +30,20 @@ export default function CreatePayoutPage() {
     remarks: ''
   });
 
-  const [laborItems, setLaborItems] = useState<any[]>([]);
+  const [laborItems, setLaborItems] = useState<PayoutLine[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const handleSoChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const selectedSoId = e.target.value;
-    const so = salesOrders.find(s => s.id === selectedSoId);
-    
-    if (so) {
-      setFormData(prev => ({
-        ...prev,
-        soId: so.id,
-        soCode: so.soCode
-      }));
-
-      // Pull only labor items
-      if (so.items && Array.isArray(so.items)) {
-        const labor = so.items.filter((i: any) => i.isLabor === true || i.subjectToWHT === true);
-        setLaborItems(labor.map((i: any) => ({
-          ...i,
-          payoutAmount: i.total // default payout is the total billed, can be adjusted in real system
-        })));
-      }
-    } else {
-      setFormData(prev => ({ ...prev, soId: '', soCode: '' }));
-      setLaborItems([]);
-    }
+  const handleSoChange = (soId: string) => {
+    const so = orders.find((s: any) => s.id === soId);
+    setFormData((prev) => ({ ...prev, soId: so ? so.id : "", soCode: so ? payoutOrderNo(so) : "" }));
+    setLaborItems(so ? payoutLinesOf(so, canViewCost(roles)) : []);
   };
 
-  const subTotal = laborItems.reduce((sum, item) => sum + (item.payoutAmount || 0), 0);
-  const whtAmount = subTotal * 0.03;
-  const netTotal = subTotal - whtAmount;
+  const { subTotal, whtAmount, net: netTotal } = payoutSummary(laborItems);
 
   const handleSave = async () => {
-    if (!formData.soId || !formData.subcontractorName || laborItems.length === 0) {
-      showAlert("กรุณาเลือกอ้างอิง SO, ระบุชื่อซับคอนแทรคเตอร์ และต้องมีรายการค่าแรงอย่างน้อย 1 รายการ", "ข้อมูลไม่ครบ", "warning");
+    if (!formData.soId || !formData.subcontractorName || subTotal <= 0) {
+      showAlert("กรุณาเลือกอ้างอิง SO, ระบุชื่อซับคอนแทรคเตอร์ และใส่ยอดจ่ายอย่างน้อย 1 รายการ", "ข้อมูลไม่ครบ", "warning");
       return;
     }
     
@@ -73,7 +53,7 @@ export default function CreatePayoutPage() {
       const res = await apiFetch("/api/finance/expenses", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ companyId: currentCompanyId, action: "subcontract", soId: formData.soId, soCode: formData.soCode, subcontractorName: formData.subcontractorName, subcontractorTaxId: formData.subcontractorTaxId, remarks: formData.remarks, items: laborItems.map((it: any) => ({ description: it.description || it.name || it.taskName || "ค่าแรง", payoutAmount: it.payoutAmount })) }),
+        body: JSON.stringify({ companyId: currentCompanyId, action: "subcontract", soId: formData.soId, soCode: formData.soCode, subcontractorName: formData.subcontractorName, subcontractorTaxId: formData.subcontractorTaxId, remarks: formData.remarks, items: laborItems.filter((it) => it.payoutAmount > 0).map((it) => ({ description: it.name, payoutAmount: it.payoutAmount })) }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.error || "บันทึกไม่สำเร็จ");
@@ -81,9 +61,9 @@ export default function CreatePayoutPage() {
       // Reset form
       setLaborItems([]);
       setFormData({ soId: '', soCode: '', subcontractorName: '', subcontractorTaxId: '', remarks: '' });
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      showAlert("เกิดข้อผิดพลาดในการบันทึก", "เกิดข้อผิดพลาด", "error");
+      showAlert(err?.message || "เกิดข้อผิดพลาดในการบันทึก", "เกิดข้อผิดพลาด", "error");
     } finally {
       setLoading(false);
     }
@@ -117,7 +97,7 @@ export default function CreatePayoutPage() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <FormCard title="อ้างอิงเอกสาร" icon={<FileText size={15} />}>
           <FormField label="อ้างอิงใบสั่งขาย" required>
-            <SmartSelect allowCustom={false} inputClassName="h-9" value={formData.soId} onChange={(v) => handleSoChange({ target: { value: v } } as React.ChangeEvent<HTMLSelectElement>)} placeholder="พิมพ์เลขใบสั่งขายหรือชื่อลูกค้า" options={salesOrders.map((so) => ({ value: so.id, label: `${so.soCode} : ${so.customerName}` }))} />
+            <SmartSelect allowCustom={false} inputClassName="h-9" value={formData.soId} onChange={handleSoChange} placeholder="พิมพ์เลขใบสั่งขายหรือชื่อลูกค้า" options={orders.map((so: any) => ({ value: so.id, label: `${payoutOrderNo(so)} : ${so.customerName || "-"}` }))} />
           </FormField>
         </FormCard>
 
@@ -149,29 +129,29 @@ export default function CreatePayoutPage() {
       <FormCard
         title="รายการค่าแรงที่ดึงมา"
         cleanForm={false}
-        headerRight={<span className="text-[11px] text-white/40">ระบบดึงเฉพาะรายการสินค้าที่ตั้งค่าเป็น &ldquo;ค่าแรง&rdquo; จากใบสั่งขายเท่านั้น</span>}
+        headerRight={<span className="text-[11px] text-white/40">ดึงรายการค่าแรงและงานบริการจากใบสั่งขาย · ใส่ยอดที่ตกลงจ่ายช่าง รายการที่เป็น 0 ไม่ถูกตั้งเบิก</span>}
       >
         <div className="border border-white/10 rounded-2xl overflow-hidden bg-white/[0.02] flex flex-col">
           <div className="flex gap-2 px-4 py-3 bg-white/[0.05] border-b border-white/10 text-[11px] font-semibold text-white/60">
             <div className="w-8 text-center">ลำดับ</div>
             <div className="flex-1">รายการ</div>
             <div className="w-24 text-right">จำนวน</div>
-            <div className="w-32 text-right">ยอดเงิน</div>
+            <div className="w-32 text-right">ยอดจ่าย</div>
           </div>
 
           <div className="flex flex-col divide-y divide-white/5">
             {laborItems.length === 0 ? (
               <div className="py-14 text-center flex flex-col items-center justify-center gap-2">
                  <HardHat size={32} className="text-white/10" />
-                 <span className="text-white/40 text-sm font-bold">ไม่พบข้อมูลค่าแรงในระบบ</span>
+                 <span className="text-white/40 text-sm font-bold">{formData.soId ? "ใบสั่งขายนี้ไม่มีรายการค่าแรงหรืองานบริการ" : "เลือกใบสั่งขายเพื่อดึงรายการ"}</span>
               </div>
             ) : (
               laborItems.map((item, index) => (
-                <div key={item.id} className="flex gap-2 px-4 py-2 items-center hover:bg-white/[0.02] transition-colors min-h-[40px]">
+                <div key={item.key} className="flex gap-2 px-4 py-2 items-center hover:bg-white/[0.02] transition-colors min-h-[40px]">
                   <div className="w-8 text-center text-xs font-mono text-white/40">{index + 1}</div>
-                  <div className="flex-1 text-[12px] font-bold text-white">{item.name}</div>
+                  <div className="flex-1 min-w-0 truncate text-[12px] font-bold text-white" title={item.name}>{item.name}</div>
                   <div className="w-24 text-right text-[12px] text-white/60 font-mono">{item.qty} <span className="font-sans">{item.unit}</span></div>
-                  <div className="w-32 text-right font-mono text-[12px] text-cyan-400 font-bold">{item.payoutAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</div>
+                  <div className="w-32"><PillInput type="number" min={0} value={item.payoutAmount || ""} placeholder="0.00" aria-label={`ยอดจ่าย ${item.name}`} onChange={(e) => setLaborItems((cur) => cur.map((x) => (x.key === item.key ? { ...x, payoutAmount: Math.max(0, Number(e.target.value) || 0) } : x)))} className="w-full h-8 text-right font-mono text-[12px]" /></div>
                 </div>
               ))
             )}
@@ -192,7 +172,7 @@ export default function CreatePayoutPage() {
         <div className="flex justify-between items-center text-red-400">
           <span className="text-[12px] font-semibold flex flex-col gap-0.5">
             ภาษีหัก ณ ที่จ่าย
-            <span className="text-[11px] font-mono text-red-400/60 leading-none">3.00%</span>
+            <span className="text-[11px] font-mono text-red-400/60 leading-none">{SUBCONTRACT_WHT_RATE}%</span>
           </span>
           <span className="font-mono text-[14px] font-bold">-{whtAmount.toLocaleString('th-TH', { minimumFractionDigits: 2 })}</span>
         </div>

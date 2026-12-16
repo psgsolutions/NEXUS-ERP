@@ -11,7 +11,8 @@ import { priorResult, rememberResult, requestKeyOf } from "@/lib/idempotency.ser
 import { resolveBankTarget, writeCheque } from "@/lib/bank-cheque.server";
 import { vatPortionOfPayment } from "@/lib/project-billing";
 import { sellerSnapshot } from "@/lib/documents/seller.server";
-import { fromSatang, prorateSatang, roundBaht, toSatang, whtOf } from "@/lib/money";
+import { roundBaht } from "@/lib/money";
+import { settlementLine } from "@/lib/settlement";
 import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
@@ -111,8 +112,7 @@ export async function POST(request: Request) {
         // ภาษีหัก ณ ที่จ่าย คิดจากยอดก่อน VAT ตามสัดส่วนที่ชำระ
         const whtRate = whtRates.includes(Number(raw.whtRate)) ? Number(raw.whtRate) : 0;
         const subTotal = Number(inv.subTotal) || grandTotal;
-        const whtBase = grandTotal > 0 ? fromSatang(prorateSatang(toSatang(amount), toSatang(subTotal), toSatang(grandTotal))) : amount;
-        const whtAmount = whtOf(whtBase, whtRate);
+        const { preVat: whtBase, whtAmount } = settlementLine({ total: grandTotal, subTotal, amount, whtRate });
 
         const paidAfter = round2(paidBefore + amount);
         // ลดจากยอดค้างปัจจุบัน (รวมผลของใบลดหนี้/ใบเพิ่มหนี้แล้ว) ไม่คำนวณใหม่จากยอดรวมใบกำกับ

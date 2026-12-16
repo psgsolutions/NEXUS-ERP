@@ -12,6 +12,8 @@ import { InfoTip, WhatHappens } from "@/components/guide/Guidance";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
+import { roundBaht } from "@/lib/money";
+import { defaultExpenseWhtRate, settlementLine } from "@/lib/settlement";
 import { can } from "@/lib/permissions";
 import { toMillis } from "@/lib/dashboard-metrics";
 import { expenseAccountOf, payeeKeyOf } from "@/lib/payables";
@@ -27,7 +29,7 @@ const METHODS: { id: Method; label: string; icon: React.ReactNode; account: stri
   { id: "CASH", label: "เงินสด", icon: <Banknote size={14} />, account: "1111-00 เงินสด" },
 ];
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
+const round2 = roundBaht;
 const baht = (n: number) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const thDate = (v: any) => {
   const ms = toMillis(v);
@@ -46,6 +48,7 @@ interface Payable {
   dueMs: number;
   certWhtRate: number | null; // มีหนังสือรับรองหัก ณ ที่จ่ายแล้ว
   certWhtAmount: number;
+  defaultWhtRate: number; // อัตราเริ่มต้น (ค่าแรงช่าง / ตามใบสั่งซื้อ)
   debitLabel: string;
   apPosted: boolean; // บันทึกใบกำกับภาษีซื้อแล้ว (ตั้งหนี้เต็มจำนวน)
 }
@@ -85,12 +88,13 @@ function PaymentForm() {
           dueMs: toMillis(e.dueDate),
           certWhtRate: hasCert ? Number(e.whtRate) || (subTotal > 0 ? Math.round((Number(e.whtAmount) / subTotal) * 100) : 0) : null,
           certWhtAmount: Number(e.whtAmount) || 0,
+          defaultWhtRate: defaultExpenseWhtRate(e, whtRates),
           debitLabel: isPo || apPosted ? "2111-00 เจ้าหนี้การค้า" : `${acct.code} ${acct.name}`,
           apPosted,
         };
       })
       .filter((p) => p.balance > 0.009),
-    [expenses]
+    [expenses, whtRates]
   );
 
   const payeeOptions = useMemo(() => {
@@ -127,7 +131,7 @@ function PaymentForm() {
     const p = payables.find((x) => x.docId === preset);
     if (p) {
       setPayeeKey(p.payeeKey);
-      setLines({ [p.docId]: { selected: true, amount: String(p.balance), whtRate: 0 } });
+      setLines({ [p.docId]: { selected: true, amount: String(p.balance), whtRate: p.defaultWhtRate } });
     }
   }, [preset, payables, payeeKey]);
 
@@ -135,19 +139,17 @@ function PaymentForm() {
     () => payables.filter((p) => p.payeeKey === payeeKey).sort((a, b) => (a.dueMs || 0) - (b.dueMs || 0)),
     [payables, payeeKey]
   );
-  const lineOf = (p: Payable): LineState => lines[p.docId] || { selected: false, amount: String(p.balance), whtRate: 0 };
+  const lineOf = (p: Payable): LineState => lines[p.docId] || { selected: false, amount: String(p.balance), whtRate: p.defaultWhtRate };
   const setLine = (p: Payable, patch: Partial<LineState>) => setLines((prev) => ({ ...prev, [p.docId]: { ...lineOf(p), ...patch } }));
 
   const computed = useMemo(() => items.map((p) => {
     const l = lineOf(p);
     const amount = round2(Math.max(0, Number(l.amount) || 0));
-    const fraction = p.total > 0 ? amount / p.total : 1;
-    const preVat = round2(p.subTotal * fraction);
-    const whtAmount = p.certWhtRate !== null ? round2(p.certWhtAmount * fraction) : round2(preVat * (l.whtRate / 100));
+    const { preVat, vat: lineVat, whtAmount, net } = settlementLine({ total: p.total, subTotal: p.subTotal, amount, whtRate: l.whtRate, certWhtAmount: p.certWhtRate !== null ? p.certWhtAmount : null });
     // บันทึกใบกำกับแล้ว: ภาษีซื้อลงไปแล้ว ตอนจ่ายล้างเจ้าหนี้เต็มจำนวน
-    const vat = p.apPosted ? 0 : round2(amount - preVat);
+    const vat = p.apPosted ? 0 : lineVat;
     const debitAmount = p.apPosted ? amount : preVat;
-    return { p, l, amount, preVat, vat, debitAmount, whtAmount, net: round2(amount - whtAmount), over: amount > p.balance + 0.009 };
+    return { p, l, amount, preVat, vat, debitAmount, whtAmount, net, over: amount > p.balance + 0.009 };
   }), [items, lines]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chosen = computed.filter((c) => c.l.selected);

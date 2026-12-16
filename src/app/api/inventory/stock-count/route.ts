@@ -10,6 +10,8 @@ import { groupIdOfCompany } from "@/lib/company-group.server";
 import { nexusSequenceServer } from "@/lib/sequence-server";
 import { assertPeriodOpen } from "@/lib/period-close-service";
 import { todayIn } from "@/lib/datetime";
+import { roundBaht } from "@/lib/money";
+import { countDiffValue } from "@/lib/stock-status";
 import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
@@ -22,7 +24,7 @@ import { getCompanySettings } from "@/lib/company-settings.server";
  *      ใบตรวจนับเก็บที่ companies/{id}/stock_counts/{SC…} (ยอดในระบบ ยอดนับ ผลต่าง มูลค่า) แก้/ลบไม่ได้
  */
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
-const r2 = (n: number) => Math.round(n * 100) / 100;
+const r2 = roundBaht;
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
 
 export async function POST(request: Request) {
@@ -66,8 +68,7 @@ export async function POST(request: Request) {
     const moves: StockMovement[] = rows.filter((r) => r.diff !== 0).map((r) => ({
       productId: r.productId, type: r.diff > 0 ? "IN" : "OUT", quantity: Math.abs(r.diff), unitCost: r.unitCost, skipGl: true, userId: apiUser.uid, companyId,
     }));
-    const shortValue = r2(-rows.filter((r) => r.value < 0).reduce((s, r) => s + r.value, 0));
-    const overValue = r2(rows.filter((r) => r.value > 0).reduce((s, r) => s + r.value, 0));
+    const { shortValue, overValue } = countDiffValue(rows.map((r) => ({ diff: r.diff, unitCost: info.get(r.productId)!.wac })));
 
     const scNo = await nexusSequenceServer("SC", companyId);
     const scRef = adminDb.doc(`companies/${companyId}/stock_counts/${scNo}`);

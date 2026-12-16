@@ -53,6 +53,7 @@ import { createExpenseFromPO, createWHTFromExpense } from "@/lib/procurement-ser
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { useSuppliers } from "@/hooks/useCustomers";
 import { normalizePoStatus } from "@/lib/procurement-status";
+import { sumBaht, topSums } from "@/lib/money";
 import { SecureDeleteAction } from "@/components/ui/SecureDeleteAction";
 import { DocumentPdfModal, DocumentPrintButton } from "@/components/documents/DocumentPdfViewer";
 import { useSystemDialog } from "@/context/DialogContext";
@@ -60,8 +61,6 @@ import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 
 import { SupplierModal } from "@/components/commerce/SupplierModal";
-import { PurchaseRequestModal } from "@/components/commerce/PurchaseRequestModal";
-import { ExpenseModal } from "@/components/commerce/ExpenseModal";
 import { WHTModal } from "@/components/commerce/WHTModal";
 import { useUrlTab } from "@/hooks/useUrlTab";
 import { addDays, dateKeyIn, thisMonthIn } from "@/lib/datetime";
@@ -144,22 +143,20 @@ export default function ProcurementPage() {
   });
   // ตัวเลขหัวหน้า (ข้อมูลจริง): ยอดสั่งซื้อเดือนนี้, ใบสั่งซื้อรอรับสินค้า, เอกสารรออนุมัติ
   const thisMonth = thisMonthIn();
-  const poMonthTotal = initialPOs
+  const poMonthTotal = sumBaht(initialPOs
     .filter((po: any) => po.normalizedStatus !== "CANCELLED" && !po.isSample && toDay(po.poDate || po.orderDate || po.createdAt).startsWith(thisMonth))
-    .reduce((sum: number, po: any) => sum + po.totalAmount, 0);
+    .map((po: any) => po.totalAmount));
   const poAwaitingReceipt = initialPOs.filter((po: any) => ["APPROVED", "PARTIAL_RECEIVED"].includes(po.normalizedStatus)).length;
   const pendingApprovals = initialPOs.filter((po: any) => po.normalizedStatus === "PENDING_APPROVAL").length + initialPRs.filter((pr: any) => pr.status === "pending").length;
   const compactTHB = (n: number) => `฿${n >= 1_000_000 ? (n / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1_000 ? (n / 1_000).toFixed(0) + "K" : n.toFixed(0)}`;
   const [expensesList, setExpensesList] = useState<any[]>([]);
   const yearAgo = addDays(today, -365);
-  const topSuppliers = Object.entries(initialPOs
+  const topSuppliers = topSums(initialPOs
     .filter((po: any) => po.normalizedStatus !== "CANCELLED" && !po.isSample && toDay(po.poDate || po.orderDate || po.createdAt) >= yearAgo)
-    .reduce((m: Record<string, number>, po: any) => { m[po.vendor] = (m[po.vendor] || 0) + po.totalAmount; return m; }, {}))
-    .sort((x, y) => y[1] - x[1]).slice(0, 5);
-  const topPayables = Object.entries(expensesList
+    .map((po: any) => [po.vendor, po.totalAmount]));
+  const topPayables = topSums(expensesList
     .filter((e: any) => !e.isSample && e.isDeleted !== true && !String(e.status || "").startsWith("Paid"))
-    .reduce((m: Record<string, number>, e: any) => { const k = e.supplierName || e.vendor || e.employeeName || "-"; m[k] = (m[k] || 0) + Number(e.balance ?? e.totalAmount ?? 0); return m; }, {}))
-    .filter(([, v]) => v > 0).sort((x, y) => y[1] - x[1]).slice(0, 5);
+    .map((e: any) => [e.supplierName || e.vendor || e.employeeName || "-", e.balance ?? e.totalAmount]));
   const [whtList, setWhtList] = useState<any[]>([]);
 
   React.useEffect(() => {

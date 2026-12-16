@@ -3,7 +3,7 @@
  * กติกาส่วนลดบรรทัด: discountType "AMOUNT" = บาทต่อบรรทัด · ค่าอื่นหรือว่าง = % (ตรงกับ server, PDF และ doc-totals)
  * คิดเป็นสตางค์ผ่าน money.ts · ส่วนลดไม่ติดลบและไม่เกินยอดบรรทัด · หัวข้อกลุ่ม = 0
  */
-import { fromSatang, percentOfSatang, toSatang } from "@/lib/money";
+import { fromSatang, percentOfSatang, roundBaht, sumBaht, toSatang } from "@/lib/money";
 
 export type LineDiscountType = "PERCENT" | "AMOUNT";
 
@@ -20,6 +20,15 @@ export interface LineAmountInput {
   isGroupHeader?: boolean;
   discountType?: unknown;
   discountValue?: unknown;
+}
+
+/** ยอดรวมของหลายบรรทัด (จำนวน × ราคาหรือต้นทุนต่อหน่วย ปัดสตางค์รายบรรทัดแล้วรวม) */
+export const linesTotal = (lines: { qty: unknown; price: unknown }[]): number => sumBaht(lines.map((l) => roundBaht(n(l.qty) * n(l.price))));
+
+/** % กำไรขั้นต้นจากราคาขาย (ไม่ปัด) · ไม่มีราคาขาย = null */
+export function grossMarginPct(price: unknown, cost: unknown): number | null {
+  const p = n(price);
+  return p > 0 ? ((p - n(cost)) / p) * 100 : null;
 }
 
 /** ราคาต่ำกว่าราคามาตรฐานเกิน warnPct % หรือไม่ (ราคาก่อน VAT ทั้งคู่ · ไม่มีราคาใดราคาหนึ่ง = ไม่เตือน) */

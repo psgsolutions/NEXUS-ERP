@@ -13,6 +13,7 @@ import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
 import { createLaborRate } from "@/lib/labor-rate-client";
 import { materialUnitCost } from "@/lib/ref-prices";
+import { linesTotal } from "@/lib/line-amounts";
 import { productUnitChain, rateOf, unitsEnabled } from "@/lib/product-units";
 import { addKitMaterials, isLaborItem, matQty, matUnit, setMatQty, setMatUnit, recipeCost, recipeDetails, recipeMargin, suggestServicePrice, SERVICE_MARGIN, type RecipeLabor, type RecipeMaterial, type ServiceRecipe } from "@/lib/service-recipe";
 import { FieldHistory } from "@/components/ui/FieldHistory";
@@ -52,7 +53,7 @@ export function draftFromRecipe(r: ServiceRecipe | null | undefined, fallbackUni
   const labors = r?.labors?.length ? r.labors : r?.laborCost ? [{ name: "ค่าแรง", qty: 1, rate: r.laborCost, unit: r.unit || fallbackUnit }] : [];
   return { unit: r?.unit || fallbackUnit, labors: labors.map((l) => ({ ...l })), materials: (r?.materials || []).map((m) => ({ ...m })) };
 }
-export const recipeFromDraft = (d: RecipeDraft): ServiceRecipe => ({ unit: d.unit, laborCost: d.labors.reduce((t, l) => t + l.qty * l.rate, 0), labors: d.labors, materials: d.materials });
+export const recipeFromDraft = (d: RecipeDraft): ServiceRecipe => ({ unit: d.unit, laborCost: linesTotal(d.labors.map((l) => ({ qty: l.qty, price: l.rate }))), labors: d.labors, materials: d.materials });
 
 /**
  * ตัวแก้สูตรงานบริการ/งานติดตั้ง (ใช้ทั้งหน้าสร้างงานบริการและการ์ดในหน้าสินค้า)

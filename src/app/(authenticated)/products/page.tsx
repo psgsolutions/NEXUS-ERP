@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRealtimeCollection } from '@/hooks/useRealtimeCollection';
 import { useProducts } from "@/hooks/useProducts";
+import { stockValueTotal } from "@/lib/stock-status";
 import { PillButton, NexusTable, NexusTableRow, NexusTableCell, NexusSearchInput, GlassCard, PillTabs } from '@/components/ui/Base';
 import { Plus, Package, Box, Wrench, ShieldAlert } from 'lucide-react';
 import NexusPageLayout from '@/components/layout/NexusPageLayout';
@@ -27,7 +28,7 @@ export default function ProductsPage() {
   const productCount = products.filter(p => p.type === 'PRODUCT').length;
   const laborCount = products.filter(p => p.type === 'LABOR').length;
   const whtCount = products.filter(p => p.whtRate && p.whtRate > 0).length;
-  const totalStockValue = products.reduce((sum, p) => sum + ((p.stock || 0) * (p.costPrice || 0)), 0);
+  const totalStockValue = stockValueTotal(products);
 
   // Filter logic
   const filteredProducts = products.filter(p => {

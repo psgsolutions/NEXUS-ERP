@@ -99,6 +99,7 @@ import { billingTimeline, checkPlan, docPlan, docSla, EMPTY_TEMPLATE, generatePl
 import { todayIn } from "@/lib/datetime";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { sumBaht, vatOf } from "@/lib/money";
+import { lineAmounts } from "@/lib/line-amounts";
 
 const STEPS = [
   { title: "ข้อมูลโครงการ" },
@@ -1029,7 +1030,7 @@ export default function NewProjectPage() {
                 <span className={cn("w-4 h-4 rounded border flex items-center justify-center", on ? "bg-nexus-teal border-nexus-teal text-black" : "border-white/30")}>{on && <Check size={11} />}</span>
                 <span className="truncate" title={e.name}>{e.name}</span>
                 <span className="text-right font-mono">{e.qty.toLocaleString("th-TH")} {e.unit}</span>
-                <span className="text-right font-mono">{baht(e.qty * e.unitPrice)}</span>
+                <span className="text-right font-mono">{baht(lineAmounts({ qty: e.qty, price: e.unitPrice }).gross)}</span>
               </button>
             );
           })}

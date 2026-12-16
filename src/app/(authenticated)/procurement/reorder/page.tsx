@@ -9,6 +9,7 @@ import { useSystemDialog } from "@/context/DialogContext";
 import { useSuppliers } from "@/hooks/useCustomers";
 import { apiFetch } from "@/lib/api-client";
 import { groupBySupplier, type ReorderLine } from "@/lib/reorder";
+import { linesTotal } from "@/lib/line-amounts";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 
 /**
@@ -57,7 +58,7 @@ export default function ReorderPage() {
   const groups = useMemo(() => groupBySupplier(lines || []), [lines]);
   const n = (l: ReorderLine) => Number(pick[l.productId]) || 0;
   const chosen = useMemo(() => (lines || []).filter((l) => n(l) > 0), [lines, pick]); // eslint-disable-line react-hooks/exhaustive-deps
-  const total = chosen.reduce((s, l) => s + n(l) * l.unitCost, 0);
+  const total = linesTotal(chosen.map((l) => ({ qty: n(l), price: l.unitCost })));
   // ผู้ขายที่จะใช้ของแต่ละกลุ่ม (เลือกใหม่ได้) → ใบสั่งซื้อละผู้ขาย
   const supplierFor = (g: { supplierId: string; supplierName: string }) => supOf[keyOf(g)] ?? g.supplierId;
   const poPlan = useMemo(() => {
@@ -129,7 +130,7 @@ export default function ReorderPage() {
           const k = keyOf(g);
           const sid = supplierFor(g);
           const sel = g.lines.filter((l) => n(l) > 0);
-          const sub = sel.reduce((s, l) => s + n(l) * l.unitCost, 0);
+          const sub = linesTotal(sel.map((l) => ({ qty: n(l), price: l.unitCost })));
           const allOn = sel.length === g.lines.length;
           return (
             <div key={k} data-supplier-group={g.supplierId || "none"}><GlassCard className="p-0 overflow-hidden">

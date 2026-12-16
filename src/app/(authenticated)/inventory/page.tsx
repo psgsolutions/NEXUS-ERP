@@ -1,6 +1,9 @@
 "use client";
 
-import { STOCK_STATE_BADGE, STOCK_STATE_LABEL, stockState, stockValue } from "@/lib/stock-status";
+import { STOCK_STATE_BADGE, STOCK_STATE_LABEL, stockState, stockValue, stockValueTotal } from "@/lib/stock-status";
+import { kitLine, kitMarginPct, kitTotals } from "@/lib/kit-calc";
+import { assetBookValue } from "@/lib/depreciation";
+import { sumBaht } from "@/lib/money";
 import React, { useState, useEffect, useMemo } from "react";
 import { 
   Package, 
@@ -101,8 +104,6 @@ function CreateKitModal({ isOpen, onClose, products, onSave }: CreateKitModalPro
 
   if (!isOpen) return null;
 
-  let aggregateCost = 0;
-  let aggregatePrice = 0;
   const componentsList: any[] = [];
   const selectedProducts: any[] = [];
 
@@ -110,10 +111,7 @@ function CreateKitModal({ isOpen, onClose, products, onSave }: CreateKitModalPro
     if (qty <= 0) return;
     const prod = products.find(p => p.id === prodId);
     if (prod) {
-      const cost = prod.pricing?.costWAC || 0;
-      const price = prod.pricing?.priceProject || prod.pricing?.pricePOS || cost * 1.3;
-      aggregateCost += cost * qty;
-      aggregatePrice += price * qty;
+      const { cost, price } = kitLine(prod, qty);
       componentsList.push({
         productId: prod.id,
         name: prod.name,
@@ -125,6 +123,7 @@ function CreateKitModal({ isOpen, onClose, products, onSave }: CreateKitModalPro
       selectedProducts.push({ ...prod, qty });
     }
   });
+  const { cost: aggregateCost, price: aggregatePrice } = kitTotals(componentsList);
 
   const handleQtyChange = (prodId: string, delta: number) => {
     setSelectedItems(prev => {
@@ -436,7 +435,7 @@ export default function InventoryPage() {
 
   // Metric summaries (compact design to place directly on the header plane)
   const totalQty = products.reduce((acc, curr) => acc + (curr.stockStatus?.onHand || 0), 0);
-  const totalCost = products.reduce((acc, curr) => acc + stockValue(curr), 0);
+  const totalCost = stockValueTotal(products);
   // ใกล้หมด/หมด ตามจุดสั่งซื้อซ้ำรายสินค้า (ไม่นับงานบริการ) · รายการที่มีสต็อก
   const lowStockCount = products.filter((p) => ["low", "out"].includes(stockState(p))).length;
   const inStockCount = products.filter((p) => (p.stockStatus?.onHand || 0) > 0).length;
@@ -770,7 +769,7 @@ export default function InventoryPage() {
                             <NexusTableCell className="w-full font-bold text-white group-hover:text-nexus-blue transition-colors text-sm">{asset.name}</NexusTableCell>
                             <NexusTableCell className="w-[1%] whitespace-nowrap text-center text-xs font-bold text-white/40 uppercase">{asset.category}</NexusTableCell>
                             <NexusTableCell className="w-[1%] whitespace-nowrap text-center text-xs font-bold text-white/60">{asset.custodian}</NexusTableCell>
-                            <NexusTableCell className="w-[1%] whitespace-nowrap text-right font-bold text-white/80" mono>฿{asset.value.toLocaleString()}</NexusTableCell>
+                            <NexusTableCell className="w-[1%] whitespace-nowrap text-right font-bold text-white/80" mono>฿{assetBookValue(asset).toLocaleString("th-TH")}</NexusTableCell>
                             <NexusTableCell className="w-[1%] whitespace-nowrap text-center">
                               <StatusBadge status={asset.status === "active" ? "active" : "inactive"} label={asset.status === "active" ? "พร้อมใช้งาน" : "ไม่ทำงาน"} />
                             </NexusTableCell>
@@ -884,9 +883,7 @@ export default function InventoryPage() {
                         </NexusTableRow>
                       ) : (
                         filteredKits.map((kit, idx) => {
-                          const marginPercent = kit.aggregatePrice > 0 
-                            ? ((kit.aggregatePrice - kit.aggregateCost) / kit.aggregatePrice) * 100 
-                            : 0;
+                          const marginPercent = kitMarginPct(kit);
                           return (
                             <NexusTableRow 
                               key={kit.id} 
@@ -1110,7 +1107,7 @@ export default function InventoryPage() {
 
                       <div className="p-4 rounded-xl  border border-nexus-blue/10 space-y-2">
                         <span className="text-sm font-medium text-white/30 uppercase tracking-widest block">มูลค่าประเมินสินทรัพย์</span>
-                        <span className="text-2xl font-medium text-white mono-numbers">฿{(Number(selectedAsset.value) || 0).toLocaleString("th-TH")}</span>
+                        <span className="text-2xl font-medium text-white mono-numbers">฿{assetBookValue(selectedAsset).toLocaleString("th-TH")}</span>
                       </div>
 
                       <div className="space-y-3">
@@ -1138,7 +1135,7 @@ export default function InventoryPage() {
                     <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-3 text-xs font-medium">
                       <div className="flex justify-between items-center">
                         <span className="text-white/40">มูลค่าสินทรัพย์ถาวรสุทธิ</span>
-                        <span className="text-white font-medium mono-numbers">฿{assets.reduce((sum: number, a: any) => sum + (Number(a.value) || 0), 0).toLocaleString("th-TH")}</span>
+                        <span className="text-white font-medium mono-numbers">฿{sumBaht(assets.map(assetBookValue)).toLocaleString("th-TH")}</span>
                       </div>
                       <div className="flex justify-between items-center">
                         <span className="text-white/40">จำนวนสินทรัพย์ในคลัง</span>

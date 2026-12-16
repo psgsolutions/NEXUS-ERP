@@ -83,6 +83,7 @@ import { productBaseUnit, productUnitChain, unitPrice, unitsEnabled } from "@/li
 import { priceToBase, priceToMain, productMainUnit, saleTiersToMain } from "@/lib/main-unit-price";
 import { packsToBase, stockText, wholeUnitFor } from "@/lib/stock-packs";
 import { refCostUnitLabel } from "@/lib/ref-prices";
+import { grossMarginPct } from "@/lib/line-amounts";
 
 /** ช่องที่ฝ่ายขาย/วิศวกร (ไม่มีสิทธิ์คลัง) แก้ได้ — ตรงกับ PRODUCT_SALES_FIELDS ที่ server */
 const SALES_FIELDS = ["description", "datasheetUrl", "warrantyMonths"];
@@ -323,11 +324,7 @@ export default function ProductDetailPage() {
   );
 
   // อัตรากำไรโครงการเทียบในหน่วยเดียวกัน (สินค้าหลายหน่วย = ต่อหน่วยหลักทั้งคู่)
-  const margin = useMemo(() => {
-    if (!form.priceProject) return 0;
-    const profit = form.priceProject - costWACDisplay;
-    return Math.round((profit / form.priceProject) * 100);
-  }, [form.priceProject, costWACDisplay]);
+  const margin = Math.round(grossMarginPct(form.priceProject, costWACDisplay) ?? 0);
 
   // มูลค่าคงคลังคิดจาก onHand × costWAC ต่อหน่วยเล็กสุดเดิมเสมอ
   const totalValue = useMemo(() => form.onHand * form.costWAC, [form.onHand, form.costWAC]);

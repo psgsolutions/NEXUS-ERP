@@ -7,6 +7,7 @@ import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
 import { DocumentPageHeader, FormCard, PillButton, GlassCard, StatusBadge, NexusTable, NexusTableRow, NexusTableCell } from "@/components/ui/Base";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { formatCurrency } from "@/lib/erp-logic";
+import { lineAmounts } from "@/lib/line-amounts";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
 import { apiFetch } from "@/lib/api-client";
@@ -143,6 +144,7 @@ export default function PurchaseRequestDetailPage() {
           {items.map((it: any, idx: number) => {
             const qty = Number(it.qty || 0);
             const price = Number(it.price || 0);
+            const line = lineAmounts({ ...it, qty, price });
             return (
               <NexusTableRow key={it.id || idx}>
                 <NexusTableCell>
@@ -151,7 +153,7 @@ export default function PurchaseRequestDetailPage() {
                 </NexusTableCell>
                 <NexusTableCell className="text-right" mono>{qty.toLocaleString()} {it.unit || ""}</NexusTableCell>
                 <NexusTableCell className="text-right" mono>{formatCurrency(price)}</NexusTableCell>
-                <NexusTableCell className="text-right text-white" mono>{formatCurrency(qty * price)}</NexusTableCell>
+                <NexusTableCell className="text-right text-white" mono title={line.discount > 0 ? `หักส่วนลด ${formatCurrency(line.discount)}` : undefined}>{formatCurrency(line.net)}</NexusTableCell>
               </NexusTableRow>
             );
           })}

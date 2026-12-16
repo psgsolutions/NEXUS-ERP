@@ -5,7 +5,7 @@ import { fromSatang, roundBaht, toSatang } from "./money";
 export const assetCost = (a: any) => Number(a?.purchasePrice ?? a?.purchaseValue ?? 0) || 0;
 export const assetSalvage = (a: any) => Number(a?.salvageValue ?? 0) || 0;
 export const assetBookValue = (a: any) =>
-  Number(a?.netBookValue ?? a?.bookValue ?? (assetCost(a) - (Number(a?.accumulatedDepreciation) || 0))) || 0;
+  Number(a?.netBookValue ?? a?.bookValue ?? a?.value ?? (assetCost(a) - (Number(a?.accumulatedDepreciation) || 0))) || 0;
 
 /** ค่าเสื่อมต่อเดือน: (ทุน − ซาก) ÷ (อายุปี × 12) ไม่เกินมูลค่าคงเหลือเหนือราคาซาก; ทรัพย์สินที่ไม่ active = 0 */
 export function monthlyDepreciation(a: any): number {

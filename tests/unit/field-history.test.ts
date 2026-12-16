@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { historyCollectionPath, KEY_RE, matchHistory, MAX_VALUES, mergeHistory, pushValue } from "@/lib/field-history";
 
 describe("ข้อมูลเก่าที่เคยบันทึกต่อช่องกรอก", () => {
@@ -22,6 +24,12 @@ describe("ข้อมูลเก่าที่เคยบันทึกต�
   it("ชื่อช่องต้องเป็นรูปแบบที่กำหนด", () => {
     expect(KEY_RE.test("quotation.remark")).toBe(true);
     expect(KEY_RE.test("../x")).toBe(false);
+  });
+  it("ทุกช่องในหน้าจอใช้ชื่อที่ server รับ (ไม่อย่างนั้นค่าไม่ถูกจำโดยไม่มีข้อความแจ้ง)", () => {
+    const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => { const p = join(dir, f); return statSync(p).isDirectory() ? files(p) : p.endsWith(".tsx") ? [p] : []; });
+    const keys = files("src").flatMap((f) => [...readFileSync(f, "utf8").matchAll(/(?:historyKey|<FieldHistory k)="([^"]+)"/g)].map((m) => m[1]));
+    expect(keys).toContain("quotation.projectName");
+    expect(keys.filter((k) => !KEY_RE.test(k))).toEqual([]);
   });
   it("แยก path เก็บประวัติต่อผู้ใช้ภายใต้บริษัทเป็นค่าเริ่มต้น และปฏิเสธอักขระแปลกปลอม", () => {
     expect(historyCollectionPath("comp_1", "uid_abc")).toBe("companies/comp_1/field_history_users/uid_abc/fields");

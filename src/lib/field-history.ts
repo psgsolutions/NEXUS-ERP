@@ -6,7 +6,8 @@
  */
 export const MAX_VALUES = 40;
 export const MAX_LEN = 1500;
-export const KEY_RE = /^[a-z][a-z0-9_.-]{1,60}$/;
+/** ชื่อช่อง เช่น "quotation.projectName" — ต้องรับตัวพิมพ์ใหญ่ ไม่อย่างนั้น server ทิ้งค่าโดยไม่แจ้ง */
+export const KEY_RE = /^[a-z][A-Za-z0-9_.-]{1,60}$/;
 const SAFE_SEGMENT_RE = /^[A-Za-z0-9_-]{1,128}$/;
 
 export type FieldHistoryScope = "user" | "company";

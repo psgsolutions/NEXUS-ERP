@@ -1,0 +1,6 @@
+{
+  "src/app/(authenticated)/dashboard/page.tsx": 1,
+  "src/app/(authenticated)/inventory/locations/page.tsx": 1,
+  "src/app/(authenticated)/mobile/technician/work-orders/page.tsx": 1,
+  "src/components/layout/NotificationBell.tsx": 1
+}

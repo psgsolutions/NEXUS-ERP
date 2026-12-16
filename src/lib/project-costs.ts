@@ -4,7 +4,7 @@ import { dateKeyIn } from "./datetime";
  * คำนวณจากเอกสารต้นทาง ไม่ใช้ตัวนับสะสม (ไม่คลาดเคลื่อนเมื่อมีการยกเลิกเอกสาร)
  * ตารางรวมโครงการใช้ยอดสรุป costSummary ที่เก็บบนเอกสารโครงการ (project-costs.server.ts)
  *
- *  วัสดุ/อุปกรณ์   = ค่าใช้จ่ายจากใบสั่งซื้อประเภท "โครงการ" + ต้นทุนสินค้าที่เบิกจากคลังตามใบสั่งขายและใบงานช่างของโครงการ
+ *  วัสดุ/อุปกรณ์   = ค่าใช้จ่ายจากใบสั่งซื้อประเภท "โครงการ" + ต้นทุนสินค้าที่เบิกจากคลังตามใบสั่งขายและใบงานช่างของโครงการ − ของที่ลูกค้าคืนเข้าคลัง (ใบลดหนี้)
  *  ค่าแรง/ผู้รับเหมา = ค่าใช้จ่ายผู้รับเหมา (Subcontract)
  *  ค่าใช้จ่ายดำเนินงาน = ใบเบิกค่าใช้จ่ายที่ระบุโครงการ + ค่าใช้จ่ายหน้างาน (บันทึกจากหน้าช่าง)
  *  ผูกพันแล้ว       = ใบสั่งซื้อประเภทโครงการที่อนุมัติแล้วแต่ยังไม่ตั้งเป็นค่าใช้จ่าย
@@ -77,8 +77,8 @@ export function projectCostLines(input: {
   for (const { soNo, journal: j } of input.stockIssueJournals) {
     if (!live(j)) continue;
     const amount = r2((j.items || j.lines || []).filter((l: any) => String(l.accountCode) === "5111-00").reduce((s: number, l: any) => s + (Number(l.debit) || 0) - (Number(l.credit) || 0), 0));
-    if (!(amount > 0)) continue;
-    lines.push({ date: dateOf(j.date || j.createdAt), category: "materials", source: "เบิกจากคลัง", docNo: soNo, description: String(j.description || "").replace(/^\[AUTO\]\s*/, ""), amount });
+    if (!amount) continue; // ติดลบ = ของคืนเข้าคลัง (ใบลดหนี้) หรือรายการกลับบัญชี
+    lines.push({ date: dateOf(j.date || j.createdAt), category: "materials", source: amount < 0 ? "คืนเข้าคลัง" : "เบิกจากคลัง", docNo: soNo, description: String(j.description || "").replace(/^\[AUTO\]\s*/, ""), amount });
   }
 
   // ผูกพันแล้ว: ใบสั่งซื้อโครงการที่อนุมัติแต่ยังไม่ตั้งค่าใช้จ่าย

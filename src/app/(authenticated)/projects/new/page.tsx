@@ -99,7 +99,7 @@ import { billingTimeline, checkPlan, docPlan, docSla, EMPTY_TEMPLATE, generatePl
 import { todayIn } from "@/lib/datetime";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { sumBaht, vatOf } from "@/lib/money";
-import { lineAmounts } from "@/lib/line-amounts";
+import { lineAmounts, lineTotal } from "@/lib/line-amounts";
 
 const STEPS = [
   { title: "ข้อมูลโครงการ" },
@@ -1071,7 +1071,9 @@ export default function NewProjectPage() {
 
         {row(<>
           <Field label="ชื่อโครงการ" required w={320} grow>
-            <PillInput value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="เช่น จัดซื้อพร้อมติดตั้งระบบกล้องโทรทัศน์วงจรปิด อาคาร B" className="w-full h-9 text-sm font-bold" />
+            <FieldHistory k="quotation.projectName" value={projectName} onPick={setProjectName} className="w-full">
+              <PillInput value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="เช่น จัดซื้อพร้อมติดตั้งระบบกล้องโทรทัศน์วงจรปิด อาคาร B" className="w-full h-9 text-sm font-bold" />
+            </FieldHistory>
           </Field>
           <Field label={isGov ? "หน่วยงาน / ลูกค้า" : "ลูกค้า"} required w={260} grow>
             <SmartSelect
@@ -1297,7 +1299,7 @@ export default function NewProjectPage() {
                   <NumCell kind="money" value={Number(lab.materialCost) || 0} onChange={(v) => updateLabor(lab.id, { materialCost: v })} />
                   <NumCell kind="money" value={Number(lab.laborCost) || 0} onChange={(v) => updateLabor(lab.id, { laborCost: v })} />
                   <NumCell kind="money" value={Number(lab.price) || 0} onChange={(v) => updateLabor(lab.id, { price: v })} />
-                  <span className="text-[12px] font-mono text-white text-right whitespace-nowrap hidden 2xl:block">{baht(qty * (Number(lab.price) || 0))}</span>
+                  <span className="text-[12px] font-mono text-white text-right whitespace-nowrap hidden 2xl:block">{baht(lineTotal(qty, lab.price))}</span>
                   <button type="button" onClick={() => setProjectLabors((prev) => prev.filter((item) => item.id !== lab.id))} className="p-1 text-white/40 hover:text-danger justify-self-end" title="ลบรายการ"><Trash2 size={15} /></button>
                 </div>
               );

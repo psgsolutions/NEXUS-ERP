@@ -1,5 +1,6 @@
 "use client";
 
+import { roundBaht } from "@/lib/money";
 import { useToday } from "@/hooks/useToday";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
@@ -144,7 +145,7 @@ export default function RefPricesPage() {
       const head = ["รหัส", "รายการ (ไทย)", "Description (EN)", "หมวด", "หน่วย", "ต้นทุน/หน่วย", "ที่มาของราคา", "สถานะราคา"];
       const have = items.filter((x) => !String(x.bomCode).startsWith("SVC-"));
       const rows: (string | number)[][] = have.map((x) => [x.bomCode, x.name, "", x.refCostCategory || "", x.refCostUnit || x.unit || "",
-        Math.round((Number(x.refCost) / (Number(x.refCostPer) || 1)) * 100) / 100, x.refCostSource || "", x.refCostStatus || ""]);
+        roundBaht(Number(x.refCost) / (Number(x.refCostPer) || 1)), x.refCostSource || "", x.refCostStatus || ""]);
       // รหัสที่สูตรทุกหมวดใช้แต่ยังไม่มีราคา (หมวด = ชื่อหมวดงาน, ค่าแรงแยกไว้)
       const missing: [string, string][] = [];
       for (const k of BOM_KINDS) for (const c of kindCodes(k, bom.settings)) if (!have.some((x) => x.bomCode === c) && !missing.some((m) => m[0] === c)) missing.push([c, k.label]);

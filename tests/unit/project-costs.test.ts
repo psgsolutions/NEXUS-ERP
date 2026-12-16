@@ -31,6 +31,16 @@ describe("project actual cost vs budget", () => {
     expect(committed.map((c) => [c.docNo, c.amount])).toEqual([["PO3", 12000]]);
   });
 
+  it("ของที่ลูกค้าคืนเข้าคลังหักออกจากต้นทุนวัสดุ ยกเลิกใบลดหนี้แล้วกลับเท่าเดิม", () => {
+    const cogs = (debit: number, credit: number) => ({ items: [{ accountCode: "5111-00", debit, credit }, { accountCode: "1141-00", debit: credit, credit: debit }] });
+    const issued = { ...input, stockIssueJournals: [...input.stockIssueJournals, { soNo: "CN1", journal: cogs(0, 1500) }] };
+    const { lines, committed } = projectCostLines(issued);
+    expect(lines.find((l) => l.docNo === "CN1")).toMatchObject({ amount: -1500, source: "คืนเข้าคลัง", category: "materials" });
+    expect(summarizeCosts(lines, committed).materials.actual).toBe(33000);
+    const back = projectCostLines({ ...issued, stockIssueJournals: [...issued.stockIssueJournals, { soNo: "CN1", journal: cogs(1500, 0) }] });
+    expect(summarizeCosts(back.lines, back.committed).materials.actual).toBe(34500);
+  });
+
   it("compares with budget and forecasts profit", () => {
     const { lines, committed } = projectCostLines(input);
     const cmp = costVsBudget({ materials: 40000, labor: 25000, operating: 2000 }, lines, committed);

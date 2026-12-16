@@ -70,7 +70,7 @@ import { carryOver, findSimilarProducts, marginOf, productToForm, type MarginLev
 import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { formatAmount } from "@/lib/company-settings";
-import { linesTotal } from "@/lib/line-amounts";
+import { linesTotal, lineTotal } from "@/lib/line-amounts";
 import {
   productBaseUnit,
   productUnitChain,
@@ -2209,7 +2209,7 @@ export default function NewProductPage() {
                         </span>{" "}
                         · มูลค่า{" "}
                         <span className="font-mono font-bold text-nexus-teal">
-                          ฿{formatAmount(openingMovement.quantity * openingMovement.unitCost, settings.locale)}
+                          ฿{formatAmount(lineTotal(openingMovement.quantity, openingMovement.unitCost), settings.locale)}
                         </span>
                       </span>
                     </div>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { computeDocTotals } from "@/lib/doc-totals";
-import { revenueAccountOf, splitRevenueByAccount } from "@/lib/revenue-accounts";
+import { debitNoteRevenue, revenueAccountOf, splitRevenueByAccount } from "@/lib/revenue-accounts";
 import { toSatang } from "@/lib/money";
 
 const sumSatang = (rows: { amount: number }[]) => rows.reduce((s, r) => s + toSatang(r.amount), 0);
@@ -101,5 +101,25 @@ describe("splitRevenueByAccount", () => {
       expect(sumSatang(rows)).toBe(toSatang(t.subTotal));
       expect(rows.every((r) => r.amount >= 0)).toBe(true);
     }
+  });
+});
+
+describe("debitNoteRevenue", () => {
+  const items = [{ itemType: "PRODUCT", qty: 1, price: 3000 }, { itemType: "SERVICE", qty: 1, price: 1000 }];
+  const byCode = (rows: { accountCode: string; amount: number }[]) => Object.fromEntries(rows.map((r) => [r.accountCode, r.amount]));
+
+  it("ระบุรายการ: ลงตามชนิดของรายการที่เพิ่ม ไม่ใช่ทั้งใบ", () => {
+    expect(byCode(debitNoteRevenue([{ itemType: "SERVICE", amount: 500 }], items, 500))).toEqual({ "4112-00": 500 });
+    expect(byCode(debitNoteRevenue([{ itemType: "PRODUCT", amount: 200 }, { itemType: "LABOR", amount: 300 }], items, 500))).toEqual({ "4111-00": 200, "4112-00": 300 });
+  });
+
+  it("ระบุยอดรวม: แบ่งตามสัดส่วนใบกำกับเดิม และรวมได้เท่ายอดพอดี", () => {
+    expect(byCode(debitNoteRevenue([], items, 100))).toEqual({ "4111-00": 75, "4112-00": 25 });
+    const odd = debitNoteRevenue(undefined, [{ itemType: "PRODUCT", qty: 2, price: 1 }, { itemType: "SERVICE", qty: 1, price: 1 }], 100.01);
+    expect(sumSatang(odd)).toBe(toSatang(100.01));
+  });
+
+  it("ใบกำกับเดิมไม่มีรายการ: รายได้จากการขายเหมือนเดิม", () => {
+    expect(byCode(debitNoteRevenue(null, undefined, 100))).toEqual({ "4111-00": 100 });
   });
 });

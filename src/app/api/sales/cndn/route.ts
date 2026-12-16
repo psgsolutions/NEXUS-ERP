@@ -10,6 +10,7 @@ import { sellerSnapshot } from "@/lib/documents/seller.server";
 import { assertPeriodOpen } from "@/lib/period-close-service";
 import { auditServer } from "@/services/audit.server";
 import { CNDN_REASONS, CNDN_TYPE_TH, applyArDelta, arPaymentStatus, cndnAmounts, cndnLines, type CnDnLine, type CnDnType } from "@/lib/cndn";
+import { debitNoteRevenue } from "@/lib/revenue-accounts";
 import { processStockMovements } from "@/lib/stock-service";
 import { isStockItem } from "@/lib/product-kind";
 import { todayIn } from "@/lib/datetime";
@@ -29,7 +30,7 @@ import { getCompanySettings } from "@/lib/company-settings.server";
  *    ใบลดหนี้ที่เกินยอดค้าง (ลูกค้าชำระแล้ว) -> ส่วนเกินเป็นยอดค้างคืนลูกค้า (refundDue) คืนผ่าน /api/finance/customer-refunds
  *  - บันทึกบัญชี (รออนุมัติ) ลงวันที่ออกเอกสาร:
  *      ใบลดหนี้:  Dr รับคืนและส่วนลด 4113-00, Dr ภาษีขาย 2121-00 / Cr ลูกหนี้ 1131-00
- *      ใบเพิ่มหนี้: Dr ลูกหนี้ 1131-00 / Cr รายได้ 4111-00, Cr ภาษีขาย 2121-00
+ *      ใบเพิ่มหนี้: Dr ลูกหนี้ 1131-00 / Cr รายได้ 4111-00 (สินค้า) / 4112-00 (บริการ), Cr ภาษีขาย 2121-00
  */
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -163,7 +164,7 @@ export async function POST(request: Request) {
           ]
         : [
             { accountCode: "1131-00", accountName: "ลูกหนี้การค้า", debit: totalAmount, credit: 0 },
-            { accountCode: "4111-00", accountName: "รายได้จากการขาย", debit: 0, credit: amount },
+            ...debitNoteRevenue(byLines?.lines, inv.items, amount).map((r) => ({ accountCode: r.accountCode, accountName: r.accountName, debit: 0, credit: r.amount })),
             ...(vatAmount > 0 ? [{ accountCode: "2121-00", accountName: "ภาษีขาย", debit: 0, credit: vatAmount }] : []),
           ];
       tx.set(journalRef, {

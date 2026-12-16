@@ -14,6 +14,7 @@ import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { CNDN_REASONS, CNDN_TYPE_TH, cndnAmounts, cndnLines, type CnDnType , applyArDelta } from "@/lib/cndn";
+import { debitNoteRevenue } from "@/lib/revenue-accounts";
 import { PillCheckbox, NexusTable, NexusTableRow, NexusTableCell } from "@/components/ui/Base";
 import { todayIn } from "@/lib/datetime";
 
@@ -193,7 +194,7 @@ function CnDnForm() {
             <PillInput inputMode="decimal" disabled={!!byLines} value={byLines ? String(byLines.amount) : amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1"))} placeholder="0.00" className="w-full h-8 text-right font-mono" />
           </FormField>
           <FormField label="เหตุผล" required>
-            <PillSelect value={reason || "NONE"} onChange={(e) => setReason(e.target.value === "NONE" ? "" : e.target.value)} className="w-full h-8">
+            <PillSelect noUsageSort value={reason || "NONE"} onChange={(e) => setReason(e.target.value === "NONE" ? "" : e.target.value)} className="w-full h-8">
               <option value="NONE">เลือกเหตุผล</option>
               {CNDN_REASONS[type].map((r) => <option key={r} value={r}>{r}</option>)}
             </PillSelect>
@@ -235,7 +236,7 @@ function CnDnForm() {
         <div className="space-y-1 text-[12px]">
           {(type === "CN"
             ? [["Dr", "4113-00 รับคืนและส่วนลดจ่าย", calc.amount], ["Dr", "2121-00 ภาษีขาย", calc.vatAmount], ["Cr", "1131-00 ลูกหนี้การค้า", calc.totalAmount]]
-            : [["Dr", "1131-00 ลูกหนี้การค้า", calc.totalAmount], ["Cr", "4111-00 รายได้จากการขาย", calc.amount], ["Cr", "2121-00 ภาษีขาย", calc.vatAmount]]
+            : [["Dr", "1131-00 ลูกหนี้การค้า", calc.totalAmount], ...debitNoteRevenue(byLines?.lines, invItems, calc.amount).map((r) => ["Cr", `${r.accountCode} ${r.accountName}`, r.amount]), ["Cr", "2121-00 ภาษีขาย", calc.vatAmount]]
           ).filter(([, , v]) => Number(v) > 0 || !calc.amount).map(([side, acct, v]) => (
             <div key={String(acct)} className={cn("flex justify-between gap-2", side === "Cr" && "pl-4")}>
               <span className="text-white/70 truncate">{side} {acct}</span><span className="font-mono text-white">{baht(v)}</span>

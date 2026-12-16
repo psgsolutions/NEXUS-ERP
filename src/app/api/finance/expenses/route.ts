@@ -6,6 +6,7 @@ import { can } from "@/lib/permissions";
 import { prepareSequence } from "@/lib/sequence-server";
 import { auditServer } from "@/services/audit.server";
 import { EXPENSE_ACCOUNTS, suggestExpenseAccount } from "@/lib/payables";
+import { SUBCONTRACT_WHT_RATE } from "@/lib/subcontract-payout";
 import { createExpenseClaim } from "@/lib/expenses.server";
 import { todayIn } from "@/lib/datetime";
 import { getCompanySettings } from "@/lib/company-settings.server";
@@ -97,7 +98,7 @@ export async function POST(request: Request) {
           supplierName: name, vendor: name, taxId: str(body.subcontractorTaxId, 20), vendorType: "INDIVIDUAL",
           soId: so.id, soCode: str(so.data()!.documentNo || body.soCode, 60), projectId: so.data()!.projectId || "",
           expenseAccountCode: "5121-00", description: str(body.remarks, 1000) || `ค่าแรงช่าง ${name}`, items,
-          subTotal, vatAmount: 0, totalAmount: subTotal, defaultWhtRate: 3, dueDate: todayIn(tz),
+          subTotal, vatAmount: 0, totalAmount: subTotal, defaultWhtRate: SUBCONTRACT_WHT_RATE, dueDate: todayIn(tz),
         });
         return code;
       });

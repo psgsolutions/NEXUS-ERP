@@ -14,7 +14,8 @@ import { groupIdOfCompany } from "@/lib/company-group.server";
 import { getRecordTx } from "@/lib/master-store.server";
 import { sellerSnapshot } from "@/lib/documents/seller.server";
 import { partySnapshot } from "@/lib/documents/party";
-import { fromSatang, prorateSatang, roundBaht, toSatang, whtOf } from "@/lib/money";
+import { roundBaht } from "@/lib/money";
+import { settlementLine } from "@/lib/settlement";
 import { getCompanySettings } from "@/lib/company-settings.server";
 
 /**
@@ -102,18 +103,13 @@ export async function POST(request: Request) {
         if (amount <= 0) throw new ApiAuthError(400, `ยอดจ่ายของ ${docNo} ต้องมากกว่า 0`);
         if (amount > balance + 0.009) throw new ApiAuthError(400, `ยอดจ่ายของ ${docNo} เกินยอดค้าง (${balance.toLocaleString("th-TH")})`);
 
-        // แยกยอดก่อน VAT / VAT ตามสัดส่วนที่จ่าย
-        const preVat = total > 0 ? fromSatang(prorateSatang(toSatang(subTotal), toSatang(amount), toSatang(total))) : round2(subTotal);
-        const vat = fromSatang(toSatang(amount) - toSatang(preVat));
-
         // ภาษีหัก ณ ที่จ่าย: ใช้ตามหนังสือรับรองที่ออกไว้แล้ว (ถ้ามี) มิฉะนั้นตามอัตราที่เลือก
         const hasCert = !!e.whtId;
         const whtRate = hasCert
           ? Number(e.whtRate) || (subTotal > 0 ? Math.round((Number(e.whtAmount) / subTotal) * 100) : 0)
           : (whtRates.includes(Number(raw.whtRate)) ? Number(raw.whtRate) : 0);
-        const whtAmount = hasCert
-          ? (total > 0 ? fromSatang(prorateSatang(toSatang(e.whtAmount), toSatang(amount), toSatang(total))) : round2(Number(e.whtAmount) || 0))
-          : whtOf(preVat, whtRate);
+        // แยกยอดก่อน VAT / VAT ตามสัดส่วนที่จ่าย (สูตรเดียวกับหน้าจอ)
+        const { preVat, vat, whtAmount } = settlementLine({ total, subTotal, amount, whtRate, certWhtAmount: hasCert ? Number(e.whtAmount) || 0 : null });
 
         // บันทึกใบกำกับภาษีซื้อแล้ว (apPosted): ตั้งหนี้เต็มจำนวนไว้แล้ว -> ล้างเจ้าหนี้ทั้งก้อน
         // ซื้อตาม PO (ตั้งหนี้ส่วนก่อน VAT ตอนรับสินค้า) -> ล้างเจ้าหนี้ + ลงภาษีซื้อ

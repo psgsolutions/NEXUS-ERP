@@ -14,6 +14,8 @@ import { useCustomers } from "@/hooks/useCustomers";
 import { effectiveDocProfile } from "@/lib/customer-doc-profile";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
+import { roundBaht } from "@/lib/money";
+import { settlementLine } from "@/lib/settlement";
 import { can } from "@/lib/permissions";
 import { toMillis } from "@/lib/dashboard-metrics";
 import { BankPaymentFields, bankError, bankPayload, emptyBank } from "@/components/finance/BankPaymentFields";
@@ -28,7 +30,7 @@ const METHODS: { id: Method; label: string; icon: React.ReactNode; account: stri
   { id: "CASH", label: "เงินสด", icon: <Banknote size={14} />, account: "1111-00 เงินสด" },
 ];
 
-const round2 = (n: number) => Math.round(n * 100) / 100;
+const round2 = roundBaht;
 const baht = (n: number) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const thDate = (v: any) => {
   const ms = toMillis(v);
@@ -139,9 +141,8 @@ function ReceiptForm() {
   const computed = useMemo(() => customerInvoices.map((o) => {
     const l = lineOf(o);
     const amount = round2(Math.max(0, Number(l.amount) || 0));
-    const whtBase = o.grandTotal > 0 ? round2(amount * (o.subTotal / o.grandTotal)) : amount;
-    const whtAmount = round2(whtBase * (l.whtRate / 100));
-    return { o, l, amount, whtAmount, net: round2(amount - whtAmount), over: amount > o.balance + 0.009 };
+    const { whtAmount, net } = settlementLine({ total: o.grandTotal, subTotal: o.subTotal, amount, whtRate: l.whtRate });
+    return { o, l, amount, whtAmount, net, over: amount > o.balance + 0.009 };
   }), [customerInvoices, lines]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chosen = computed.filter((c) => c.l.selected);

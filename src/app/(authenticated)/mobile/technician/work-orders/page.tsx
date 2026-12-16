@@ -7,12 +7,10 @@ import { cn, FormCard, FormField, PillButton, PillInput, PillSelect } from '@/co
 import { apiFetch } from "@/lib/api-client";
 import { useAuth } from '@/context/AuthContext';
 import { useRealtimeCollection } from '@/hooks/useRealtimeCollection';
-import { db } from '@/lib/firebase-client';
-import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { canAny } from "@/lib/permissions";
 
-// เช็คอิน/ปิดงานผ่าน server (ตรวจช่างที่รับผิดชอบ ลำดับสถานะ และหลักฐานก่อนปิดงาน)
-async function workOrderAction(companyId: string, woId: string, action: 'checkin' | 'complete', extra: Record<string, any>) {
+// เช็คอิน/ปิดงาน/บันทึกรูปผ่าน server (ตรวจช่างที่รับผิดชอบ ลำดับสถานะ และหลักฐานก่อนปิดงาน)
+async function workOrderAction(companyId: string, woId: string, action: 'checkin' | 'complete' | 'attach', extra: Record<string, any>) {
   const res = await apiFetch('/api/service/work-orders', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -234,16 +232,10 @@ export default function FieldTechnicianApp() {
   };
 
   const saveAttachment = async (type: PhotoType, dataUrl: string) => {
-    if (!woPath || !companyId) return;
+    if (!woPath || !companyId || !wo) return;
     setUploading(type);
     try {
-      await setDoc(doc(db, `${woPath}/attachments`, type), {
-        companyId,
-        type,
-        dataUrl,
-        createdAt: serverTimestamp(),
-        createdBy: user?.uid || null,
-      });
+      await workOrderAction(companyId, wo.id, 'attach', { type, dataUrl });
     } catch (err: any) {
       setMessage(`บันทึกไม่สำเร็จ: ${err.message}`);
     } finally {

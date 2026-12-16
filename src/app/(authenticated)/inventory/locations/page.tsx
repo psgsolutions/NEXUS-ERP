@@ -9,7 +9,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
-import { binKey, binLocation, isValidPartCode, MAX_BINS, MAX_LEVELS, ownerOfBin, rackPrefix, receivingLocation, type RackDef, type ZoneDef } from "@/lib/warehouse-location";
+import { binKey, binLocation, isValidPartCode, layoutCounts, MAX_BINS, MAX_LEVELS, ownerOfBin, rackPrefix, receivingLocation, type RackDef, type ZoneDef } from "@/lib/warehouse-location";
 
 // สีประจำโซน (ใช้เป็นแถบระบุโซน ไม่ใช่สื่อความหมายสถานะ)
 const ZONE_COLORS = ["#199e70", "#3b82f6", "#d97706", "#a855f7", "#e11d48", "#0891b2"];
@@ -56,7 +56,8 @@ export default function WarehouseLayoutPage() {
   const wh = list?.warehouses.find((w: any) => w.id === whId);
   const whCode = wh?.code || "";
   const stock: Record<string, { qty: number; items: number }> = list?.stock || {};
-  const totalLocations = zones.reduce((s, z) => s + z.racks.reduce((t, r) => t + r.levels * r.bins, 0), 0);
+  const counts = layoutCounts(zones, whCode, stock);
+  const totalLocations = counts.locations;
 
   const update = (fn: (z: ZoneDef[]) => void) => { setZones((prev) => { const next: ZoneDef[] = JSON.parse(JSON.stringify(prev)); fn(next); return next; }); setDirty(true); };
   const addZone = () => update((z) => { const code = nextLetter(z.map((x) => x.code)); z.push({ code, name: `โซน ${code}`, color: ZONE_COLORS[z.length % ZONE_COLORS.length], racks: [] }); setSel({ zone: z.length - 1, rack: null }); });
@@ -140,7 +141,7 @@ export default function WarehouseLayoutPage() {
       )}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {[["โซน", zones.length], ["ชั้นวาง", zones.reduce((s, z) => s + z.racks.length, 0)], ["ตำแหน่งจัดเก็บ", totalLocations], ["ตำแหน่งที่มีสินค้า", Object.keys(stock).filter((k) => k.startsWith(`${whCode}-`)).length]].map(([l, v]) => (
+        {[["โซน", counts.zones], ["ชั้นวาง", counts.racks], ["ตำแหน่งจัดเก็บ", counts.locations], ["ตำแหน่งที่มีสินค้า", counts.occupied]].map(([l, v]) => (
           <div key={String(l)} className="rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3">
             <p className="text-[12px] text-white/50">{l}</p>
             <p className="text-[18px] font-bold font-mono text-white">{v}</p>

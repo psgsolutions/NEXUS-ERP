@@ -192,3 +192,10 @@ export function compactBaht(n: number): string {
 export function fullBaht(n: number): string {
   return `฿${n.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
+
+/** รวมจำนวนนับ (ไม่ใช่เงิน) เช่น จำนวนเรื่องรอดำเนินการทุกหมวด */
+export function sumCounts<T>(items: readonly T[], pick: (x: T) => number): number {
+  let n = 0;
+  for (const x of items) n += Number(pick(x)) || 0;
+  return n;
+}

@@ -153,7 +153,7 @@ export function NexusSearchInput({
         className={cn(
           "w-full h-8 pl-10 pr-12 py-0 leading-[1.9] rounded-full bg-white/[0.02] border border-white/5",
           "text-white text-[12px] font-bold tracking-wide",
-          "focus:outline-none focus:border-nexus-teal/30 focus:bg-white/[0.05] focus:shadow-[0_0_30px_rgba(0,255,209,0.05)]",
+          "focus:outline-none focus:border-nexus-teal/30 focus:bg-white/[0.05] focus:shadow-[0_0_30px_rgb(var(--nexus-teal-rgb)/0.05)]",
           "transition-all duration-500",
           "backdrop-blur-xl"
         )}
@@ -446,7 +446,7 @@ export function DocumentStatusBadge({ status }: { status: DocumentStatus | strin
 
 export function StatusBadge({ status, label, className }: { status: "active" | "inactive" | "pending" | "danger" | "warning", label: string, className?: string }) {
   const styles = {
-    active: "bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/40 backdrop-blur-md glow-accent shadow-[0_0_15px_rgba(0,255,209,0.25)]",
+    active: "bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/40 backdrop-blur-md glow-accent shadow-[0_0_15px_rgb(var(--nexus-teal-rgb)/0.25)]",
     inactive: "bg-white/5 text-white/40 border-white/10",
     pending: "bg-warning/10 text-warning border-warning/20 shadow-[0_0_12px_rgba(255,193,7,0.15)]",
     warning: "bg-warning/10 text-warning border-warning/20 shadow-[0_0_12px_rgba(255,193,7,0.15)]",
@@ -605,7 +605,7 @@ export function PillTabs({
             className={cn(
               "h-[var(--control-h-md)] px-3.5 2xl:px-5 rounded-full text-[12px] 2xl:text-[12px] font-black transition-all duration-300 flex items-center gap-2 2xl:gap-2.5 uppercase tracking-wide 2xl:tracking-wider whitespace-nowrap flex-shrink-0",
               activeTab === tab.id 
-                ? "bg-nexus-teal/15 text-nexus-teal shadow-[0_0_10px_rgba(0,255,209,0.1)] border border-nexus-teal/30" 
+                ? "bg-nexus-teal/15 text-nexus-teal shadow-[0_0_10px_rgb(var(--nexus-teal-rgb)/0.1)] border border-nexus-teal/30" 
                 : "bg-white/5 text-white/50 hover:text-white hover:bg-white/10 border border-transparent"
             )}
           >
@@ -1080,7 +1080,7 @@ export function StrategicStatus({ status, label }: { status: "pending" | "succes
   const styles = {
     pending: "bg-warning/10 text-warning border-warning/20 shadow-[0_0_15px_rgba(255,197,61,0.1)]",
     warning: "bg-warning/10 text-warning border-warning/20 shadow-[0_0_15px_rgba(255,197,61,0.1)]",
-    success: "bg-nexus-teal/10 text-nexus-teal border-nexus-teal/20 shadow-[0_0_15px_rgba(0,255,209,0.1)]",
+    success: "bg-nexus-teal/10 text-nexus-teal border-nexus-teal/20 shadow-[0_0_15px_rgb(var(--nexus-teal-rgb)/0.1)]",
     danger: "bg-danger/10 text-danger border-danger/20 shadow-[0_0_15px_rgba(255,77,79,0.1)]",
   };
 
@@ -1182,7 +1182,7 @@ export function MasterMetricCard({
             isCyan ? "shadow-[0_0_20px_rgba(6,182,212,0.02)]" :
             isAmber ? "shadow-[0_0_20px_rgba(245,158,11,0.02)]" :
             isRose ? "shadow-[0_0_20px_rgba(244,63,94,0.02)]" :
-            isTeal ? "shadow-[0_0_20px_rgba(0,255,209,0.02)]" :
+            isTeal ? "shadow-[0_0_20px_rgb(var(--nexus-teal-rgb)/0.02)]" :
             isBlue ? "shadow-[0_0_20px_rgba(0,102,255,0.02)]" :
             isDanger ? "shadow-[0_0_20px_rgba(255,77,79,0.02)]" :
             isWarning ? "shadow-[0_0_20px_rgba(255,197,61,0.02)]" :
@@ -1198,7 +1198,7 @@ export function MasterMetricCard({
           onClick && "cursor-pointer active:scale-95",
           theme.border,
           theme.shadow,
-          neon ? neon.replace("shadow-neon-", "shadow-[0_0_15px_rgba(0,255,209,0.08)]_") : "",
+          neon ? neon.replace("shadow-neon-", "shadow-[0_0_15px_rgb(var(--nexus-teal-rgb)/0.08)]_") : "",
           className
         )}
         onClick={onClick}
@@ -1302,7 +1302,7 @@ export function Modal({ isOpen, onClose, title, children, maxWidth = "max-w-[160
           </div>
           <button 
             onClick={onClose} 
-            className={controlSize("w-12 h-12 flex items-center justify-center rounded-full bg-nexus-teal/15 text-nexus-teal border border-nexus-teal/20 hover:bg-nexus-teal/30 hover:text-white transition-all shadow-[0_0_15px_rgba(0,255,209,0.1)]")}
+            className={controlSize("w-12 h-12 flex items-center justify-center rounded-full bg-nexus-teal/15 text-nexus-teal border border-nexus-teal/20 hover:bg-nexus-teal/30 hover:text-white transition-all shadow-[0_0_15px_rgb(var(--nexus-teal-rgb)/0.1)]")}
           >
             <X size={22} />
           </button>

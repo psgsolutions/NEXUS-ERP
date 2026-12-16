@@ -56,7 +56,7 @@ export default function RegisterPortalPage() {
                 className="flex items-start gap-4"
                 onClick={() => router.push("/register/business")}
               >
-                <div className="w-12 h-12 rounded-full bg-nexus-teal/10 flex items-center justify-center text-nexus-teal shadow-[0_0_15px_rgba(0,255,209,0.2)] group-hover:scale-110 transition-transform">
+                <div className="w-12 h-12 rounded-full bg-nexus-teal/10 flex items-center justify-center text-nexus-teal shadow-[0_0_15px_rgb(var(--nexus-teal-rgb)/0.2)] group-hover:scale-110 transition-transform">
                   <Building2 size={24} />
                 </div>
                 <div className="flex-1">

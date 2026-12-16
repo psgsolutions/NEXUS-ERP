@@ -48,6 +48,13 @@ export function sumBaht(amounts: Iterable<unknown>): number {
   return fromSatang(s);
 }
 
+/** รวมยอดตามชื่อ เรียงมากไปน้อย ตัดที่ไม่เกิน 0 ออก (เช่น ผู้ขายที่ซื้อมากสุด) */
+export function topSums(pairs: Iterable<[string, unknown]>, limit = 5): [string, number][] {
+  const m = new Map<string, number>();
+  for (const [k, v] of pairs) m.set(k, (m.get(k) || 0) + toSatang(v));
+  return [...m].filter(([, s]) => s > 0).sort((a, b) => b[1] - a[1]).slice(0, limit).map(([k, s]) => [k, fromSatang(s)]);
+}
+
 /** หารจำนวนเต็มแล้วปัดครึ่งออกจากศูนย์ (ใช้ BigInt กันล้นเมื่อคูณหลายตัว) */
 export function divRound(numerator: bigint | number, denominator: bigint | number): number {
   // ทุกจุดที่เรียกส่งจำนวนเต็ม (สตางค์ / basis point) — กันพลาดด้วยการปัดก่อนแปลงเป็น BigInt

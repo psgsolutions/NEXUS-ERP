@@ -14,6 +14,7 @@ import { todayIn } from "@/lib/datetime";
 import { formatAmount } from "@/lib/company-settings";
 import { productBaseUnit, productUnitChain, unitsEnabled, type UnitLevel } from "@/lib/product-units";
 import { productMainUnit } from "@/lib/main-unit-price";
+import { countDiffValue } from "@/lib/stock-status";
 import { packsToBase, splitPacks, stockText } from "@/lib/stock-packs";
 
 /**
@@ -153,8 +154,7 @@ export default function StockCountPage() {
     if (!c || !ev || ev.state !== "valid") return null;
     return ev.baseQty - c.book;
   };
-  const shortValue = enteredValid.reduce((s: number, p) => { const d = diffOf(p)!; return d < 0 ? s - d * p.wac : s; }, 0);
-  const overValue = enteredValid.reduce((s: number, p) => { const d = diffOf(p)!; return d > 0 ? s + d * p.wac : s; }, 0);
+  const { shortValue, overValue } = countDiffValue(enteredValid.map((p) => ({ diff: diffOf(p)!, unitCost: p.wac })));
 
   const setCount = (p: StockCountItem, v: string) => {
     setCounted((m) => {

@@ -3,6 +3,7 @@ import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse, ApiAuthError } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
 import { can } from "@/lib/permissions";
+import { kitTotals } from "@/lib/kit-calc";
 import { auditServer } from "@/services/audit.server";
 
 /**
@@ -30,12 +31,12 @@ export async function POST(request: Request) {
       .map((c: any) => ({ productId: str(c?.productId, 120), name: str(c?.name), qty: Math.max(0, Number(c?.qty) || 0), type: str(c?.type, 60), cost: money(c?.cost), price: money(c?.price) }))
       .filter((c: any) => c.productId && c.qty > 0);
     if (!components.length) throw new ApiAuthError(400, "ชุดอุปกรณ์ต้องมีสินค้าอย่างน้อย 1 รายการ");
-    const sum = (key: "cost" | "price") => Math.round(components.reduce((t: number, c: any) => t + c[key] * c.qty, 0) * 100) / 100;
+    const total = kitTotals(components);
 
     const ref = adminDb.collection("kits").doc();
     const data = {
       id: ref.id, companyId, name, description: str(k.description, 2000), components,
-      aggregateCost: sum("cost"), aggregatePrice: sum("price"), status: "active",
+      aggregateCost: total.cost, aggregatePrice: total.price, status: "active",
       isDeleted: false, createdBy: apiUser.uid, createdAt: admin.firestore.FieldValue.serverTimestamp(),
     };
     if (JSON.stringify(data).length > 200_000) throw new ApiAuthError(400, "ข้อมูลใหญ่เกินไป");

@@ -17,9 +17,9 @@ import {
   EXPENSE_BASIS_TH, type DocSectionDef, type DocSectionKey, type ExpenseBasis, type ProjectExpense, type TimelinePhase,
 } from "@/lib/project-templates";
 import { milestoneAmounts } from "@/lib/project-budget";
+import { roundBaht as r2, sumBaht } from "@/lib/money";
 
 const baht = (n: number) => `฿${(Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const r2 = (n: number) => Math.round(n * 100) / 100;
 const DAY = 86400e3;
 const daysBetween = (a: string, b: string) => {
   const s = Date.parse(`${a}T00:00:00Z`);
@@ -117,7 +117,7 @@ export function ExpensesEditor({ expenses, onChange, onReset, amounts }: {
 }) {
   const update = (id: string, patch: Partial<ProjectExpense>, keepAuto = false) =>
     onChange(expenses.map((e) => (e.id === id ? { ...e, ...patch, ...(keepAuto ? {} : { auto: false }) } : e)));
-  const total = r2(expenses.reduce((s, e) => s + (amounts[e.id] || 0), 0));
+  const total = sumBaht(expenses.map((e) => amounts[e.id]));
   const cols = "grid grid-cols-[minmax(0,1fr)_140px_108px_112px_24px] 2xl:grid-cols-[minmax(0,1fr)_156px_120px_140px_28px] gap-1.5 2xl:gap-2 items-center";
 
   return (
@@ -179,7 +179,7 @@ export function TimelineEditor({ phases, onChange, onRegenerate, contractValue, 
   endDate: string;
 }) {
   const update = (id: string, patch: Partial<TimelinePhase>) => onChange(phases.map((p) => (p.id === id ? { ...p, ...patch } : p)));
-  const totalWeight = r2(phases.reduce((s, p) => s + (Number(p.weight) || 0), 0));
+  const totalWeight = sumBaht(phases.map((p) => p.weight));
   const amounts = milestoneAmounts(contractValue, phases.map((p) => Number(p.weight) || 0));
   const weightOk = phases.length === 0 || Math.abs(totalWeight - 100) <= 0.01;
   const outOfRange = (p: TimelinePhase) => (startDate && p.startDate < startDate) || (endDate && p.endDate > endDate);

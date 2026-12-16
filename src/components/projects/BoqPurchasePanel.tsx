@@ -8,6 +8,7 @@ import { WhatHappens } from "@/components/guide/Guidance";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
 import { todayIn } from "@/lib/datetime";
+import { linesTotal } from "@/lib/line-amounts";
 
 /**
  * ขอซื้อตาม BOQ ของโครงการ: เลือกรายการสินค้า/วัสดุ ใส่จำนวนที่ต้องการ -> ใบขอซื้อ 1 ใบอ้างอิงโครงการ
@@ -40,7 +41,7 @@ export function BoqPurchasePanel({ companyId, docId, project, lines, requester, 
   const [busy, setBusy] = useState(false);
 
   const chosen = buyable.map((l, i) => ({ l, qty: Number(pick[String(l.lineId || i)]) || 0 })).filter((x) => x.qty > 0);
-  const total = chosen.reduce((s, x) => s + x.qty * (Number(x.l.unitCost) || 0), 0);
+  const total = linesTotal(chosen.map((x) => ({ qty: x.qty, price: x.l.unitCost })));
 
   const submit = async () => {
     if (!chosen.length) return setMsg({ text: "เลือกรายการและใส่จำนวนอย่างน้อย 1 รายการ", error: true });

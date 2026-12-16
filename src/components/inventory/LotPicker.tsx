@@ -5,6 +5,7 @@ import { Layers, RotateCcw } from "lucide-react";
 import { PillButton, PillInput, cn } from "@/components/ui/Base";
 import { allocateLots, lotAgeDays, type LotPick } from "@/lib/stock-lots";
 import { startOfDayMs } from "@/lib/datetime";
+import { linesTotal } from "@/lib/line-amounts";
 
 export interface OpenLotView { lotNo: string; qtyRemaining: number; receivedDate: string; supplierName?: string; projectName?: string; unitCost?: number; grNo?: string; source?: string }
 
@@ -31,7 +32,7 @@ export function LotPicker({ lots, qty, value, onChange, disabled }: { lots: Open
     const rest = value.filter((v) => v.lotNo !== lotNo);
     onChange(q > 0 ? [...rest, { lotNo, qty: q }] : rest);
   };
-  const cost = result.allocations.reduce((s, a) => s + a.qty * a.unitCost, 0);
+  const cost = linesTotal(result.allocations.map((a) => ({ qty: a.qty, price: a.unitCost })));
 
   if (!open.length) return <p className="text-[11px] text-white/45">ไม่มี Lot (สต็อกเดิมก่อนใช้ระบบ Lot — ตัดด้วยต้นทุนเฉลี่ย)</p>;
   return (

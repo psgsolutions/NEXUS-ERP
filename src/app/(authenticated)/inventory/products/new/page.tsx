@@ -70,6 +70,7 @@ import { carryOver, findSimilarProducts, marginOf, productToForm, type MarginLev
 import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { formatAmount } from "@/lib/company-settings";
+import { linesTotal } from "@/lib/line-amounts";
 import {
   productBaseUnit,
   productUnitChain,
@@ -833,9 +834,9 @@ export default function NewProductPage() {
     }
   };
 
-  const totalCost = sourceMode === "manual"
-    ? (openingMovement.quantity * openingMovement.unitCost)
-    : poItems.reduce((acc, item) => acc + (item.qtyReceived * (item.cost || 0)), 0);
+  const totalCost = linesTotal(sourceMode === "manual"
+    ? [{ qty: openingMovement.quantity, price: openingMovement.unitCost }]
+    : poItems.map((item) => ({ qty: item.qtyReceived, price: item.cost })));
 
   // รับสินค้าจากใบสั่งซื้อทำที่หน้ารับสินค้าเข้าคลัง (ผ่าน stock engine + ลงบัญชี)
   const fetchPOItems = () => {

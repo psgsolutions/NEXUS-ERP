@@ -42,6 +42,9 @@ import {
 } from "@/lib/dashboard-metrics";
 import Link from "next/link";
 import { quotationStage } from "@/lib/quotation-status";
+import { grossMarginPct } from "@/lib/line-amounts";
+import { sumBaht } from "@/lib/money";
+import { invoiceOutstanding } from "@/lib/receivables";
 import { useRouter } from "next/navigation";
 import { can, type Permission } from "@/lib/permissions";
 import { OnboardingChecklist } from "@/components/guide/Onboarding";
@@ -80,7 +83,7 @@ export default function DashboardPage() {
   const months = useMemo(() => lastMonthKeys(6), []);
   const monthly = useMemo(() => monthlyProfitAndLoss(journals, months), [journals, months]);
   const thisMonth = monthly[monthly.length - 1];
-  const margin = thisMonth && thisMonth.revenue > 0 ? ((thisMonth.revenue - thisMonth.expense) / thisMonth.revenue) * 100 : null;
+  const margin = thisMonth ? grossMarginPct(thisMonth.revenue, thisMonth.expense) : null;
 
   const lowStock = useMemo(() => lowStockProducts(products), [products]);
   const projects = useMemo(
@@ -116,7 +119,7 @@ export default function DashboardPage() {
   const attention = useMemo(() => {
     const items: { text: React.ReactNode; href: string; action: string }[] = [];
     if (overdue.length > 0) {
-      const amount = overdue.reduce((s, inv) => s + (Number(inv.balance ?? inv.grandTotal ?? inv.totalAmount) || 0), 0);
+      const amount = sumBaht(overdue.map(invoiceOutstanding));
       items.push({
         text: <>มีใบแจ้งหนี้เกินกำหนดชำระ <span className="text-danger">{overdue.length} ใบ</span> รวม {fullBaht(amount)}</>,
         href: "/finance",

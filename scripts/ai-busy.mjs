@@ -16,6 +16,7 @@ const SHARED = new Set([
   "docs/MODULE_NOTES_TH.md",
   "scripts/ui-primitives-baseline.json",
   "scripts/regional-hardcode-baseline.json",
+  "scripts/screen-math-baseline.json",
 ]);
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
@@ -33,25 +34,24 @@ const current = (() => {
 const targets = process.argv.slice(2).map((p) => p.replace(/\\/g, "/").replace(/^\.\//, ""));
 const hit = (file) => targets.length === 0 || targets.some((t) => file === t || file.startsWith(t.endsWith("/") ? t : t + "/"));
 
-// 1) branch ที่ยังไม่รวม
-const refs = lines(git("for-each-ref", "--format=%(refname:short)", "refs/remotes/origin/claude", "refs/remotes/origin/gemini"));
+// 1) branch ที่ยังไม่รวม (ให้ git กรองในครั้งเดียว: เรียกทีละ branch ช้าเป็นนาทีบน Windows)
+const refs = lines(git("for-each-ref", "--no-merged=origin/main", "--format=%(refname:short) %(committerdate:unix)", "refs/remotes/origin/claude", "refs/remotes/origin/gemini"));
 const busy = [];
-for (const ref of refs) {
+for (const row of refs) {
+  const [ref, time] = row.split(" ");
   const name = ref.replace(/^origin\//, "");
   if (name === current) continue;
-  if (git("rev-list", "--count", `origin/main..${ref}`) === "0") continue;
   const files = lines(git("diff", "--name-only", `origin/main...${ref}`));
-  const days = (Date.now() / 1000 - Number(git("log", "-1", "--format=%ct", ref))) / 86400;
+  const days = (Date.now() / 1000 - Number(time)) / 86400;
   busy.push({ name, files, days });
 }
 
 // 2) ไฟล์ที่ main เพิ่งเปลี่ยน
 const recent = new Map();
-for (const row of lines(git("log", "origin/main", "--first-parent", `--since=${RECENT_HOURS} hours ago`, "--format=%H\t%s"))) {
-  const [sha, subject] = row.split("\t");
+// ผลแต่ละ commit: \x01หัวข้อ ตามด้วยรายชื่อไฟล์ที่ต่างจาก parent แรก
+for (const block of git("log", "origin/main", "--first-parent", "--diff-merges=first-parent", "--name-only", `--since=${RECENT_HOURS} hours ago`, "--format=%x01%s").split("\x01").slice(1)) {
+  const [subject, ...files] = lines(block);
   const from = (subject.match(/from [^/\s]+\/(\S+)/) || [])[1] || subject.slice(0, 40);
-  const parents = git("log", "-1", "--format=%P", sha).split(" ");
-  const files = lines(git("diff", "--name-only", parents[0] || `${sha}^`, sha));
   for (const f of files) if (!recent.has(f)) recent.set(f, from);
 }
 

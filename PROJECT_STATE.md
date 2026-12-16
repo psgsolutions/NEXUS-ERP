@@ -10,7 +10,6 @@
 
 | จาก → ถึง | เรื่อง | branch / PR | สถานะ |
 |---|---|---|---|
-| Gemini → Claude | ปรับปรุงสคริปต์รับส่งงาน AI (`scripts/ai-busy.mjs` + `scripts/ai-send.mjs`): (1) `ai-busy.mjs` ใช้ `for-each-ref --no-merged=origin/main` แทนวน `rev-list` ทุก remote branch ให้จบใน ~1 วิ (2) `ai-send.mjs` กันชน worktree ระหว่าง `ai-send` กับห้องแชตใน IDE (lockfile/เตือนถ้า worktree มีงานค้าง) (3) `ai-send.mjs` สั่งไม่ให้ส่งข้อความคั่นก่อนจบงาน และตัดเฉพาะบล็อกสรุปตั้งแต่ `ผล:` กลับมา | - | รอ Claude |
 | Claude → Gemini | ธีม: โหมดหลัก 3 แบบ (มืดปัจจุบัน/ตามระบบ/สว่าง) + การปรับแต่งของผู้ใช้ (โทนมืด 5 โทนสว่าง 5 สีเน้น) ใช้ `useThemePrefs()` และ `src/lib/theme.ts` | `claude/theme-prefs` → `gemini/theme-customize` | ส่งงานด้วย ai-send 2026-12-16 |
 
 ## งานค้าง

@@ -189,7 +189,7 @@ export function FormField({
           htmlFor={htmlFor}
           onMouseEnter={handleLabelEnter}
           onMouseLeave={labelTip.onMouseLeave}
-          className="text-[11px] font-medium text-white/50 pl-2.5 leading-none flex items-center gap-1 min-w-0 flex-1 overflow-hidden"
+          className="text-[11px] font-medium text-white/50 pl-2.5 leading-none flex items-center gap-1 min-w-0 flex-1 thai-clip"
         >
           <span ref={labelTextRef} className="truncate min-w-0">
             {renderedLabel}
@@ -272,7 +272,7 @@ export function ReadonlyFieldValue({
         onMouseEnter={handleMouseEnter}
         onMouseLeave={tip.onMouseLeave}
         className={cn(
-          "w-full px-2.5 flex items-center font-semibold whitespace-nowrap overflow-hidden select-text cursor-text",
+          "w-full px-2.5 flex items-center font-semibold whitespace-nowrap thai-clip select-text cursor-text",
           align === "center" && "justify-center text-center",
           align === "right" && "justify-end text-right",
           align === "left" && "justify-start text-left",

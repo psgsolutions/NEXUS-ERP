@@ -571,10 +571,27 @@ input, select, textarea, button, td, th {
 
 /* ข้อความที่ตัดท้ายด้วย ... (truncate) ให้ขอบตัดเผื่อด้านบน/ล่าง วรรณยุกต์ไทยชั้นบนสุดจะไม่ถูกตัด
    (ไม่เปลี่ยนขนาดหรือตำแหน่งของกล่อง) */
-.truncate {
+.truncate, .thai-clip {
   overflow: clip;
-  overflow-clip-margin: 0.35em;
+  overflow-clip-margin: 0.4em;
 }
+/* ข้อความจำกัดจำนวนบรรทัด: เปิดขอบบนให้วรรณยุกต์ ส่วนขอบล่างเผื่อแค่นิดเดียวเพื่อไม่ให้บรรทัดที่ซ่อนโผล่ */
+[class*="line-clamp-"] {
+  overflow: clip;
+  overflow-clip-margin: 0.4em;
+  clip-path: inset(-0.4em -0.1em -0.06em);
+}
+/* บรรทัดเดียวใช้วิธีเดียวกับ truncate จึงไม่มีบรรทัดซ่อนให้โผล่เลย (ความสูงเท่าเดิม) */
+.line-clamp-1 {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  clip-path: none;
+}
+:where([class*="line-clamp-"]) { min-width: 0; }
+/* ชื่อหน้า + คำอธิบายใต้ชื่อ: ขยับห่างกันเฉพาะภาพ (ไม่เปลี่ยนความสูงหัวหน้าจอ) สระล่างกับวรรณยุกต์ไม่ชนกัน */
+h1.leading-none:has(+ p.leading-none) { position: relative; top: -3px; }
+h1.leading-none + p.leading-none { position: relative; top: 3px; }
 
 /* ===== กฎกลาง: ข้อความจากฐานข้อมูลต้องไม่ดันล้นกรอบ (ตรวจด้วย npm run check:overflow) =====
  * overflow: clip ข้างบนไม่ทำให้กล่องในแถว/กริดหดได้เอง (ต่างจาก hidden) จึงต้องให้ min-width: 0

@@ -12,6 +12,7 @@ import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
 import { normalizeProjectStatus, PROJECT_STATUS_TH } from "@/lib/project-status";
 import { MILESTONE_STATUS_TH, milestoneStatus, weightedProgress } from "@/lib/project-milestones";
+import { milestoneTotals, projectContractValue } from "@/lib/project-outlook";
 
 interface Row { key: number; id?: string; name: string; startDate: string; endDate: string; weight: string; amount: string; progress: string; note?: string }
 
@@ -53,13 +54,11 @@ function MilestoneEditor() {
   }, [project, loadedFor]);
 
   const update = (key: number, patch: Partial<Row>) => { setDirty(true); setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r))); };
-  const totals = useMemo(() => {
-    const weight = Math.round(rows.reduce((s, r) => s + num(r.weight), 0) * 100) / 100;
-    const amount = rows.reduce((s, r) => s + num(r.amount), 0);
-    const progress = weightedProgress(rows.map((r) => ({ weight: num(r.weight), progress: num(r.progress) })));
-    return { weight, amount, progress };
-  }, [rows]);
-  const contract = Number(project?.budget) || 0;
+  const contract = projectContractValue(project); // รวม VAT เหมือนยอดงวดเงิน
+  const totals = useMemo(() => ({
+    ...milestoneTotals(rows, contract),
+    progress: weightedProgress(rows.map((r) => ({ weight: num(r.weight), progress: num(r.progress) }))),
+  }), [rows, contract]);
   const problems = [
     !project && "เลือกโครงการ",
     rows.some((r) => !r.name.trim()) && "ระบุชื่องวดงานให้ครบ",
@@ -119,19 +118,19 @@ function MilestoneEditor() {
           <FormField label="โครงการ" required>
             <SmartSelect options={options} value={projectDocId} onChange={(v) => { setProjectDocId(v); setLoadedFor(""); }} allowCustom={false} placeholder="ค้นหาเลขที่ / ชื่อโครงการ" />
           </FormField>
-          {project && <p className="text-[12px] text-white/50">ระยะเวลา {project.startDate || "-"} ถึง {project.endDate || "-"} · มูลค่าสัญญา ฿{baht(contract)}</p>}
+          {project && <p className="text-[12px] text-white/50">ระยะเวลา {project.startDate || "-"} ถึง {project.endDate || "-"} · มูลค่าสัญญา (รวม VAT) ฿{baht(contract)}</p>}
           {problems.length > 0 && <p className="text-[12px] text-warning">ก่อนบันทึก: {problems.join(" · ")}</p>}
         </FormCard>
         <GlassCard className="p-5 grid grid-cols-2 sm:grid-cols-4 gap-3 content-center">
           {[
             ["จำนวนงวด", String(rows.length), ""],
             ["น้ำหนักรวม", `${totals.weight}%`, totals.weight > 100 ? "text-danger" : ""],
-            ["งวดเงินรวม", baht(totals.amount), contract > 0 && Math.abs(totals.amount - contract) > 0.5 ? "text-warning" : ""],
+            ["งวดเงินรวม", baht(totals.amount), !totals.amountMatches ? "text-warning" : ""],
             ["ความคืบหน้า", totals.progress === null ? "-" : `${totals.progress}%`, ""],
           ].map(([k, v, tone]) => (
             <div key={k} className="min-w-0">
               <p className="text-[12px] text-white/50">{k}</p>
-              <p className={cn("text-[15px] font-bold font-mono text-white whitespace-nowrap", tone)} title={k === "งวดเงินรวม" && contract > 0 ? `${Math.round((totals.amount / contract) * 100)}% ของมูลค่าสัญญา` : undefined}>{v}</p>
+              <p className={cn("text-[15px] font-bold font-mono text-white whitespace-nowrap", tone)} title={k === "งวดเงินรวม" && contract > 0 ? `${totals.amountPct}% ของมูลค่าสัญญา` : undefined}>{v}</p>
             </div>
           ))}
         </GlassCard>

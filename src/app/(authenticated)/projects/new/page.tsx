@@ -98,7 +98,7 @@ import { ProjectPlanSection } from "@/components/projects/ProjectPlanSection";
 import { billingTimeline, checkPlan, docPlan, docSla, EMPTY_TEMPLATE, generatePlan, installmentsFromTimeline, methodCode, normalizeOverrides, normalizeProfile, normalizeTemplate, timelineFromInstallments, type PlanContext, type PlanOverrides, type PlanProfile, type TemplateConfig } from "@/lib/project-plan";
 import { todayIn } from "@/lib/datetime";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
-import { vatOf } from "@/lib/money";
+import { sumBaht, vatOf } from "@/lib/money";
 
 const STEPS = [
   { title: "ข้อมูลโครงการ" },
@@ -119,7 +119,6 @@ const GP_TARGET = 15; // เกณฑ์กำไรขั้นต้นขั�
 const DAY = 86400e3;
 
 const baht = (n: number) => `฿${(Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const r2 = (n: number) => Math.round(n * 100) / 100;
 const today = () => todayIn();
 const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
 const daysBetween = (a: string, b: string) => {
@@ -774,7 +773,7 @@ export default function NewProjectPage() {
       ...quotationHeaderBase,
       // ปรับปรุงใบเดิม: ไม่ส่งผู้ติดต่อ/เลขภาษี เพื่อไม่ทับค่าที่กรอกไว้ในใบเสนอราคา
       ...(quotation ? { contactPerson: undefined, customerTaxId: undefined } : {}),
-      subTotal: budget.totalRev, netTotal: budget.totalRev, vatAmount: vat, grandTotal: r2(budget.totalRev + vat), netPayable: r2(budget.totalRev + vat),
+      subTotal: budget.totalRev, netTotal: budget.totalRev, vatAmount: vat, grandTotal: sumBaht([budget.totalRev, vat]), netPayable: sumBaht([budget.totalRev, vat]),
     };
     try {
       setQuoting(true);
@@ -1139,7 +1138,7 @@ export default function NewProjectPage() {
                 </PillSelect>
               </Field>
               <Field label="วงเงินงบประมาณ (บาท)" w={FIELD_W.money} extra={govBudgetAmount === 0 && contractValue > 0 ? <span className="text-[11px] text-white/40 font-normal">= มูลค่าโครงการ</span> : null}>
-                <NumCell kind="money" value={govBudgetAmount || r2(contractValue)} onChange={(v) => setGovBudgetAmount(v)} warn={overBudget} />
+                <NumCell kind="money" value={govBudgetAmount || contractValue} onChange={(v) => setGovBudgetAmount(v)} warn={overBudget} />
               </Field>
               <Field label="ราคากลาง (บาท)" w={FIELD_W.money}>
                 <NumCell kind="money" value={govReferencePrice} onChange={(v) => setGovReferencePrice(v)} warn={overRefPrice} />

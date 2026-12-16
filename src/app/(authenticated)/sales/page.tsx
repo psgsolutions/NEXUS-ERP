@@ -80,6 +80,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
+import { sumBaht } from "@/lib/money";
+import { isCancelled } from "@/lib/receivables";
 import { quotationCanDelete, QUOTATION_STAGE, quotationStage, quotationValidUntil, type QuotationStage } from "@/lib/quotation-status";
 import { useUrlTab } from "@/hooks/useUrlTab";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
@@ -394,13 +396,13 @@ export default function SalesPage() {
   });
   // ตัวเลขหัวหน้า: ยอดขายเดือนนี้ (ใบแจ้งหนี้), อัตราปิดการขาย (ใบเสนอราคาที่ส่งแล้ว), ใบแจ้งหนี้ค้างชำระ
   const thisMonth = thisMonthIn(timezone);
-  const monthSales = invoicesList
-    .filter((inv: any) => !inv.isSample && docDateKey(firstOf(inv, ["issueDate", "issuedAt", "createdAt"]), timezone).startsWith(thisMonth))
-    .reduce((sum: number, inv: any) => sum + Number(firstOf(inv, ["grandTotal", "totalRevenue", "totalAmount"]) || 0), 0);
+  const monthSales = sumBaht(invoicesList
+    .filter((inv: any) => !inv.isSample && !isCancelled(inv) && docDateKey(firstOf(inv, ["issueDate", "issuedAt", "createdAt"]), timezone).startsWith(thisMonth))
+    .map((inv: any) => firstOf(inv, ["grandTotal", "totalRevenue", "totalAmount"])));
   // อัตราปิดการขาย = ได้งาน ÷ ใบที่ส่งถึงลูกค้าแล้ว (ส่งแล้ว + ได้งาน + หมดอายุ)
   const decided = quotationsList.filter(q => ["sent", "won", "expired"].includes(q.stage));
   const winRate = decided.length ? Math.round((decided.filter(q => q.stage === "won").length / decided.length) * 100) : null;
-  const unpaidInvoices = invoicesList.filter((inv: any) => !inv.isSample && inv.status !== "paid").length;
+  const unpaidInvoices = invoicesList.filter((inv: any) => !inv.isSample && !isCancelled(inv) && inv.status !== "paid").length;
   const duplicateQuotation = async (docId: string) => {
     if (!companyId || !await showConfirm("คัดลอกใบเสนอราคานี้เป็นใบใหม่ (ฉบับร่าง)?")) return;
     try {

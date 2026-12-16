@@ -1,6 +1,7 @@
 import { adminDb } from "@/lib/firebase-admin";
 import { ApiAuthError } from "@/lib/api-auth";
 import { getRecord } from "@/lib/master-store.server";
+import { creditStatus } from "@/lib/receivables";
 
 /** ลูกค้าของบริษัท (ข้อมูลกลางของเครือ + ของบริษัท, หรือ root รุ่นเก่าของบริษัทเดียวกัน) — คืนรูปแบบเดียวกับ snapshot */
 export async function getCompanyCustomer(companyId: string, customerId: string) {
@@ -16,15 +17,10 @@ export async function getCompanyCustomer(companyId: string, customerId: string) 
  * (วงเงิน 0 หรือไม่ระบุ = ไม่จำกัด)
  */
 export async function assertCreditAvailable(companyId: string, customerId: string, customer: any, amount: number) {
-  const limit = Number(customer?.creditLimit ?? customer?.credit_limit ?? 0);
-  if (!(limit > 0)) return;
+  if (!creditStatus(customer, [], 0).hasLimit) return;
   const inv = await adminDb.collection(`companies/${companyId}/invoices`).where("customerId", "==", customerId).get();
-  const outstanding = inv.docs.reduce((s, d) => {
-    const x = d.data();
-    if (x.isDeleted === true || x.isSample === true || String(x.status || "").toLowerCase() === "cancelled") return s;
-    return s + (x.balance !== undefined ? Number(x.balance) || 0 : x.paymentStatus === "paid" ? 0 : Number(x.grandTotal) || 0);
-  }, 0);
-  if (amount > limit - outstanding + 0.009) {
-    throw new ApiAuthError(409, `ยอดเกินวงเงินเครดิตคงเหลือ (${(limit - outstanding).toLocaleString("th-TH")} บาท) ยืนยันไม่ได้ — บันทึกเป็นร่างได้`);
+  const { exceeded, remaining } = creditStatus(customer, inv.docs.map((d) => d.data()), amount);
+  if (exceeded) {
+    throw new ApiAuthError(409, `ยอดเกินวงเงินเครดิตคงเหลือ (${remaining.toLocaleString("th-TH")} บาท) ยืนยันไม่ได้ — บันทึกเป็นร่างได้`);
   }
 }

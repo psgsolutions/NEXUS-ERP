@@ -24,7 +24,7 @@ import { hasLineContent } from "@/lib/item-draft";
 import { useNumberText } from "@/hooks/useNumberText";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { THAI_DEFAULTS } from "@/lib/company-settings";
-import { lineAmounts, lineDiscountTypeOf } from "@/lib/line-amounts";
+import { lineAmounts, lineDiscountTypeOf, priceBelowStandard } from "@/lib/line-amounts";
 import { computeDocTotals } from "@/lib/doc-totals";
 import { lineUnitOptions, purchaseLineForUnit, saleLineForUnit, type PurchaseLineOptions } from "@/lib/line-units";
 import { productBaseUnit } from "@/lib/product-units";
@@ -294,12 +294,11 @@ const InlineRow = ({
     : isMultiUnit
       ? (unitSale ? Number(unitSale.price || 0) : 0)
       : matchedProduct ? Number(matchedProduct.price || 0) : 0;
-  const thresholdPrice = standardPrice > 0 ? standardPrice * (1 - (priceDeviationWarningPercent || 10) / 100) : 0;
   // งาน BOM มีตัวแปร: ราคาตามระยะของบรรทัด ไม่เทียบราคามาตรฐาน (ใช้เตือน markup แทน)
   // เทียบราคามาตรฐาน/ต้นทุนด้วยราคาก่อน VAT
   const netPrice = exVat(item.price, includedVatRate);
-  const isBelowStandard = !isPurchaseMode && !lineSpec(item) && standardPrice > 0 && netPrice > 0 && netPrice < thresholdPrice;
-  const deviationPercent = isBelowStandard ? Math.round(((standardPrice - netPrice) / standardPrice) * 100) : 0;
+  const { below, percent: deviationPercent } = priceBelowStandard(netPrice, standardPrice, priceDeviationWarningPercent || 10);
+  const isBelowStandard = !isPurchaseMode && !lineSpec(item) && below;
 
   const handleUnitChange = (nextUnit: string) => {
     if (isLocked || !rawProduct) return;

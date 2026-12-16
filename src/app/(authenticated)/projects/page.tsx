@@ -16,6 +16,7 @@ import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { useContractors } from "@/hooks/useCustomers";
 import { OPEN_STATUSES, PROJECT_STATUS_BADGE, PROJECT_STATUS_TH, normalizeProjectStatus, type ProjectStatus } from "@/lib/project-status";
 import { milestoneStatus } from "@/lib/project-milestones";
+import { projectOutlook, projectsBudgetUse, projectsValue } from "@/lib/project-outlook";
 import { compactBaht } from "@/lib/dashboard-metrics";
 import { useUrlTab } from "@/hooks/useUrlTab";
 import { todayIn } from "@/lib/datetime";
@@ -62,15 +63,13 @@ export default function ProjectsPage() {
       if (p.projectManagerUid) people.add(p.projectManagerUid);
       (p.teamUids || []).forEach((u: string) => people.add(u));
     });
-    const allocated = running.reduce((s: number, p: any) => s + (Number(p.allocatedCost) || 0), 0);
-    const actual = running.reduce((s: number, p: any) => s + (Number(p.actualCost) || 0), 0);
     const today = todayIn();
     return {
       openCount: openProjects.length,
-      totalValue: openProjects.reduce((s: number, p: any) => s + (Number(p.budget) || 0), 0),
+      totalValue: projectsValue(openProjects),
       people: people.size,
       pendingCount: openProjects.filter((p: any) => p._status === "Pending Approval").length,
-      budgetUse: allocated > 0 ? Math.round((actual / allocated) * 100) : null,
+      budgetUse: projectsBudgetUse(running),
       avgProgress: running.length ? Math.round(running.reduce((s: number, p: any) => s + (Number(p.progress) || 0), 0) / running.length) : null,
       upcoming: openProjects
         .filter((p: any) => (p.endDate || "") >= today)
@@ -117,18 +116,7 @@ export default function ProjectsPage() {
   // ---- งบประมาณ & กำไร ----
   const costing = openProjects
     .filter((p: any) => match(projectName(p), p.projectId, p.id))
-    .map((p: any) => {
-      const value = Number(p.budget) || 0;
-      const planned = Number(p.allocatedCost) || 0;
-      const actual = Number(p.actualCost) || 0;
-      const progress = Number(p.progress) || 0;
-      // ต้นทุนคาดการณ์เมื่อจบงาน: ถ้าใช้งบเร็วกว่าความคืบหน้า ประมาณจากอัตราใช้จริง มิฉะนั้นใช้งบที่วางไว้
-      const forecast = progress > 0 && actual / Math.max(progress, 1) * 100 > planned ? Math.round(actual / progress * 100) : Math.max(planned, actual);
-      const profit = value - forecast;
-      // ยังไม่มีข้อมูลต้นทุน: ไม่แสดงกำไร (จะดูเหมือนกำไร 100%)
-      const known = forecast > 0;
-      return { p, value, planned, actual, progress, forecast, profit: known ? profit : null, margin: known && value > 0 ? Math.round((profit / value) * 1000) / 10 : null, use: planned > 0 ? Math.round((actual / planned) * 100) : null };
-    });
+    .map((p: any) => ({ p, ...projectOutlook(p) }));
 
   // ---- ผู้รับเหมา ----
   const contractors = allContractors

@@ -8,6 +8,7 @@ import { PillButton, NexusTable, NexusTableRow, NexusTableCell, NexusSearchInput
 import { Plus, FileCheck, Calendar, Building2, Search, DollarSign, Clock, CheckCircle2, Truck, PackageCheck, FileText } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { can } from "@/lib/permissions";
+import { sumBaht } from "@/lib/money";
 import { useSystemDialog } from "@/context/DialogContext";
 
 // สถานะจากหลายแหล่ง (Draft/Confirmed/COMPLETED/delivered) → OPEN / DELIVERED / COMPLETED / DRAFT / CANCELLED
@@ -54,12 +55,9 @@ export default function SalesOrderDashboardPage() {
   const deliveryCount = orders.filter(so => so.status === 'DELIVERED').length;
   const completedCount = orders.filter(so => so.status === 'COMPLETED').length;
 
-  const totalValue = orders
-    .reduce((sum, so) => sum + (Number(so.netTotal) || 0), 0);
+  const totalValue = sumBaht(orders.filter(so => so.status !== 'CANCELLED').map(so => so.netTotal));
     
-  const pendingValue = orders
-    .filter(so => so.status === 'OPEN')
-    .reduce((sum, so) => sum + (Number(so.netTotal) || 0), 0);
+  const pendingValue = sumBaht(orders.filter(so => so.status === 'OPEN').map(so => so.netTotal));
 
   const getStatusColor = (status: string) => {
     switch (status) {

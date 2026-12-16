@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Save, Send, Building2, Calendar, Percent, Plus, MapPin, Paperclip, AlertTriangle, ShieldCheck } from "lucide-react";
 import { DocumentPageHeader, FormCard, FormField, ReadonlyFieldValue, PillButton, PillSelect, PillInput, PillTextarea, cn, NexusDatePicker, GlassCard } from "@/components/ui/Base";
 import { computeDocTotals } from "@/lib/doc-totals";
+import { creditStatus } from "@/lib/receivables";
 import { DocumentItemsTable } from "@/components/commerce/DocumentItemsTable";
 import { formatCurrency } from "@/lib/erp-logic";
 import { repriceForTaxType, vatIncludedRate } from "@/lib/vat-markup";
@@ -77,16 +78,9 @@ export default function SalesOrderPage() {
   };
 
   // วงเงินเครดิต: วงเงินจากข้อมูลลูกค้า, ยอดค้าง = ใบแจ้งหนี้ที่ยังไม่ชำระของลูกค้ารายนี้
-  const creditLimit = Number(customer?.creditLimit ?? customer?.credit_limit ?? 0);
-  const hasCreditLimit = creditLimit > 0;
-  const currentBalance = useMemo(() => {
-    if (!customer) return 0;
-    return invoices
-      .filter((inv: any) => (inv.customerId === customer.id || inv.customerId === customer.customerId) && inv.paymentStatus !== "paid" && inv.status !== "Paid")
-      .reduce((sum: number, inv: any) => sum + Number(inv.grandTotal || inv.totalAmount || 0), 0);
-  }, [invoices, customer]);
-  const creditRemaining = creditLimit - currentBalance;
-  const isCreditExceeded = hasCreditLimit && summary.grandTotal > creditRemaining;
+  const { limit: creditLimit, hasLimit: hasCreditLimit, outstanding: currentBalance, remaining: creditRemaining, exceeded: isCreditExceeded } = useMemo(() =>
+    creditStatus(customer, customer ? invoices.filter((inv: any) => inv.customerId === customer.id || inv.customerId === customer.customerId) : [], summary.grandTotal),
+  [invoices, customer, summary.grandTotal]);
 
   const saveOrder = async (status: "Draft" | "Confirmed") => {
     setError("");

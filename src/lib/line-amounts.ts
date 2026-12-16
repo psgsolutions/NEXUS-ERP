@@ -22,6 +22,12 @@ export interface LineAmountInput {
   discountValue?: unknown;
 }
 
+/** ราคาต่ำกว่าราคามาตรฐานเกิน warnPct % หรือไม่ (ราคาก่อน VAT ทั้งคู่ · ไม่มีราคาใดราคาหนึ่ง = ไม่เตือน) */
+export function priceBelowStandard(price: number, standard: number, warnPct: number): { below: boolean; percent: number } {
+  const below = standard > 0 && price > 0 && price * 100 < standard * (100 - warnPct);
+  return { below, percent: below ? Math.round(((standard - price) / standard) * 100) : 0 };
+}
+
 const n = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 
 /** ยอดก่อนส่วนลด ส่วนลด และยอดสุทธิของบรรทัด (บาท) */

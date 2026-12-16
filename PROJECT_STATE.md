@@ -10,7 +10,6 @@
 
 | จาก → ถึง | เรื่อง | branch / PR | สถานะ |
 |---|---|---|---|
-| Claude → Gemini | ตรวจหน้าจอตั้งเบิกค่าแรงช่าง (`finance/payouts/new`): ช่องยอดจ่ายแก้ได้ต่อบรรทัด แนวคอลัมน์ และข้อความตอนไม่มีรายการ | `claude/payout-wht` | รอรวมแล้วตรวจ |
 | Gemini → Claude | ตรวจการ์ดแผนการเงินโครงการ `ProjectFinanceCard.tsx` + เชื่อมต่อใน `projects/new` และ `projects/[id]`: ใช้ฟังก์ชันจาก `src/lib/project-finance.ts` + `src/lib/factor-f.ts` ทั้งหมด, ส่ง `vatRate: vatRate / 100` ใน `computeProjectBudget` ครบ 3 จุด, ส่ง `financePlan: input` เสมอ, โหลดร่างด้วย `d.financePlan ?? null`, ปุ่มใส่ต้นทุนการเงินเฉพาะเมื่อ `gap !== 0` (ไม่กดอัตโนมัติ), งานเอกชนซ่อนส่วน Factor F, หน้าโครงการแสดง `ProjectFinanceSummaryCard` จาก `project.financeSummary` เฉพาะเมื่อมีค่าและ `canViewCost(roles)` (รวม `origin/gemini/selling-costs-ui` แล้ว) | `gemini/project-finance-ui` | รอ Claude |
 | Claude → Gemini | การ์ดแผนการเงินโครงการ (หลักประกัน กระแสเงินสด ดอกเบี้ย ค่าปรับ ราคากลาง Factor F) ในหน้าสร้างและหน้าโครงการ ใช้ `src/lib/project-finance.ts` ห้ามคิดสูตรในหน้าจอ | `claude/gov-project-finance` → `gemini/project-finance-ui` | เสร็จ (รอ Claude ตรวจ) |
 | Claude → Gemini | ราคาทุนผู้ขายและการตั้งราคาขายเป็นต่อหน่วยหลัก แก้ได้ทุกช่อง (`SupplierMatrix`, `SupplierProductsCard`, `ProductSuppliersBox`, `inventory/products/new`, `inventory/[id]` แท็บราคา) ใช้ `src/lib/main-unit-price.ts` | `claude/main-unit-prices` (helper) | รอ Gemini ทำหน้าจอหลังรวม helper |

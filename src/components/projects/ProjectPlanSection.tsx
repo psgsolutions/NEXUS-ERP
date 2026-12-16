@@ -14,7 +14,7 @@ import { GanttChart } from "@/components/projects/GanttChart";
 import { AttachmentPicker } from "@/components/shared/AttachmentPicker";
 import { Field, NumCell, FIELD_W } from "@/components/projects/ProjectPlanEditors";
 import {
-  CIVIL_WORKS, CONTROL_ROOMS, OWNERS, PHASE_LABELS, PROCUREMENT_KINDS, SYSTEM_TYPES, addDays, checkPlan, generatePlan,
+  CIVIL_WORKS, CONTROL_ROOMS, OWNERS, PHASE_LABELS, PROCUREMENT_KINDS, SYSTEM_TYPES, addDays, checkPlan, generatePlan, planBillingAmounts,
   CLIENT_KINDS, EMPTY_TEMPLATE, type OwnerKey, type PlanContext, type PlanInstallment, type PlanOverrides, type PlanProfile, type RuleInputs, type TemplateConfig,
 } from "@/lib/project-plan";
 
@@ -44,6 +44,7 @@ export function ProjectPlanSection({ profile, onProfile, overrides, onOverrides,
   const sitePts = profile.sites.reduce((s, x) => s + (Number(x.points) || 0), 0);
   const instPts = installments.reduce((s, x) => s + (Number(x.points) || 0), 0);
   const instPct = Math.round(installments.reduce((s, x) => s + (Number(x.payPct) || 0), 0) * 100) / 100;
+  const pay = planBillingAmounts(full, contractValue, ctx.contractStart, plan.warrantyStart);
   const setInst = (i: number, patch: Partial<PlanInstallment>) => onInstallments(installments.map((x, k) => (k === i ? { ...x, ...patch } : x)));
   const ov = (id: string, patch: Partial<{ days: number; skip: boolean }> | null) => {
     const tasks = { ...overrides.tasks };
@@ -197,7 +198,7 @@ export function ProjectPlanSection({ profile, onProfile, overrides, onOverrides,
         <p className="text-[12px] text-white/45 -mt-1">ครบกำหนด = จำนวนวันนับจากวันเริ่มสัญญา ({thDate(ctx.contractStart)}) · งวดเงินคิดจากมูลค่ารวม VAT {baht(contractValue)}</p>
         {profile.procurement === "rent" && profile.rent.months > 0 && (
           <p className="text-[12px] text-nexus-teal" data-rent-summary>
-            สัญญาเช่า: งวดติดตั้งรวม {instPct}% · ค่าเช่า {Math.round((100 - instPct) * 100) / 100}% แบ่ง {profile.rent.months} เดือน = เดือนละ {baht((contractValue * Math.max(0, 100 - instPct)) / 100 / profile.rent.months)} เริ่มเดือนแรกหลังตรวจรับ ({thDate(plan.warrantyStart)})
+            สัญญาเช่า: งวดติดตั้งรวม {instPct}% · ค่าเช่า {Math.round((100 - instPct) * 100) / 100}% แบ่ง {profile.rent.months} เดือน = เดือนละ {baht(pay.rentMonthly)}{pay.rentLast !== pay.rentMonthly && ` (เดือนสุดท้าย ${baht(pay.rentLast)})`} เริ่มเดือนแรกหลังตรวจรับ ({thDate(plan.warrantyStart)})
           </p>
         )}
         {installments.map((it, i) => (
@@ -206,7 +207,7 @@ export function ProjectPlanSection({ profile, onProfile, overrides, onOverrides,
             <div className="w-[120px]" title="ครบกำหนด (วันนับจากเริ่มสัญญา)"><NumCell value={it.dueDay} onChange={(v) => setInst(i, { dueDay: Math.round(v) })} suffix="วัน" /></div>
             <span className="w-[86px] text-[12px] text-white/55">{thDate(addDays(ctx.contractStart, Math.max(0, it.dueDay - 1)))}</span>
             <div className="w-[100px]"><NumCell kind="pct" value={it.payPct} onChange={(v) => setInst(i, { payPct: v })} suffix="%" /></div>
-            <span className="w-[130px] text-right font-mono text-[12px] text-white/70">{baht((contractValue * it.payPct) / 100)}</span>
+            <span className="w-[130px] text-right font-mono text-[12px] text-white/70">{baht(pay.installments[i])}</span>
             {ctx.installable && <div className="w-[100px]"><NumCell value={it.points} onChange={(v) => setInst(i, { points: Math.round(v) })} suffix="จุด" /></div>}
             {profile.procurement === "hire" && <div className="w-[120px]" title="ผลงานสะสมที่ต้องถึงเพื่อเบิกงวดนี้"><NumCell value={it.progressPct || 0} onChange={(v) => setInst(i, { progressPct: Math.min(100, Math.round(v)) })} suffix="% ผลงาน" /></div>}
             <PillInput value={it.scope} onChange={(e) => setInst(i, { scope: e.target.value })} placeholder="ขอบเขตงวดนี้ เช่น อาคาร A" className="h-9 flex-1 min-w-[160px] text-sm" aria-label={`ขอบเขตงวด ${i + 1}`} />

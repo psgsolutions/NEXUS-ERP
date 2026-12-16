@@ -11,6 +11,8 @@
  * ไม่ประเมินข้อความเป็นโค้ด: เงื่อนไข (when) และระยะเวลาเป็นรหัสที่กำหนดไว้ในไฟล์นี้
  */
 
+import { milestoneAmounts } from "./project-budget";
+
 export type SystemType = "cctv" | "access_control" | "intercom" | "network" | "datacenter_room" | "fire_alarm";
 export const SYSTEM_TYPES: { code: SystemType; label: string }[] = [
   { code: "cctv", label: "กล้องวงจรปิด (CCTV)" },
@@ -632,6 +634,13 @@ export function billingTimeline(p: PlanProfile, contractStart: string, warrantyS
     weight: i === n - 1 ? Math.round((rest - per * (n - 1)) * 100) / 100 : per,
   }));
   return [...base.map((b) => ({ ...b, name: b.name.replace(/^งวดที่/, "งวดติดตั้งที่") })), ...months];
+}
+
+/** ยอดเงินที่แสดงในแผน — สูตรเดียวกับที่ server บันทึกเป็นงวดเงินของโครงการ (เศษสตางค์อยู่งวดสุดท้าย) */
+export function planBillingAmounts(p: PlanProfile, contractValue: number, contractStart: string, warrantyStart: string): { installments: number[]; rentMonthly: number; rentLast: number } {
+  const amounts = milestoneAmounts(contractValue, billingTimeline(p, contractStart, warrantyStart).map((b) => b.weight));
+  const rent = amounts.slice(p.installments.length);
+  return { installments: amounts.slice(0, p.installments.length), rentMonthly: rent[0] || 0, rentLast: rent[rent.length - 1] || 0 };
 }
 
 // ---------------------------------------------------------------------------

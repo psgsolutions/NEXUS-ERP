@@ -10,6 +10,7 @@ import { db } from "@/lib/firebase-client";
 import { doc, setDoc, updateDoc, serverTimestamp } from "firebase/firestore";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
+import { roundBaht, whtOf } from "@/lib/money";
 import { useAuth } from "@/context/AuthContext";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { DocumentStepper } from "@/components/ui/DocumentStepper";
@@ -40,7 +41,7 @@ export default function NewWHTPage() {
   const selectExpense = (id: string) => {
     const exp = openExpenses.find((e: any) => e.id === id);
     const base = Number(exp?.subTotal ?? exp?.netTotal ?? 0) || (Number(exp?.totalAmount || 0) - Number(exp?.vatAmount || 0));
-    setForm({ ...form, expenseId: id, baseAmount: Math.max(0, Math.round(base * 100) / 100) });
+    setForm({ ...form, expenseId: id, baseAmount: Math.max(0, roundBaht(base)) });
   };
 
   const isDirty = form.expenseId !== "" || form.baseAmount > 0;
@@ -149,7 +150,7 @@ export default function NewWHTPage() {
        <div className="p-6 rounded-3xl bg-black/40 border border-white/5 flex flex-col items-center relative overflow-hidden group">
          <span className="text-[11px] font-black text-white/40 uppercase tracking-widest mb-4 z-10 text-center">ภาษีที่หักและนำส่ง<br/>(Tax Amount)</span>
          <span className="text-3xl font-black text-white font-mono tracking-tight drop-shadow-neon z-10">
-           ฿{((form.baseAmount || 0) * ((form.whtRate || 0)/100)).toLocaleString(undefined, {minimumFractionDigits: 2})}
+           ฿{whtOf(form.baseAmount, form.whtRate).toLocaleString(undefined, {minimumFractionDigits: 2})}
          </span>
          <div className="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 blur-[50px] -translate-y-1/2 translate-x-1/2" />
       </div>

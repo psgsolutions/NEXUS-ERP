@@ -42,7 +42,7 @@ import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { DEPARTMENTS } from "@/lib/hr";
 import { FieldHistory } from "@/components/ui/FieldHistory";
 import { takePrDraft } from "@/lib/pr-draft";
-import { splitVatInclusive, vatOf } from "@/lib/money";
+import { computeDocTotals, normalizeVatMode, sanitizeLines } from "@/lib/doc-totals";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 
 
@@ -50,7 +50,7 @@ export default function NewPurchaseRequestPage() {
   const router = useRouter();
   const { showAlert, showConfirm } = useSystemDialog();
   const { user, companyId } = useAuth();
-  const { vatRate } = useCompanySettings();
+  const { vatRate, whtRates } = useCompanySettings();
 
   // ข้อมูลจริงของบริษัท
   const { data: suppliers } = useSuppliers<any>();
@@ -205,31 +205,8 @@ export default function NewPurchaseRequestPage() {
     }
   };
 
-  // Calculation Engine
-  const totalAmount = items.reduce((acc, i) => acc + ((i.qty || 0) * (i.price || 0)), 0);
-  const discountTotal = items.reduce((acc, i) => {
-    const rawDisc = typeof i.discount === "string" ? i.discount : (i.discount || 0).toString();
-    let d = 0;
-    if (rawDisc.endsWith("%")) {
-      d = ((i.qty || 0) * (i.price || 0)) * (parseFloat(rawDisc) / 100);
-    } else {
-      d = parseFloat(rawDisc);
-    }
-    return acc + (isNaN(d) ? 0 : d);
-  }, 0);
-  
-  const subtotal = totalAmount - discountTotal;
-  let vatAmount = 0;
-  let preVat = subtotal;
-
-  if (vatMode === "exclude") {
-    vatAmount = vatOf(subtotal, vatRate);
-  } else if (vatMode === "include") {
-    ({ subTotal: preVat, vatAmount } = splitVatInclusive(subtotal, vatRate));
-  }
-  
-  const whtAmount = preVat * (whtRate / 100);
-  const grandTotal = (vatMode === "include" ? subtotal : subtotal + vatAmount) - whtAmount;
+  // ยอดจากสูตรเดียวกับที่ server บันทึก (รวมส่วนลดรายบรรทัด)
+  const totals = computeDocTotals(sanitizeLines(items, undefined, whtRates), normalizeVatMode(vatMode), whtRate, 0, vatRate);
 
   const headerContent = (
     <DocumentPageHeader
@@ -400,10 +377,7 @@ export default function NewPurchaseRequestPage() {
             onChange={(e) => setWhtRate(Number(e.target.value))}
             className="w-32 h-8 text-[12px] bg-white/[0.02] border-white/10"
           >
-            <option value="0">ไม่หัก WHT</option>
-            <option value="1">หัก 1%</option>
-            <option value="3">หัก 3%</option>
-            <option value="5">หัก 5%</option>
+            {whtRates.map((r) => <option key={r} value={String(r)}>{r ? `หัก ${r}%` : "ไม่หัก WHT"}</option>)}
           </PillSelect>
         </div>
       </div>
@@ -411,33 +385,33 @@ export default function NewPurchaseRequestPage() {
       <div className="bg-black/40 p-6 rounded-2xl border border-white/5 space-y-3">
         <div className="flex justify-between items-center">
           <span className="text-white/60 text-[12px]">รวมเป็นเงิน</span>
-          <span className="text-white font-mono text-[14px]">฿{subtotal.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</span>
+          <span className="text-white font-mono text-[14px]">฿{totals.gross.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</span>
         </div>
         
-        {discountTotal > 0 && (
+        {totals.discount > 0 && (
           <div className="flex justify-between items-center text-cyan-400">
             <span className="text-cyan-400/80 text-[12px]">หักส่วนลด</span>
-            <span className="font-mono text-[14px]">-฿{discountTotal.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</span>
+            <span className="font-mono text-[14px]">-฿{totals.discount.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</span>
           </div>
         )}
 
         {vatMode !== "none" && (
           <div className="flex justify-between items-center">
             <span className="text-white/60 text-[12px]">ภาษีมูลค่าเพิ่ม {vatRate}%</span>
-            <span className="text-white font-mono text-[14px]">฿{vatAmount.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</span>
+            <span className="text-white font-mono text-[14px]">฿{totals.vatAmount.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</span>
           </div>
         )}
 
         {whtRate > 0 && (
           <div className="flex justify-between items-center text-orange-400">
             <span className="text-orange-400/80 text-[12px]">ยอดหัก ณ ที่จ่าย</span>
-            <span className="font-mono text-[14px]">-฿{whtAmount.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</span>
+            <span className="font-mono text-[14px]">-฿{totals.whtAmount.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</span>
           </div>
         )}
 
         <div className="pt-4 mt-4 border-t border-white/10 flex justify-between items-end">
           <span className="text-white/80 text-[14px]">ยอดรวมสุทธิ</span>
-          <span className="text-cyan-400 font-mono text-2xl font-black">฿{grandTotal.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</span>
+          <span className="text-cyan-400 font-mono text-2xl font-black">฿{totals.netPayable.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2})}</span>
         </div>
       </div>
     </GlassCard>

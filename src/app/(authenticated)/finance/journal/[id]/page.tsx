@@ -12,7 +12,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
-import { isOwnJournal } from "@/lib/journal-posting";
+import { isOwnJournal, journalTotals } from "@/lib/journal-posting";
 import { can } from "@/lib/permissions";
 
 const toDate = (v: any) => {
@@ -48,9 +48,8 @@ export default function JournalDetailPage() {
   }
 
   const lines: any[] = jv.items || jv.lines || [];
-  const totalDr = lines.reduce((s, l) => s + (Number(l.debit) || 0), 0);
-  const totalCr = lines.reduce((s, l) => s + (Number(l.credit) || 0), 0);
-  const balanced = Math.abs(totalDr - totalCr) < 0.01;
+  const { debit: totalDr, credit: totalCr, diff } = journalTotals(jv);
+  const balanced = diff === 0;
   const isDraft = String(jv.status || "posted").toLowerCase() === "draft";
   const roleUpper = String(role || "").toUpperCase();
   // ลงบัญชีผ่าน API เท่านั้น (รายการรุ่นเก่าที่ root ลงบัญชีจากหน้านี้ไม่ได้)
@@ -149,7 +148,7 @@ export default function JournalDetailPage() {
         <Row label="รวมเดบิต" value={formatCurrency(totalDr)} />
         <Row label="รวมเครดิต" value={formatCurrency(totalCr)} />
         <div className={`flex items-center gap-2 font-bold ${balanced ? "text-emerald-400" : "text-danger"}`}>
-          <Scale size={14} /> {balanced ? "สมดุล" : `ไม่สมดุล (ต่าง ${formatCurrency(Math.abs(totalDr - totalCr))})`}
+          <Scale size={14} /> {balanced ? "สมดุล" : `ไม่สมดุล (ต่าง ${formatCurrency(Math.abs(diff))})`}
         </div>
       </div>
     </FormCard>

@@ -57,6 +57,11 @@ import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api-client";
 import { useUrlTab } from "@/hooks/useUrlTab";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
+import { thisMonthIn } from "@/lib/datetime";
+import { yearToDateProfit } from "@/lib/financial-reports";
+import { journalTotals } from "@/lib/journal-posting";
+import { sumBaht } from "@/lib/money";
 
 
 type FinanceSubModule = "overview" | "ar" | "ap" | "gl" | "tax" | "assets" | "bank" | "cheques";
@@ -65,6 +70,7 @@ export default function FinancePage() {
   const router = useRouter();
 
   const { user, companyId, role } = useAuth();
+  const { timezone } = useCompanySettings();
   const [activeTab, setActiveTab] = useUrlTab<FinanceSubModule>("overview");
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -81,7 +87,6 @@ export default function FinancePage() {
 
   const toMs = (v: any) => !v ? 0 : v.seconds ? v.seconds * 1000 : new Date(v).getTime() || 0;
   const thDate = (v: any) => { const ms = toMs(v); return ms ? new Date(ms).toLocaleDateString('th-TH') : "-"; };
-  const journalLines = (f: any) => (f.items || f.lines || []) as any[];
   const dbFinancials = [
     ...companyJournals.map((j: any) => ({ ...j, _path: `companies/${companyId}/journal_entries/${j.id}` })),
     ...legacyJournals.map((j: any) => ({ ...j, _path: `journal_entries/${j.id}` })),
@@ -111,17 +116,11 @@ export default function FinancePage() {
   const { data: dbCheques, loading: chequesLoading } = useRealtimeCollection<any>('cheques');
 
   // Real-time Dashboard Calculations
-  const totalAR = dbARs.reduce((sum: number, ar: any) => sum + (ar.amount || 0), 0);
-  const totalAP = dbAPs.reduce((sum: number, ap: any) => sum + (ap.amount || 0), 0);
-  const netCashflow = totalAR - totalAP;
-  // กำไร(ขาดทุน) = รายได้ (หมวด 4: เครดิต-เดบิต) - ค่าใช้จ่าย/ต้นทุน (หมวด 5: เดบิต-เครดิต)
-  const totalPL = dbFinancials.reduce((sum: number, f: any) => sum + journalLines(f).reduce((acc: number, l: any) => {
-    const code = String(l.accountCode || l.accountId || l.code || "");
-    const dr = Number(l.debit) || 0, cr = Number(l.credit) || 0;
-    if (code.startsWith("4")) return acc + (cr - dr);
-    if (code.startsWith("5")) return acc - (dr - cr);
-    return acc;
-  }, 0), 0);
+  const totalAR = sumBaht(dbARs.map((ar: any) => ar.amount));
+  const totalAP = sumBaht(dbAPs.map((ap: any) => ap.amount));
+  const netCashflow = sumBaht([totalAR, -totalAP]);
+  // กำไรสะสมปีนี้ นับเฉพาะรายการที่ลงบัญชีแล้ว ตรงกับงบกำไรขาดทุนที่กดเข้าไปดู
+  const totalPL = yearToDateProfit(dbFinancials, thisMonthIn(timezone));
 
   // AI Forecast Logic
   let riskStatus = "safe";
@@ -141,8 +140,9 @@ export default function FinancePage() {
   }
 
   const financialsList = dbFinancials.map((f: any) => {
-    const dr = Number(f.totalDebit ?? journalLines(f).reduce((s: number, l: any) => s + (Number(l.debit) || 0), 0));
-    const cr = Number(f.totalCredit ?? journalLines(f).reduce((s: number, l: any) => s + (Number(l.credit) || 0), 0));
+    const sum = journalTotals(f);
+    const dr = Number(f.totalDebit ?? sum.debit);
+    const cr = Number(f.totalCredit ?? sum.credit);
     return {
       id: f.jvId || f.journalNo || f.documentNo || f.id,
       path: f._path,
@@ -293,7 +293,7 @@ export default function FinancePage() {
               <TrendingUp size={16} />
             </div>
             <div className="flex flex-col justify-center">
-              <span className="text-[11px] font-medium text-white/30 uppercase tracking-widest leading-none">กำไร (P&amp;L)</span>
+              <span className="text-[11px] font-medium text-white/30 uppercase tracking-widest leading-none">กำไรปีนี้ (P&amp;L)</span>
               <span className={cn("text-[17px] font-bold mt-0.5 font-mono leading-none", totalPL >= 0 ? "text-nexus-blue" : "text-danger")}>
                 ฿{totalPL.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </span>

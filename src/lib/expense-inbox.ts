@@ -4,6 +4,8 @@
  *  - ไม่มีใบกำกับภาษี/ใบเสร็จ (บิลเงินสด ใบรับเงินเขียนมือ ค่าจ้างรายย่อย): ระบบออก "ใบรับรองแทนใบเสร็จรับเงิน" ให้
  *    (ผู้จ่ายรับรองว่าเรียกใบเสร็จไม่ได้ และจ่ายเพื่อกิจการของบริษัท) — ไม่มีภาษีซื้อ
  */
+import { roundBaht } from "./money";
+
 export type InboxDocType = "TAX_INVOICE" | "RECEIPT" | "CASH_BILL" | "NONE";
 export type InboxStatus = "DRAFT" | "REVIEW" | "CONFIRMED" | "REJECTED";
 
@@ -54,6 +56,12 @@ export function normalizeInboxData(raw: any): InboxData {
     date, docNo: str(r.docNo, 60), items, subtotal, vat, total: r2(subtotal + vat),
     suggestedAccount: /^\d{4}-\d{2}$/.test(str(r.suggestedAccount, 10)) ? str(r.suggestedAccount, 10) : "", note: str(r.note, 500),
   };
+}
+
+/** แก้บรรทัดรายการ: เปลี่ยนจำนวนหรือราคาต่อหน่วย → คิดจำนวนเงินใหม่ */
+export function editInboxLine(l: InboxLine, patch: Partial<InboxLine>): InboxLine {
+  const next = { ...l, ...patch };
+  return patch.qty !== undefined || patch.unitPrice !== undefined ? { ...next, amount: roundBaht(next.qty * next.unitPrice) } : next;
 }
 
 /** ต้องออกใบรับรองแทนใบเสร็จรับเงิน */

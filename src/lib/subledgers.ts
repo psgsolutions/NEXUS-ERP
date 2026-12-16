@@ -7,6 +7,7 @@
  * - ทะเบียนสินทรัพย์ถาวร
  */
 import { journalDateStr } from "./journal-posting";
+import { sumBaht } from "./money";
 import { assetBookValue, assetCost, assetSalvage, monthlyDepreciation } from "./depreciation";
 import { payeeKeyOf } from "./payables";
 
@@ -143,6 +144,20 @@ export function matchStatement(book: BookEntry[], rows: StatementRow[], windowDa
     unmatchedBook: book.filter((_, i) => !usedB.has(i)).map((e) => e.key),
     unmatchedRows: rows.map((_, i) => i).filter((i) => !usedS.has(i)),
   };
+}
+
+/**
+ * ผลกระทบยอด: ยอดตามสมุด − รายการในสมุดที่ธนาคารยังไม่ผ่าน + รายการในธนาคารที่ยังไม่บันทึก → ควรเท่ายอด statement
+ * ใช้ร่วมกันทั้งหน้าจอ (ก่อนบันทึก) และ API (ตอนบันทึก)
+ */
+export function reconcileResult(book: { entries: BookEntry[]; closing: number }, rows: StatementRow[], matches: { bookKey: string; rowIndex: number }[], statementClosing: unknown) {
+  const usedB = new Set(matches.map((m) => m.bookKey)), usedR = new Set(matches.map((m) => m.rowIndex));
+  const outstanding = book.entries.filter((e) => !usedB.has(e.key));
+  const unrecorded = rows.map((r, i) => ({ ...r, i })).filter((r) => !usedR.has(r.i));
+  const outstandingTotal = sumBaht(outstanding.map((e) => e.inAmount - e.outAmount));
+  const unrecordedTotal = sumBaht(unrecorded.map((r) => r.amount));
+  const adjusted = sumBaht([book.closing, -outstandingTotal, unrecordedTotal]);
+  return { outstanding, unrecorded, outstandingTotal, unrecordedTotal, adjusted, difference: sumBaht([statementClosing, -adjusted]) };
 }
 
 /** แปลง CSV statement ธนาคาร: หาคอลัมน์ วันที่ / รายละเอียด / ถอน / ฝาก หรือ จำนวนเงิน (รองรับ dd/mm/yyyy พ.ศ.) */

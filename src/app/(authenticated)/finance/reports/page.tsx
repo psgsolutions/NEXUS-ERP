@@ -6,6 +6,7 @@ import { AlertTriangle, ArrowLeft, Banknote, BookOpen, CheckCircle2, Download, F
 import { GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, PillTabs, cn } from "@/components/ui/Base";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
+import { sumBaht } from "@/lib/money";
 import { apiFetch } from "@/lib/api-client";
 import { useUrlTab } from "@/hooks/useUrlTab";
 import { SmartSelect } from "@/components/ui/SmartComponents";
@@ -260,7 +261,7 @@ function statementSections(tab: "pl" | "bs", d: any): Section[] {
     { title: "หนี้สินหมุนเวียน", lines: d.currentLiabilities, total: d.totalCurrentLiabilities },
     { title: "หนี้สินไม่หมุนเวียน", lines: d.nonCurrentLiabilities, total: d.totalNonCurrentLiabilities },
     { title: "ส่วนของเจ้าของ", lines: d.equity, total: d.totalEquity },
-    { title: "รวมหนี้สินและส่วนของเจ้าของ", lines: [], total: Math.round((d.totalLiabilities + d.totalEquity) * 100) / 100, totalLabel: "รวมหนี้สินและส่วนของเจ้าของ", emphasis: true },
+    { title: "รวมหนี้สินและส่วนของเจ้าของ", lines: [], total: sumBaht([d.totalLiabilities, d.totalEquity]), totalLabel: "รวมหนี้สินและส่วนของเจ้าของ", emphasis: true },
   ];
 }
 

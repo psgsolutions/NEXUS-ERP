@@ -41,6 +41,13 @@ export function roundBaht(baht: unknown): number {
   return fromSatang(toSatang(baht));
 }
 
+/** รวมเงินหลายยอด (ปัดสตางค์ทีละยอดแล้วรวม จึงเท่ากับผลบวกของตัวเลขที่พิมพ์) */
+export function sumBaht(amounts: Iterable<unknown>): number {
+  let s = 0;
+  for (const a of amounts) s += toSatang(a);
+  return fromSatang(s);
+}
+
 /** หารจำนวนเต็มแล้วปัดครึ่งออกจากศูนย์ (ใช้ BigInt กันล้นเมื่อคูณหลายตัว) */
 export function divRound(numerator: bigint | number, denominator: bigint | number): number {
   // ทุกจุดที่เรียกส่งจำนวนเต็ม (สตางค์ / basis point) — กันพลาดด้วยการปัดก่อนแปลงเป็น BigInt

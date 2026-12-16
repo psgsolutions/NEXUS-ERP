@@ -1,4 +1,5 @@
 import { dateKeyIn } from "./datetime";
+import { fromSatang, sumBaht, toSatang } from "./money";
 /**
  * กติกาการอนุมัติลงบัญชี — ใช้ร่วมกันทั้งหน้าจอ (แสดงปุ่ม/ข้อความ) และ API (บังคับใช้)
  */
@@ -14,14 +15,17 @@ export function journalDateStr(value: any): string {
   return Number.isFinite(ms) ? dateKeyIn(ms) : "";
 }
 
-export function journalTotals(j: any): { debit: number; credit: number; lineCount: number } {
+/** ยอดรวมเดบิต/เครดิตของรายการบัญชี · diff = เดบิต − เครดิต (0 = สมดุล) */
+export function journalTotals(j: any): { debit: number; credit: number; diff: number; lineCount: number } {
   const lines: any[] = Array.isArray(j?.items) ? j.items : Array.isArray(j?.lines) ? j.lines : [];
-  const r2 = (n: number) => Math.round(n * 100) / 100;
-  return {
-    debit: r2(lines.reduce((s, l) => s + (Number(l.debit) || 0), 0)),
-    credit: r2(lines.reduce((s, l) => s + (Number(l.credit) || 0), 0)),
-    lineCount: lines.length,
-  };
+  const debit = sumBaht(lines.map((l) => l.debit)), credit = sumBaht(lines.map((l) => l.credit));
+  return { debit, credit, diff: sumBaht([debit, -credit]), lineCount: lines.length };
+}
+
+/** ยอดที่ต้องใส่ในบรรทัดนี้เพื่อให้ทั้งรายการสมดุล (diff = ผลต่างปัจจุบันของทั้งรายการ) */
+export function balancingLine(line: { debit: unknown; credit: unknown }, diff: number): { debit: number; credit: number } {
+  const need = toSatang(line.debit) - toSatang(line.credit) - toSatang(diff);
+  return need >= 0 ? { debit: fromSatang(need), credit: 0 } : { debit: 0, credit: fromSatang(-need) };
 }
 
 /** รายการนี้ผู้ใช้คนนี้เป็นผู้สร้างหรือไม่ (createdBy เก็บได้ทั้ง uid และอีเมล) */

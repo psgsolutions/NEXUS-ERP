@@ -143,6 +143,11 @@ export function profitAndLoss(lines: PostingLine[], from: string, to: string) {
   return { revenue, costOfSales, expenses, totalRevenue, totalCost, grossProfit, totalExpense, netProfit: r2(grossProfit - totalExpense) };
 }
 
+/** กำไรสุทธิสะสมของปีจนถึงเดือนที่ระบุ (YYYY-MM) — เท่ากับงบกำไรขาดทุนช่วงเริ่มต้น (ม.ค. – เดือนนี้) ในหน้ารายงาน */
+export function yearToDateProfit(journals: any[], month: string): number {
+  return profitAndLoss(postingLines(journals).lines, `${month.slice(0, 4)}-01-01`, monthEnd(month)).netProfit;
+}
+
 /** งบแสดงฐานะการเงิน ณ วันที่ asOf — กำไรขาดทุนสะสมที่ยังไม่ปิดบัญชีแสดงรวมในส่วนของเจ้าของ */
 export function balanceSheet(lines: PostingLine[], asOf: string) {
   const by = new Map<string, StatementLine & { type: AccountType | null }>();

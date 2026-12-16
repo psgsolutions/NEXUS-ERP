@@ -8,6 +8,7 @@ import { DocumentPageHeader, FormCard, FormField, PillButton, PillSelect, PillIn
 import { formatCurrency } from "@/lib/erp-logic";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
+import { sumBaht } from "@/lib/money";
 import { db } from "@/lib/firebase-client";
 import { apiFetch } from "@/lib/api-client";
 import {
@@ -64,8 +65,8 @@ export default function NewTaxFilingPage() {
     return () => { cancelled = true; };
   }, [companyId, taxType, period]);
 
-  const whtBase = wht.reduce((s, r) => s + r.baseAmount, 0);
-  const whtTotal = wht.reduce((s, r) => s + r.whtAmount, 0);
+  const whtBase = sumBaht(wht.map((r) => r.baseAmount));
+  const whtTotal = sumBaht(wht.map((r) => r.whtAmount));
   const taxDue = taxType === "VAT30" ? (vat?.netVatPayable ?? 0) : whtTotal;
   const baseAmount = taxType === "VAT30" ? (vat?.salesBase ?? 0) : whtBase;
 

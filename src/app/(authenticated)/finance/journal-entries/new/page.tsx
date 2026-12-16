@@ -12,11 +12,12 @@ import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { ACCOUNT_TYPE_TH, BOOK_TYPES, CHART_OF_ACCOUNTS } from "@/lib/chart-of-accounts";
 import { todayIn } from "@/lib/datetime";
+import { balancingLine, journalTotals } from "@/lib/journal-posting";
+import { roundBaht as num } from "@/lib/money";
 
 interface Line { id: number; accountCode: string; description: string; debit: string; credit: string }
 
 const baht = (n: number) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const num = (s: string) => Math.round((Number(String(s).replace(/,/g, "")) || 0) * 100) / 100;
 const cleanAmount = (s: string) => s.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1").replace(/^(\d*\.\d{0,2}).*$/, "$1");
 const today = () => todayIn();
 let seq = 0;
@@ -39,9 +40,8 @@ export default function NewJournalEntryPage() {
   const [error, setError] = useState("");
 
   const totals = useMemo(() => {
-    const dr = Math.round(lines.reduce((s, l) => s + num(l.debit), 0) * 100) / 100;
-    const cr = Math.round(lines.reduce((s, l) => s + num(l.credit), 0) * 100) / 100;
-    return { dr, cr, diff: Math.round((dr - cr) * 100) / 100 };
+    const t = journalTotals({ lines });
+    return { dr: t.debit, cr: t.credit, diff: t.diff };
   }, [lines]);
   const used = lines.filter((l) => l.accountCode || num(l.debit) || num(l.credit));
   const problems = [
@@ -67,9 +67,8 @@ export default function NewJournalEntryPage() {
   const balanceInto = (id: number) => {
     const l = lines.find((x) => x.id === id);
     if (!l || totals.diff === 0) return;
-    const own = num(l.debit) - num(l.credit);
-    const need = Math.round((own - totals.diff) * 100) / 100;
-    update(id, need >= 0 ? { debit: need ? String(need) : "", credit: "" } : { debit: "", credit: String(-need) });
+    const { debit, credit } = balancingLine(l, totals.diff);
+    update(id, { debit: debit ? String(debit) : "", credit: credit ? String(credit) : "" });
   };
 
   const back = async () => {

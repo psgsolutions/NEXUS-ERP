@@ -23,7 +23,6 @@ import { getCompanySettings } from "@/lib/company-settings.server";
 
 const r2 = roundBaht;
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
-const RATES = [1, 2, 3, 5];
 
 export async function POST(request: Request) {
   try {
@@ -31,10 +30,10 @@ export async function POST(request: Request) {
     const companyId = str(body.companyId, 80);
     if (!companyId) throw new ApiAuthError(400, "ไม่พบรหัสบริษัท");
     const apiUser = await requireApiUser(request, companyId);
-    const { timezone: tz } = await getCompanySettings(companyId);
+    const { timezone: tz, whtRates } = await getCompanySettings(companyId);
     if (!can(apiUser.roles, "finance:edit")) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
     const whtRate = Number(body.whtRate);
-    if (!RATES.includes(whtRate)) throw new ApiAuthError(400, "อัตราภาษีหัก ณ ที่จ่ายไม่ถูกต้อง");
+    if (!(whtRate > 0) || !whtRates.includes(whtRate)) throw new ApiAuthError(400, "อัตราภาษีหัก ณ ที่จ่ายไม่ถูกต้อง");
     const expRef = adminDb.doc(`companies/${companyId}/expenses/${str(body.expenseId, 120)}`);
     const filingDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.filingDate || "")) ? body.filingDate : todayIn(tz);
     const [take, groupId, payer] = await Promise.all([prepareSequence("WHT", companyId), groupIdOfCompany(companyId), sellerSnapshot(companyId)]);

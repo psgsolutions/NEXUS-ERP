@@ -12,7 +12,7 @@ import { InfoTip, WhatHappens } from "@/components/guide/Guidance";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
-import { roundBaht } from "@/lib/money";
+import { roundBaht, sumBaht } from "@/lib/money";
 import { defaultExpenseWhtRate, settlementLine } from "@/lib/settlement";
 import { can } from "@/lib/permissions";
 import { toMillis } from "@/lib/dashboard-metrics";
@@ -153,10 +153,10 @@ function PaymentForm() {
   }), [items, lines]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const chosen = computed.filter((c) => c.l.selected);
-  const totalAmount = round2(chosen.reduce((s, c) => s + c.amount, 0));
-  const totalWht = round2(chosen.reduce((s, c) => s + c.whtAmount, 0));
-  const totalVat = round2(chosen.reduce((s, c) => s + c.vat, 0));
-  const netPaid = round2(totalAmount - totalWht);
+  const totalAmount = sumBaht(chosen.map((c) => c.amount));
+  const totalWht = sumBaht(chosen.map((c) => c.whtAmount));
+  const totalVat = sumBaht(chosen.map((c) => c.vat));
+  const netPaid = sumBaht([totalAmount, -totalWht]);
   const hasError = chosen.some((c) => c.over || c.amount <= 0);
   const methodDef = METHODS.find((m) => m.id === method)!;
 

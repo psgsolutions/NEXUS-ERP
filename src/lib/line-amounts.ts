@@ -25,6 +25,9 @@ export interface LineAmountInput {
 /** ยอดรวมของหลายบรรทัด (จำนวน × ราคาหรือต้นทุนต่อหน่วย ปัดสตางค์รายบรรทัดแล้วรวม) */
 export const linesTotal = (lines: { qty: unknown; price: unknown }[]): number => sumBaht(lines.map((l) => roundBaht(n(l.qty) * n(l.price))));
 
+/** จำนวน × ราคา ของบรรทัดเดียว ปัดสตางค์ */
+export const lineTotal = (qty: unknown, price: unknown): number => linesTotal([{ qty, price }]);
+
 /** % กำไรขั้นต้นจากราคาขาย (ไม่ปัด) · ไม่มีราคาขาย = null */
 export function grossMarginPct(price: unknown, cost: unknown): number | null {
   const p = n(price);

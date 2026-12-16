@@ -6,12 +6,14 @@
 //   node scripts/ai-send.mjs gemini <ไฟล์งาน.md> --follow   คุยต่อในบทสนทนาเดิมของงานก่อนหน้า (เช่น ให้แก้ตามที่ตรวจ)
 //   node scripts/ai-send.mjs gemini --dry <ไฟล์งาน.md>  ดูคำสั่งที่จะรันโดยไม่รันจริง
 //
-// อีกตัวทำงานใน git worktree แยก (โฟลเดอร์ข้าง repo ชื่อ <repo>-gemini / <repo>-claude) จึงไม่ชนไฟล์ที่ตัวส่งกำลังแก้
+// อีกตัวทำงานใน git worktree ของงานส่งตรงโดยเฉพาะ (โฟลเดอร์ข้าง repo ชื่อ <repo>-gemini-mail / <repo>-claude-mail)
+// ไม่ใช้ร่วมกับโฟลเดอร์ที่เปิดห้องแชตใน IDE · มีงานรันอยู่หรือมีไฟล์แก้ค้าง สคริปต์หยุด ไม่ทับงานเดิม
 // ผลเต็มเก็บที่ scratch/ai-mail/ (ไม่ commit) ตัวส่งเห็นเฉพาะสรุปท้ายไม่เกิน ~2,000 ตัวอักษร เพื่อประหยัด token
 // ตัวรับห้ามส่งต่ออีกทอด (กันส่งงานวนไม่รู้จบ) ถ้ามีงานกลับมา ให้เขียนในสรุปท้ายแทน
 import { spawnSync, execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { releaseLock, summaryOf, takeLock } from "./ai-send-lib.mjs";
 
 const TIMEOUT_MIN = Number(process.env.AI_SEND_TIMEOUT_MIN || 40);
 const MAX_PRINT = 2000;
@@ -39,22 +41,27 @@ if (process.env.AI_SEND_DEPTH) {
 if (!existsSync(taskFile)) die(`ไม่พบไฟล์งาน: ${taskFile}`);
 
 const git = (...a) => execFileSync("git", a, { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-const root = git("rev-parse", "--show-toplevel");
+// โฟลเดอร์ repo หลัก ไม่ว่าจะรันจาก worktree ไหน (ทุกตัวส่งจึงใช้โฟลเดอร์และไฟล์จองเดียวกัน)
+const root = dirname(git("rev-parse", "--path-format=absolute", "--git-common-dir"));
 const from = target === "gemini" ? "Claude" : "Gemini";
 
 // 1) worktree ของตัวรับ: สร้างครั้งแรกจาก origin/main แบบ detached (ตัวรับสร้าง branch ของตัวเองตาม AGENTS.md หัวข้อ C)
-const wt = join(dirname(root), `${basename(root)}-${target}`);
+const wt = join(dirname(root), `${basename(root)}-${target}-mail`);
 if (!existsSync(wt)) {
   git("fetch", "--quiet", "origin", "main");
   if (!dry) {
     git("worktree", "add", "--detach", wt, "origin/main");
-    console.log(`สร้าง worktree ${wt} (ครั้งแรกต้อง npm install ในโฟลเดอร์นั้นหนึ่งครั้ง)`);
+    console.log(`สร้าง worktree ${wt}`);
   }
 }
+
+// ไม่นับ scratch/ (กล่องจดหมายและไฟล์จองของสคริปต์นี้เอง)
+const dirtyFiles = () => git("-C", wt, "status", "--porcelain", "--", ".", ":(exclude)scratch").split("\n").filter(Boolean);
 
 // 2) ไฟล์งานในกล่องจดหมาย (อยู่ใน scratch/ ของ worktree ตัวรับ ไม่ commit)
 const mailDir = join(wt, "scratch", "ai-mail");
 const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15);
+const lockFile = join(mailDir, ".running");
 const inbox = join(mailDir, `${stamp}-from-${from.toLowerCase()}.md`);
 const task = readFileSync(taskFile, "utf8");
 const header = [
@@ -64,6 +71,7 @@ const header = [
   "- ทำในโฟลเดอร์นี้เท่านั้น (git worktree ของคุณ) · `git fetch` แล้วเริ่มจาก origin/main หรือ branch ที่งานระบุ",
   "- ทำตาม AGENTS.md ทุกข้อ: รัน ai-busy, branch ชื่อของคุณ, ตรวจตามข้อ A5, push และเปิด PR · ห้าม merge ห้าม deploy",
   "- ห้ามเรียก `node scripts/ai-send.mjs` ต่อ · เรื่องที่ผู้ใช้ต้องตัดสินใจ ห้ามเลือกเอง ให้หยุดแล้วเขียนคำถามในสรุปท้าย",
+  "- ทำรวดเดียวจนจบ ห้ามส่งข้อความคั่นระหว่างทาง (เช่น \"กำลังรอผลตรวจ…\") ตัวส่งจะถือว่าจบงานทันที · คำสั่งที่ใช้เวลานานให้รอจนเสร็จก่อนตอบ",
   "- จบงานให้ตอบสรุปท้ายไม่เกิน 15 บรรทัด ภาษาไทย ตามรูปแบบนี้เท่านั้น (ตัวส่งอ่านแค่ส่วนนี้):",
   "",
   "```",
@@ -108,11 +116,19 @@ if (extra) cmdArgs.push(...extra.split(" ").filter(Boolean));
 
 const shown = `${cmd} ${cmdArgs.map((a) => (/[\s"]/.test(a) ? JSON.stringify(a) : a)).join(" ")}`;
 if (dry) {
-  console.log(`worktree: ${wt}\nไฟล์งาน: ${inbox}\nคำสั่ง: ${shown}`);
+  const state = !existsSync(wt) ? "ยังไม่มี (สร้างให้ตอนส่งจริง)" : existsSync(lockFile) ? "มีงานรันอยู่หรือค้าง" : dirtyFiles().length ? `มีไฟล์แก้ค้าง ${dirtyFiles().length} ไฟล์` : existsSync(join(wt, "node_modules")) ? "ว่าง พร้อมส่ง" : "ยังไม่ได้ npm install";
+  console.log(`worktree: ${wt}\nสถานะ: ${state}\nไฟล์จอง: ${lockFile}\nไฟล์งาน: ${inbox}\nคำสั่ง: ${shown}`);
   process.exit(0);
 }
 
-mkdirSync(mailDir, { recursive: true });
+// 4) จองโฟลเดอร์ แล้วตรวจว่าไม่มีงานค้างของใคร (--follow = ทำต่อจากงานเดิมของตัวเอง มีไฟล์แก้ค้างได้)
+if (!existsSync(join(wt, "node_modules"))) die(`ยังส่งไม่ได้: รัน npm install ใน ${wt} หนึ่งครั้งก่อน`);
+const busyWith = takeLock(lockFile, { task: basename(taskFile), target }, (TIMEOUT_MIN + 2) * 60_000);
+if (busyWith) die(`ยังส่งไม่ได้: ${busyWith}`);
+process.on("exit", () => releaseLock(lockFile));
+const dirty = follow ? [] : dirtyFiles();
+if (dirty.length) die(`ยังส่งไม่ได้: ${wt} (branch ${git("-C", wt, "rev-parse", "--abbrev-ref", "HEAD")}) มีไฟล์แก้ค้าง ${dirty.length} ไฟล์ commit หรือเก็บงานนั้นก่อน\n${dirty.slice(0, 10).join("\n")}`);
+
 writeFileSync(inbox, header + task);
 console.log(`ส่งงานให้ ${target} แล้ว กำลังรอ (สูงสุด ${TIMEOUT_MIN} นาที) · ไฟล์งาน ${inbox}`);
 
@@ -151,10 +167,11 @@ const res = spawnSync(viaShell ? `"${bin}" ${cmdArgs.map((a) => `"${a}"`).join("
 });
 if (res.error) die(`เรียก ${bin} ไม่สำเร็จ: ${res.error.message} (ติดตั้งและเข้าสู่ระบบ ${cmd} แล้วหรือยัง ดู docs/AI_WORKFLOW_TH.md ข้อ 7)`);
 
-// 4) เก็บผลเต็ม แล้วพิมพ์เฉพาะสรุป
+// 5) เก็บผลเต็ม แล้วพิมพ์เฉพาะสรุป
 const outFile = inbox.replace(/\.md$/, ".result.json");
 writeFileSync(outFile, res.stdout || res.stderr || "");
 let text = "";
+let denied = "";
 let ok = res.status === 0;
 try {
   const j = JSON.parse(res.stdout);
@@ -162,10 +179,10 @@ try {
   const sid = j.conversation_id ?? j.session_id;
   if (sid) writeFileSync(sessionFile, sid);
   if (j.status === "ERROR" || j.is_error) ok = false;
-  if (j.denied_actions?.length) text += `\n\n(ถูกปฏิเสธสิทธิ์ ${j.denied_actions.length} ครั้ง ดู ${outFile})`;
+  if (j.denied_actions?.length) denied = `\n\n(ถูกปฏิเสธสิทธิ์ ${j.denied_actions.length} ครั้ง ดู ${outFile})`;
 } catch {
   text = (res.stdout || res.stderr || "").trim();
 }
-const tail = text.length > MAX_PRINT ? "…" + text.slice(-MAX_PRINT) : text;
+const tail = summaryOf(text, MAX_PRINT) + denied;
 console.log(`\n===== ผลจาก ${target} (${ok ? "สำเร็จ" : "ไม่สำเร็จ"}) · ผลเต็ม ${outFile} =====\n${tail}`);
 process.exit(ok ? 0 : 1);

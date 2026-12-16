@@ -52,16 +52,7 @@ import { AttachmentPicker } from "@/components/shared/AttachmentPicker";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { db } from "@/lib/firebase-client";
-import {
-  doc,
-  onSnapshot,
-  collection,
-  query,
-  where,
-  orderBy,
-  limit
-} from "firebase/firestore";
+import { useProductMovements } from "@/hooks/useStockMovementList";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { useProducts } from "@/hooks/useProducts";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
@@ -157,7 +148,6 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [isEditMode, setIsEditMode] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [movements, setMovements] = useState<any[]>([]);
 
   // สิทธิ์: คลัง/จัดซื้อ/วิศวกร/ผู้บริหาร แก้ได้ทั้งหมด (ยกเว้นค่าที่ระบบสร้าง) · ฝ่ายขายแก้ได้เฉพาะข้อมูลประกอบการขาย
   const canFull = can(roles, "inventory:edit");
@@ -226,27 +216,7 @@ export default function ProductDetailPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product?.id]);
 
-  // Real-time stock movements
-  useEffect(() => {
-    if (!companyId || !productId) return;
-    const q = query(
-      collection(db, "stockMovements"),
-      where("companyId", "==", companyId),
-      where("productId", "==", productId),
-      orderBy("createdAt", "desc"),
-      limit(10)
-    );
-    const unsubscribe = onSnapshot(q, (snap) => {
-      const items: any[] = [];
-      snap.forEach((d) => items.push({ id: d.id, ...d.data() }));
-      setMovements(items);
-    }, (err) => {
-      // ไม่ใช้ข้อมูลจำลอง: ถ้าโหลดไม่ได้ (เช่น index ยังสร้างไม่เสร็จ) ให้แสดงว่าง
-      console.warn("Product stock movements snapshot failed", err?.code || err);
-      setMovements([]);
-    });
-    return () => unsubscribe();
-  }, [companyId, productId]);
+  const movements = useProductMovements(companyId, productId);
 
   // ตัวเลือกจากสินค้าที่มีอยู่จริง (หมวด หมวดย่อย หน่วย ยี่ห้อ)
   const choices = useMemo(() => {

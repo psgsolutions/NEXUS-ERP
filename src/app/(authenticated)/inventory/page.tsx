@@ -71,8 +71,7 @@ import { useRouter } from "next/navigation";
 import { EmptyGuide } from "@/components/guide/Guidance";
 import { useAdvancedTabs } from "@/components/guide/Onboarding";
 import { useAuth } from "@/context/AuthContext";
-import { db } from "@/lib/firebase-client";
-import { collection, query, where, onSnapshot, orderBy, limit } from "firebase/firestore";
+import { useStockMovementList } from "@/hooks/useStockMovementList";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { toMs as toSerialMs, warrantyState } from "@/lib/serials";
 import { apiFetch } from "@/lib/api-client";
@@ -375,8 +374,7 @@ export default function InventoryPage() {
   
   
   // Real-time movement logs
-  const [movements, setMovements] = useState<any[]>([]);
-  const [movementsError, setMovementsError] = useState("");
+  const { movements, error: movementsError } = useStockMovementList(companyId);
 
   // Selected details for other tabs
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
@@ -391,48 +389,6 @@ export default function InventoryPage() {
     isVisible: false,
     type: "success" as "success" | "error" | "warning"
   });
-
-  // ประวัติการเคลื่อนไหวสต็อก: รวม 2 แหล่ง
-  //  - stockMovements (root, บันทึกจากหน้าจอเดิม)
-  //  - companies/{companyId}/stock_movements (stock engine: รับสินค้า, จัดเก็บเข้าชั้น, เบิก/โอน)
-  useEffect(() => {
-    if (!companyId) return;
-    let legacy: any[] = [];
-    let engine: any[] = [];
-    const toMs = (v: any) => v?.seconds ? v.seconds * 1000 : v instanceof Date ? v.getTime() : v ? new Date(v).getTime() : 0;
-    const publish = () => {
-      setMovements([...legacy, ...engine].sort((x, y) => toMs(y.createdAt) - toMs(x.createdAt)).slice(0, 30));
-    };
-    const onError = (err: any) => {
-      // ไม่ใช้ข้อมูลจำลอง: แสดงข้อความแทน (เช่น index ของ Firestore ยังสร้างไม่เสร็จ)
-      console.warn("Stock movements snapshot failed", err?.code || err);
-      setMovementsError(err?.code === "failed-precondition"
-        ? "ฐานข้อมูลยังสร้างดัชนี (index) สำหรับประวัติสต็อกไม่เสร็จ กรุณาลองใหม่ภายหลัง"
-        : "โหลดประวัติการเคลื่อนไหวสินค้าไม่สำเร็จ");
-    };
-
-    const unsubLegacy = onSnapshot(
-      query(collection(db, "stockMovements"), where("companyId", "==", companyId), orderBy("createdAt", "desc"), limit(20)),
-      (snapshot) => {
-        legacy = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
-        setMovementsError("");
-        publish();
-      },
-      onError
-    );
-    const unsubEngine = onSnapshot(
-      query(collection(db, `companies/${companyId}/stock_movements`), orderBy("timestamp", "desc"), limit(20)),
-      (snapshot) => {
-        engine = snapshot.docs.map((d) => {
-          const data = d.data();
-          return { id: d.id, ...data, createdAt: data.timestamp, fromLocation: data.fromLocation || "EXTERNAL" };
-        });
-        publish();
-      },
-      onError
-    );
-    return () => { unsubLegacy(); unsubEngine(); };
-  }, [companyId]);
 
   // Metric summaries (compact design to place directly on the header plane)
   const totalQty = products.reduce((acc, curr) => acc + (curr.stockStatus?.onHand || 0), 0);

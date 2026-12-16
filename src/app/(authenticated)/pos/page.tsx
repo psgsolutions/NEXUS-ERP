@@ -21,7 +21,9 @@ import { isPosDevice, setPosDevice } from "@/lib/session-guard";
 import { findProductByScan } from "@/lib/warehouse-location";
 import { normalizePromptPayId, promptPayPayload } from "@/lib/promptpay";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
-import { vatOf } from "@/lib/money";
+import { posChange, posLineAmount, posQty, posTotals, posUnitPrice as priceOf, repriceCart } from "@/lib/pos-calc";
+import { DEFAULT_VAT_RATE } from "@/lib/money";
+import { productBaseUnit } from "@/lib/product-units";
 
 /**
  * ขายหน้าร้าน: สแกน/ค้นหาสินค้า → ตะกร้า → ชำระเงิน (เงินสด/พร้อมเพย์/โอน/บัตร) → พิมพ์ใบเสร็จ 80 มม.
@@ -29,9 +31,7 @@ import { vatOf } from "@/lib/money";
  */
 type Method = "CASH" | "PROMPTPAY" | "TRANSFER" | "CARD";
 interface CartLine { id: string; sku: string; name: string; unit: string; price: number; qty: number; stock: number }
-const r2 = (n: number) => Math.round(n * 100) / 100;
 const baht = (n: number) => (n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const priceOf = (p: any) => Number(p.pricing?.pricePOS ?? p.price ?? p.unitPrice ?? 0) || 0;
 const stockOf = (p: any) => Number(p.stockStatus?.available ?? p.stockStatus?.onHand ?? p.currentStock ?? 0) || 0;
 const METHODS: { id: Method; label: string; icon: React.ReactNode; hint: string }[] = [
   { id: "CASH", label: "เงินสด", icon: <Banknote size={18} />, hint: "รับเงิน แล้วระบบคำนวณเงินทอน" },
@@ -47,7 +47,9 @@ export default function POSPage() {
   const { showAlert, showConfirm } = useSystemDialog();
   const { data: products } = useProducts<any>();
   const { data: company } = useRealtimeDocument<any>(companyId ? `companies/${companyId}` : null);
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const [cartLines, setCart] = useState<CartLine[]>([]);
+  // ราคาตามข้อมูลสินค้าปัจจุบันเสมอ (บิลที่พักไว้อาจเก็บราคาเก่า)
+  const cart = useMemo(() => repriceCart(cartLines, products), [cartLines, products]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [discount, setDiscount] = useState("");
@@ -84,7 +86,7 @@ export default function POSPage() {
       const nextQty = (ex?.qty || 0) + qty;
       if (nextQty > stock) { setFlash(`${p.name}: สต็อกพร้อมขายเหลือ ${stock} ${p.unit || ""}`); return c; }
       setFlash(`เพิ่ม ${p.name}`);
-      return ex ? c.map((l) => (l.id === p.id ? { ...l, qty: nextQty } : l)) : [...c, { id: p.id, sku: p.sku || "", name: p.name || p.sku, unit: p.unit || "ชิ้น", price: priceOf(p), qty, stock }];
+      return ex ? c.map((l) => (l.id === p.id ? { ...l, qty: nextQty } : l)) : [...c, { id: p.id, sku: p.sku || "", name: p.name || p.sku, unit: productBaseUnit(p), price: priceOf(p), qty, stock }];
     });
   }, []);
   const setQty = (id: string, qty: number) => setCart((c) => c.flatMap((l) => (l.id !== id ? [l] : qty <= 0 ? [] : [{ ...l, qty: Math.min(qty, l.stock) }])));
@@ -94,17 +96,11 @@ export default function POSPage() {
     const p = findProductByScan(sellable, code);
     if (p) { add(p); setSearch(""); } else setFlash(`ไม่พบสินค้ารหัส ${code}`);
   }, [sellable, add]);
-  const totals = useMemo(() => {
-    const subTotal = r2(cart.reduce((s, l) => s + l.price * l.qty, 0));
-    const disc = r2(Math.max(0, Math.min(subTotal, Number(discount) || 0)));
-    const net = r2(subTotal - disc);
-    const vat = vatOf(net, vatRate);
-    return { subTotal, discount: disc, net, vat, total: r2(net + vat), items: cart.reduce((s, l) => s + l.qty, 0) };
-  }, [cart, discount, vatRate]);
+  const totals = useMemo(() => posTotals(cart, discount, vatRate), [cart, discount, vatRate]);
 
   const hold = () => {
     if (!cart.length) return;
-    saveHeld([...held, { at: new Date().toISOString(), cart, discount, customer, total: totals.total }]);
+    saveHeld([...held, { at: new Date().toISOString(), cart, discount, customer, total: totals.grandTotal }]);
     setCart([]); setDiscount(""); setCustomer(null); setShowDiscount(false); setFlash("พักบิลแล้ว");
   };
   const resume = (i: number) => {
@@ -134,7 +130,7 @@ export default function POSPage() {
   const checkout = async (method: Method, cashReceived: number, paymentRef: string) => {
     const res = await apiFetch("/api/pos/checkout", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ companyId, items: cart.map((l) => ({ id: l.id, qty: l.qty })), paymentMethod: method, cashReceived, paymentRef, discount: totals.discount, customer }),
+      body: JSON.stringify({ companyId, items: cart.map((l) => ({ id: l.id, qty: l.qty })), paymentMethod: method, cashReceived, paymentRef, discount: totals.discount, expectedTotal: totals.grandTotal, customer }),
     });
     const d = await res.json();
     if (!res.ok || !d.success) throw new Error(d.error || "ชำระเงินไม่สำเร็จ");
@@ -202,12 +198,12 @@ export default function POSPage() {
             <div key={l.id} className="py-2.5 border-b border-white/[0.06] last:border-0">
               <div className="flex items-start justify-between gap-2">
                 <span className="text-[14px] text-white/90 leading-snug min-w-0">{l.name}</span>
-                <span className="text-[14px] font-semibold font-mono text-white whitespace-nowrap">{baht(l.price * l.qty)}</span>
+                <span className="text-[14px] font-semibold font-mono text-white whitespace-nowrap">{baht(posLineAmount(l))}</span>
               </div>
               <div className="flex items-center justify-between mt-1.5">
                 <div className="flex items-center gap-1">
                   <button type="button" onClick={() => setQty(l.id, l.qty - 1)} className="w-7 h-7 rounded-full bg-white/5 text-white/70 hover:bg-white/10 flex items-center justify-center" aria-label="ลด"><Minus size={13} /></button>
-                  <input value={l.qty} onChange={(e) => setQty(l.id, Math.floor(Number(e.target.value) || 0))} className="w-10 h-7 bg-transparent text-center text-[14px] leading-[1.9] font-mono text-white outline-none" inputMode="numeric" aria-label="จำนวน" />
+                  <input value={l.qty} onChange={(e) => setQty(l.id, posQty(e.target.value))} className="w-10 h-7 bg-transparent text-center text-[14px] leading-[1.9] font-mono text-white outline-none" inputMode="numeric" aria-label="จำนวน" />
                   <button type="button" onClick={() => setQty(l.id, l.qty + 1)} disabled={l.qty >= l.stock} className="w-7 h-7 rounded-full bg-white/5 text-white/70 hover:bg-white/10 flex items-center justify-center disabled:opacity-30" aria-label="เพิ่ม"><Plus size={13} /></button>
                   <span className="text-[12px] text-white/35 ml-1.5">× {baht(l.price)}</span>
                 </div>
@@ -238,9 +234,9 @@ export default function POSPage() {
           <div className="space-y-1 text-[12px] text-white/50">
             <div className="flex justify-between"><span>รวมเป็นเงิน</span><span className="font-mono">{baht(totals.subTotal)}</span></div>
             {totals.discount > 0 && <div className="flex justify-between"><span>ส่วนลด</span><span className="font-mono">−{baht(totals.discount)}</span></div>}
-            <div className="flex justify-between"><span>VAT 7%</span><span className="font-mono">{baht(totals.vat)}</span></div>
+            <div className="flex justify-between"><span>VAT {vatRate}%</span><span className="font-mono">{baht(totals.vatAmount)}</span></div>
           </div>
-          <div className="flex justify-between items-baseline"><span className="text-[15px] text-white">ยอดชำระ</span><span className="text-[30px] font-bold font-mono text-white leading-none">฿{baht(totals.total)}</span></div>
+          <div className="flex justify-between items-baseline"><span className="text-[15px] text-white">ยอดชำระ</span><span className="text-[30px] font-bold font-mono text-white leading-none">฿{baht(totals.grandTotal)}</span></div>
           <div className="flex gap-2 pt-1">
             <button type="button" onClick={hold} disabled={!cart.length} title="พักบิล (F10)" className="h-12 px-4 rounded-full bg-white/5 text-[12px] text-white/70 hover:bg-white/10 disabled:opacity-30 flex items-center gap-1.5"><PauseCircle size={15} /> พักบิล</button>
             <button type="button" onClick={clear} disabled={!cart.length} className="h-12 px-3 rounded-full text-[12px] text-white/40 hover:text-danger disabled:opacity-30">ล้าง</button>
@@ -251,7 +247,7 @@ export default function POSPage() {
 
       {flash && <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[90000] px-5 py-2.5 rounded-full bg-surface-0 border border-white/15 text-[14px] text-white shadow-2xl">{flash}</div>}
 
-      {payOpen && <PaymentModal total={totals.total} company={company} onClose={() => setPayOpen(false)} onPay={checkout} />}
+      {payOpen && <PaymentModal total={totals.grandTotal} company={company} onClose={() => setPayOpen(false)} onPay={checkout} />}
       {receipt && <ReceiptModal receipt={receipt} company={company} onNext={() => { setReceipt(null); setTimeout(() => searchRef.current?.focus(), 50); }} />}
       {reprint && <ReceiptModal receipt={reprint} company={company} reprint onNext={() => setReprint(null)} />}
       {historyOpen && companyId && <SaleHistory companyId={companyId} onClose={() => setHistoryOpen(false)} onReprint={(t) => { setHistoryOpen(false); setReprint(t); }} onA4={(no) => { setHistoryOpen(false); setA4(no); }} />}
@@ -284,7 +280,7 @@ export default function POSPage() {
               <div key={k} className="flex items-center gap-2"><span className="px-2 py-0.5 rounded-md border border-white/20 font-mono text-[12px] text-white"><Keyboard size={11} className="inline mr-1" />{k}</span><span className="text-white/60">{v}</span></div>
             ))}
           </div>
-          <p className="text-[12px] text-white/40 pt-2">ราคาสินค้าหน้าร้านยังไม่รวมภาษีมูลค่าเพิ่ม ระบบบวก VAT 7% ให้ตอนชำระเงิน</p>
+          <p className="text-[12px] text-white/40 pt-2">ราคาสินค้าหน้าร้านยังไม่รวมภาษีมูลค่าเพิ่ม ระบบบวก VAT {vatRate}% ให้ตอนชำระเงิน</p>
         </Modal>
       )}
       {settingsOpen && <PosSettings company={company} companyId={companyId || ""} onClose={() => setSettingsOpen(false)} onSaved={() => { setSettingsOpen(false); showAlert("บันทึกการตั้งค่าหน้าร้านแล้ว"); }} />}
@@ -320,7 +316,7 @@ function PaymentModal({ total, company, onClose, onPay }: { total: number; compa
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const received = Number(cash) || 0;
-  const change = r2(received - total);
+  const change = posChange(received, total);
   const ppId = company?.promptPayId || company?.taxId || "";
   const ppOk = !!normalizePromptPayId(ppId);
   const quick = Array.from(new Set([total, Math.ceil(total / 20) * 20, Math.ceil(total / 100) * 100, Math.ceil(total / 500) * 500, Math.ceil(total / 1000) * 1000])).filter((v) => v >= total).slice(0, 5);
@@ -443,7 +439,7 @@ function ReceiptModal({ receipt: r, company, onNext, reprint }: { receipt: any; 
           <p className="flex justify-between"><span>รวม</span><span>{baht(r.subTotal)}</span></p>
           {r.discount > 0 && <p className="flex justify-between"><span>ส่วนลด</span><span>-{baht(r.discount)}</span></p>}
           <p className="flex justify-between"><span>มูลค่าก่อนภาษี</span><span>{baht(r.netBeforeVat)}</span></p>
-          <p className="flex justify-between"><span>VAT 7%</span><span>{baht(r.vatAmount)}</span></p>
+          <p className="flex justify-between"><span>VAT {r.vatRate ?? DEFAULT_VAT_RATE}%</span><span>{baht(r.vatAmount)}</span></p>
           <p className="flex justify-between font-bold text-[14px]"><span>ยอดสุทธิ</span><span>{baht(r.grandTotal)}</span></p>
           <p className="flex justify-between"><span>ชำระโดย {methodLabel}</span><span>{baht(r.paymentMethod === "CASH" ? r.cashReceived : r.grandTotal)}</span></p>
           {r.paymentMethod === "CASH" && <p className="flex justify-between"><span>เงินทอน</span><span>{baht(r.change)}</span></p>}

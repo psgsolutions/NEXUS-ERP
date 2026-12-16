@@ -7,10 +7,11 @@ import { getProduct } from '@/lib/product-store.server';
 import { isStockItem } from '@/lib/product-kind';
 import { assertPeriodOpen } from '@/lib/period-close-service';
 import { groupIdOfCompany } from '@/lib/company-group.server';
-import { fromSatang, roundBaht, toSatang, vatOf } from '@/lib/money';
 import { getCompanySettings } from '@/lib/company-settings.server';
 import { splitRevenueByAccount } from '@/lib/revenue-accounts';
-import { productBaseUnit, productUnitChain, unitPrice, unitsEnabled } from '@/lib/product-units';
+import { posChange, posLineAmount, posQty, posTotals, posUnitPrice } from '@/lib/pos-calc';
+import { ApiAuthError } from '@/lib/api-auth';
+import { formatAmount } from '@/lib/company-settings';
 
 /**
  * [SERVER-ONLY: Admin SDK] ใช้ผ่าน POST /api/pos/checkout เท่านั้น
@@ -25,6 +26,8 @@ export interface POSCheckoutPayload {
   cashReceived?: number;
   /** ส่วนลดท้ายบิล (บาท ก่อน VAT) */
   discount?: number;
+  /** ยอดชำระที่หน้าจอแสดง (และใช้สร้าง QR) · ไม่ตรงกับที่ server คิด = ไม่บันทึก */
+  expectedTotal?: number;
   /** เลขอ้างอิงการโอน/สลิปบัตร */
   paymentRef?: string;
   /** ลูกค้า (ถ้าขอใบกำกับภาษีเต็มรูป) */
@@ -34,7 +37,7 @@ export interface POSCheckoutPayload {
 export interface POSCheckoutResult {
   success: boolean; transactionId: string; transactionNo: string;
   items: Array<{ productId: string; sku: string; name: string; qty: number; price: number; amount: number }>;
-  subTotal: number; discount: number; netBeforeVat: number; vatAmount: number; grandTotal: number;
+  subTotal: number; discount: number; netBeforeVat: number; vatRate: number; vatAmount: number; grandTotal: number;
   paymentMethod: POSPaymentMethod; cashReceived: number; change: number; paymentRef: string;
   customer: { name: string; taxId: string; branch: string; address: string } | null;
   createdAt: string;
@@ -47,8 +50,6 @@ const RECEIPT_ACCOUNT: Record<POSPaymentMethod, { code: string; name: string }> 
   CARD: { code: '1113-00', name: 'ลูกหนี้บัตรเครดิต' },
   PROMPTPAY: { code: '1112-00', name: 'เงินฝากธนาคาร' },
 };
-
-const round2 = roundBaht;
 
 /**
  * ขายหน้าร้าน (ราคาแยก VAT ตามอัตราในตั้งค่าบริษัท) ใน transaction เดียว:
@@ -63,7 +64,7 @@ export async function processPOSBatchCheckout(payload: POSCheckoutPayload): Prom
   // รวมจำนวนตามสินค้า
   const qtyById = new Map<string, number>();
   for (const it of payload.items || []) {
-    const qty = Math.floor(Number(it.qty) || 0);
+    const qty = posQty(it.qty);
     if (it.id && qty > 0) qtyById.set(it.id, (qtyById.get(it.id) || 0) + qty);
   }
   if (qtyById.size === 0) throw new Error('ไม่มีรายการสินค้า');
@@ -75,23 +76,22 @@ export async function processPOSBatchCheckout(payload: POSCheckoutPayload): Prom
     const p = (await getProduct(companyId, productId, groupId))?.data;
     if (!p) throw new Error(`ไม่พบสินค้า ${productId}`);
     // หน้าร้านขายเป็นหน่วยเล็กสุด: สินค้าหลายหน่วยใช้ราคาหน่วยเล็กสุดจากตารางหน่วย (รวมบวกปลีกและค่าที่แก้เอง)
-    const unitTablePrice = unitsEnabled(p) ? unitPrice(productUnitChain(p), p.unitPricing, productBaseUnit(p)) : null;
-    const price = unitTablePrice ?? Number(p.pricing?.pricePOS ?? p.price ?? p.unitPrice ?? 0);
-    lines.push({ productId, sku: p.sku || productId, name: p.name || productId, qty, price, amount: round2(price * qty), itemType: String(p.itemType || p.productType || 'PRODUCT').toUpperCase(), stocked: isStockItem(p) });
+    const price = posUnitPrice(p);
+    lines.push({ productId, sku: p.sku || productId, name: p.name || productId, qty, price, amount: posLineAmount({ price, qty }), itemType: String(p.itemType || p.productType || 'PRODUCT').toUpperCase(), stocked: isStockItem(p) });
   }
 
-  const subTotal = round2(lines.reduce((s, l) => s + l.amount, 0));
-  const discount = round2(Math.max(0, Math.min(subTotal, Number(payload.discount) || 0)));
-  const netBeforeVat = round2(subTotal - discount);
   const { vatRate } = await getCompanySettings(companyId);
-  const vatAmount = vatOf(netBeforeVat, vatRate);
-  const grandTotal = fromSatang(toSatang(netBeforeVat) + toSatang(vatAmount));
+  const { subTotal, discount, netBeforeVat, vatAmount, grandTotal } = posTotals(lines, payload.discount, vatRate);
+  // ราคาหรืออัตราภาษีถูกแก้ระหว่างขาย: ห้ามบันทึกยอดที่ไม่ใช่ยอดที่ลูกค้าเห็น
+  if (payload.expectedTotal !== undefined && posChange(payload.expectedTotal, grandTotal) !== 0) {
+    throw new ApiAuthError(409, `ราคาสินค้าหรือภาษีเปลี่ยนระหว่างขาย ยอดปัจจุบันคือ ${formatAmount(grandTotal)} บาท ให้พักบิล รีเฟรชหน้า แล้วเรียกบิลกลับมาตรวจยอดอีกครั้ง`);
+  }
   const paymentRef = String(payload.paymentRef || '').trim().slice(0, 60);
   const c = payload.customer || {};
   const customer = c.name || c.taxId ? { name: String(c.name || '').trim().slice(0, 160), taxId: String(c.taxId || '').replace(/\D/g, '').slice(0, 13), branch: String(c.branch || '').trim().slice(0, 40), address: String(c.address || '').trim().slice(0, 300) } : null;
   const cashReceived = paymentMethod === 'CASH' ? Number(payload.cashReceived ?? grandTotal) : grandTotal;
   if (paymentMethod === 'CASH' && cashReceived < grandTotal) throw new Error('ยอดเงินที่รับไม่พอ');
-  const change = round2(cashReceived - grandTotal);
+  const change = posChange(cashReceived, grandTotal);
 
   const [takeNo, seller] = await Promise.all([prepareSequence('POS', companyId), sellerSnapshot(companyId)]);
   let transactionNo = '';
@@ -120,6 +120,7 @@ export async function processPOSBatchCheckout(payload: POSCheckoutPayload): Prom
       subTotal,
       discount,
       netBeforeVat,
+      vatRate,
       vatAmount,
       grandTotal,
       paymentMethod,
@@ -166,7 +167,7 @@ export async function processPOSBatchCheckout(payload: POSCheckoutPayload): Prom
 
   return {
     success: true, transactionId: transactionNo, transactionNo, items: lines,
-    subTotal, discount, netBeforeVat, vatAmount, grandTotal,
+    subTotal, discount, netBeforeVat, vatRate, vatAmount, grandTotal,
     paymentMethod, cashReceived, change, paymentRef, customer,
     createdAt: new Date().toISOString(),
   };

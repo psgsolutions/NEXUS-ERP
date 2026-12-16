@@ -9,6 +9,7 @@
 import { bomToRecipe, defaultInputs, expandBom, jobBom, markupOf, salePrice, type BomInputs, type BomLineItem, type BomSettings, type BomSpec, type CodeResolver, type JobBomRow } from "./bom";
 import { normalizeRecipe, type ServiceRecipe } from "./service-recipe";
 import { exVat } from "@/lib/vat-markup";
+import { lineAmounts } from "@/lib/line-amounts";
 import { productUnitChain, rateOf, unitCostFactor, unitsEnabled } from "@/lib/product-units";
 import { unitLevel } from "@/lib/ref-prices";
 
@@ -65,9 +66,10 @@ const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 
 /** ราคาต่อหน่วยหลังส่วนลดของบรรทัด (ใช้เทียบ markup) */
 export function netUnitPrice(item: any, includedVatRate = 0): number {
-  const qty = num(item?.qty) || 1, price = num(item?.price), disc = num(item?.discountValue);
-  const lineDisc = item?.discountType === "PERCENT" ? price * qty * (disc / 100) : disc;
-  return exVat(Math.max(0, price - lineDisc / qty), includedVatRate);
+  // ส่วนลดบรรทัดตามกติกาเดียวกับใบเสนอราคา (line-amounts.ts): ไม่ระบุประเภท = %
+  const qty = num(item?.qty) || 1;
+  const { net } = lineAmounts({ qty, price: item?.price, discountType: item?.discountType, discountValue: item?.discountValue });
+  return exVat(net / qty, includedVatRate);
 }
 
 export function lineWarnings(item: any, s: BomSettings, resolve: CodeResolver, includedVatRate = 0): BomWarning[] {

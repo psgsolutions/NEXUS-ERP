@@ -62,3 +62,18 @@ describe("ส่วนลดท้ายบิลเกินจริง", () =
     expect(quotationTotals(header, normalizeLines(lines)).grandTotal).toBe(0);
   });
 });
+
+describe("normalizeLines ใช้สูตรบรรทัดเดียวกับหน้าจอ (สตางค์)", () => {
+  it("ส่วนลด % ปัดเป็นสตางค์ ส่วนลดไม่ระบุประเภท = % และหัวข้อกลุ่ม = 0", () => {
+    const [h, a, b, c] = normalizeLines([
+      { itemType: "GROUP_HEADER", productName: "หมวด", qty: 1, unitPrice: 100 },
+      { productName: "ก", qty: 3, unitPrice: 33.33, costPrice: 10.1, discountType: "PERCENT", discountValue: 7 },
+      { productName: "ข", qty: 1, unitPrice: 1000, discountValue: 10 },
+      { productName: "ค", qty: 1, unitPrice: 100, discountType: "amount", discountValue: 500 },
+    ]);
+    expect([h.discountAmount, h.lineTotal]).toEqual([0, 0]);
+    expect([a.discountAmount, a.lineTotal, a.margin]).toEqual([7, 92.99, 23.23]);
+    expect([b.discountType, b.discountAmount, b.lineTotal]).toEqual(["PERCENT", 100, 900]);
+    expect([c.discountType, c.discountAmount, c.lineTotal]).toEqual(["AMOUNT", 100, 0]);
+  });
+});

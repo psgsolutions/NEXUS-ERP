@@ -88,10 +88,8 @@ export default function ProcurementPage() {
   const [selectedItem, setSelectedItem] = useState<any>(null);
   const [toast, setToast] = useState({ message: "", isVisible: false });
   const [isSupplierOpen, setIsSupplierOpen] = useState(false);
-  const [isPROpen, setIsPROpen] = useState(false);
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [isExpenseOpen, setIsExpenseOpen] = useState(false);
   const [isWHTOpen, setIsWHTOpen] = useState(false);
 
   const { data: initialSuppliers } = useSuppliers<any>();
@@ -408,19 +406,25 @@ export default function ProcurementPage() {
                          <NexusTableRow>
                            <NexusTableCell colSpan={6} className="text-center text-white/50 py-8">ไม่มีข้อมูลบันทึกรายจ่าย</NexusTableCell>
                          </NexusTableRow>
-                       ) : filteredExpenses.map(exp => (
-                         <ExpenseRow key={exp.id} {...exp} companyId={companyId || ""}
-                           onClick={() => { setSelectedItem(exp); setIsExpenseOpen(true); }}
-                           onWhtCreate={async () => {
-                            try {
-                              const whtId = await createWHTFromExpense(exp.id, companyId || "");
-                              showToast(`ออกภาษีหัก ณ ที่จ่ายสำเร็จ (${whtId})`);
-                              setActiveTab("wht");
-                            } catch (e: any) {
-                              showToast(e.message || "เกิดข้อผิดพลาด");
-                            }
-                         }} />
-                       ))}
+                       ) : filteredExpenses.map(exp => {
+                         const pvRefs: string[] = (Array.isArray(exp.paymentRefs) ? exp.paymentRefs : [])
+                           .map((r: any) => String(r || "").trim())
+                           .filter(Boolean);
+                         const latestPv = pvRefs[pvRefs.length - 1];
+                         return (
+                           <ExpenseRow key={exp.id} {...exp} companyId={companyId || ""}
+                             onClick={latestPv ? () => print("payment", latestPv, `ใบสำคัญจ่าย ${latestPv}`) : undefined}
+                             onWhtCreate={async () => {
+                              try {
+                                const whtId = await createWHTFromExpense(exp.id, companyId || "");
+                                showToast(`ออกภาษีหัก ณ ที่จ่ายสำเร็จ (${whtId})`);
+                                setActiveTab("wht");
+                              } catch (e: any) {
+                                showToast(e.message || "เกิดข้อผิดพลาด");
+                              }
+                           }} />
+                         );
+                       })}
                     </NexusTable>
                  ) : (
                     <NexusTable headers={["เลขที่ WHT", "อ้างอิง EXP", "ชื่อคู่ค้า", "ยอดฐานภาษี", "ยอดหักภาษี", "สถานะ", "จัดการ"]}>

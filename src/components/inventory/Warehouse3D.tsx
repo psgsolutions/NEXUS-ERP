@@ -452,7 +452,7 @@ export function Warehouse3D({
                      className={cn(
                         "absolute inset-0 border border-white/10 rounded-2xl transition-all duration-500",
                         viewAngle === "isometric" && mode === "view" 
-                          ? "bg-white/[0.01] border-nexus-teal/20 shadow-[inset_0_0_40px_rgba(0,255,209,0.05)]" 
+                          ? "bg-white/[0.01] border-nexus-teal/20 shadow-[inset_0_0_40px_rgb(var(--nexus-teal-rgb)/0.05)]" 
                           : "bg-black/20 border-white/5"
                      )} 
                   />
@@ -523,7 +523,7 @@ export function Warehouse3D({
                                  "relative transition-all duration-500 cursor-pointer group flex flex-col justify-end rounded-xl border z-20",
                                  matchesSearch ? "" : "opacity-25 pointer-events-none scale-95",
                                  isSelected 
-                                   ? "bg-nexus-teal/10 border-nexus-teal shadow-[0_15px_35px_rgba(0,255,209,0.25)] -translate-y-2" 
+                                   ? "bg-nexus-teal/10 border-nexus-teal shadow-[0_15px_35px_rgb(var(--nexus-teal-rgb)/0.25)] -translate-y-2" 
                                    : isEditing
                                      ? "border-2 border-solid border-white bg-white/10 shadow-neon-white"
                                      : `bg-white/[0.02] border-white/10 hover:border-nexus-teal/40 hover:-translate-y-1`

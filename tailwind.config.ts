@@ -20,8 +20,8 @@ const config: Config = {
         warning: "rgb(var(--warning-rgb) / <alpha-value>)",
       },
       boxShadow: {
-        'neon-teal': '0 0 15px rgba(0, 255, 209, 0.4)',
-        'neon-blue': '0 0 15px rgba(0, 144, 255, 0.4)',
+        'neon-teal': '0 0 15px rgb(var(--nexus-teal-rgb) / 0.4)',
+        'neon-blue': '0 0 15px rgb(var(--nexus-blue-rgb) / 0.4)',
         'neon-danger': '0 0 15px rgba(255, 59, 48, 0.4)',
         'neon-emerald': '0 0 15px rgba(16, 185, 129, 0.4)',
         'neon-amber': '0 0 15px rgba(245, 158, 11, 0.4)',

@@ -240,7 +240,7 @@ export default function RegisterBusinessPage() {
                       onClick={() => setBusinessType(biz.id)}
                       className={cn(
                         "p-3 rounded-xl border cursor-pointer transition-all",
-                        businessType === biz.id ? "border-nexus-teal bg-nexus-teal/10 shadow-[0_0_10px_rgba(0,255,209,0.1)]" : "border-white/10 bg-white/[0.02] hover:bg-white/[0.05]"
+                        businessType === biz.id ? "border-nexus-teal bg-nexus-teal/10 shadow-[0_0_10px_rgb(var(--nexus-teal-rgb)/0.1)]" : "border-white/10 bg-white/[0.02] hover:bg-white/[0.05]"
                       )}
                     >
                       <h4 className={cn("text-[12px] font-bold", businessType === biz.id ? "text-nexus-teal" : "text-white/80")}>{biz.title}</h4>

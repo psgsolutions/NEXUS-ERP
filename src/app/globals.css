@@ -78,7 +78,7 @@ input::placeholder, textarea::placeholder {
 body {
   color: var(--foreground);
   background: 
-    radial-gradient(circle at 50% 50%, rgba(0, 255, 209, 0.03) 0%, transparent 80%),
+    radial-gradient(circle at 50% 50%, rgb(var(--nexus-teal-rgb) / 0.03) 0%, transparent 80%),
     var(--background);
   min-height: 100vh;
   /* [STRICT-MASTER-03] ขนาดตัวอักษรพื้นฐานมาตรฐาน 14px เท่ากับ Sidebar */
@@ -120,11 +120,11 @@ input, select, textarea, button, td, th {
 
 /* Neon & Glow Utilities */
 .shadow-neon-teal {
-  box-shadow: 0 0 20px rgba(16, 187, 168, 0.3), 0 0 40px rgba(16, 187, 168, 0.1);
+  box-shadow: 0 0 20px rgb(var(--nexus-teal-rgb) / 0.3), 0 0 40px rgb(var(--nexus-teal-rgb) / 0.1);
 }
 
 .shadow-neon-blue {
-  box-shadow: 0 0 20px rgba(0, 119, 255, 0.3), 0 0 40px rgba(0, 119, 255, 0.1);
+  box-shadow: 0 0 20px rgb(var(--nexus-blue-rgb) / 0.3), 0 0 40px rgb(var(--nexus-blue-rgb) / 0.1);
 }
 
 .drop-shadow-neon {
@@ -405,7 +405,7 @@ input, select, textarea, button, td, th {
 }
 .nexus-items-table [data-item-row] [role="combobox"]:focus,
 .nexus-items-table [data-item-row] [role="combobox"][aria-expanded="true"] {
-  border-color: rgba(0, 255, 209, 0.6);
+  border-color: rgb(var(--nexus-teal-rgb) / 0.6);
   background-color: rgba(255, 255, 255, 0.06);
 }
 .nexus-items-table [data-item-row]:hover [role="combobox"] > svg,
@@ -555,7 +555,7 @@ input, select, textarea, button, td, th {
 }
 .nexus-clean-form [data-discount-input]:hover > button,
 .nexus-clean-form [data-discount-input]:focus-within > button {
-  background-color: rgba(0, 255, 209, 0.18);
+  background-color: rgb(var(--nexus-teal-rgb) / 0.18);
   color: var(--nexus-teal);
 }
 .nexus-table {
@@ -786,8 +786,9 @@ body {
   filter: none;
 }
 
-/* แปลงพื้นผิวเข้ม (การ์ด FormCard, พาเนล, การ์ดล็อกอิน/สมัคร, ช่องย่อย) เป็นพื้นผิวสว่าง */
-[data-theme="light"] :is(
+/* แปลงพื้นผิวเข้ม (การ์ด FormCard, พาเนล, การ์ดล็อกอิน/สมัคร, ช่องย่อย) เป็นพื้นผิวของโทน
+   - โหมดสว่าง ([data-theme="light"]) และโทนมืดเพิ่มเติม ([data-dark-tone]) เท่านั้น ไม่กระทบธีมมืดปัจจุบัน */
+:is([data-theme="light"], [data-dark-tone]) :is(
   .bg-neutral-900,
   .bg-neutral-900\/95,
   .bg-neutral-900\/90,
@@ -985,6 +986,19 @@ body {
   .hover\:bg-nexus-teal, .hover\:bg-nexus-blue,
   .hover\:bg-purple-600
 ).hover\:text-white:hover {
+  color: #ffffff !important;
+}
+
+/* ตัวอักษรและไอคอนบนพื้น bg-nexus-teal เต็มสี: โหมดมืดตัวดำ โหมดสว่างตัวขาว (อ่านออกทุกสีเน้น) */
+:root:not([data-theme="light"]) .bg-nexus-teal,
+:root:not([data-theme="light"]) .bg-nexus-teal :is(.text-white, svg, span, a, button),
+:root:not([data-theme="light"]) .hover\:bg-nexus-teal:hover {
+  color: #000000 !important;
+}
+:root[data-theme="light"] .bg-nexus-teal,
+:root[data-theme="light"] .bg-nexus-teal :is(.text-black, .text-white, .text-surface-0, svg, span, a, button),
+:root[data-theme="light"] .hover\:bg-nexus-teal:hover,
+:root[data-theme="light"] .peer:checked ~ svg.text-black {
   color: #ffffff !important;
 }
 

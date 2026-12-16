@@ -208,7 +208,7 @@ function CreateKitModal({ isOpen, onClose, products, onSave }: CreateKitModalPro
                       className={cn(
                         "px-5 py-2 rounded-full text-sm font-medium uppercase tracking-wider transition-all border shrink-0",
                         activeCategory === cat 
-                          ? "bg-nexus-teal/20 text-nexus-teal border-nexus-teal/50 shadow-[0_0_15px_rgba(0,255,209,0.15)]" 
+                          ? "bg-nexus-teal/20 text-nexus-teal border-nexus-teal/50 shadow-[0_0_15px_rgb(var(--nexus-teal-rgb)/0.15)]" 
                           : "bg-white/[0.02] text-white/40 border-white/5 hover:text-white hover:bg-white/5"
                       )}
                     >

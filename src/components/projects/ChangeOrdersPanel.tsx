@@ -8,6 +8,7 @@ import { FormCard, GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillBut
 import { Field, FIELD_W, NumCell } from "@/components/projects/ProjectPlanEditors";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
+import { lineAmounts } from "@/lib/line-amounts";
 import { CHANGEABLE_STATUSES, CHANGE_ORDER_STATUS_TH, CHANGE_ORDER_TYPES, type ChangeOrderStatus, type ChangeOrderType } from "@/lib/change-orders";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 
@@ -151,7 +152,7 @@ export function ChangeOrdersPanel({ companyId, docId, project, status, canReques
                   <Field label="ต้นทุน/หน่วย (บาท)" w={FIELD_W.money}><NumCell kind="money" value={eq.unitCost} onChange={(v) => setEq({ ...eq, unitCost: v })} /></Field>
                   {selectedLine && (
                     <p className="text-[12px] text-white/50 pb-2">
-                      มูลค่ารายการ {baht(Number(selectedLine.qty) * Number(selectedLine.unitPrice))} → <b className="text-white">{baht(eq.qty * eq.unitPrice)}</b>
+                      มูลค่ารายการ {baht(lineAmounts({ qty: selectedLine.qty, price: selectedLine.unitPrice }).gross)} → <b className="text-white">{baht(lineAmounts({ qty: eq.qty, price: eq.unitPrice }).gross)}</b>
                     </p>
                   )}
                 </div>

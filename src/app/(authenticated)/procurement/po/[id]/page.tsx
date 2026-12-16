@@ -8,6 +8,7 @@ import { DocumentPageHeader, FormCard, PillButton, GlassCard, StatusBadge, Nexus
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { DocumentStepper } from "@/components/ui/DocumentStepper";
 import { formatCurrency } from "@/lib/erp-logic";
+import { lineAmounts } from "@/lib/line-amounts";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeDocument } from "@/hooks/useRealtimeDocument";
 import { approvePurchaseOrder, cancelPurchaseOrder } from "@/lib/procurement-service";
@@ -145,6 +146,7 @@ export default function PODetailPage() {
             const qty = Number(it.qty ?? it.qtyOrdered ?? 0);
             const got = Number(it.qtyReceived) || 0;
             const price = Number(it.price ?? it.unitCost ?? 0);
+            const line = lineAmounts({ ...it, qty, price });
             return (
               <NexusTableRow key={it.id || idx}>
                 <NexusTableCell>
@@ -154,7 +156,7 @@ export default function PODetailPage() {
                 <NexusTableCell className="text-right" mono>{qty.toLocaleString()} {it.unit || ""}</NexusTableCell>
                 <NexusTableCell className={`text-right ${got >= qty ? "text-emerald-400" : got > 0 ? "text-warning" : ""}`} mono>{got.toLocaleString()}</NexusTableCell>
                 <NexusTableCell className="text-right" mono>{formatCurrency(price)}</NexusTableCell>
-                <NexusTableCell className="text-right text-white" mono>{formatCurrency(qty * price)}</NexusTableCell>
+                <NexusTableCell className="text-right text-white" mono title={line.discount > 0 ? `หักส่วนลด ${formatCurrency(line.discount)}` : undefined}>{formatCurrency(line.net)}</NexusTableCell>
               </NexusTableRow>
             );
           })}

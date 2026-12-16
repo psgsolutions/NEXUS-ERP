@@ -13,6 +13,7 @@ import { can } from "@/lib/permissions";
 import { parseStatementCsv, reconcileResult, type StatementRow } from "@/lib/subledgers";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 import { thisMonthIn } from "@/lib/datetime";
+import { sumBaht } from "@/lib/money";
 
 type TabId = "ar-aging" | "ar-statement" | "ap-aging" | "ap-statement" | "bank" | "cheques" | "reconcile" | "assets" | "valuation";
 const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
@@ -300,7 +301,7 @@ function TabBody({ tab, data, canEdit, onCheque, periodText }: { tab: TabId; dat
     const pending = data.rows.filter((c: any) => ["PENDING", "DEPOSITED"].includes(c.status));
     return (
       <>
-        <CardHead title="ทะเบียนเช็ค" sub={`ทั้งหมด ${data.rows.length} ฉบับ · รอดำเนินการ ${pending.length} ฉบับ ${money(pending.reduce((s: number, c: any) => s + (c.direction === "IN" ? c.amount : -c.amount), 0))} บาท (รับ − จ่าย)`} />
+        <CardHead title="ทะเบียนเช็ค" sub={`ทั้งหมด ${data.rows.length} ฉบับ · รอดำเนินการ ${pending.length} ฉบับ ${money(sumBaht(pending.map((c: any) => (c.direction === "IN" ? c.amount : -c.amount))))} บาท (รับ − จ่าย)`} />
         <NexusTable headers={["ประเภท", "เลขที่เช็ค", "วันที่หน้าเช็ค", "ธนาคาร", "คู่ค้า", "เลขที่เอกสาร", "จำนวนเงิน", "สถานะ", "จัดการ"]} itemCount={data.rows.length}>
           {data.rows.length === 0 && <Empty cols={9} text="ยังไม่มีเช็คในระบบ (เช็คจะถูกบันทึกอัตโนมัติเมื่อรับ/จ่ายด้วยเช็ค)" />}
           {data.rows.map((c: any) => {

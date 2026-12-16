@@ -13,10 +13,11 @@ import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
-import { CNDN_REASONS, CNDN_TYPE_TH, cndnAmounts, cndnLines, type CnDnType , applyArDelta } from "@/lib/cndn";
+import { CNDN_REASONS, CNDN_TYPE_TH, cndnAmounts, cndnLines, invoiceLineUnit, invoicePosition, type CnDnType , applyArDelta } from "@/lib/cndn";
 import { debitNoteRevenue } from "@/lib/revenue-accounts";
 import { PillCheckbox, NexusTable, NexusTableRow, NexusTableCell } from "@/components/ui/Base";
 import { todayIn } from "@/lib/datetime";
+import { sumBaht } from "@/lib/money";
 
 const baht = (n: any) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const today = () => todayIn();
@@ -55,14 +56,13 @@ function CnDnForm() {
   }));
   const inv = eligible.find((i: any) => i.id === invoiceDocId);
 
-  const valueBefore = inv ? (Number(inv.subTotal) || 0) - (Number(inv.creditNoteTotal) || 0) + (Number(inv.debitNoteTotal) || 0) : 0;
-  const balanceBefore = inv ? (inv.balance !== undefined ? Number(inv.balance) : (Number(inv.grandTotal) || 0) - (Number(inv.paidAmount) || 0)) : 0;
+  const { value: valueBefore, balance: balanceBefore } = invoicePosition(inv);
   const invItems: any[] = Array.isArray(inv?.items) ? inv.items : [];
   const lineInput = Object.entries(qtyBy).filter(([, q]) => Number(q) > 0).map(([n, q]) => ({ lineNo: Number(n), qty: Number(q), ...(priceBy[Number(n)] ? { unitPrice: Number(priceBy[Number(n)]) } : {}) }));
   const byLines = inv && lineInput.length ? cndnLines(inv, lineInput, type, vatRate) : null;
   const calc = cndnAmounts(byLines ? byLines.amount : Number(amount) || 0, inv || {}, vatRate);
   const stockable = (it: any) => it.productId && !["SERVICE", "LABOR"].includes(String(it.itemType || "PRODUCT").toUpperCase());
-  const valueAfter = type === "CN" ? valueBefore - calc.amount : valueBefore + calc.amount;
+  const valueAfter = sumBaht([valueBefore, type === "CN" ? -calc.amount : calc.amount]);
   // ยอดค้างชำระกับยอดค้างคืนหักกลบกัน: ลดหนี้เกินยอดค้าง (ลูกค้าชำระแล้ว) -> ส่วนเกินเป็นยอดค้างคืนลูกค้า
   const arAfter = applyArDelta(balanceBefore, Number(inv?.refundDue) || 0, type === "CN" ? -calc.totalAmount : calc.totalAmount);
   const balanceAfter = arAfter.balance;
@@ -178,7 +178,7 @@ function CnDnForm() {
                   <NexusTableCell className="font-mono text-[12px] text-right">{Number(it.qty) || 0} {it.unit || ""}</NexusTableCell>
                   <NexusTableCell className="font-mono text-[12px] text-right text-white/60">{Number(inv.returnedQty?.[n]) || 0}</NexusTableCell>
                   <NexusTableCell><PillInput inputMode="decimal" value={qtyBy[n] || ""} onChange={(e) => setQtyBy({ ...qtyBy, [n]: e.target.value.replace(/[^\d.]/g, "") })} placeholder="0" className="w-[84px] h-8 text-[12px] text-right font-mono" /></NexusTableCell>
-                  <NexusTableCell><PillInput inputMode="decimal" value={priceBy[n] || ""} onChange={(e) => setPriceBy({ ...priceBy, [n]: e.target.value.replace(/[^\d.]/g, "") })} placeholder={baht(((Number(it.qty) || 0) * (Number(it.price) || 0) - (it.discountType === "AMOUNT" ? Number(it.discountValue) || 0 : (Number(it.qty) || 0) * (Number(it.price) || 0) * (Number(it.discountValue) || 0) / 100)) / (Number(it.qty) || 1))} className="w-[110px] h-8 text-[12px] text-right font-mono" /></NexusTableCell>
+                  <NexusTableCell><PillInput inputMode="decimal" value={priceBy[n] || ""} onChange={(e) => setPriceBy({ ...priceBy, [n]: e.target.value.replace(/[^\d.]/g, "") })} placeholder={baht(invoiceLineUnit(it))} className="w-[110px] h-8 text-[12px] text-right font-mono" /></NexusTableCell>
                   <NexusTableCell className="font-mono text-[12px] text-right">{line ? baht(line.amount) : "-"}</NexusTableCell>
                 </NexusTableRow>
               );

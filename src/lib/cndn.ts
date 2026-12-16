@@ -1,4 +1,5 @@
-import { DEFAULT_VAT_RATE, fromSatang, roundBaht, toSatang, vatOf } from "./money";
+import { DEFAULT_VAT_RATE, fromSatang, roundBaht, sumBaht, toSatang, vatOf } from "./money";
+import { lineAmounts } from "./line-amounts";
 /** ใบลดหนี้ / ใบเพิ่มหนี้ (ประมวลรัษฎากร ม.86/9, 86/10) — ข้อมูลกลางใช้ทั้งหน้าจอและ API */
 
 export type CnDnType = "CN" | "DN";
@@ -46,6 +47,18 @@ export function applyArDelta(balance: number, refundDue: number, delta: number):
 export function arPaymentStatus(balance: number, paid: number): "paid" | "partial" | "unpaid" {
   return balance <= 0.009 ? "paid" : paid > 0 ? "partial" : "unpaid";
 }
+
+/** มูลค่าก่อน VAT และยอดค้างของใบกำกับ ณ ตอนนี้ (หลังใบลดหนี้/เพิ่มหนี้ก่อนหน้า) */
+export function invoicePosition(inv: any): { value: number; balance: number } {
+  if (!inv) return { value: 0, balance: 0 };
+  return {
+    value: sumBaht([inv.subTotal, -(Number(inv.creditNoteTotal) || 0), inv.debitNoteTotal]),
+    balance: inv.balance !== undefined ? r2(inv.balance) : sumBaht([inv.grandTotal, -(Number(inv.paidAmount) || 0)]),
+  };
+}
+
+/** ราคาต่อหน่วยสุทธิหลังส่วนลดบรรทัดของใบกำกับเดิม (ราคาตั้งต้นของรายการที่ลด/เพิ่ม) */
+export const invoiceLineUnit = (it: any): number => r2(lineAmounts(it || {}).net / (Number(it?.qty) || 1));
 
 /** รายการที่ลดหนี้/เพิ่มหนี้ อ้างอิงบรรทัดของใบกำกับเดิม */
 export interface CnDnLineInput { lineNo: number; qty: number; unitPrice?: number }

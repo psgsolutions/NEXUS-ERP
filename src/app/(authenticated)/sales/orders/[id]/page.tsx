@@ -23,6 +23,8 @@ import { formatAmount, resolveCompanySettings } from "@/lib/company-settings";
 import { docDateKey } from "@/lib/datetime";
 import { depositRoom, openDeposits, salesOrderTotals, sumDeposits } from "@/lib/deposits";
 import { soPickRemaining } from "@/lib/picking";
+import { lineAmounts } from "@/lib/line-amounts";
+import { lineDiscount } from "@/lib/doc-totals";
 import { useSystemDialog } from "@/context/DialogContext";
 
 const STEPS = ["ร่าง", "อนุมัติแล้ว", "ส่งมอบแล้ว", "ออกใบกำกับแล้ว"];
@@ -289,8 +291,7 @@ export default function SalesOrderDetailPage() {
           {items.map((it: any, idx: number) => {
             const qty = Number(it.qty ?? it.quantity ?? 0);
             const price = Number(it.price ?? it.unitPrice ?? 0);
-            const lineSub = qty * price;
-            const disc = it.discountType === "PERCENT" ? lineSub * ((Number(it.discountValue) || 0) / 100) : Number(it.discountValue ?? it.discount ?? 0);
+            const { discount: disc, net } = lineAmounts({ ...it, qty, price, discountType: "AMOUNT", discountValue: lineDiscount({ ...it, qty, price }) });
             return (
               <NexusTableRow key={it.id || idx}>
                 <NexusTableCell>
@@ -300,7 +301,7 @@ export default function SalesOrderDetailPage() {
                 <NexusTableCell className="text-right" mono>{qty.toLocaleString()} {it.unit || ""}</NexusTableCell>
                 <NexusTableCell className="text-right" mono>{formatCurrency(price)}</NexusTableCell>
                 <NexusTableCell className="text-right" mono>{disc > 0 ? formatCurrency(disc) : "-"}</NexusTableCell>
-                <NexusTableCell className="text-right text-white" mono>{formatCurrency(Math.max(0, lineSub - disc))}</NexusTableCell>
+                <NexusTableCell className="text-right text-white" mono>{formatCurrency(net)}</NexusTableCell>
               </NexusTableRow>
             );
           })}

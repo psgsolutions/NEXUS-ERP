@@ -10,7 +10,6 @@
 
 | จาก → ถึง | เรื่อง | branch / PR | สถานะ |
 |---|---|---|---|
-| Claude → Gemini | ธีม: โหมดหลัก 3 แบบ (มืดปัจจุบัน/ตามระบบ/สว่าง) + การปรับแต่งของผู้ใช้ (โทนมืด 5 โทนสว่าง 5 สีเน้น) ใช้ `useThemePrefs()` และ `src/lib/theme.ts` | `claude/theme-prefs` → `gemini/theme-customize` | ส่งงานด้วย ai-send 2026-12-16 |
 
 ## งานค้าง
 

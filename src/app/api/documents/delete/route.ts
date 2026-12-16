@@ -6,6 +6,7 @@ import { auditServer } from "@/services/audit.server";
 import { normalizePoStatus } from "@/lib/procurement-status";
 import { journalDateStr } from "@/lib/journal-posting";
 import { can, type Permission } from "@/lib/permissions";
+import { markProjectCostStale } from "@/lib/project-costs.server";
 
 /**
  * [API-SERVER] ลบเอกสารที่ยังไม่มีผลต่อเนื่อง (ฝ่ายบัญชี: เอกสารจัดซื้อ/ค่าใช้จ่าย, ฝ่ายขาย: ใบสั่งขายร่าง)
@@ -136,6 +137,7 @@ export async function POST(request: Request) {
       return d;
     });
 
+    if (kind === "purchase_order" || kind === "expense" || kind === "sales_order") await markProjectCostStale(companyId, before.projectId);
     await auditServer.logDelete(apiUser.uid, companyId, audit, id);
     return NextResponse.json({ success: true, id, status: before.status || null });
   } catch (error: any) {

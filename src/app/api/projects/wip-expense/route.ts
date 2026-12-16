@@ -4,6 +4,7 @@ import * as admin from "firebase-admin";
 import { adminDb } from "@/lib/firebase-admin";
 import { auditServer } from "@/services/audit.server";
 import { assertPeriodOpen } from "@/lib/period-close-service";
+import { sumBaht } from "@/lib/money";
 
 /**
  * [API-SERVER] Work In Progress (WIP) Site Expense & GL Posting API
@@ -141,17 +142,15 @@ export async function POST(request: Request) {
       oldActualCost = pData.actualCost || pData.budgetSummary?.actualCost || 0;
       oldWipValue = pData.wipValue || 0;
 
-      const newActualCost = oldActualCost + expenseAmount;
-      const newWipValue = oldWipValue + expenseAmount;
-      const totalBudget = pData.budget || pData.budgetSummary?.totalBudget || 0;
-      const newGrossProfit = totalBudget - newActualCost;
-      const newGpPercent = totalBudget > 0 ? (newGrossProfit / totalBudget) * 100 : 0;
+      // แสดงผลเท่านั้น (audit log / คำตอบ) · ยอดที่เก็บบวกที่ฐานข้อมูล บันทึกพร้อมกันหลายรายการยอดไม่หาย
+      const newActualCost = sumBaht([oldActualCost, expenseAmount]);
+      const newWipValue = sumBaht([oldWipValue, expenseAmount]);
 
+      // ไม่แตะ grossProfit/gpPercent: เป็นกำไรตามแผน กำไรคาดการณ์คิดตอนแสดงผล (projectOutlook)
       await projectRef.update({
-        actualCost: newActualCost,
-        wipValue: newWipValue,
-        grossProfit: newGrossProfit,
-        gpPercent: Number(newGpPercent.toFixed(2)),
+        actualCost: admin.firestore.FieldValue.increment(expenseAmount),
+        wipValue: admin.firestore.FieldValue.increment(expenseAmount),
+        costStaleAt: Date.now(),
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
         updatedBy: userId
       });
@@ -174,7 +173,7 @@ export async function POST(request: Request) {
       postedAmount: expenseAmount,
       totalDebit,
       totalCredit,
-      updatedActualCost: oldActualCost + expenseAmount
+      updatedActualCost: sumBaht([oldActualCost, expenseAmount])
     });
 
   } catch (error: any) {

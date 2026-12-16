@@ -12,6 +12,7 @@ import { EmptyGuide } from "@/components/guide/Guidance";
 import { useAuth } from "@/context/AuthContext";
 import { can, canViewCost } from "@/lib/permissions";
 import { useCompanyProjects } from "@/hooks/useCompanyProjects";
+import { useProjectCostRefresh } from "@/hooks/useProjectCostRefresh";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { useContractors } from "@/hooks/useCustomers";
 import { OPEN_STATUSES, PROJECT_STATUS_BADGE, PROJECT_STATUS_TH, normalizeProjectStatus, type ProjectStatus } from "@/lib/project-status";
@@ -51,6 +52,8 @@ export default function ProjectsPage() {
     .map((p: any) => ({ ...p, _status: normalizeProjectStatus(p.status) }))
     .sort((a: any, b: any) => toMs(b.createdAt) - toMs(a.createdAt)), [dbProjects]);
   const openProjects = useMemo(() => projects.filter((p: any) => OPEN_STATUSES.includes(p._status)), [projects]);
+  // ต้นทุนจริงในแท็บงบประมาณและแถบใช้งบ: คำนวณใหม่เฉพาะโครงการที่มีเอกสารเปลี่ยน
+  useProjectCostRefresh(companyId, openProjects, canSeeCost && (activeTab === "list" || activeTab === "costing"));
 
   const q = searchQuery.trim().toLowerCase();
   const match = (...vals: any[]) => !q || vals.some((v) => String(v || "").toLowerCase().includes(q));
@@ -256,7 +259,7 @@ export default function ProjectsPage() {
                         <NexusTableCell className="font-bold text-white/80">{projectName(c.p)}</NexusTableCell>
                         <NexusTableCell mono>{baht(c.value)}</NexusTableCell>
                         <NexusTableCell mono className="text-white/70">{baht(c.planned)}</NexusTableCell>
-                        <NexusTableCell mono className={c.planned > 0 && c.actual > c.planned ? "text-danger" : "text-white"}>{baht(c.actual)}</NexusTableCell>
+                        <NexusTableCell mono className={c.planned > 0 && c.actual > c.planned ? "text-danger" : "text-white"} title={c.committed > 0 ? `ผูกพันแล้วอีก ฿${baht(c.committed)} (ใบสั่งซื้อรอตั้งหนี้)` : undefined}>{baht(c.actual)}</NexusTableCell>
                         <NexusTableCell mono className={c.use !== null && c.use > c.progress + 10 ? "text-warning" : "text-white/70"}>{c.use === null ? "-" : c.use} / {c.progress}</NexusTableCell>
                         <NexusTableCell mono className={c.profit !== null && c.profit < 0 ? "text-danger" : "text-white"} title={c.profit === null ? "ยังไม่มีข้อมูลต้นทุน" : `ต้นทุนคาดการณ์เมื่อจบงาน ฿${baht(c.forecast)}`}>{c.profit === null ? "-" : baht(c.profit)}</NexusTableCell>
                         <NexusTableCell mono className={c.margin !== null && c.margin < 0 ? "text-danger" : "text-white/80"}>{c.margin === null ? "-" : c.margin.toFixed(1)}</NexusTableCell>

@@ -24,6 +24,7 @@ import { ProjectCostPanel } from "@/components/projects/ProjectCostPanel";
 import { ProjectFinanceSummaryCard } from "@/components/projects/ProjectFinanceCard";
 import { ProjectProfitSummaryCard } from "@/components/projects/ProjectProfitCard";
 import { operatingExpensesOf } from "@/lib/project-finance";
+import { costBudgetOf } from "@/lib/project-costs";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
 import { apiFetch } from "@/lib/api-client";
 import { can, canViewCost } from "@/lib/permissions";
@@ -91,11 +92,7 @@ export default function ProjectDetailPage() {
     return computeProjectBudget(lines.map((l: any) => ({ discountType: "PERCENT", discountValue: 0, whtRate: 0, isOptional: false, productId: null, details: "", ...l })), { startDate: p?.startDate, endDate: p?.endDate });
   }, [p, lines]);
   // งบต้นทุนตามหมวด (เทียบต้นทุนจริงในแท็บงบประมาณ)
-  const costBudget = useMemo(() => ({
-    materials: Number(budget?.equipCost) || 0,
-    labor: Number(budget?.laborCost) || 0,
-    operating: Number(Array.isArray(budget?.expenseLines) ? budget.expensesTotal : budget?.contingencyBuffer) || 0,
-  }), [budget]);
+  const costBudget = useMemo(() => costBudgetOf(budget), [budget]);
   const step = Number(p?.currentApprovalStep) || 0;
   const approvals: any[] = Array.isArray(p?.approvals) && p.approvals.length ? p.approvals : APPROVAL_STEPS.map((s) => ({ stepOrder: s.stepOrder, status: "Pending" }));
   const relatedWorkOrders = useMemo(

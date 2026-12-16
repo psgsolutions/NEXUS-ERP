@@ -10,6 +10,7 @@ import { SUBCONTRACT_WHT_RATE } from "@/lib/subcontract-payout";
 import { createExpenseClaim } from "@/lib/expenses.server";
 import { todayIn } from "@/lib/datetime";
 import { getCompanySettings } from "@/lib/company-settings.server";
+import { markProjectCostStale } from "@/lib/project-costs.server";
 
 /**
  * [API-SERVER] ตั้งค่าใช้จ่ายรอจ่าย (companies/{id}/expenses) — จ่ายจริงผ่าน /api/finance/payments
@@ -53,10 +54,12 @@ export async function POST(request: Request) {
     if (action === "fromPO") {
       if (!["finance:edit", "inventory:edit"].some((p) => can(apiUser.roles, p as any))) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
       const poRef = adminDb.doc(`companies/${companyId}/purchase_orders/${str(body.poId, 120)}`);
+      let projectId = "";
       const id = await adminDb.runTransaction(async (tx) => {
         const snap = await tx.get(poRef);
         if (!snap.exists) throw new ApiAuthError(404, "ไม่พบใบสั่งซื้อ");
         const po = snap.data()!;
+        projectId = po.projectId || "";
         const st = String(po.status || "").toUpperCase();
         if (po.expenseId) throw new ApiAuthError(409, `ใบสั่งซื้อนี้ตั้งเบิกแล้ว (${po.expenseId})`);
         if (!["APPROVED", "RECEIVED", "COMPLETED"].includes(st)) throw new ApiAuthError(409, "ตั้งเบิกได้เฉพาะใบสั่งซื้อที่อนุมัติแล้ว");
@@ -75,6 +78,7 @@ export async function POST(request: Request) {
         tx.update(poRef, { expenseId: code, updatedAt: now, updatedBy: apiUser.uid });
         return code;
       });
+      await markProjectCostStale(companyId, projectId);
       await auditServer.logCreate(apiUser.uid, companyId, "EXPENSE", id, { po: poRef.id });
       return NextResponse.json({ success: true, expenseId: id });
     }
@@ -89,9 +93,11 @@ export async function POST(request: Request) {
       if (!items.length) throw new ApiAuthError(400, "ต้องมีรายการค่าแรงอย่างน้อย 1 รายการ");
       const soRef = adminDb.doc(`companies/${companyId}/sales_orders/${str(body.soId, 120)}`);
       const subTotal = r2(items.reduce((s: number, it: any) => s + it.payoutAmount, 0));
+      let projectId = "";
       const id = await adminDb.runTransaction(async (tx) => {
         const so = await tx.get(soRef);
         if (!so.exists) throw new ApiAuthError(400, "กรุณาเลือกใบสั่งขายที่อ้างอิง");
+        projectId = so.data()!.projectId || "";
         const seq = await take(tx); const code = seq.number; seq.commit();
         tx.create(adminDb.doc(`companies/${companyId}/expenses/${code}`), {
           ...base, id: code, expenseId: code, documentType: "Subcontract",
@@ -102,6 +108,7 @@ export async function POST(request: Request) {
         });
         return code;
       });
+      await markProjectCostStale(companyId, projectId);
       await auditServer.logCreate(apiUser.uid, companyId, "EXPENSE_SUBCONTRACT", id, { total: subTotal });
       return NextResponse.json({ success: true, expenseId: id, subTotal });
     }

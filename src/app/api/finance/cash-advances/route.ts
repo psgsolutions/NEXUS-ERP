@@ -10,6 +10,7 @@ import { ADVANCE_ACCOUNT, CASH_ACCOUNTS, clearingJournal, normalizeClearItems } 
 import { EXPENSE_ACCOUNTS } from "@/lib/payables";
 import { todayIn } from "@/lib/datetime";
 import { getCompanySettings } from "@/lib/company-settings.server";
+import { markProjectCostStale } from "@/lib/project-costs.server";
 
 /**
  * [API-SERVER] เงินทดรองจ่าย (companies/{c}/cash_advances/{ADV...})
@@ -108,10 +109,12 @@ export async function POST(request: Request) {
       const date = isDate(body.clearDate) ? body.clearDate : todayIn(tz);
       await assertPeriodOpen(companyId, date);
       const journalRef = adminDb.collection(`${base}/journal_entries`).doc();
+      let projectId = "";
       const result = await adminDb.runTransaction(async (tx) => {
         const snap = await tx.get(ref);
         if (!snap.exists) throw new ApiAuthError(404, "ไม่พบรายการเงินทดรอง");
         const a = snap.data()!;
+        projectId = a.projectId || "";
         if (a.requesterUid !== apiUser.uid && !finance) throw new ApiAuthError(403, "เคลียร์ได้เฉพาะผู้เบิกหรือฝ่ายการเงิน");
         if (a.status !== "PAID") throw new ApiAuthError(409, `${id} ยังไม่ได้จ่ายเงิน หรือเคลียร์ไปแล้ว`);
         // ของโครงการ -> งานระหว่างทำ (นับเป็นต้นทุนจริงของโครงการ), ทั่วไป -> ค่าใช้จ่ายเบ็ดเตล็ด
@@ -127,6 +130,7 @@ export async function POST(request: Request) {
         });
         return { status: "CLEARED", spent: j.spent, difference: j.diff };
       });
+      await markProjectCostStale(companyId, projectId);
       await auditServer.logUpdate(apiUser.uid, companyId, "CASH_ADVANCE", id, { status: "PAID" }, result);
       return NextResponse.json({ success: true, ...result });
     }

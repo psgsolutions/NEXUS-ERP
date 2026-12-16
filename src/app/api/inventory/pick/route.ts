@@ -12,6 +12,7 @@ import { sellerSnapshot } from "@/lib/documents/seller.server";
 import { soItemOf, writeDeliveryNote } from "@/lib/delivery-note.server";
 import { todayIn } from "@/lib/datetime";
 import { getCompanySettings } from "@/lib/company-settings.server";
+import { markProjectCostStale } from "@/lib/project-costs.server";
 
 /**
  * [API-SERVER] Picking: เบิกสินค้าออกจากตำแหน่งจัดเก็บตามใบสั่งขาย
@@ -131,6 +132,7 @@ export async function POST(request: Request) {
         updatedAt: admin.firestore.FieldValue.serverTimestamp(),
       });
     }, async (tx) => { dn = await takeDn(tx); });
+    await markProjectCostStale(companyId, so.projectId);
 
     return NextResponse.json({ success: true, transactionIds, allPicked, deliveryNoteNo: dn!.number });
   } catch (err: any) {

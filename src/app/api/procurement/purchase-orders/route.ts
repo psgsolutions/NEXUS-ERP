@@ -13,6 +13,7 @@ import { loadReorder } from "@/lib/reorder.server";
 import type { ReorderLine } from "@/lib/reorder";
 import { addDays, todayIn } from "@/lib/datetime";
 import { getCompanySettings } from "@/lib/company-settings.server";
+import { markProjectCostStale } from "@/lib/project-costs.server";
 
 /**
  * [API-SERVER] ใบสั่งซื้อ (PO)
@@ -172,10 +173,12 @@ export async function POST(request: Request) {
       const ref = adminDb.doc(`companies/${companyId}/purchase_orders/${poId}`);
       // เคยรับสินค้าแล้ว (อ้างอิงใบสั่งซื้อนี้) -> ยกเลิกไม่ได้
       const received = action === "cancel" ? !(await adminDb.collection(`companies/${companyId}/goods_receipts`).where("poRef", "==", poId).limit(1).get()).empty : false;
+      let projectId = "";
       const status = await adminDb.runTransaction(async (tx) => {
         const snap = await tx.get(ref);
         if (!snap.exists) throw new ApiAuthError(404, "ไม่พบใบสั่งซื้อ");
         const po = snap.data()!;
+        projectId = po.projectId || "";
         const st = String(po.status || "").toUpperCase();
         if (action === "approve") {
           if (!["PENDING_APPROVAL", "PENDING", "DRAFT"].includes(st)) throw new ApiAuthError(409, "ใบสั่งซื้อนี้อนุมัติไปแล้วหรือถูกยกเลิก");
@@ -191,6 +194,7 @@ export async function POST(request: Request) {
         if (prRef && prSnap?.exists && prSnap.data()!.poCode === poId) tx.update(prRef, { status: "APPROVED", poCode: "", cancelledPoCode: poId, updatedAt: now, updatedBy: apiUser.uid });
         return "CANCELLED";
       });
+      await markProjectCostStale(companyId, projectId);
       await auditServer.logUpdate(apiUser.uid, companyId, "PURCHASE_ORDER", poId, {}, { status });
       return NextResponse.json({ success: true, poId, status });
     }

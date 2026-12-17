@@ -219,6 +219,27 @@ export function SmartSelect({
   const tip = useOverflowTip(inputRef as React.RefObject<HTMLElement | null>);
   const shownText = isFocused ? searchQuery : (selectedOption ? selectedOption.label : (value || searchQuery || ""));
   const hasClearable = !!(value || searchQuery) && !disabled;
+
+  // ป้าย "ค่าใหม่" ขึ้นเฉพาะเมื่อข้อความและป้ายอยู่ในช่องได้ครบ ช่องแคบให้ข้อความก่อน (แถบในเมนูยังแจ้งว่าเป็นค่าใหม่)
+  const badgeSpace = hasClearable ? 132 : 108;
+  const [badgeFits, setBadgeFits] = useState(false);
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!isCustomTyped || !el) return;
+    const measure = () => {
+      const ctx = document.createElement("canvas").getContext("2d");
+      if (!ctx) return;
+      const style = getComputedStyle(el);
+      ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      setBadgeFits(ctx.measureText(shownText).width + parseFloat(style.paddingLeft) + badgeSpace <= el.clientWidth);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isCustomTyped, shownText, badgeSpace]);
+  const showBadge = isCustomTyped && badgeFits;
+
   return (
     <div className={cn("relative w-full", inputSize(className))} ref={dropdownRef}>
       {/* ชี้ช่องที่ข้อความยาวเกินช่อง → แสดงข้อความเต็ม */}
@@ -317,7 +338,7 @@ export function SmartSelect({
             "text-[14px] font-medium transition-all duration-200",
             !value && !isFocused && "text-white/30 font-normal",
             (value || isFocused) && "text-white font-semibold",
-            isCustomTyped
+            showBadge
               ? (hasClearable ? "pr-[132px]" : "pr-[108px]")
               : hasClearable && (isFocused || isOpen ? "pr-12" : "group-hover/select:pr-12"),
             isOpen && "border-nexus-teal ring-1 ring-nexus-teal/50 shadow-neon-teal bg-black/40",
@@ -326,7 +347,7 @@ export function SmartSelect({
           )}
         />
         <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1 z-10">
-          {isCustomTyped && (
+          {showBadge && (
             <span
               title={customBannerMessage ? customBannerMessage(shownText.trim()) : `จะสร้าง "${shownText.trim()}" เป็นรายการใหม่เมื่อกดบันทึก`}
               className="text-[11px] leading-none px-2 py-0.5 rounded-full bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/40 font-semibold whitespace-nowrap shrink-0"

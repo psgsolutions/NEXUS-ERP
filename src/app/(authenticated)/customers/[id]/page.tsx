@@ -11,6 +11,8 @@ import { can } from "@/lib/permissions";
 import { TaxUnitPanel } from "@/components/shared/TaxUnitPanel";
 import { useCustomers } from "@/hooks/useCustomers";
 import { taxIdProblem } from "@/lib/party-identity";
+import { useInlineValidation } from "@/hooks/useMicroInteractions";
+import { FieldState } from "@/components/ui/MicroInteractions";
 import {
   BILLING_LABELS, COMMON_ATTACHMENTS, ORG_DEFAULTS, ORG_LABELS, UNDATED_LABELS, docProfileSummary, effectiveDocProfile,
   type BillingMethod, type DocProfile, type OrgType, type UndatedDoc,
@@ -48,6 +50,7 @@ export default function CustomerDetailPage() {
   const [customAttachment, setCustomAttachment] = useState("");
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [saving, setSaving] = useState<"" | "basic" | "profile">("");
+  const taxIdVal = useInlineValidation(basic?.taxId || "", taxIdProblem);
 
   const load = useCallback(async () => {
     if (!companyId || !id) return;
@@ -161,7 +164,11 @@ export default function CustomerDetailPage() {
           >
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
               <FormField label="ชื่อลูกค้า / หน่วยงาน" className="md:col-span-2"><PillInput value={basic.name} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, name: e.target.value })} className="w-full h-8" /></FormField>
-              <FormField label="เลขประจำตัวผู้เสียภาษี"><PillInput value={basic.taxId} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, taxId: e.target.value })} className="w-full h-8 font-mono" /></FormField>
+              <FormField label="เลขประจำตัวผู้เสียภาษี" error={taxIdVal.message || undefined}>
+                <FieldState state={canEditBasic ? taxIdVal.state : "idle"} showMessage={false}>
+                  <PillInput value={basic.taxId} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, taxId: e.target.value })} onBlur={taxIdVal.onBlur} className="w-full h-8 font-mono" />
+                </FieldState>
+              </FormField>
               <FormField label="รหัสสาขา" tip={<InfoTip text="สำนักงานใหญ่ = 00000 · ต้องตรงกับที่ลูกค้าแจ้ง เพราะพิมพ์บนใบกำกับภาษี" />}><PillInput value={basic.branchCode} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, branchCode: e.target.value })} className="w-full h-8 font-mono" /></FormField>
               <div className="md:col-span-2">
                 <TaxUnitPanel records={allCustomers || []} taxId={basic.taxId} branchCode={basic.branchCode} unitName={basic.unitName} taxInvoiceName={basic.taxInvoiceName} baseName={basic.name} exceptId={id} hrefOf={(cid) => `/customers/${cid}`} disabled={!canEditBasic} onChange={(v) => setBasic({ ...basic, ...v })} />

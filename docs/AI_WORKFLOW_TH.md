@@ -75,7 +75,7 @@
 
 **ตัวส่งทำอย่างไร**
 1. เขียนงานเป็นไฟล์ใน `scratch/` เนื้อหาเหมือนข้อความในกล่อง `📤 งานให้ …` เดิม (ข้อ 5: branch/PR · ไฟล์ · ต้องทำอะไร · ดูอย่างไรว่าถูก · ข้อห้าม)
-2. รัน `node scripts/ai-send.mjs <gemini|claude> scratch/<งาน>.md` · Claude Code ให้รันแบบ background (งานยาวเกิน 10 นาทีได้) · รอได้สูงสุด 40 นาที (`AI_SEND_TIMEOUT_MIN`)
+2. รัน `node scripts/ai-send.mjs <gemini|claude> scratch/<งาน>.md` · Claude Code ให้รันแบบ background (งานยาวเกิน 10 นาทีได้) · รอได้สูงสุด 40 นาที (`AI_SEND_TIMEOUT_MIN`) · ตัวรับทำงานแบบซ่อนหน้าต่าง (`scripts/ai-send-runner.mjs`) ดูความคืบหน้าใน terminal ของ editor ด้วย `node scripts/ai-send.mjs gemini --status` · งานที่ส่งห้ามสั่งเปิดหน้าต่าง (`start`, `Start-Process`, เบราว์เซอร์ที่ไม่ headless)
 3. อ่านสรุปท้ายที่พิมพ์ออกมา (ผล · branch/PR · ตรวจแล้ว · ต้องให้ผู้ใช้ตัดสินใจ · ต้องให้ตัวส่งทำ · ➡️ ต่อไป) แล้วทำต่อเอง เช่น ตรวจ PR ที่อีกตัวเปิด · จะให้แก้ตามที่ตรวจในบทสนทนาเดิม ใช้ `--follow`
 4. บันทึกแถวในตาราง "งานส่งต่อระหว่าง AI" ของ `PROJECT_STATE.md` เหมือนเดิม และรายงานผู้ใช้ตามปกติ
 

@@ -15,6 +15,7 @@
 import { spawn, spawnSync, execFileSync } from "node:child_process";
 import { closeSync, existsSync, openSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { alive, noteChild, readStream, releaseLock, shimTarget, summaryOf, takeLock } from "./ai-send-lib.mjs";
 
 const TIMEOUT_MIN = Number(process.env.AI_SEND_TIMEOUT_MIN || 40);
@@ -78,7 +79,6 @@ if (status) {
   console.log(`งานล่าสุด: ${last.task} · ส่งเมื่อ ${min} นาทีก่อน`);
   if (r.done) { report(r, last.outFile); process.exit(r.ok ? 0 : 1); }
   if (last.child && alive(last.child)) console.log(`กำลังทำอยู่ (PID ${last.child})`);
-  else if (!last.child && existsSync(lockFile)) console.log("ยังไม่มีสรุป ไม่ทราบว่าตัวรับยังทำงานอยู่หรือไม่ (เรียกผ่าน .cmd)");
   else console.log(`ถูกปิดกลางทางก่อนจบ · ไฟล์แก้ค้างใน ${wt}: ${dirtyFiles().length} ไฟล์ · ทำต่อด้วย --follow`);
   process.exit(last.child && alive(last.child) ? 0 : 1);
 }
@@ -190,21 +190,25 @@ const outFile = inbox.replace(/\.md$/, ".result.jsonl");
 const out = openSync(outFile, "w");
 const errFile = inbox.replace(/\.md$/, ".err.txt");
 const err = openSync(errFile, "w");
-const child = spawn(viaShell ? `"${exe}" ${cmdArgs.map((a) => `"${a}"`).join(" ")}` : exe, viaShell ? [] : [...pre, ...cmdArgs], {
-  cwd: wt,
+const run = {
+  file: viaShell ? `"${exe}" ${cmdArgs.map((a) => `"${a}"`).join(" ")}` : exe,
+  args: viaShell ? [] : [...pre, ...cmdArgs],
   shell: viaShell,
-  // ผ่าน shell แยกไม่ได้ (ผลไม่ลงไฟล์) และ PID เป็นของ shell จึงไม่จด child ให้ไฟล์จองใช้กติกาเวลาแทน
-  detached: !viaShell,
+};
+// PID ที่จดเป็นของตัวกลาง ซึ่งอยู่จนตัวรับจบ
+const child = spawn(process.execPath, [fileURLToPath(new URL("./ai-send-runner.mjs", import.meta.url))], {
+  cwd: wt,
+  detached: true,
   windowsHide: true,
   stdio: ["ignore", out, err],
-  env: { ...process.env, AI_SEND_DEPTH: "1" },
+  env: { ...process.env, AI_SEND_DEPTH: "1", AI_SEND_RUN: JSON.stringify(run) },
 });
 closeSync(out);
 closeSync(err);
 child.on("error", (e) => die(`เรียก ${bin} ไม่สำเร็จ: ${e.message} (ติดตั้งและเข้าสู่ระบบ ${cmd} แล้วหรือยัง ดู docs/AI_WORKFLOW_TH.md ข้อ 7)`));
 if (child.pid) {
-  if (!viaShell) noteChild(lockFile, child.pid);
-  writeFileSync(lastFile, JSON.stringify({ task: basename(taskFile), outFile, child: viaShell ? 0 : child.pid, at: Date.now() }));
+  noteChild(lockFile, child.pid);
+  writeFileSync(lastFile, JSON.stringify({ task: basename(taskFile), outFile, child: child.pid, at: Date.now() }));
 }
 const timer = setTimeout(() => {
   console.error(`เกิน ${TIMEOUT_MIN + 2} นาที หยุดตัวรับ`);

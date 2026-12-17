@@ -39,6 +39,7 @@ import {
   PROJECT_STATUS_LABEL,
   relativeTimeTh,
   type ActivityKind,
+  sumCounts,
 } from "@/lib/dashboard-metrics";
 import Link from "next/link";
 import { quotationStage } from "@/lib/quotation-status";
@@ -113,7 +114,7 @@ export default function DashboardPage() {
     return rows.filter((r) => r.show);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [purchaseRequests, purchaseOrders, quotations, journals, workOrders, salesOrders, payables, advances, roles]);
-  const pendingTotal = pending.reduce((s, p) => s + p.total, 0);
+  const pendingTotal = sumCounts(pending, (p) => p.total);
 
   // เรื่องที่ควรดำเนินการก่อน (เรียงตามความเร่งด่วน)
   const attention = useMemo(() => {

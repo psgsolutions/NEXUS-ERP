@@ -2,13 +2,13 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { arrayUnion, doc, limit, orderBy, writeBatch } from "firebase/firestore";
+import { limit, orderBy } from "firebase/firestore";
 import { Bell, CheckCheck } from "lucide-react";
 import { FloatingLayer } from "@/components/ui/FloatingLayer";
 import { cn } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
-import { db } from "@/lib/firebase-client";
+import { apiFetch } from "@/lib/api-client";
 import { relativeTimeTh, toMillis } from "@/lib/dashboard-metrics";
 
 /**
@@ -47,9 +47,11 @@ export function NotificationBell() {
 
   const markRead = async (items: any[]) => {
     if (!companyId || !uid || !items.length) return;
-    const batch = writeBatch(db);
-    items.slice(0, 400).forEach((n) => batch.update(doc(db, `companies/${companyId}/notifications/${n.id}`), { readBy: arrayUnion(uid) }));
-    await batch.commit().catch((err) => console.error("[NOTIFICATION_READ]", err));
+    await apiFetch("/api/notifications/read", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ companyId, ids: items.slice(0, 400).map((n) => n.id) }),
+    }).catch((err) => console.error("[NOTIFICATION_READ]", err));
   };
 
   const openItem = async (n: any) => {

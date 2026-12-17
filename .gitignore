@@ -83,3 +83,7 @@ recovered_page.tsx
 /diff.txt
 *.tsbuildinfo
 ~$*
+
+# นำเข้า Able Link 2026-12: สำเนาฐานข้อมูลและแผนเต็ม (สร้างใหม่ด้วยขั้น snapshot/plan)
+scripts/import-ablelink-2026-12/abl-db.json
+scripts/import-ablelink-2026-12/abl-plan.json

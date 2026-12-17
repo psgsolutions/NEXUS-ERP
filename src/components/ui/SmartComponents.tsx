@@ -318,7 +318,7 @@ export function SmartSelect({
             (value || isFocused) && "text-white font-semibold",
             isCustomTyped
               ? (hasClearable ? "pr-[132px]" : "pr-[108px]")
-              : ((isFocused || isOpen) && hasClearable && "pr-12"),
+              : hasClearable && (isFocused || isOpen ? "pr-12" : "group-hover/select:pr-12"),
             isOpen && "border-nexus-teal ring-1 ring-nexus-teal/50 shadow-neon-teal bg-black/40",
             disabled && "opacity-50 cursor-not-allowed pointer-events-none",
             inputClassName

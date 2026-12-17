@@ -351,7 +351,7 @@ export function Warehouse3D({
                   placeholder="พิมพ์เพื่อค้นหา..."
                   value={locatorQuery}
                   onChange={e => setLocatorQuery(e.target.value)}
-                  className="w-full pl-9 pr-8 h-9 rounded-full bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-nexus-teal transition-colors"
+                  className="w-full pl-9 pr-12 h-9 rounded-full bg-black/40 border border-white/10 text-xs text-white placeholder-white/30 focus:outline-none focus:border-nexus-teal transition-colors"
                 />
                 {locatorQuery && (
                   <button 

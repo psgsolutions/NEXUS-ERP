@@ -170,7 +170,7 @@ export default function POSPage() {
               <button key={p.id} type="button" disabled={st <= 0} onClick={() => add(p)} title={p.sku}
                 className={cn("relative text-left rounded-xl p-3 flex flex-col gap-2 min-h-[92px] transition-colors", st <= 0 ? "bg-white/[0.015] opacity-40" : "bg-white/[0.04] hover:bg-white/[0.08] active:scale-[0.98]", inCart > 0 && "ring-1 ring-nexus-teal/50")}>
                 {inCart > 0 && <span className="absolute top-2 right-2 min-w-5 h-5 px-1 rounded-full bg-nexus-teal text-surface-0 text-[11px] font-bold flex items-center justify-center">{inCart}</span>}
-                <span className="text-[14px] text-white/90 leading-snug line-clamp-2 pr-5">{p.name}</span>
+                <span className={cn("text-[14px] text-white/90 leading-snug line-clamp-2", inCart >= 100 ? "pr-9" : inCart > 0 ? "pr-7" : "")}>{p.name}</span>
                 <span className="mt-auto flex items-baseline justify-between gap-2">
                   <span className="text-[15px] font-semibold font-mono text-white">{baht(priceOf(p))}</span>
                   <span className={cn("text-[11px] whitespace-nowrap", st <= 0 ? "text-danger" : st <= 5 ? "text-warning" : "text-white/30")}>{st <= 0 ? "หมด" : `เหลือ ${st}`}</span>

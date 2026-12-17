@@ -97,7 +97,7 @@ export function NumCell({ value, onChange, suffix, kind = "int", className, disa
         className={cn(
           "w-full h-9 rounded-full bg-white/[0.03] border text-white text-[12px] font-mono text-right focus:outline-none focus:border-nexus-teal/40 disabled:opacity-40",
           warn ? "border-warning/60" : "border-white/10",
-          suffix ? "pl-3 pr-12" : "px-3"
+          suffix ? (suffix.length >= 7 ? "pl-3 pr-[68px]" : suffix.length >= 5 ? "pl-3 pr-14" : "pl-3 pr-12") : "px-3"
         )}
       />
       {suffix && <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[11px] text-white/40 pointer-events-none">{suffix}</span>}

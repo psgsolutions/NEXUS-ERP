@@ -17,4 +17,11 @@ describe("กำไรและ markup คิดจากราคาก่อ�
     expect(netUnitPrice({ price: 214, qty: 1, discountType: "PERCENT", discountValue: 50 }, 7)).toBe(100);
     expect(netUnitPrice({ price: 100, qty: 1 })).toBe(100);
   });
+
+  it("ส่วนลดบรรทัดที่ไม่ระบุประเภทถือเป็น % (กติกาเดียวกับใบเสนอราคา)", () => {
+    expect(netUnitPrice({ price: 200, qty: 2, discountValue: 10 })).toBe(180);
+    expect(netUnitPrice({ price: 200, qty: 2, discountType: "amount", discountValue: 40 })).toBe(180);
+    // ส่วนลดเกินยอดบรรทัดไม่ทำให้ราคาติดลบ
+    expect(netUnitPrice({ price: 100, qty: 1, discountType: "AMOUNT", discountValue: 500 })).toBe(0);
+  });
 });

@@ -1111,19 +1111,19 @@ export default function QuotationCreationPage() {
                   className="font-semibold text-white"
                 />
               </FormField>
-              <FormField label="เงื่อนไขชำระ" className="col-span-7">
-                <ChoiceInput historyKey="sales.paymentTerms" value={paymentTerms} onChange={setPaymentTerms} options={PAYMENT_TERMS} placeholder="เลือกหรือพิมพ์เงื่อนไขชำระ" className="w-full" />
+              <FormField label="เลขอ้างอิง" className="col-span-7">
+                <PillInput
+                  type="text"
+                  value={referenceNo}
+                  onChange={(e) => setReferenceNo(e.target.value)}
+                  placeholder="เช่น PR-2026-001"
+                  className="w-full h-8 text-nexus-teal font-mono"
+                />
               </FormField>
             </div>
 
-            <FormField label="เลขอ้างอิง">
-              <PillInput
-                type="text"
-                value={referenceNo}
-                onChange={(e) => setReferenceNo(e.target.value)}
-                placeholder="เช่น PR-2026-001"
-                className="w-full h-8 text-nexus-teal font-mono"
-              />
+            <FormField label="เงื่อนไขชำระ">
+              <ChoiceInput historyKey="sales.paymentTerms" value={paymentTerms} onChange={setPaymentTerms} options={PAYMENT_TERMS} placeholder="เลือกหรือพิมพ์เงื่อนไขชำระ" className="w-full" />
             </FormField>
             <FormField label="ลายเซ็น · ตราประทับในเอกสาร" className="space-y-1">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1 min-h-8 pl-2.5" title="ใส่ลายเซ็น/ตราประทับอิเล็กทรอนิกส์ตามที่ตั้งไว้ที่ ตั้งค่า › ลายเซ็น · ตราประทับ — ไม่ติ๊ก = เว้นช่องไว้เซ็น/ประทับด้วยมือ">

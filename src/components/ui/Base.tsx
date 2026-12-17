@@ -142,7 +142,7 @@ export function NexusSearchInput({
 }) {
   return (
     <div className={cn("relative group", className)}>
-      <div className="absolute left-5 top-1/2 -translate-y-1/2 text-white/20 group-focus-within:text-nexus-teal transition-colors duration-300">
+      <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-white/20 group-focus-within:text-nexus-teal transition-colors duration-300 pointer-events-none">
         <Sparkles size={18} className="animate-pulse" />
       </div>
       <input
@@ -151,7 +151,8 @@ export function NexusSearchInput({
         value={value}
         onChange={onChange}
         className={cn(
-          "w-full h-8 pl-10 pr-12 py-0 leading-[1.9] rounded-full bg-white/[0.02] border border-white/5",
+          "w-full h-8 pl-11 py-0 leading-[1.9] rounded-full bg-white/[0.02] border border-white/5",
+          kbd ? (kbd.length > 2 ? "pr-[104px]" : "pr-[68px]") : "pr-10",
           "text-white text-[12px] font-bold tracking-wide",
           "focus:outline-none focus:border-nexus-teal/30 focus:bg-white/[0.05] focus:shadow-[0_0_30px_rgb(var(--nexus-teal-rgb)/0.05)]",
           "transition-all duration-500",

@@ -15,6 +15,8 @@ import { TaxUnitPanel } from '@/components/shared/TaxUnitPanel';
 import { SpellHint } from '@/components/shared/SpellHint';
 import { useCustomers } from '@/hooks/useCustomers';
 import { taxIdProblem } from '@/lib/party-identity';
+import { useInlineValidation } from '@/hooks/useMicroInteractions';
+import { FieldState } from '@/components/ui/MicroInteractions';
 import { ThaiAddressAutocomplete } from "@/components/ui/ThaiAddressAutocomplete";
 import { customerAddressParts, formatAddress } from "@/lib/address";
 
@@ -53,6 +55,7 @@ export default function CustomerDataEntryPage() {
   });
 
   const [isSaving, setIsSaving] = useState(false);
+  const taxIdVal = useInlineValidation(convertThaiNumeralsToArabic(formData.taxId), taxIdProblem);
   // ทุกรายการในเครือ (รวมที่ยังไม่ได้ใช้ในบริษัทนี้) — เตือนเลขผู้เสียภาษีที่มีอยู่แล้ว
   const { data: existingCustomers } = useCustomers<any>({ includeGroupOnly: true });
 
@@ -97,11 +100,12 @@ export default function CustomerDataEntryPage() {
           </PillButton>
           <PillButton
             variant="save"
+            state={isSaving ? "pending" : "idle"}
             className="h-8 px-5 font-bold text-xs"
             onClick={handleSave}
             disabled={isSaving}
           >
-            <Save size={14} className="mr-1.5" /> {isSaving ? 'กำลังบันทึก...' : 'บันทึกข้อมูล'}
+            <Save size={14} className="mr-1.5" /> บันทึกข้อมูล
           </PillButton>
         </>
       }
@@ -126,14 +130,17 @@ export default function CustomerDataEntryPage() {
               />
               <SpellHint value={formData.customerName} onFix={(v) => setFormData({ ...formData, customerName: v })} />
             </FormField>
-            <FormField label="เลขประจำตัวผู้เสียภาษี" required className="col-span-8">
-              <PillInput
-                value={formData.taxId}
-                onChange={e => setFormData({...formData, taxId: e.target.value})}
-                maxLength={13}
-                className="w-full h-8 font-mono"
-                placeholder="13 หลัก"
-              />
+            <FormField label="เลขประจำตัวผู้เสียภาษี" required error={taxIdVal.message || undefined} className="col-span-8">
+              <FieldState state={taxIdVal.state} showMessage={false}>
+                <PillInput
+                  value={formData.taxId}
+                  onChange={e => setFormData({...formData, taxId: e.target.value})}
+                  onBlur={taxIdVal.onBlur}
+                  maxLength={13}
+                  className="w-full h-8 font-mono"
+                  placeholder="13 หลัก"
+                />
+              </FieldState>
             </FormField>
             <FormField label="รหัสสาขา" className="col-span-4">
               <PillInput
@@ -277,12 +284,13 @@ export default function CustomerDataEntryPage() {
       </div>
       <div className="space-y-4 pt-2">
         <PillButton 
+          state={isSaving ? "pending" : "idle"}
           className="w-full h-9 rounded-full font-black uppercase tracking-widest shadow-[0_0_12px_rgba(6,182,212,0.15)] bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 text-[12px]" 
           onClick={handleSave}
           disabled={isSaving}
         >
           <Save size={16} className="mr-2" />
-          {isSaving ? 'กำลังบันทึก...' : 'บันทึกข้อมูลลูกค้า'}
+          บันทึกข้อมูลลูกค้า
         </PillButton>
       </div>
     </div>

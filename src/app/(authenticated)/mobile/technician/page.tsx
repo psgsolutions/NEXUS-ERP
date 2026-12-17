@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CalendarClock, Check, ChevronLeft, ChevronRight, ClipboardList, Hammer, Loader2, MapPin, Package, Phone, PlayCircle, RefreshCw, Wrench, X } from "lucide-react";
 import { PillButton, StatusBadge, cn } from "@/components/ui/Base";
+import { PullToRefresh, SkeletonRows, SwipeRow, type SwipeAction } from "@/components/ui/MicroInteractions";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
@@ -56,7 +57,24 @@ export default function MyJobsPage() {
     catch (e: any) { showAlert(e.message); } finally { setBusy(false); }
   };
 
+  const swipeFor = (j: Job): { left?: SwipeAction; right?: SwipeAction } => {
+    if (j.status === "ASSIGNED") {
+      return {
+        left: { label: "รับงาน", icon: <Check size={14} />, tone: "teal", disabled: busy, onClick: () => { setOpenNo(j.jobNo); setSheet("accept"); } },
+        right: { label: "ปฏิเสธ", icon: <X size={14} />, tone: "danger", disabled: busy, onClick: () => { setOpenNo(j.jobNo); setSheet("reject"); } },
+      };
+    }
+    if (j.status === "ACCEPTED") {
+      return { left: { label: "เริ่มงาน", icon: <PlayCircle size={14} />, tone: "blue", disabled: busy, onClick: () => act({ action: "start", jobNo: j.jobNo }) } };
+    }
+    if (j.status === "IN_PROGRESS") {
+      return { left: { label: "ปิดงาน", icon: <Wrench size={14} />, tone: "teal", disabled: busy, onClick: () => { setOpenNo(j.jobNo); setSheet("complete"); } } };
+    }
+    return {};
+  };
+
   return (
+    <PullToRefresh onRefresh={load} className="h-full custom-scrollbar">
     <div className="mx-auto w-full max-w-[640px] px-4 py-4 pb-24 space-y-4">
       {!job ? (
         <>
@@ -88,12 +106,24 @@ export default function MyJobsPage() {
           )}
 
           <div className="space-y-3">
-            {groups[tab].length === 0 && (
+            {loading && jobs.length === 0 ? (
+              <SkeletonRows rows={4} columns={2} />
+            ) : groups[tab].length === 0 && (
               <div className="rounded-2xl border border-dashed border-white/10 py-12 text-center text-[14px] text-white/40">
-                {loading ? "กำลังโหลด…" : tab === "new" ? "ยังไม่มีงานใหม่" : tab === "doing" ? "ไม่มีงานที่กำลังทำ" : "ยังไม่มีงานที่ปิดแล้ว"}
+                {tab === "new" ? "ยังไม่มีงานใหม่" : tab === "doing" ? "ไม่มีงานที่กำลังทำ" : "ยังไม่มีงานที่ปิดแล้ว"}
               </div>
             )}
-            {groups[tab].map((j) => <JobCard key={j.jobNo} job={j} onOpen={() => setOpenNo(j.jobNo)} />)}
+            {groups[tab].map((j) => {
+              const sw = swipeFor(j);
+              const card = <JobCard job={j} onOpen={() => setOpenNo(j.jobNo)} />;
+              return sw.left || sw.right ? (
+                <SwipeRow key={j.jobNo} leftAction={sw.left} rightAction={sw.right} className="rounded-2xl" contentClassName="bg-surface-0">
+                  {card}
+                </SwipeRow>
+              ) : (
+                <React.Fragment key={j.jobNo}>{card}</React.Fragment>
+              );
+            })}
           </div>
         </>
       ) : (
@@ -120,6 +150,7 @@ export default function MyJobsPage() {
         </Sheet>
       )}
     </div>
+    </PullToRefresh>
   );
 }
 

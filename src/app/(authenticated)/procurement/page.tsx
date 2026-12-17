@@ -44,6 +44,7 @@ import {
   NexusSearchInput
 } from "@/components/ui/Base";
 import { DocumentFlowStepper } from "@/components/ui/DocumentFlowStepper";
+import { SkeletonRows } from "@/components/ui/MicroInteractions";
 import { useAuth } from "@/context/AuthContext";
 
 
@@ -91,9 +92,9 @@ export default function ProcurementPage() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isWHTOpen, setIsWHTOpen] = useState(false);
 
-  const { data: initialSuppliers } = useSuppliers<any>();
+  const { data: initialSuppliers, loading: suppliersLoading } = useSuppliers<any>();
   // ใบขอซื้ออยู่ใต้บริษัท (บันทึกจาก /procurement/requests/new)
-  const { data: rawPRs } = useRealtimeCollection<any>(`companies/${companyId}/purchase_requests`);
+  const { data: rawPRs, loading: prsLoading } = useRealtimeCollection<any>(`companies/${companyId}/purchase_requests`);
   const initialPRs = rawPRs.map((pr: any) => {
     const st = String(pr.status || "").toUpperCase();
     return {
@@ -107,8 +108,8 @@ export default function ProcurementPage() {
     };
   });
   // ใบรับสินค้า (บันทึกโดย /api/inventory/goods-receipt) และใบสั่งซื้ออยู่ใต้บริษัท
-  const { data: rawGRs } = useRealtimeCollection<any>(`companies/${companyId}/goods_receipts`);
-  const { data: rawPOs } = useRealtimeCollection<any>(`companies/${companyId}/purchase_orders`);
+  const { data: rawGRs, loading: grsLoading } = useRealtimeCollection<any>(`companies/${companyId}/goods_receipts`);
+  const { data: rawPOs, loading: posLoading } = useRealtimeCollection<any>(`companies/${companyId}/purchase_orders`);
   const { timezone } = useCompanySettings();
   const today = useToday();
   // วันที่ของเอกสารตามเขตเวลาบริษัท (timestamp จากฐานข้อมูล)
@@ -147,9 +148,9 @@ export default function ProcurementPage() {
   const pendingApprovals = initialPOs.filter((po: any) => po.normalizedStatus === "PENDING_APPROVAL").length + initialPRs.filter((pr: any) => pr.status === "pending").length;
   const compactTHB = (n: number) => `฿${n >= 1_000_000 ? (n / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1_000 ? (n / 1_000).toFixed(0) + "K" : n.toFixed(0)}`;
   // รายการที่ถูกยกเลิก/ลบ (VOID) ไม่แสดง (hook กรองให้)
-  const { docs: expenseDocs } = useSharedDocs(companyId ? `companies/${companyId}/expenses` : "");
+  const { docs: expenseDocs, loading: expensesLoading } = useSharedDocs(companyId ? `companies/${companyId}/expenses` : "");
   const expensesList: any[] = expenseDocs.map((x) => ({ id: x.docId, ...x.data, _docId: x.docId }));
-  const { docs: whtDocs } = useSharedDocs(companyId ? `companies/${companyId}/withholding_taxes` : "");
+  const { docs: whtDocs, loading: whtsLoading } = useSharedDocs(companyId ? `companies/${companyId}/withholding_taxes` : "");
   const whtList: any[] = whtDocs.map((x) => ({ id: x.docId, ...x.data, _docId: x.docId }));
   const yearAgo = addDays(today, -365);
   const topSuppliers = topSums(initialPOs
@@ -344,25 +345,33 @@ export default function ProcurementPage() {
                <div className="overflow-x-auto custom-scrollbar flex-1 w-full">
                  {activeTab === "suppliers" ? (
                     <NexusTable headers={["รหัสคู่ค้า", "ชื่อคู่ค้า / นิติบุคคล", "หมวดหมู่", "เบอร์โทรศัพท์", "สถานะ"]}>
-                       {filteredSuppliers.map(s => (
+                       {suppliersLoading && filteredSuppliers.length === 0 ? (
+                         <SkeletonRows variant="table" rows={6} columns={5} />
+                       ) : filteredSuppliers.map(s => (
                          <SupplierRow key={s.id} {...s} id={s.supplierCode || s.id} name={s.name || s.supplierName} status={s.isActive === false || s.status === "inactive" ? "inactive" : "active"} onClick={() => router.push(`/procurement/suppliers/${encodeURIComponent(s.id)}`)} />
                        ))}
                     </NexusTable>
                  ) : activeTab === "pr" ? (
                     <NexusTable headers={["เลขที่ PR", "ผู้ขอซื้อ", "แผนก", "โครงการอ้างอิง", "ยอดโดยประมาณ", "สถานะ"]}>
-                       {filteredPRs.map(pr => (
+                       {prsLoading && filteredPRs.length === 0 ? (
+                         <SkeletonRows variant="table" rows={6} columns={6} />
+                       ) : filteredPRs.map(pr => (
                          <PRRow key={pr.docId} {...pr} onPrint={() => print("purchase_request", pr.docId, `ใบขอซื้อ ${pr.id}`)} onClick={() => router.push(`/procurement/requests/${encodeURIComponent(pr.docId)}`)} />
                        ))}
                     </NexusTable>
                  ) : activeTab === "receipt" ? (
                     <NexusTable headers={["เลขที่ GR", "อ้างอิง PO", "ชื่อคู่ค้า", "วันที่รับ", "คลังสินค้า", "สถานะ"]}>
-                       {filteredGRs.map(gr => (
+                       {grsLoading && filteredGRs.length === 0 ? (
+                         <SkeletonRows variant="table" rows={6} columns={6} />
+                       ) : filteredGRs.map(gr => (
                          <GRRow key={gr.docId} {...gr} onPrint={() => print("goods_receipt", gr.docId, `ใบรับสินค้า ${gr.id}`)} />
                        ))}
                     </NexusTable>
                  ) : activeTab === "po" ? (
                     <NexusTable headers={["เลขที่ PO", "ชื่อคู่ค้า", "ยอดรวมสุทธิ", "การอนุมัติ", "สถานะ", "จัดการ"]}>
-                       {filteredPOs.length === 0 ? (
+                       {posLoading && filteredPOs.length === 0 ? (
+                         <SkeletonRows variant="table" rows={6} columns={6} />
+                       ) : filteredPOs.length === 0 ? (
                          <NexusTableRow>
                            <NexusTableCell colSpan={6} className="text-center text-white/50 py-8">ไม่มีข้อมูลใบสั่งซื้อ</NexusTableCell>
                          </NexusTableRow>
@@ -380,7 +389,9 @@ export default function ProcurementPage() {
                     </NexusTable>
                  ) : activeTab === "expense" ? (
                     <NexusTable headers={["เลขที่ EXP", "อ้างอิง PO", "ชื่อคู่ค้า", "ยอดสุทธิ", "สถานะ", "จัดการ"]}>
-                       {filteredExpenses.length === 0 ? (
+                       {expensesLoading && filteredExpenses.length === 0 ? (
+                         <SkeletonRows variant="table" rows={6} columns={6} />
+                       ) : filteredExpenses.length === 0 ? (
                          <NexusTableRow>
                            <NexusTableCell colSpan={6} className="text-center text-white/50 py-8">ไม่มีข้อมูลบันทึกรายจ่าย</NexusTableCell>
                          </NexusTableRow>
@@ -406,7 +417,9 @@ export default function ProcurementPage() {
                     </NexusTable>
                  ) : (
                     <NexusTable headers={["เลขที่ WHT", "อ้างอิง EXP", "ชื่อคู่ค้า", "ยอดฐานภาษี", "ยอดหักภาษี", "สถานะ", "จัดการ"]}>
-                       {filteredWHTs.length === 0 ? (
+                       {whtsLoading && filteredWHTs.length === 0 ? (
+                         <SkeletonRows variant="table" rows={6} columns={7} />
+                       ) : filteredWHTs.length === 0 ? (
                          <NexusTableRow>
                            <NexusTableCell colSpan={7} className="text-center text-white/50 py-8">ไม่มีข้อมูลภาษีหัก ณ ที่จ่าย</NexusTableCell>
                          </NexusTableRow>

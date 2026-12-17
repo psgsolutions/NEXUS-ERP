@@ -27,7 +27,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   Cpu,
-  Loader2,
   List,
   LayoutGrid,
   MoreHorizontal,
@@ -48,6 +47,7 @@ import {
 } from "lucide-react";
 import { can } from "@/lib/permissions";
 import { ModuleActions } from "@/components/ui/ModuleActions";
+import { SkeletonRows } from "@/components/ui/MicroInteractions";
 import { 
   PillButton, 
   GlassCard, 
@@ -636,12 +636,7 @@ export default function InventoryPage() {
                       minWidth="min-w-[140px]"
                     >
                       {loading ? (
-                        <NexusTableRow className="bg-transparent hover:bg-transparent pointer-events-none">
-                          <NexusTableCell colSpan={7} className="p-20 text-center text-white/20">
-                            <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-nexus-teal" />
-                            <span className="text-sm font-medium tracking-widest uppercase">กำลังดึงข้อมูลพัสดุ...</span>
-                          </NexusTableCell>
-                        </NexusTableRow>
+                        <SkeletonRows variant="table" rows={8} columns={7} />
                       ) : filteredProducts.length === 0 ? (
                         <EmptyGuide cols={7} text="ไม่พบรายการสินค้า" hint="เพิ่มสินค้าที่ปุ่ม &quot;เพิ่มสินค้า&quot; หรือนำเข้าจาก Excel (เมนู นำเข้าข้อมูล Excel) · ถ้าค้นหาอยู่ ลองล้างคำค้น" />
                       ) : (
@@ -707,7 +702,9 @@ export default function InventoryPage() {
                       headers={["รหัสสินทรัพย์", "ชื่อสินทรัพย์", "หมวดหมู่สินทรัพย์", "ผู้ดูแล / ผู้ถือครอง", "มูลค่าประเมิน", "สถานะ"]}
                       minWidth="min-w-[140px]"
                     >
-                      {filteredAssets.length === 0 ? (
+                      {assetsLoading && filteredAssets.length === 0 ? (
+                        <SkeletonRows variant="table" rows={6} columns={6} />
+                      ) : filteredAssets.length === 0 ? (
                         <NexusTableRow className="bg-transparent hover:bg-transparent pointer-events-none">
                           <NexusTableCell colSpan={6} className="p-20 text-center text-white/20">
                             <span className="text-sm font-medium tracking-widest uppercase">ไม่พบรายการสินทรัพย์</span>
@@ -742,7 +739,9 @@ export default function InventoryPage() {
                       headers={["หมายเลขซีเรียล", "ชื่อรายการสินค้า", "สถานะการลงทะเบียน", "วันหมดอายุรับประกัน", "พิกัดแร็ค / จุดจัดเก็บ"]}
                       minWidth="min-w-[140px]"
                     >
-                      {filteredSerials.length === 0 ? (
+                      {serialsLoading && filteredSerials.length === 0 ? (
+                        <SkeletonRows variant="table" rows={6} columns={5} />
+                      ) : filteredSerials.length === 0 ? (
                         <NexusTableRow className="bg-transparent hover:bg-transparent pointer-events-none">
                           <NexusTableCell colSpan={5} className="p-20 text-center text-white/20">
                             <span className="text-sm font-medium tracking-widest uppercase">ไม่พบรายการซีเรียลนัมเบอร์</span>
@@ -832,7 +831,9 @@ export default function InventoryPage() {
                       headers={["รหัสชุดอุปกรณ์", "ชื่อชุดอุปกรณ์ BOM", "รายละเอียด / ส่วนประกอบ", "ราคาทุนสะสม WAC", "ราคาขายแนะนำ", "อัตรากำไร"]}
                       minWidth="min-w-[140px]"
                     >
-                      {filteredKits.length === 0 ? (
+                      {kitsLoading && filteredKits.length === 0 ? (
+                        <SkeletonRows variant="table" rows={6} columns={6} />
+                      ) : filteredKits.length === 0 ? (
                         <NexusTableRow className="bg-transparent hover:bg-transparent pointer-events-none">
                           <NexusTableCell colSpan={6} className="p-20 text-center text-white/20">
                             <span className="text-sm font-medium tracking-widest uppercase">ไม่พบรายการชุดอุปกรณ์สำเร็จรูป</span>

@@ -47,8 +47,7 @@ import { DocumentFlowStepper } from "@/components/ui/DocumentFlowStepper";
 import { useAuth } from "@/context/AuthContext";
 
 
-import { doc, setDoc, query, collection, onSnapshot } from "firebase/firestore";
-import { db } from "@/lib/firebase-client";
+import { useSharedDocs } from "@/hooks/useSharedDocs";
 import { createExpenseFromPO, createWHTFromExpense } from "@/lib/procurement-service";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { useSuppliers } from "@/hooks/useCustomers";
@@ -147,7 +146,11 @@ export default function ProcurementPage() {
   const poAwaitingReceipt = initialPOs.filter((po: any) => ["APPROVED", "PARTIAL_RECEIVED"].includes(po.normalizedStatus)).length;
   const pendingApprovals = initialPOs.filter((po: any) => po.normalizedStatus === "PENDING_APPROVAL").length + initialPRs.filter((pr: any) => pr.status === "pending").length;
   const compactTHB = (n: number) => `฿${n >= 1_000_000 ? (n / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1_000 ? (n / 1_000).toFixed(0) + "K" : n.toFixed(0)}`;
-  const [expensesList, setExpensesList] = useState<any[]>([]);
+  // รายการที่ถูกยกเลิก/ลบ (VOID) ไม่แสดง (hook กรองให้)
+  const { docs: expenseDocs } = useSharedDocs(companyId ? `companies/${companyId}/expenses` : "");
+  const expensesList: any[] = expenseDocs.map((x) => ({ id: x.docId, ...x.data, _docId: x.docId }));
+  const { docs: whtDocs } = useSharedDocs(companyId ? `companies/${companyId}/withholding_taxes` : "");
+  const whtList: any[] = whtDocs.map((x) => ({ id: x.docId, ...x.data, _docId: x.docId }));
   const yearAgo = addDays(today, -365);
   const topSuppliers = topSums(initialPOs
     .filter((po: any) => po.normalizedStatus !== "CANCELLED" && !po.isSample && toDay(po.poDate || po.orderDate || po.createdAt) >= yearAgo)
@@ -155,31 +158,6 @@ export default function ProcurementPage() {
   const topPayables = topSums(expensesList
     .filter((e: any) => !e.isSample && e.isDeleted !== true && !String(e.status || "").startsWith("Paid"))
     .map((e: any) => [e.supplierName || e.vendor || e.employeeName || "-", e.balance ?? e.totalAmount]));
-  const [whtList, setWhtList] = useState<any[]>([]);
-
-  React.useEffect(() => {
-    if (!companyId) return;
-
-    const qExp = query(collection(db, `companies/${companyId}/expenses`));
-    const unsubExp = onSnapshot(qExp, (snap) => {
-      const list: any[] = [];
-      // รายการที่ถูกยกเลิก/ลบ (VOID) ไม่แสดง
-      snap.forEach(doc => { if (doc.data().isDeleted !== true) list.push({ id: doc.id, ...doc.data(), _docId: doc.id }); });
-      setExpensesList(list);
-    });
-
-    const qWht = query(collection(db, `companies/${companyId}/withholding_taxes`));
-    const unsubWht = onSnapshot(qWht, (snap) => {
-      const list: any[] = [];
-      snap.forEach(doc => list.push({ id: doc.id, ...doc.data(), _docId: doc.id }));
-      setWhtList(list);
-    });
-
-    return () => {
-      unsubExp();
-      unsubWht();
-    };
-  }, [companyId]);
 
   const filteredSuppliers = (initialSuppliers || []).filter(s =>
     (s.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||

@@ -60,8 +60,6 @@ import { EmptyGuide } from "@/components/guide/Guidance";
 import { useAdvancedTabs } from "@/components/guide/Onboarding";
 import { useAuth } from "@/context/AuthContext";
 import { useCustomers } from "@/hooks/useCustomers";
-import { db } from "@/lib/firebase-client";
-import { collection, query, where, onSnapshot, doc, setDoc, orderBy, limit } from "firebase/firestore";
 
 async function handleConvertSOApi(quoteId: string, companyId: string) {
   const res = await apiFetch("/api/sales/convert-so", {
@@ -83,26 +81,12 @@ import { can } from "@/lib/permissions";
 import { sumBaht } from "@/lib/money";
 import { isCancelled } from "@/lib/receivables";
 import { quotationCanDelete, QUOTATION_STAGE, quotationStage, quotationValidUntil, type QuotationStage } from "@/lib/quotation-status";
+import { firstOf, toMoney } from "@/lib/sales-rows";
+import { useSalesLists } from "@/hooks/useSalesLists";
 import { useUrlTab } from "@/hooks/useUrlTab";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { docDateKey, thisMonthIn, todayIn } from "@/lib/datetime";
 import { daysBetween } from "@/lib/project-plan";
-
-
-// ---------- แปลงเอกสารจาก Firestore เป็นแถวในตาราง (ข้อมูลจริงเท่านั้น ไม่มี mock) ----------
-const toMoney = (n: any): string => `฿${Number(n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const firstOf = (d: any, keys: string[]) => keys.map(k => d[k]).find(v => v !== undefined && v !== null && v !== "");
-
-// raw ข้อมูลอยู่ก่อน ค่าที่จัดรูปแบบแล้ววางทับ; docId = ID จริงของเอกสาร (ใช้ลบ/อ้างอิง), id = เลขเอกสารที่แสดง
-const toRow = (snap: any, display: (d: any) => Record<string, any>) => {
-  const d = snap.data();
-  return {
-    ...d,
-    docId: snap.id,
-    customerNameRaw: firstOf(d, ["customerName", "customerId", "customer"]) || "",
-    ...display(d),
-  };
-};
 
 
 type SalesSubModule = "crm" | "opportunities" | "quotations" | "orders" | "invoices" | "billing" | "receipts" | "cndn";
@@ -197,18 +181,13 @@ export default function SalesPage() {
 
   // ลูกค้าของบริษัท (ข้อมูลกลางของเครือ + ของบริษัท)
   const { data: customersList } = useCustomers<any>();
-  const [quotationsList, setQuotationsList] = useState<any[]>([]);
   // รายการเอกสารโหลดล่าสุดทีละชุด (ไม่อ่านทั้ง collection ทุกครั้งที่เปิดหน้า) — ใบแจ้งหนี้โหลดครบ เพราะใช้นับยอดค้างชำระ
   const PAGE = 300;
   const [listLimit, setListLimit] = useState(PAGE);
-  const [truncated, setTruncated] = useState<Record<string, boolean>>({});
-  const [loadErrors, setLoadErrors] = useState<string[]>([]);
-  const [ordersList, setOrdersList] = useState<any[]>([]);
-  const [invoicesList, setInvoicesList] = useState<any[]>([]);
-  const [billingList, setBillingList] = useState<any[]>([]);
-  const [receiptsList, setReceiptsList] = useState<any[]>([]);
-  const [cndnList, setCndnList] = useState<any[]>([]);
-  const [opportunitiesList, setOpportunitiesList] = useState<any[]>([]);
+  const {
+    quotations: quotationsList, orders: ordersList, invoices: invoicesList, billingNotes: billingList, receipts: receiptsList,
+    cndn: cndnList, opportunities: opportunitiesList, truncated, loadErrors,
+  } = useSalesLists(companyId, timezone, listLimit);
 
   useEffect(() => {
     if (customersList.length > 0) {
@@ -234,125 +213,6 @@ export default function SalesPage() {
       }
     }
   }, [customersList, selectedCustomer]);
-
-  useEffect(() => {
-    if (!companyId) return;
-
-    const toDateStr = (v: any) => docDateKey(v, timezone) || "-";
-    const LABEL: Record<string, string> = { quotations: "ใบเสนอราคา", sales_orders: "ใบสั่งขาย", invoices: "ใบแจ้งหนี้", receipts: "ใบเสร็จ", billing_notes: "ใบวางบิล", cndn: "ใบลดหนี้/เพิ่มหนี้" };
-    const listen = (path: string, display: (d: any) => Record<string, any>, setter: (rows: any[]) => void, all = false) => {
-      const col = collection(db, `companies/${companyId}/${path}`);
-      return onSnapshot(all ? query(col) : query(col, orderBy("createdAt", "desc"), limit(listLimit)), (snap) => {
-        const rows: any[] = [];
-        snap.forEach(docSnap => {
-          if (docSnap.data().isDeleted !== true) rows.push(toRow(docSnap, display));
-        });
-        setter(rows);
-        setTruncated((t) => ({ ...t, [path]: !all && snap.size >= listLimit }));
-        setLoadErrors((e) => e.filter((x) => x !== LABEL[path]));
-      }, (err) => {
-        console.error(`[SALES] โหลด ${path} ไม่สำเร็จ:`, err);
-        setLoadErrors((e) => (e.includes(LABEL[path]) ? e : [...e, LABEL[path]]));
-      });
-    };
-
-    // Quotations
-    const unsubQuote = listen("quotations", (d) => ({
-      id: firstOf(d, ["documentNo", "quotationNo", "quoteNo", "quoteId"]) || "-",
-      title: firstOf(d, ["projectName", "subject", "title"]) || "-",
-      value: toMoney(firstOf(d, ["grandTotal", "totalRevenue", "netTotal"])),
-      status: d.status || "DRAFT",
-      stage: quotationStage(d, todayIn(timezone)),
-      validUntil: quotationValidUntil(d),
-      canDelete: quotationCanDelete(d),
-    }), setQuotationsList);
-
-    // Sales Orders
-    const unsubOrder = listen("sales_orders", (d) => ({
-      id: firstOf(d, ["documentNo", "soId", "soNo", "orderNo", "orderId"]) || "-",
-      date: toDateStr(firstOf(d, ["convertedAt", "date", "createdAt"])),
-      total: toMoney(firstOf(d, ["grandTotal", "totalRevenue", "totalAmount", "netTotal"])),
-      status: d.status || "Pending",
-    }), setOrdersList);
-
-    // Invoices
-    const unsubInv = listen("invoices", (d) => ({
-      id: firstOf(d, ["invoiceNo", "documentNo", "docNumber", "invNo"]) || "-",
-      soId: firstOf(d, ["orderRefNo", "soId"]) || "-",
-      date: toDateStr(firstOf(d, ["issueDate", "issuedAt", "createdAt"])),
-      dueDate: toDateStr(d.dueDate),
-      total: toMoney(firstOf(d, ["grandTotal", "totalRevenue", "totalAmount"])),
-      status: String(d.status || "").toLowerCase() === "cancelled" ? "cancelled" : d.paymentStatus === "paid" || d.status === "Paid" ? "paid" : d.paymentStatus === "partial" ? "partial" : "pending",
-      isSample: !!d.isSample,
-      refundDue: Number(d.refundDue) || 0,
-      replacedByNo: d.replacedByNo || "",
-    }), setInvoicesList, true);
-
-    // Receipts
-    const unsubRec = listen("receipts", (d) => ({
-      id: firstOf(d, ["receiptNo", "documentNo", "docNumber"]) || "-",
-      invoiceId: d.docKind === "deposit"
-        ? `มัดจำ · ${firstOf(d, ["salesOrderNo", "salesOrderId"]) || "-"}`
-        : firstOf(d, ["invoiceNo", "invoiceRefNo", "invoiceId"]) || "-",
-      docKind: d.docKind || "",
-      date: toDateStr(firstOf(d, ["paymentDate", "createdAt"])),
-      total: toMoney(firstOf(d, ["amount", "grandTotal", "totalAmount", "totalRevenue"])),
-      status: String(d.status || "").toLowerCase() === "cancelled" ? "cancelled" : "paid",
-    }), setReceiptsList);
-
-    // Billing Notes
-    const unsubBill = listen("billing_notes", (d) => ({
-      id: firstOf(d, ["billingNoteNo", "documentNo", "docNumber", "billingNo"]) || "-",
-      date: toDateStr(firstOf(d, ["issueDate", "createdAt"])),
-      dueDate: toDateStr(d.dueDate),
-      total: toMoney(firstOf(d, ["totalAmount", "grandTotal"])),
-      status: d.status === "paid" || d.status === "Paid" ? "Paid" : "Pending",
-    }), setBillingList);
-
-    // CN/DN
-    const unsubCndn = listen("cndn", (d) => ({
-      id: firstOf(d, ["documentNo", "cndnNo", "docNumber"]) || "-",
-      date: toDateStr(firstOf(d, ["issueDate", "createdAt"])),
-      total: toMoney(firstOf(d, ["totalAmount", "grandTotal"])),
-      type: d.type || "CN",
-      invoiceNo: d.invoiceNo || d.refInvoiceId || "-",
-      reason: d.reason || "",
-      status: d.status || "issued",
-      cancellable: !!d.invoiceDocId && !d.isSample,
-    }), setCndnList);
-
-    // Real-time listener for Opportunities
-    const qOpp = query(
-      collection(db, `companies/${companyId}/opportunities`)
-    );
-    const unsubOpp = onSnapshot(qOpp, (snap) => {
-      const list: any[] = [];
-      snap.forEach(doc => {
-        const d = doc.data();
-        list.push({
-          id: doc.id,
-          customerName: d.customerName || d.customer || "Unknown",
-          projectValue: d.projectValue || d.value || 0,
-          lastContact: d.lastContact || "ไม่ทราบ",
-          aiScore: d.aiScore || d.score || 0,
-          sentiment: d.sentiment || "Neutral",
-          nextStep: d.nextStep || "N/A",
-          ...d
-        });
-      });
-      setOpportunitiesList(list);
-    });
-
-    return () => {
-      unsubQuote();
-      unsubOrder();
-      unsubInv();
-      unsubRec();
-      unsubBill();
-      unsubCndn();
-      unsubOpp();
-    };
-  }, [companyId, listLimit, timezone]);
 
   const filteredCustomers = customersList.filter(c =>
     (c.name || "").toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -565,10 +425,10 @@ export default function SalesPage() {
         </div>
       </section>
 
-      {(loadErrors.length > 0 || Object.values(truncated).some(Boolean)) && (
+      {(loadErrors.length > 0 || truncated) && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2 text-[12px]">
           {loadErrors.length > 0 && <span className="text-danger">โหลด{loadErrors.join(", ")}ไม่สำเร็จ — ตรวจการเชื่อมต่อแล้วรีเฟรชหน้า</span>}
-          {Object.values(truncated).some(Boolean) && (
+          {truncated && (
             <>
               <span className="text-white/60">แสดงเอกสารล่าสุด {listLimit.toLocaleString()} รายการต่อประเภท (ใบแจ้งหนี้แสดงครบ)</span>
               <PillButton variant="glass" className="h-8 px-4 text-xs" onClick={() => setListLimit((n) => n + PAGE)}>โหลดเพิ่ม {PAGE} รายการ</PillButton>

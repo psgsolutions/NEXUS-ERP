@@ -237,6 +237,7 @@ export default function NewProductPage() {
   const settings = useCompanySettings();
   
   const [submitting, setSubmitting] = useState(false);
+  const [saveAndNext, setSaveAndNext] = useState(false);
   const isSubmittingRef = useRef(false);
   const [sourceMode, setSourceMode] = useState("manual");
   const [poItems, setPoItems] = useState<any[]>([]);
@@ -1093,6 +1094,7 @@ export default function NewProductPage() {
     }
 
     isSubmittingRef.current = true;
+    setSaveAndNext(saveAndContinue);
     setSubmitting(true);
     
     try {
@@ -1312,16 +1314,17 @@ export default function NewProductPage() {
             {sourceMode === "manual" && (
               <PillButton
                 variant="primary"
+                state={submitting && saveAndNext ? "pending" : "idle"}
                 onClick={() => handleSubmit(true)}
                 disabled={submitting}
                 className="h-9 px-5"
                 title="บันทึกแล้วเริ่มสินค้าตัวถัดไป โดยคงหมวด ยี่ห้อ หน่วย ภาษี ผู้ขาย และคลังไว้"
               >
-                {submitting ? "กำลังบันทึก..." : "บันทึกและเพิ่มตัวถัดไป"}
+                บันทึกและเพิ่มตัวถัดไป
               </PillButton>
             )}
-            <PillButton variant="save" onClick={() => handleSubmit(false)} disabled={submitting} className="h-9 px-6 shadow-neon-teal">
-              <CheckCircle2 size={14} /> {submitting ? "กำลังบันทึก..." : "บันทึก"}
+            <PillButton variant="save" state={submitting && !saveAndNext ? "pending" : "idle"} onClick={() => handleSubmit(false)} disabled={submitting} className="h-9 px-6 shadow-neon-teal">
+              <CheckCircle2 size={14} /> บันทึก
             </PillButton>
           </div>
           <div className="flex items-center gap-2.5 w-full sm:w-auto justify-end flex-wrap xl:flex-nowrap">

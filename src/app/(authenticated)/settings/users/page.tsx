@@ -262,10 +262,10 @@ export default function UsersPage() {
       return (
         <div className="flex gap-1.5 justify-end">
           <PillButton variant="ghost" className="h-8 px-3 text-xs" onClick={() => setEmailEdit({ user: u, email: u.email || "" })} data-change-email>เปลี่ยนอีเมล</PillButton>
-          <SecurityGuard onConfirm={() => runAction(u.uid, "resetPassword")} actionLabel="รีเซ็ตรหัสผ่าน" message={`รีเซ็ตรหัสผ่านของ ${u.email} เป็น 0000? ผู้ใช้จะถูกออกจากระบบทุกเครื่อง และต้องตั้งรหัสใหม่เมื่อเข้าระบบครั้งถัดไป`}>
+          <SecurityGuard holdToConfirm onConfirm={() => runAction(u.uid, "resetPassword")} actionLabel="รีเซ็ตรหัสผ่าน" message={`รีเซ็ตรหัสผ่านของ ${u.email} เป็น 0000? ผู้ใช้จะถูกออกจากระบบทุกเครื่อง และต้องตั้งรหัสใหม่เมื่อเข้าระบบครั้งถัดไป`}>
             <PillButton variant="ghost" className="h-8 px-3 text-xs" data-reset-password>รีเซ็ตรหัส</PillButton>
           </SecurityGuard>
-          <SecurityGuard onConfirm={() => runAction(u.uid, "suspend")} actionLabel="ระงับบัญชี" message={`ระงับบัญชี ${u.email}? ผู้ใช้จะถูกออกจากระบบและเข้าใช้งานไม่ได้จนกว่าจะเปิดใช้งานอีกครั้ง`}>
+          <SecurityGuard holdToConfirm onConfirm={() => runAction(u.uid, "suspend")} actionLabel="ระงับบัญชี" message={`ระงับบัญชี ${u.email}? ผู้ใช้จะถูกออกจากระบบและเข้าใช้งานไม่ได้จนกว่าจะเปิดใช้งานอีกครั้ง`}>
             <PillButton variant="ghost" className="h-8 px-3 text-xs text-danger">ระงับ</PillButton>
           </SecurityGuard>
         </div>

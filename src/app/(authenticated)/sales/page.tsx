@@ -56,6 +56,7 @@ import { BillingNoteModal } from "@/components/commerce/BillingNoteModal";
 import { CNDNModal } from "@/components/commerce/CNDNModal";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { SecureDeleteAction } from "@/components/ui/SecureDeleteAction";
+import { HoldToConfirmButton, SkeletonRows } from "@/components/ui/MicroInteractions";
 import { EmptyGuide } from "@/components/guide/Guidance";
 import { useAdvancedTabs } from "@/components/guide/Onboarding";
 import { useAuth } from "@/context/AuthContext";
@@ -180,7 +181,7 @@ export default function SalesPage() {
   ];
 
   // ลูกค้าของบริษัท (ข้อมูลกลางของเครือ + ของบริษัท)
-  const { data: customersList } = useCustomers<any>();
+  const { data: customersList, loading: customersLoading } = useCustomers<any>();
   // รายการเอกสารโหลดล่าสุดทีละชุด (ไม่อ่านทั้ง collection ทุกครั้งที่เปิดหน้า) — ใบแจ้งหนี้โหลดครบ เพราะใช้นับยอดค้างชำระ
   const PAGE = 300;
   const [listLimit, setListLimit] = useState(PAGE);
@@ -505,7 +506,9 @@ export default function SalesPage() {
                     <NexusTable
                       headers={["รหัสลูกค้า", "ชื่อนิติบุคคล / ลูกค้า (ชื่อทางการ)", "ประเภทธุรกิจ", "เลขผู้เสียภาษี", "สถานะ", "จัดการ"]}
                     >
-                      {filteredCustomers.map(cus => (
+                      {customersLoading && filteredCustomers.length === 0 ? (
+                        <SkeletonRows variant="table" rows={6} columns={6} />
+                      ) : filteredCustomers.map(cus => (
                         <CustomerRow
                           key={cus.id}
                           docId={cus.id}
@@ -608,8 +611,15 @@ export default function SalesPage() {
                           </div>
                         )}
                         <div className="flex items-center gap-2">
-                          <button type="button" disabled={invBusy || invCancel.reason.trim().length < 3} onClick={cancelInvoice} className="h-8 px-4 rounded-full border border-danger/40 text-danger text-[12px] font-bold disabled:opacity-40">{invBusy ? "กำลังดำเนินการ..." : invCancel.replace ? "ยืนยันยกเลิกและออกใบแทน" : "ยืนยันยกเลิก"}</button>
-                          <button type="button" onClick={() => setInvCancel(null)} className="h-8 px-3 rounded-full border border-white/10 text-white/60 text-[12px] font-bold">ปิด</button>
+                          <HoldToConfirmButton
+                            variant="danger"
+                            disabled={invBusy || invCancel.reason.trim().length < 3}
+                            onConfirm={cancelInvoice}
+                            label={invBusy ? "กำลังดำเนินการ..." : invCancel.replace ? "ยืนยันยกเลิกและออกใบแทน" : "ยืนยันยกเลิก"}
+                            holdingLabel="กดค้างเพื่อยืนยัน..."
+                            className="h-8 px-4 text-[12px]"
+                          />
+                          <button type="button" onClick={() => setInvCancel(null)} disabled={invBusy} className="h-8 px-3 rounded-full border border-white/10 text-white/60 text-[12px] font-bold disabled:opacity-40">ปิด</button>
                           <span className="text-[12px] text-white/40">เรียกใบเดิมคืนจากลูกค้าเพื่อยกเลิก · ต้องแก้ยอดเงิน ให้ออกใบลดหนี้/เพิ่มหนี้แทน</span>
                         </div>
                       </div>
@@ -671,8 +681,15 @@ export default function SalesPage() {
                       <div className="flex flex-wrap items-center gap-2 mb-3 px-4 py-3 rounded-2xl border border-danger/25 bg-danger/[0.04]">
                         <span className="text-[12px] text-white/80">ยกเลิก {cndnCancel.no}</span>
                         <PillInput autoFocus value={cndnCancel.reason} onChange={(e) => setCndnCancel({ ...cndnCancel, reason: e.target.value })} placeholder="เหตุผลการยกเลิก (จำเป็น)" className="h-8 flex-1 min-w-[220px] px-3 rounded-full bg-white/[0.03] border border-white/10 text-[12px] text-white focus:outline-none" />
-                        <button type="button" disabled={cndnBusy || cndnCancel.reason.trim().length < 3} onClick={cancelCndn} className="h-8 px-3 rounded-full border border-danger/40 text-danger text-[12px] font-bold disabled:opacity-40">{cndnBusy ? "กำลังยกเลิก..." : "ยืนยันยกเลิก"}</button>
-                        <button type="button" onClick={() => setCndnCancel(null)} className="h-8 px-3 rounded-full border border-white/10 text-white/60 text-[12px] font-bold">ปิด</button>
+                        <HoldToConfirmButton
+                          variant="danger"
+                          disabled={cndnBusy || cndnCancel.reason.trim().length < 3}
+                          onConfirm={cancelCndn}
+                          label={cndnBusy ? "กำลังยกเลิก..." : "ยืนยันยกเลิก"}
+                          holdingLabel="กดค้างเพื่อยืนยัน..."
+                          className="h-8 px-3 text-[12px]"
+                        />
+                        <button type="button" onClick={() => setCndnCancel(null)} disabled={cndnBusy} className="h-8 px-3 rounded-full border border-white/10 text-white/60 text-[12px] font-bold disabled:opacity-40">ปิด</button>
                       </div>
                     )}
                     <NexusTable

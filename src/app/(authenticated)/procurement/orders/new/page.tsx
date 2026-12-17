@@ -247,7 +247,7 @@ function NewPurchaseOrderScreen() {
           <PillButton variant="glass" className="h-8 px-4 text-xs font-bold text-white/50" onClick={handleBack}>
             ยกเลิก
           </PillButton>
-          <PillButton variant="confirm" onClick={handleSave} disabled={saving} className="h-8 px-5 font-bold text-xs">
+          <PillButton variant="confirm" state={saving ? "pending" : "idle"} onClick={handleSave} disabled={saving} className="h-8 px-5 font-bold text-xs">
             <CheckCircle2 size={14} className="mr-1.5" /> อนุมัติและออกใบสั่งซื้อ
           </PillButton>
         </>

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ListChecks, Loader2, Lock, PlayCircle, RefreshCw } from "lucide-react";
 import { GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, cn } from "@/components/ui/Base";
+import { SkeletonRows } from "@/components/ui/MicroInteractions";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
@@ -73,6 +74,11 @@ export default function MyTasksPage() {
         <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={load} disabled={loading}>{loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} โหลดใหม่</PillButton>
       </div>
 
+      {loading && !rows.length && (
+        <GlassCard className="p-4">
+          <SkeletonRows rows={5} columns={3} />
+        </GlassCard>
+      )}
       {!loading && !rows.length && <GlassCard className="p-6 text-[14px] text-white/60">ไม่มีงานค้างตามแผนโครงการ</GlassCard>}
 
       {groups.map((g) => (

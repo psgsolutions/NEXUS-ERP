@@ -32,6 +32,8 @@ import { TaxUnitPanel } from "@/components/shared/TaxUnitPanel";
 import { SpellHint } from "@/components/shared/SpellHint";
 import { useSuppliers } from "@/hooks/useCustomers";
 import { taxIdProblem } from "@/lib/party-identity";
+import { useInlineValidation } from "@/hooks/useMicroInteractions";
+import { FieldState } from "@/components/ui/MicroInteractions";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
 import { THAI_BANKS } from "@/lib/choices";
 import { createLaborRate } from "@/lib/labor-rate-client";
@@ -90,6 +92,7 @@ export default function NewSupplierPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
   const [form, setForm] = useState(INITIAL_FORM);
+  const taxIdVal = useInlineValidation(form.tax_id, taxIdProblem);
   // ผู้ขายทั้งเครือ — เตือนเลขผู้เสียภาษีที่มีอยู่แล้ว
   const { data: existingSuppliers } = useSuppliers<any>({ includeGroupOnly: true });
 
@@ -270,16 +273,19 @@ export default function NewSupplierPage() {
               <PillInput value={form.name} onChange={(e) => setForm({...form, name: e.target.value})} placeholder="ระบุชื่อทีมช่าง หรือชื่อนิติบุคคลเต็ม..." className="w-full h-8" />
               <SpellHint value={form.name} onFix={(v) => setForm({ ...form, name: v })} />
             </FormField>
-            <FormField label={form.entity_category === "TEAM" ? "เลขประจำตัวประชาชน/ผู้เสียภาษี" : "เลขประจำตัวผู้เสียภาษี"} required className="md:col-span-4">
-              <PillInput
-                value={form.tax_id}
-                onChange={(e) => {
-                  const numericVal = e.target.value.replace(/[^0-9]/g, "").slice(0, 13);
-                  setForm({...form, tax_id: numericVal});
-                }}
-                placeholder="13 หลัก (ตัวเลขเท่านั้น)..."
-                className="w-full h-8 font-mono text-nexus-teal"
-              />
+            <FormField label={form.entity_category === "TEAM" ? "เลขประจำตัวประชาชน/ผู้เสียภาษี" : "เลขประจำตัวผู้เสียภาษี"} required error={taxIdVal.message || undefined} className="md:col-span-4">
+              <FieldState state={taxIdVal.state} showMessage={false}>
+                <PillInput
+                  value={form.tax_id}
+                  onChange={(e) => {
+                    const numericVal = e.target.value.replace(/[^0-9]/g, "").slice(0, 13);
+                    setForm({...form, tax_id: numericVal});
+                  }}
+                  onBlur={taxIdVal.onBlur}
+                  placeholder="13 หลัก (ตัวเลขเท่านั้น)..."
+                  className="w-full h-8 font-mono text-nexus-teal"
+                />
+              </FieldState>
             </FormField>
             <FormField label="รหัสสาขา" className="md:col-span-2">
               <PillInput value={form.branchCode} onChange={(e) => setForm({ ...form, branchCode: e.target.value.replace(/[^0-9]/g, "").slice(0, 5) })} placeholder="00000" className="w-full h-8 font-mono" />

@@ -1168,6 +1168,8 @@ body {
 .mi-num-bump {
   animation: mi-num-bump-kf 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+/* กำลังพิมพ์ในช่อง: ตัวเลขต้องนิ่ง ขยับเฉพาะตอนกดปุ่ม +/− */
+input.mi-num-bump:focus { animation: none; }
 
 @keyframes mi-check-kf {
   0% { opacity: 0; transform: scale(0.65); }

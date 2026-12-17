@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { KeyRound, Loader2 } from "lucide-react";
 import { FormField, PillButton, PillInput } from "@/components/ui/Base";
+import { PasswordStrengthMeter } from "@/components/ui/MicroInteractions";
 import { apiFetch } from "@/lib/api-client";
 
 /**
@@ -53,6 +54,7 @@ export function ForcePasswordChange({ name }: { name?: string }) {
         <FormField label="รหัสผ่านใหม่">
           <PillInput type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} className="h-9" placeholder="อย่างน้อย 8 ตัว มีตัวอักษรและตัวเลข" />
         </FormField>
+        <PasswordStrengthMeter password={pw} />
         <FormField label="ยืนยันรหัสผ่านใหม่">
           <PillInput type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(); }} className="h-9" />
         </FormField>

@@ -1124,3 +1124,186 @@ body {
 [data-theme="light"] .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgb(var(--ink-rgb) / 0.28);
 }
+
+/* ========================================================= */
+/* MICRO-INTERACTIONS (mi-*)                                 */
+/* เฉพาะการตอบสนองเมื่อผู้ใช้กดหรือค่าเปลี่ยน ไม่เปิดแอนิเมชันเดิม */
+/* ========================================================= */
+
+/* ใช้ property `scale` แยกจาก `transform` เพื่อไม่ให้ทับ -translate-y-1/2 ของปุ่มที่จัดตำแหน่งอยู่ */
+.mi-press {
+  transition:
+    scale 120ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    opacity 150ms ease,
+    box-shadow 150ms ease;
+}
+.mi-press:active:not(:disabled):not([aria-disabled="true"]) {
+  scale: 0.97;
+}
+
+/* วงแหวนโฟกัสสำหรับคีย์บอร์ด (:focus-visible) ตามสีเน้นของธีม */
+.mi-focus:focus-visible {
+  outline: 2px solid rgb(var(--nexus-teal-rgb) / 0.85);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgb(var(--nexus-teal-rgb) / 0.18);
+}
+
+@keyframes mi-bump-kf {
+  0% { transform: scale(1); }
+  38% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+.mi-bump {
+  animation: mi-bump-kf 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes mi-num-bump-kf {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+.mi-num-bump {
+  animation: mi-num-bump-kf 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* กำลังพิมพ์ในช่อง: ตัวเลขต้องนิ่ง ขยับเฉพาะตอนกดปุ่ม +/− */
+input.mi-num-bump:focus { animation: none; }
+
+@keyframes mi-check-kf {
+  0% { opacity: 0; transform: scale(0.65); }
+  65% { opacity: 1; transform: scale(1.1); }
+  100% { opacity: 1; transform: scale(1); }
+}
+.mi-check {
+  animation: mi-check-kf 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes mi-shake-kf {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  55% { transform: translateX(4px); }
+  80% { transform: translateX(-2px); }
+}
+.mi-shake {
+  animation: mi-shake-kf 280ms ease-out;
+}
+
+@keyframes mi-toast-in-kf {
+  0% { opacity: 0; transform: translateY(8px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.mi-toast-in {
+  animation: mi-toast-in-kf 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes mi-spin-kf {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.mi-spin {
+  animation: mi-spin-kf 750ms linear infinite;
+}
+
+/* Skeleton loading: เคลื่อนเฉพาะ transform ของ ::after (ไม่ใช้ background-position) */
+@keyframes mi-skeleton-kf {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+.mi-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: rgba(255, 255, 255, 0.06);
+}
+.mi-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.09), transparent);
+  animation: mi-skeleton-kf 1.4s ease-in-out infinite;
+  pointer-events: none;
+}
+[data-theme="light"] .mi-skeleton {
+  background-color: rgb(var(--ink-rgb) / 0.07);
+}
+[data-theme="light"] .mi-skeleton::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent);
+}
+
+/* สวิตช์เปิด-ปิด: เคลื่อนเฉพาะ transform */
+.mi-toggle-thumb {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 150ms ease;
+}
+[data-theme="light"] .mi-toggle-thumb[data-checked="false"] {
+  background-color: rgb(var(--ink-rgb) / 0.45);
+}
+
+/* แถบเติมสำหรับกดค้างยืนยัน (scaleX แยกจาก layout) */
+.mi-hold-bar {
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 150ms ease-out;
+}
+.mi-hold-bar[data-holding="true"] {
+  transform: scaleX(1);
+  transition: transform var(--mi-hold-ms, 1200ms) linear;
+}
+
+/* แถบนับถอยหลังสำหรับแถบเลิกทำ */
+@keyframes mi-countdown-kf {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+.mi-undo-bar {
+  transform-origin: left center;
+  animation: mi-countdown-kf var(--mi-undo-ms, 6000ms) linear forwards;
+}
+
+/* แถบความแข็งแรงรหัสผ่าน */
+.mi-strength-fill {
+  transform-origin: left center;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+}
+
+/* สถานะการตรวจช่องกรอก (FieldState): เปลี่ยนเฉพาะสีขอบ/ทรงแคปซูลตาม clean-form ไม่เปลี่ยนความสูงหรือตำแหน่งแถว */
+[data-field-state="error"] > input:not(:disabled) {
+  border-color: var(--danger);
+  border-radius: 9999px;
+  background-color: rgb(var(--danger-rgb) / 0.04);
+}
+[data-field-state="error"] > textarea:not(:disabled) {
+  border-color: var(--danger);
+  border-radius: 0.75rem;
+  background-color: rgb(var(--danger-rgb) / 0.04);
+}
+[data-field-state="valid"] > input:not(:disabled):focus,
+[data-field-state="valid"] > textarea:not(:disabled):focus {
+  border-color: rgb(var(--nexus-teal-rgb) / 0.75);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mi-press,
+  .mi-press:active,
+  .mi-bump,
+  .mi-num-bump,
+  .mi-check,
+  .mi-shake,
+  .mi-toast-in,
+  .mi-spin,
+  .mi-skeleton::after,
+  .mi-toggle-thumb,
+  .mi-hold-bar,
+  .mi-undo-bar,
+  .mi-strength-fill {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  .mi-press:active:not(:disabled):not([aria-disabled="true"]) {
+    scale: 1 !important;
+  }
+  .mi-skeleton::after {
+    opacity: 0 !important;
+  }
+}

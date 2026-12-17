@@ -8,6 +8,7 @@ import { cn, controlSize, inputSize, PillButton, PillInput, PillSelect, Signatur
 import { useNumberText } from "@/hooks/useNumberText";
 import { Search, Plus, ChevronDown, Minus, ChevronUp } from "lucide-react";
 import { useChoiceUsage } from "@/hooks/useChoiceUsage";
+import { useBump } from "@/hooks/useMicroInteractions";
 
 export { PillSelect, SignatureGlow };
 
@@ -667,6 +668,7 @@ export function StepperInput({
     // ช่องว่างได้เหมือนเดิม: ลบจนว่างหรือผ่านช่องที่ว่างอยู่ = null ไม่ใช่ 0
     onEmpty: () => onChange(null),
   });
+  const bumped = useBump(value ?? "");
   return (
     <div
       data-stepper-input=""
@@ -682,6 +684,7 @@ export function StepperInput({
         className={cn(
           "w-full h-8 pl-2.5 rounded-full font-mono text-center text-[12px]",
           suffix ? "pr-11" : "pr-6",
+          bumped && "mi-num-bump",
           className
         )} 
       />
@@ -700,7 +703,7 @@ export function StepperInput({
               const next = Math.min(Number((current + inc).toFixed(4)), max ?? Infinity);
               onChange(next);
             }} 
-            className="w-full h-1/2 flex items-center justify-center text-nexus-teal hover:text-white hover:bg-nexus-teal/20 transition-all"
+            className="mi-press mi-focus w-full h-1/2 flex items-center justify-center text-nexus-teal hover:text-white hover:bg-nexus-teal/20"
             tabIndex={-1}
             aria-label="เพิ่มค่า"
           >
@@ -714,7 +717,7 @@ export function StepperInput({
               const next = Math.max(min ?? 0, Number((current - dec).toFixed(4)));
               onChange(next);
             }} 
-            className="w-full h-1/2 flex items-center justify-center text-nexus-teal hover:text-white hover:bg-nexus-teal/20 transition-all"
+            className="mi-press mi-focus w-full h-1/2 flex items-center justify-center text-nexus-teal hover:text-white hover:bg-nexus-teal/20"
             tabIndex={-1}
             aria-label="ลดค่า"
           >

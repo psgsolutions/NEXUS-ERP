@@ -135,3 +135,10 @@ export function findProductByScan<T extends Record<string, any>>(products: T[], 
     [p.barcode, p.sku, p.productCode, p.id].some((v) => v && normalizeScan(String(v)) === code)
   );
 }
+
+/** ตัวเลขสรุปผังคลัง: จำนวนโซน ชั้นวาง ตำแหน่งจัดเก็บ (ชั้น × ช่อง) และตำแหน่งที่มีสินค้าของคลังนี้ */
+export function layoutCounts(zones: ZoneDef[], whCode: string, stock: Record<string, unknown>): { zones: number; racks: number; locations: number; occupied: number } {
+  let racks = 0, locations = 0;
+  for (const z of zones) for (const r of z.racks) { racks++; locations += r.levels * r.bins; }
+  return { zones: zones.length, racks, locations, occupied: Object.keys(stock).filter((k) => k.startsWith(`${whCode}-`)).length };
+}

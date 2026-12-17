@@ -3,14 +3,17 @@
 import React, { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { PillButton, GlassCard } from "@/components/ui/Base";
+import { HoldToConfirmButton } from "@/components/ui/MicroInteractions";
 import { ShieldAlert, AlertCircle, X } from "lucide-react";
 
 interface SecurityGuardProps {
   children: React.ReactNode;
-  onConfirm: () => void;
+  onConfirm: () => void | Promise<unknown>;
   actionLabel?: string;
   requiredRole?: string[];
   message?: string;
+  /** ปุ่มยืนยันสุดท้ายเป็นแบบกดค้างเพื่อยืนยัน (กันกดพลาดสำหรับงานที่ย้อนไม่ได้) */
+  holdToConfirm?: boolean;
 }
 
 /**
@@ -23,10 +26,23 @@ export function SecurityGuard({
   onConfirm, 
   actionLabel = "ดำเนินการลบ",
   requiredRole = ["ADMIN", "SUPERADMIN"],
-  message = "คุณแน่ใจหรือไม่ว่าต้องการดำเนินการนี้? ข้อมูลจะถูกลบออกถาวร"
+  message = "คุณแน่ใจหรือไม่ว่าต้องการดำเนินการนี้? ข้อมูลจะถูกลบออกถาวร",
+  holdToConfirm = false,
 }: SecurityGuardProps) {
   const { role } = useAuth();
   const [showConfirm, setShowConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const handleConfirm = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await onConfirm();
+      setShowConfirm(false);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   // Check if user has required role
   const hasAccess = role && requiredRole.includes(role.toUpperCase());
@@ -69,20 +85,30 @@ export function SecurityGuard({
                 <PillButton 
                   variant="ghost" 
                   className="flex-1 hover:"
+                  disabled={busy}
                   onClick={() => setShowConfirm(false)}
                 >
                   ยกเลิก
                 </PillButton>
-                <PillButton 
-                  variant="danger" 
-                  className="flex-1"
-                  onClick={() => {
-                    onConfirm();
-                    setShowConfirm(false);
-                  }}
-                >
-                  {actionLabel}
-                </PillButton>
+                {holdToConfirm ? (
+                  <HoldToConfirmButton
+                    variant="danger"
+                    className="flex-1"
+                    disabled={busy}
+                    label={busy ? "กำลังดำเนินการ..." : actionLabel}
+                    holdingLabel="กดค้างเพื่อยืนยัน..."
+                    onConfirm={handleConfirm}
+                  />
+                ) : (
+                  <PillButton 
+                    variant="danger" 
+                    className="flex-1"
+                    disabled={busy}
+                    onClick={handleConfirm}
+                  >
+                    {actionLabel}
+                  </PillButton>
+                )}
               </div>
             </div>
           </GlassCard>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertCircle, AlertTriangle, CheckCircle2, Loader2, Lock, Unlock } from "lucide-react";
 import { DocumentPageHeader, FormCard, FormField, GlassCard, PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
+import { HoldToConfirmButton } from "@/components/ui/MicroInteractions";
 import { InfoTip, WhatHappens } from "@/components/guide/Guidance";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
@@ -44,6 +45,7 @@ export default function PeriodClosePage() {
   const [data, setData] = useState<Inspection | null>(null);
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
   const [reason, setReason] = useState("");
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
 
@@ -83,8 +85,12 @@ export default function PeriodClosePage() {
       setBusy(false);
     }
   };
-  const close = async () => {
-    if (await showConfirm(`ยืนยันปิดงวด ${label}? หลังปิดแล้วจะบันทึกรายการบัญชีที่ลงวันที่ในงวดนี้ไม่ได้`)) post("/api/accounting/period-close", {});
+  const close = () => {
+    if (!blocked && !busy) setConfirmClose(true);
+  };
+  const confirmClosePeriod = async () => {
+    await post("/api/accounting/period-close", {});
+    setConfirmClose(false);
   };
   const reopen = async () => {
     if (!reason.trim()) return setMessage({ text: "กรุณาระบุเหตุผลในการเปิดงวดอีกครั้ง", error: true });
@@ -265,5 +271,41 @@ export default function PeriodClosePage() {
     </div>
   );
 
-  return <NexusPageLayout header={header} leftContent={left} rightSidebar={right} />;
+  return (
+    <>
+      <NexusPageLayout header={header} leftContent={left} rightSidebar={right} />
+      {confirmClose && (
+        <div
+          className="fixed inset-0 z-[100001] flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`ปิดงวดบัญชี ${label}`}
+          onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) setConfirmClose(false); }}
+        >
+          <GlassCard className="w-full max-w-md p-6 space-y-4 border-warning/30">
+            <div className="flex items-center gap-3 text-warning">
+              <Lock size={20} className="shrink-0" />
+              <h3 className="text-base font-bold text-white">ปิดงวดบัญชี {label}</h3>
+            </div>
+            <p className="text-sm text-white/75 leading-relaxed">
+              ยืนยันปิดงวด {label}? หลังปิดแล้วจะบันทึกรายการบัญชีที่ลงวันที่ในงวดนี้ไม่ได้
+            </p>
+            <div className="flex justify-end gap-2 pt-3 border-t border-white/10">
+              <PillButton variant="ghost" className="h-9 px-4 text-xs" disabled={busy} onClick={() => setConfirmClose(false)}>
+                ยกเลิก
+              </PillButton>
+              <HoldToConfirmButton
+                variant="confirm"
+                className="h-9 px-5 text-xs"
+                disabled={blocked || busy}
+                label={busy ? "กำลังปิดงวด..." : `ปิดงวด ${label}`}
+                holdingLabel="กดค้างเพื่อยืนยัน..."
+                onConfirm={confirmClosePeriod}
+              />
+            </div>
+          </GlassCard>
+        </div>
+      )}
+    </>
+  );
 }

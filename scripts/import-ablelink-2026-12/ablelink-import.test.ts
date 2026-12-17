@@ -23,7 +23,11 @@ const C = "COM-NEXUS-01", G = "COM-NEXUS-01", API = "http://localhost:3000";
 const STEP = process.env.ABL_STEP || "plan";
 const MAX = Number(process.env.ABL_MAX || 700);
 const AT = "2026-12-17", BASIS = "ราคาเว็บ Able Link (SI Price ก่อน VAT) −60% (ประมาณการ รอราคาจริงจาก Able Link)";
-const VENDOR = "able link";
+// ชื่อผู้ขายในระบบเป็นภาษาไทย "บริษัท เอเบิลลิ้งค์ (ประเทศไทย) จำกัด" (SUP-2611-0028 ตรวจกับฐานจริง 2026-12-17) · ตั้ง ABL_VENDOR_ID เพื่อระบุเองได้
+const VENDOR_ID = process.env.ABL_VENDOR_ID || "";
+const isVendor = (n) => /able\s*link|เอเบิ้?ลลิ้?งค์|เอเบิลลิงค์/i.test(String(n || ""));
+// รุ่นที่น่าจะซ้ำกับสินค้าเดิมที่ไม่ได้กรอกรุ่น (ตรวจด้วยตา) ไม่สร้างใหม่
+const SKIP = new Set(["R-FS-40-B/G"]);
 const U = (v) => String(v ?? "").trim().toUpperCase();
 const K = (v) => U(v).replace(/[^A-Z0-9]/g, "");
 const empty = (v) => v === undefined || v === null || v === "" || (typeof v === "number" && !(v > 0));
@@ -75,7 +79,7 @@ function db() {
   const s = rj("abl-db.json"); if (!s) throw new Error("ยังไม่มี abl-db.json — รัน ABL_STEP=snapshot ก่อน");
   const local = new Map(s.local.map((p) => [p.id, p]));
   const prods = s.group.filter((p) => local.has(p.id)).map((p) => ({ ...p, L: local.get(p.id) })).filter((p) => p.isDeleted !== true && p.L.isDeleted !== true);
-  const vendors = s.suppliers.filter((x) => x.isDeleted !== true && [x.name, x.supplierName].some((n) => String(n || "").trim().toLowerCase().replace(/[\s.]+/g, " ") === VENDOR));
+  const vendors = s.suppliers.filter((x) => x.isDeleted !== true && (VENDOR_ID ? x.id === VENDOR_ID : [x.name, x.supplierName].some(isVendor)));
   return { at: s.at, prods, vendors };
 }
 
@@ -92,6 +96,7 @@ function plan() {
   const out = [], notes = [];
   for (const { row, v, errors } of rows) {
     const pn = v.model, code = v.supplierSku, sku = v.sku;
+    if (SKIP.has(pn)) { out.push({ row, pn, action: "ข้าม-อาจซ้ำกับสินค้าเดิม (NW-FCM-FS40B)" }); continue; }
     if (errors.length) { out.push({ row, pn, action: "ข้าม-ข้อมูลไม่ครบ", errors }); continue; }
     // จับคู่: รุ่น (model/partNumber/mpn/รหัสผู้ขาย) ก่อน แล้วรหัส Able Link แล้ว SKU
     let hit = [...(idx.get("M:" + K(pn)) || [])];

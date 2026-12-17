@@ -667,6 +667,10 @@ export function SwipeRow({
     left: Boolean(leftAction),
     right: Boolean(rightAction),
   });
+  const suppressClickRef = useRef(false);
+  useEffect(() => {
+    if (dragging) suppressClickRef.current = true;
+  }, [dragging]);
 
   const renderAction = (action: SwipeAction, side: "left" | "right", open: boolean) => (
     <button
@@ -701,8 +705,22 @@ export function SwipeRow({
       {rightAction && renderAction(rightAction, "right", offset < 0)}
       <div
         {...bind}
-        onClick={() => {
-          if (offset !== 0) close();
+        onPointerDown={(e) => {
+          suppressClickRef.current = false;
+          bind.onPointerDown(e);
+        }}
+        onClickCapture={(e) => {
+          if (suppressClickRef.current) {
+            suppressClickRef.current = false;
+            e.preventDefault();
+            e.stopPropagation();
+            return;
+          }
+          if (offset !== 0) {
+            e.preventDefault();
+            e.stopPropagation();
+            close();
+          }
         }}
         style={{
           touchAction: "pan-y",

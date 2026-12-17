@@ -6,7 +6,7 @@ import Link from "next/link";
 import { AlertTriangle, Check, Clock, FileText, Headset, Image as ImageIcon, Inbox, Link as LinkIcon, Loader2, Phone, Plus, RefreshCw, Search, ShieldCheck, Wrench, X } from "lucide-react";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
 import { FormCard, FormField, GlassCard, NexusSearchInput, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, PillTextarea, StatusBadge, cn } from "@/components/ui/Base";
-import { CopyButton, SkeletonRows } from "@/components/ui/MicroInteractions";
+import { CopyButton, PullToRefresh, SkeletonRows, SwipeRow } from "@/components/ui/MicroInteractions";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
@@ -81,6 +81,7 @@ export default function ServicePage() {
   };
 
   return (
+    <PullToRefresh onRefresh={load} className="h-full custom-scrollbar">
     <div className="px-6 py-4 space-y-4 max-w-[1800px] mx-auto">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -122,16 +123,28 @@ export default function ServicePage() {
       {portal.length > 0 && canEdit && (
         <GlassCard className="p-4 space-y-2 border-warning/30">
           <p className="text-[14px] font-semibold text-white flex items-center gap-2"><Inbox size={16} className="text-warning" /> ลูกค้าแจ้งผ่านพอร์ทัล รอรับเรื่อง ({portal.length})</p>
-          {(showAllPortal ? portal : portal.slice(0, 5)).map((p) => (
-            <div key={p.id} className="flex items-center justify-between gap-3 text-[12px] border-t border-white/5 pt-2">
-              <span className="text-white/80 min-w-0 truncate">{fmt(p.createdAt)} · {p.customerName ? `${p.customerName} ` : ""}{p.phoneNumber}{p.serialNumber ? ` · S/N ${p.serialNumber}` : ""} · {p.symptom}</span>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                {p.hasPhoto && <PillButton variant="ghost" className="h-8 px-3 text-xs" disabled={busy} onClick={async () => { const d = await run("/api/service/tickets", { action: "portalPhoto", portalId: p.id }); if (d?.photo) setPhoto(d.photo); }}><ImageIcon size={13} /> รูป</PillButton>}
-                <PillButton variant="ghost" className="h-8 px-3 text-xs text-white/50" disabled={busy} onClick={async () => { if (await showConfirm(`ไม่รับเรื่องจากเบอร์ ${p.phoneNumber}? (เช่น แจ้งซ้ำหรือข้อความรบกวน)`)) run("/api/service/tickets", { action: "dismissPortal", portalId: p.id }); }}>ไม่รับ</PillButton>
-                <PillButton variant="glass" className="h-8 px-3 text-xs" onClick={() => setForm({ priority: "NORMAL", category: "REPAIR", channel: "PORTAL", customerName: p.customerName || "", phone: p.phoneNumber, symptom: p.symptom, serialNumber: p.serialNumber, portalId: p.id })}>รับเรื่อง</PillButton>
-              </div>
-            </div>
-          ))}
+          {(showAllPortal ? portal : portal.slice(0, 5)).map((p) => {
+            const acceptPortal = () => setForm({ priority: "NORMAL", category: "REPAIR", channel: "PORTAL", customerName: p.customerName || "", phone: p.phoneNumber, symptom: p.symptom, serialNumber: p.serialNumber, portalId: p.id });
+            const dismissPortal = async () => { if (await showConfirm(`ไม่รับเรื่องจากเบอร์ ${p.phoneNumber}? (เช่น แจ้งซ้ำหรือข้อความรบกวน)`)) run("/api/service/tickets", { action: "dismissPortal", portalId: p.id }); };
+            return (
+              <SwipeRow
+                key={p.id}
+                className="border-t border-white/5 rounded-xl"
+                contentClassName="pt-2 bg-surface-1"
+                leftAction={{ label: "รับเรื่อง", icon: <Plus size={14} />, tone: "teal", onClick: acceptPortal }}
+                rightAction={{ label: "ไม่รับ", icon: <X size={14} />, tone: "danger", disabled: busy, onClick: dismissPortal }}
+              >
+                <div className="flex items-center justify-between gap-3 text-[12px]">
+                  <span className="text-white/80 min-w-0 truncate">{fmt(p.createdAt)} · {p.customerName ? `${p.customerName} ` : ""}{p.phoneNumber}{p.serialNumber ? ` · S/N ${p.serialNumber}` : ""} · {p.symptom}</span>
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    {p.hasPhoto && <PillButton variant="ghost" className="h-8 px-3 text-xs" disabled={busy} onClick={async () => { const d = await run("/api/service/tickets", { action: "portalPhoto", portalId: p.id }); if (d?.photo) setPhoto(d.photo); }}><ImageIcon size={13} /> รูป</PillButton>}
+                    <PillButton variant="ghost" className="h-8 px-3 text-xs text-white/50" disabled={busy} onClick={dismissPortal}>ไม่รับ</PillButton>
+                    <PillButton variant="glass" className="h-8 px-3 text-xs" onClick={acceptPortal}>รับเรื่อง</PillButton>
+                  </div>
+                </div>
+              </SwipeRow>
+            );
+          })}
           {portal.length > 5 && <button type="button" onClick={() => setShowAllPortal((v) => !v)} className="text-[12px] text-nexus-teal hover:underline">{showAllPortal ? "ย่อ" : `ดูทั้งหมด ${portal.length} รายการ`}</button>}
         </GlassCard>
       )}
@@ -169,6 +182,7 @@ export default function ServicePage() {
       {ticket && !form && <TicketDrawer ticket={ticket} people={people} canEdit={canEdit} busy={busy} onClose={() => setOpenNo(null)}
         onAction={(action, extra = {}) => run(extra.url || "/api/service/tickets", { action, ticketNo: ticket.ticketNo, ...extra }, extra.msg)} />}
     </div>
+    </PullToRefresh>
   );
 }
 

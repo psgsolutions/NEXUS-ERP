@@ -6,7 +6,7 @@ import Link from "next/link";
 import { AlertTriangle, Check, Clock, FileText, Headset, Image as ImageIcon, Inbox, Link as LinkIcon, Loader2, Phone, Plus, RefreshCw, Search, ShieldCheck, Wrench, X } from "lucide-react";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
 import { FormCard, FormField, GlassCard, NexusSearchInput, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, PillTextarea, StatusBadge, cn } from "@/components/ui/Base";
-import { CopyButton } from "@/components/ui/MicroInteractions";
+import { CopyButton, SkeletonRows } from "@/components/ui/MicroInteractions";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
@@ -142,7 +142,11 @@ export default function ServicePage() {
 
       <GlassCard accentColor="teal" className="p-0 overflow-hidden">
         <NexusTable headers={["เลขที่", "วันที่แจ้ง", "ลูกค้า", "อาการ/เรื่อง", "ประเภท", "ความเร่งด่วน", "เวลาที่เหลือ", "ช่างผู้รับผิดชอบ", "สถานะ"]} itemCount={shown.length}>
-          {shown.length === 0 && <NexusTableRow className="cursor-default"><NexusTableCell colSpan={9} className="text-center text-[12px] text-white/40 py-10">{loading ? "กำลังโหลด…" : "ไม่มีใบแจ้งในรายการนี้"}</NexusTableCell></NexusTableRow>}
+          {loading && shown.length === 0 ? (
+            <SkeletonRows variant="table" rows={6} columns={9} />
+          ) : shown.length === 0 ? (
+            <NexusTableRow className="cursor-default"><NexusTableCell colSpan={9} className="text-center text-[12px] text-white/40 py-10">ไม่มีใบแจ้งในรายการนี้</NexusTableCell></NexusTableRow>
+          ) : null}
           {shown.map((t) => (
             <NexusTableRow key={t.ticketNo} onClick={() => setOpenNo(t.ticketNo)}>
               <NexusTableCell mono>{t.ticketNo}</NexusTableCell>

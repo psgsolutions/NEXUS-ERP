@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { CalendarClock, Check, ChevronLeft, ChevronRight, ClipboardList, Hammer, Loader2, MapPin, Package, Phone, PlayCircle, RefreshCw, Wrench, X } from "lucide-react";
 import { PillButton, StatusBadge, cn } from "@/components/ui/Base";
+import { SkeletonRows } from "@/components/ui/MicroInteractions";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
@@ -88,9 +89,11 @@ export default function MyJobsPage() {
           )}
 
           <div className="space-y-3">
-            {groups[tab].length === 0 && (
+            {loading && jobs.length === 0 ? (
+              <SkeletonRows rows={4} columns={2} />
+            ) : groups[tab].length === 0 && (
               <div className="rounded-2xl border border-dashed border-white/10 py-12 text-center text-[14px] text-white/40">
-                {loading ? "กำลังโหลด…" : tab === "new" ? "ยังไม่มีงานใหม่" : tab === "doing" ? "ไม่มีงานที่กำลังทำ" : "ยังไม่มีงานที่ปิดแล้ว"}
+                {tab === "new" ? "ยังไม่มีงานใหม่" : tab === "doing" ? "ไม่มีงานที่กำลังทำ" : "ยังไม่มีงานที่ปิดแล้ว"}
               </div>
             )}
             {groups[tab].map((j) => <JobCard key={j.jobNo} job={j} onOpen={() => setOpenNo(j.jobNo)} />)}

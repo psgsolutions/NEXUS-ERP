@@ -56,7 +56,7 @@ import { BillingNoteModal } from "@/components/commerce/BillingNoteModal";
 import { CNDNModal } from "@/components/commerce/CNDNModal";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { SecureDeleteAction } from "@/components/ui/SecureDeleteAction";
-import { HoldToConfirmButton } from "@/components/ui/MicroInteractions";
+import { HoldToConfirmButton, SkeletonRows } from "@/components/ui/MicroInteractions";
 import { EmptyGuide } from "@/components/guide/Guidance";
 import { useAdvancedTabs } from "@/components/guide/Onboarding";
 import { useAuth } from "@/context/AuthContext";
@@ -181,7 +181,7 @@ export default function SalesPage() {
   ];
 
   // ลูกค้าของบริษัท (ข้อมูลกลางของเครือ + ของบริษัท)
-  const { data: customersList } = useCustomers<any>();
+  const { data: customersList, loading: customersLoading } = useCustomers<any>();
   // รายการเอกสารโหลดล่าสุดทีละชุด (ไม่อ่านทั้ง collection ทุกครั้งที่เปิดหน้า) — ใบแจ้งหนี้โหลดครบ เพราะใช้นับยอดค้างชำระ
   const PAGE = 300;
   const [listLimit, setListLimit] = useState(PAGE);
@@ -506,7 +506,9 @@ export default function SalesPage() {
                     <NexusTable
                       headers={["รหัสลูกค้า", "ชื่อนิติบุคคล / ลูกค้า (ชื่อทางการ)", "ประเภทธุรกิจ", "เลขผู้เสียภาษี", "สถานะ", "จัดการ"]}
                     >
-                      {filteredCustomers.map(cus => (
+                      {customersLoading && filteredCustomers.length === 0 ? (
+                        <SkeletonRows variant="table" rows={6} columns={6} />
+                      ) : filteredCustomers.map(cus => (
                         <CustomerRow
                           key={cus.id}
                           docId={cus.id}

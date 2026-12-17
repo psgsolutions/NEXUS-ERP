@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AlertTriangle, Check, Clock, FileText, Headset, Image as ImageIcon, Inbox, Link as LinkIcon, Loader2, Phone, Plus, RefreshCw, Search, ShieldCheck, Wrench, X } from "lucide-react";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
 import { FormCard, FormField, GlassCard, NexusSearchInput, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, PillTextarea, StatusBadge, cn } from "@/components/ui/Base";
+import { CopyButton } from "@/components/ui/MicroInteractions";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
@@ -91,8 +92,19 @@ export default function ServicePage() {
         </div>
         <div className="flex items-center gap-2">
           <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={load} disabled={loading}>{loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}</PillButton>
-          <PillButton variant="glass" className="h-9 px-4 text-xs" title="ลิงก์ให้ลูกค้าแจ้งซ่อมเอง (ส่งทาง LINE/อีเมล หรือทำเป็น QR)" onClick={async () => { const url = `${window.location.origin}/portal/repair?company=${encodeURIComponent(companyId || "")}`; try { await navigator.clipboard.writeText(url); showAlert(`คัดลอกลิงก์แจ้งซ่อมสำหรับลูกค้าแล้ว
-${url}`); } catch { showAlert(url, "ลิงก์แจ้งซ่อมสำหรับลูกค้า"); } }}><LinkIcon size={14} /> ลิงก์แจ้งซ่อม</PillButton>
+          <CopyButton
+            variant="glass"
+            className="h-9 px-4 text-xs"
+            icon={<LinkIcon size={14} />}
+            label="ลิงก์แจ้งซ่อม"
+            copiedLabel="คัดลอกลิงก์แล้ว"
+            title="ลิงก์ให้ลูกค้าแจ้งซ่อมเอง (ส่งทาง LINE/อีเมล หรือทำเป็น QR)"
+            text={() => `${window.location.origin}/portal/repair?company=${encodeURIComponent(companyId || "")}`}
+            onCopied={(ok, url) => {
+              if (ok) showAlert(`คัดลอกลิงก์แจ้งซ่อมสำหรับลูกค้าแล้ว\n${url}`);
+              else showAlert(url, "ลิงก์แจ้งซ่อมสำหรับลูกค้า");
+            }}
+          />
           <Link href="/service/dispatch"><PillButton variant="glass" className="h-9 px-4 text-xs font-bold">ศูนย์จ่ายงาน</PillButton></Link>
           {canEdit && <PillButton variant="primary" className="h-9 px-5 text-xs font-bold" onClick={() => setForm({ priority: "NORMAL", category: "REPAIR", channel: "PHONE" })}><Plus size={14} className="mr-1" /> รับแจ้งซ่อม</PillButton>}
         </div>

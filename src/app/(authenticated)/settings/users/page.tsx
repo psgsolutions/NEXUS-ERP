@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Users, ShieldCheck, UserCheck, Link2, Loader2, RefreshCw, UserPlus, Copy, KeyRound } from "lucide-react";
+import { Users, ShieldCheck, UserCheck, Link2, Loader2, RefreshCw, UserPlus, KeyRound } from "lucide-react";
 import { DocumentPageHeader, FormCard, FormField, GlassCard, PillButton, PillInput, StatusBadge, cn, NexusSearchInput, NexusTable, NexusTableRow, NexusTableCell } from "@/components/ui/Base";
+import { CopyButton } from "@/components/ui/MicroInteractions";
 import { SecurityGuard } from "@/components/shared/SecurityGuard";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
@@ -177,21 +178,10 @@ export default function UsersPage() {
     }
   };
 
-  const copyIssued = async () => {
-    if (!issued) return;
-    const text = [`เข้าระบบ NEXUS ERP: ${window.location.origin}/login`, `อีเมล: ${issued.email}`, `รหัสผ่านเริ่มต้น: ${issued.password}`, "(ระบบจะให้ตั้งรหัสผ่านใหม่เมื่อเข้าครั้งแรก)"].join("\n");
-    try { await navigator.clipboard.writeText(text); setNotice("คัดลอกข้อมูลเข้าระบบแล้ว ส่งให้พนักงานทางช่องทางส่วนตัว"); } catch { /* คัดลอกเองจากหน้าจอ */ }
-  };
-
-  const copyRegisterLink = async () => {
-    const link = `${window.location.origin}/register/user`;
-    try {
-      await navigator.clipboard.writeText(link);
-      setNotice(`คัดลอกลิงก์สมัครแล้ว: ${link} (แจ้งผู้สมัครให้ใช้รหัสบริษัท ${companyId})`);
-    } catch {
-      setNotice(`ลิงก์สมัคร: ${link} (รหัสบริษัท ${companyId})`);
-    }
-  };
+  const issuedText = () =>
+    issued
+      ? [`เข้าระบบ NEXUS ERP: ${window.location.origin}/login`, `อีเมล: ${issued.email}`, `รหัสผ่านเริ่มต้น: ${issued.password}`, "(ระบบจะให้ตั้งรหัสผ่านใหม่เมื่อเข้าครั้งแรก)"].join("\n")
+      : null;
 
   const regByUid = useMemo(() => new Map(registrations.map((r) => [r.ownerUid, r])), [registrations]);
   const pending = users.filter((u) => u.status === "PENDING");
@@ -213,10 +203,18 @@ export default function UsersPage() {
             รีเฟรช
           </PillButton>
           {!isSuper && (
-            <PillButton variant="glass" onClick={copyRegisterLink} className="h-9 px-4 text-xs" title="ให้พนักงานสมัครเอง แล้วอนุมัติพร้อมกำหนดตำแหน่งที่แท็บรออนุมัติ">
-              <Link2 size={14} className="mr-1.5" />
-              คัดลอกลิงก์สมัครผู้ใช้
-            </PillButton>
+            <CopyButton
+              variant="glass"
+              className="h-9 px-4 text-xs"
+              icon={<Link2 size={14} />}
+              label="คัดลอกลิงก์สมัครผู้ใช้"
+              copiedLabel="คัดลอกลิงก์แล้ว"
+              title="ให้พนักงานสมัครเอง แล้วอนุมัติพร้อมกำหนดตำแหน่งที่แท็บรออนุมัติ"
+              text={() => `${window.location.origin}/register/user`}
+              onCopied={(ok, link) =>
+                setNotice(ok ? `คัดลอกลิงก์สมัครแล้ว: ${link} (แจ้งผู้สมัครให้ใช้รหัสบริษัท ${companyId})` : `ลิงก์สมัคร: ${link} (รหัสบริษัท ${companyId})`)
+              }
+            />
           )}
           {(isSuper || canManage) && (
             <PillButton variant="confirm" onClick={() => { setIssued(null); setCreating({ name: "", email: "" }); }} className="h-9 px-5 font-bold text-xs" data-add-user>
@@ -416,7 +414,16 @@ export default function UsersPage() {
           </div>
           <p className="text-[12px] text-warning">แสดงครั้งเดียว — ส่งให้พนักงานทางช่องทางส่วนตัว เข้าระบบครั้งแรกจะต้องตั้งรหัสผ่านใหม่</p>
           <div className="flex gap-2">
-            <PillButton variant="confirm" onClick={copyIssued} className="h-8 px-4 text-xs"><Copy size={13} /> คัดลอกข้อมูลเข้าระบบ</PillButton>
+            <CopyButton
+              variant="confirm"
+              className="h-8 px-4 text-xs"
+              label="คัดลอกข้อมูลเข้าระบบ"
+              copiedLabel="คัดลอกแล้ว"
+              text={issuedText}
+              onCopied={(ok) => {
+                if (ok) setNotice("คัดลอกข้อมูลเข้าระบบแล้ว ส่งให้พนักงานทางช่องทางส่วนตัว");
+              }}
+            />
             <PillButton variant="ghost" onClick={() => setIssued(null)} className="h-8 px-4 text-xs">ปิด</PillButton>
           </div>
         </div>

@@ -28,6 +28,7 @@ import { lineAmounts, lineDiscountTypeOf, priceBelowStandard } from "@/lib/line-
 import { computeDocTotals } from "@/lib/doc-totals";
 import { lineUnitOptions, purchaseLineForUnit, saleLineForUnit, type PurchaseLineOptions } from "@/lib/line-units";
 import { productBaseUnit } from "@/lib/product-units";
+import { useBump } from "@/hooks/useMicroInteractions";
 
 const PURCHASE_PRICE_SOURCE_LABEL: Record<"SUPPLIER" | "AVERAGE" | "NONE", string> = {
   SUPPLIER: "ราคาล่าสุดของผู้ขาย",
@@ -105,6 +106,7 @@ const CompactVerticalStepperInput = ({
   inPanel?: boolean;
 }) => {
   const field = useNumberText({ value, min, onType: onChange, onRevert: onChange });
+  const bumped = useBump(value);
   return (
     <div
       className={cn(
@@ -122,20 +124,27 @@ const CompactVerticalStepperInput = ({
       <PillInput
         {...field}
         placeholder="1"
-        className="flex-1 w-full h-full bg-transparent border-0 backdrop-blur-none text-center font-mono text-[12px] font-black text-white px-1 focus:outline-none focus:border-0 focus:bg-transparent rounded-full not-italic"
+        className={cn(
+          "flex-1 w-full h-full bg-transparent border-0 backdrop-blur-none text-center font-mono text-[12px] font-black text-white px-1 focus:outline-none focus:border-0 focus:bg-transparent rounded-full not-italic",
+          bumped && "mi-num-bump"
+        )}
       />
       <div className="absolute right-1 top-1 bottom-1 flex flex-col items-center justify-between w-4 opacity-0 group-hover/stepper:opacity-100 group-focus-within/stepper:opacity-100 transition-opacity bg-black/40 rounded-full overflow-hidden border border-white/10">
         <button
           type="button"
+          tabIndex={-1}
+          aria-label="เพิ่มจำนวน"
           onClick={() => onChange(value + 1)}
-          className="w-full h-1/2 flex items-center justify-center text-nexus-teal hover:text-white hover:bg-nexus-teal/20 transition-all"
+          className="mi-press mi-focus w-full h-1/2 flex items-center justify-center text-nexus-teal hover:text-white hover:bg-nexus-teal/20"
         >
           <ChevronUp size={9} strokeWidth={3} />
         </button>
         <button
           type="button"
+          tabIndex={-1}
+          aria-label="ลดจำนวน"
           onClick={() => onChange(Math.max(min, value - 1))}
-          className="w-full h-1/2 flex items-center justify-center text-nexus-teal hover:text-white hover:bg-nexus-teal/20 transition-all"
+          className="mi-press mi-focus w-full h-1/2 flex items-center justify-center text-nexus-teal hover:text-white hover:bg-nexus-teal/20"
         >
           <ChevronDown size={9} strokeWidth={3} />
         </button>

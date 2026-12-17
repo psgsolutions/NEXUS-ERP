@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { Check, Copy, Link2, Loader2, Mail, MessageCircle, Send, XCircle } from "lucide-react";
+import { Link2, Loader2, Mail, MessageCircle, Send, XCircle } from "lucide-react";
 import { FormField, PillButton, PillCheckbox, PillInput, PillTextarea, cn } from "@/components/ui/Base";
+import { CopyButton } from "@/components/ui/MicroInteractions";
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api-client";
 
@@ -23,7 +24,6 @@ export function DocumentSharePanel({ type, id, title, defaultTo = "" }: { type: 
   const [status, setStatus] = useState<Status | null>(null);
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
-  const [copied, setCopied] = useState(false);
   const [to, setTo] = useState(defaultTo);
   const [cc, setCc] = useState("");
   const [subject, setSubject] = useState("");
@@ -50,14 +50,19 @@ export function DocumentSharePanel({ type, id, title, defaultTo = "" }: { type: 
     try { await fn(); await refresh(); } catch (e: any) { setMsg({ text: e.message, error: true }); } finally { setBusy(""); }
   };
 
-  const copyLink = () => run("link", async () => {
-    const d = await call({ action: "link", channel: "link" });
-    // เบราว์เซอร์ไม่ให้คัดลอก (ไม่ใช่ HTTPS/ไม่อนุญาต) = แสดงลิงก์ให้คัดลอกเอง ไม่บอกว่าคัดลอกแล้ว
-    const copiedOk = await navigator.clipboard.writeText(d.url).then(() => true, () => false);
-    if (!copiedOk) { setMsg({ text: `คัดลอกอัตโนมัติไม่ได้ — คัดลอกลิงก์นี้เอง: ${d.url}` }); return; }
-    setCopied(true); setTimeout(() => setCopied(false), 2000);
-    setMsg({ text: "คัดลอกลิงก์แล้ว นำไปวางส่งให้ลูกค้าได้เลย" });
-  });
+  const createShareLink = async (): Promise<string | null> => {
+    setBusy("link");
+    setMsg(null);
+    try {
+      const d = await call({ action: "link", channel: "link" });
+      return d.url;
+    } catch (e: any) {
+      setMsg({ text: e.message, error: true });
+      return null;
+    } finally {
+      setBusy("");
+    }
+  };
 
   // เปิดหน้าต่างก่อนรอผล (เบราว์เซอร์บล็อก popup ที่เปิดหลัง await)
   const shareLine = () => {
@@ -96,9 +101,19 @@ export function DocumentSharePanel({ type, id, title, defaultTo = "" }: { type: 
         <p className="text-[12px] text-white/45">ผู้รับเปิดได้โดยไม่ต้องล็อกอิน ลิงก์ใช้ได้ 30 วัน ยกเลิกได้ทุกเมื่อ</p>
         {active && <p className="text-[12px] text-white/70 font-mono break-all bg-white/[0.03] border border-white/10 rounded-xl px-3 py-2">{active.url}</p>}
         <div className="grid grid-cols-2 gap-2">
-          <PillButton variant="glass" className="h-9 text-xs font-bold" disabled={!!busy} onClick={copyLink}>
-            {busy === "link" ? <Loader2 size={14} className="animate-spin" /> : copied ? <Check size={14} /> : <Copy size={14} />} คัดลอกลิงก์
-          </PillButton>
+          <CopyButton
+            variant="glass"
+            className="h-9 text-xs font-bold"
+            disabled={!!busy}
+            label="คัดลอกลิงก์"
+            copiedLabel="คัดลอกแล้ว"
+            text={createShareLink}
+            onCopied={(ok, url) => {
+              if (ok) setMsg({ text: "คัดลอกลิงก์แล้ว นำไปวางส่งให้ลูกค้าได้เลย" });
+              else setMsg({ text: `คัดลอกอัตโนมัติไม่ได้ — คัดลอกลิงก์นี้เอง: ${url}` });
+              void refresh();
+            }}
+          />
           <PillButton variant="glass" className="h-9 text-xs font-bold" disabled={!!busy} onClick={shareLine}>
             {busy === "line" ? <Loader2 size={14} className="animate-spin" /> : <MessageCircle size={14} />} ส่งผ่าน LINE
           </PillButton>

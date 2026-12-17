@@ -5,12 +5,13 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { X, Sparkles, ChevronLeft, ChevronDown, Plus, Check, ArrowUp, ArrowDown, ArrowUpDown } from "lucide-react";
+import { X, Sparkles, ChevronLeft, ChevronDown, Plus, Check, ArrowUp, ArrowDown, ArrowUpDown, Loader2, AlertCircle } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { FloatingLayer } from "./FloatingLayer";
 import { OverflowTip, useOverflowTip } from "./OverflowTip";
 import { useChoiceUsage } from "@/hooks/useChoiceUsage";
+import type { ActionState } from "@/hooks/useMicroInteractions";
 
 /** ข้อความล้วนของ label (string/ตัวเลข/องค์ประกอบซ้อน) — ใช้ tooltip ข้อความเต็ม */
 export function nodeText(n: React.ReactNode): string {
@@ -33,6 +34,8 @@ export { cn };
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "save" | "confirm" | "warning" | "danger" | "glass" | "ghost";
   size?: number | string;
+  /** สถานะการทำงานแบบรอผล (จาก useAsyncAction): หมุน / ✓ / ผิดพลาด โดยความกว้างปุ่มไม่กระโดดและกดซ้ำไม่ได้ */
+  state?: ActionState;
 }
 
 /**
@@ -55,25 +58,92 @@ const INPUT_MIN_H = "h-[max(var(--control-h-sm),30px)]";
 export const inputSize = (className?: string) => controlSize(className)?.replace("h-[var(--control-h-sm)]", INPUT_MIN_H);
 
 const BUTTON_VARIANTS = {
-  primary: "bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/40 font-bold backdrop-blur-md glow-accent-hover hover:bg-nexus-teal/35 hover:text-white hover:border-nexus-teal/60 active:scale-95 transition-all duration-300",
-  save: "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(16,185,129,0.15)] hover:bg-emerald-500/35 hover:text-white active:scale-95",
-  confirm: "bg-nexus-blue/20 text-nexus-blue border border-nexus-blue/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(0,195,255,0.15)] hover:bg-nexus-blue/35 hover:text-white active:scale-95",
-  warning: "bg-warning/20 text-warning border border-warning/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(255,193,7,0.15)] hover:bg-warning/35 hover:text-white active:scale-95",
-  danger: "bg-danger/20 text-danger border border-danger/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(244,67,54,0.15)] hover:bg-danger/35 hover:text-white active:scale-95",
-  glass: "bg-white/10 text-white font-bold border border-white/20 hover:bg-white/20 active:scale-95 backdrop-blur-md",
-  ghost: "bg-white/5 text-white/80 font-bold hover:text-white hover:bg-white/10 border border-transparent active:scale-95 backdrop-blur-sm"
+  primary: "bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/40 font-bold backdrop-blur-md glow-accent-hover hover:bg-nexus-teal/35 hover:text-white hover:border-nexus-teal/60",
+  save: "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(16,185,129,0.15)] hover:bg-emerald-500/35 hover:text-white",
+  confirm: "bg-nexus-blue/20 text-nexus-blue border border-nexus-blue/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(0,195,255,0.15)] hover:bg-nexus-blue/35 hover:text-white",
+  warning: "bg-warning/20 text-warning border border-warning/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(255,193,7,0.15)] hover:bg-warning/35 hover:text-white",
+  danger: "bg-danger/20 text-danger border border-danger/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(244,67,54,0.15)] hover:bg-danger/35 hover:text-white",
+  glass: "bg-white/10 text-white font-bold border border-white/20 hover:bg-white/20 backdrop-blur-md",
+  ghost: "bg-white/5 text-white/80 font-bold hover:text-white hover:bg-white/10 border border-transparent backdrop-blur-sm"
 };
 
 /** คลาสกลางของปุ่ม: PillButton และ PillLink ใช้ชุดเดียวกัน (ความสูง สี ทรง) */
 export const pillButtonClass = (variant: NonNullable<ButtonProps["variant"]> = "glass", className?: string) =>
   cn(
-    "nexus-btn h-[var(--control-h-sm)] px-5 rounded-full font-black text-[12px] transition-all flex items-center justify-center gap-2 uppercase tracking-wider whitespace-nowrap flex-shrink-0",
+    "nexus-btn mi-press mi-focus h-[var(--control-h-sm)] px-5 rounded-full font-black text-[12px] flex items-center justify-center gap-2 uppercase tracking-wider whitespace-nowrap flex-shrink-0",
     BUTTON_VARIANTS[variant],
     controlSize(className)
   );
 
-export function PillButton({ className, variant = "glass", ...props }: ButtonProps) {
-  return <button className={pillButtonClass(variant, className)} {...props} />;
+export function PillButton({ className, variant = "glass", state, disabled, onClick, children, ...props }: ButtonProps) {
+  const isPending = state === "pending";
+  if (state === undefined) {
+    return (
+      <button
+        className={pillButtonClass(variant, className)}
+        disabled={disabled}
+        onClick={onClick}
+        {...props}
+      >
+        {children}
+      </button>
+    );
+  }
+  return (
+    <button
+      className={pillButtonClass(
+        variant,
+        cn(isPending && "cursor-wait opacity-85", state === "error" && "mi-shake", className)
+      )}
+      disabled={disabled || isPending}
+      aria-busy={isPending || undefined}
+      data-action-state={state}
+      onClick={(e) => {
+        if (isPending) {
+          e.preventDefault();
+          return;
+        }
+        onClick?.(e);
+      }}
+      {...props}
+    >
+      <span className="inline-grid items-center justify-items-center">
+        <span
+          className={cn(
+            "col-start-1 row-start-1 inline-flex items-center justify-center gap-2",
+            state !== "idle" && "invisible"
+          )}
+        >
+          {children}
+        </span>
+        {state !== "idle" && (
+          <span
+            className="col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5"
+            aria-live="polite"
+          >
+            {state === "pending" && (
+              <>
+                <Loader2 size={14} className="mi-spin shrink-0" aria-hidden="true" />
+                <span className="sr-only">กำลังดำเนินการ</span>
+              </>
+            )}
+            {state === "success" && (
+              <>
+                <Check size={15} strokeWidth={2.5} className="mi-check text-emerald-400 shrink-0" aria-hidden="true" />
+                <span className="sr-only">สำเร็จ</span>
+              </>
+            )}
+            {state === "error" && (
+              <>
+                <AlertCircle size={15} className="text-danger shrink-0" aria-hidden="true" />
+                <span className="sr-only">ไม่สำเร็จ</span>
+              </>
+            )}
+          </span>
+        )}
+      </span>
+    </button>
+  );
 }
 
 /** ลิงก์ที่หน้าตาเป็นปุ่ม — ใช้แทนการแต่ง <Link>/<a> เอง จะได้สูงเท่าปุ่มข้าง ๆ */
@@ -601,10 +671,11 @@ export function PillTabs({
         return (
           <button
             key={tab.id}
+            type="button"
             onClick={() => onTabChange(tab.id)}
             title={desc ? desc : undefined}
             className={cn(
-              "h-[var(--control-h-md)] px-3.5 2xl:px-5 rounded-full text-[12px] 2xl:text-[12px] font-black transition-all duration-300 flex items-center gap-2 2xl:gap-2.5 uppercase tracking-wide 2xl:tracking-wider whitespace-nowrap flex-shrink-0",
+              "mi-press mi-focus h-[var(--control-h-md)] px-3.5 2xl:px-5 rounded-full text-[12px] 2xl:text-[12px] font-black flex items-center gap-2 2xl:gap-2.5 uppercase tracking-wide 2xl:tracking-wider whitespace-nowrap flex-shrink-0",
               activeTab === tab.id 
                 ? "bg-nexus-teal/15 text-nexus-teal shadow-[0_0_10px_rgb(var(--nexus-teal-rgb)/0.1)] border border-nexus-teal/30" 
                 : "bg-white/5 text-white/50 hover:text-white hover:bg-white/10 border border-transparent"

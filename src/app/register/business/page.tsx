@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { PillButton, GlassCard, PillSelect, PillInput } from "@/components/ui/Base";
+import { PasswordStrengthMeter } from "@/components/ui/MicroInteractions";
 import { Building2, ArrowRight, Loader2, CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -288,6 +289,7 @@ export default function RegisterBusinessPage() {
                   <PillInput type="email" placeholder="อีเมล" autoComplete="email" className="w-full h-9 px-4 rounded-full bg-white/[0.03] border border-white/10 text-white text-[14px] font-medium focus:outline-none focus:border-nexus-teal/40 transition-all" value={email} onChange={(e) => setEmail(e.target.value)} required />
                   <PillInput type="password" placeholder="รหัสผ่าน (8 ตัวขึ้นไป)" autoComplete="new-password" minLength={8} className="w-full h-9 px-4 rounded-full bg-white/[0.03] border border-white/10 text-white font-mono text-[14px] font-medium focus:outline-none focus:border-nexus-teal/40 transition-all" value={password} onChange={(e) => setPassword(e.target.value)} required />
                 </div>
+                <PasswordStrengthMeter password={password} className="pt-1 px-1" />
               </div>
 
               <div className="pt-4 flex gap-3">

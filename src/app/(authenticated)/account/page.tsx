@@ -5,6 +5,7 @@ import Link from "next/link";
 import { EmailAuthProvider, reauthenticateWithCredential } from "firebase/auth";
 import { KeyRound, Loader2, PenLine, ShieldCheck, UserCircle2 } from "lucide-react";
 import { DocumentPageHeader, FormCard, FormField, ReadonlyFieldValue, PillButton, PillInput } from "@/components/ui/Base";
+import { PasswordStrengthMeter } from "@/components/ui/MicroInteractions";
 import { useAuth } from "@/context/AuthContext";
 import { auth } from "@/lib/firebase-client";
 import { apiFetch } from "@/lib/api-client";
@@ -71,6 +72,7 @@ export default function AccountPage() {
             <PillInput type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} className="h-9 w-full" />
           </FormField>
         </div>
+        <PasswordStrengthMeter password={pw} />
         {problem && <p className="text-[12px] text-warning">{problem}</p>}
         {msg && <p className={msg.ok ? "text-[12px] text-nexus-teal font-bold" : "text-[12px] text-danger font-bold"} data-account-msg>{msg.text}</p>}
         <div className="flex items-center gap-3 flex-wrap">

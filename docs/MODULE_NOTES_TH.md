@@ -124,7 +124,7 @@
 ## 10. ฐานข้อมูลจริงและโควตา (เพิ่มเติมจาก `AGENTS.md` ข้อ 10)
 
 - แผนฟรี อ่าน 50,000 / เขียน 20,000 ต่อวัน · หน้าที่ใช้ `useProducts` อ่าน ~4,500 ต่อการโหลด (เปิดได้ ~11 ครั้งต่อวัน)
-- listener ใช้ร่วมผ่าน `useRealtimeCollection` (`src/lib/realtime-store.ts`) คลิกเปลี่ยนหน้าไม่อ่านใหม่ รีเฟรชอ่านใหม่ทั้งชุด · ห้าม `onSnapshot` ตรงกับ collection ใหญ่ (ยังเหลือใน inventory/page, inventory/[id], sales/page, procurement/page)
+- listener ใช้ร่วมผ่าน `useRealtimeCollection` (`src/lib/realtime-store.ts`) คลิกเปลี่ยนหน้าไม่อ่านใหม่ รีเฟรชอ่านใหม่ทั้งชุด · หน้าจอห้ามเรียก `onSnapshot` ตรง (ไม่เหลือแล้ว 2026-12-16) · ต้องใช้ ID จริงของเอกสารแยกจากข้อมูล หรือจำกัดจำนวนแล้วโหลดเพิ่ม ใช้ `useSharedDocs`
 - `/api/health` มีแคช (`src/lib/health-cache.ts`) หน้าจอเรียกทุก 60 วิเฉพาะแท็บที่มองเห็น
 - ห้ามคืนตัวนับก่อนลบเอกสาร TEST (เลขชน) · ห้าม mock data ในหน้าจอ · เขียนข้อมูลจำนวนมากทำต้นบ่าย แบ่งชุด
 

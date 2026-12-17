@@ -7,7 +7,7 @@
  * ไม่ผูกกับ Firebase/React เพื่อทดสอบได้
  */
 
-export interface RealtimeSnap<T = any> { data: T[]; loading: boolean; error: Error | null }
+export interface RealtimeSnap<T = any> { data: T[]; loading: boolean; error: Error | null; /** จำนวนเอกสารที่อ่านจริง ก่อนกรองรายการที่ลบ */ size?: number }
 export type RealtimeListener<T = any> = (s: RealtimeSnap<T>) => void;
 /** เริ่ม listener: เรียก emit เมื่อมีข้อมูล/ข้อผิดพลาด คืนฟังก์ชันหยุด */
 export type RealtimeStart<T = any> = (emit: (s: Partial<RealtimeSnap<T>>) => void) => () => void;
@@ -35,6 +35,18 @@ export function currentSnap(held: HeldSnap, key: string, requested: boolean, pee
   if (!requested) return EMPTY_SNAP;
   if (!key) return LOADING_SNAP;
   return held.key === key ? held.snap : peek(key) || LOADING_SNAP;
+}
+
+/** เหมือน HeldSnap แต่รู้ด้วยว่าเป็นของข้อมูลกลุ่มไหน (path เดียวกัน ต่างแค่เงื่อนไข เช่น จำนวนที่โหลด) */
+export interface HeldGroupSnap extends HeldSnap { group: string }
+
+/** แบบเดียวกับ currentSnap แต่เมื่อเปลี่ยนเงื่อนไขในกลุ่มเดิม ให้แสดงชุดเดิมไว้ก่อน ไม่ว่างเปล่าระหว่างโหลด */
+export function sharedView(held: HeldGroupSnap, key: string, group: string, peek: (key: string) => RealtimeSnap | undefined): RealtimeSnap {
+  if (!key) return LOADING_SNAP;
+  if (held.key === key) return held.snap;
+  const stored = peek(key);
+  if (stored && !stored.loading) return stored;
+  return held.group === group ? held.snap : LOADING_SNAP;
 }
 
 export function createRealtimeStore(ttlMs: number) {

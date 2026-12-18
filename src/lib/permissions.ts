@@ -115,6 +115,14 @@ export function resolveRoles(profile: { role?: any; roles?: any } | null | undef
   return Array.from(new Set(list.filter((r: string) => KNOWN.has(r)))) as Role[];
 }
 
+/**
+ * ตำแหน่งที่มีผลจริง: SUPERADMIN มาจาก custom claim อย่างเดียว (กฎข้อ 3 ใน AGENTS.md ให้ตรงกับ firestore.rules)
+ * โปรไฟล์ที่เขียนว่า SUPERADMIN แต่ไม่มี claim ไม่ได้สิทธิ์นั้น เหลือเฉพาะตำแหน่งอื่นในโปรไฟล์
+ */
+export function effectiveRoles(profile: { role?: any; roles?: any } | null | undefined, superAdminClaim: boolean): Role[] {
+  return superAdminClaim ? ["SUPERADMIN"] : resolveRoles(profile).filter((r) => r !== "SUPERADMIN");
+}
+
 /** ตำแหน่งหลัก (ใช้แสดงผล/เข้ากันได้กับโค้ดที่อ่าน role เดียว) */
 export function primaryRole(roles: string[]): string {
   const order: string[] = ["SUPERADMIN", ...ASSIGNABLE_ROLES.map((r) => r.value)];

@@ -9,7 +9,7 @@ import {
 import { auth, db } from "@/lib/firebase-client";
 import { collection, doc, getDoc, getDocs, limit, query } from "firebase/firestore";
 
-import { can, Permission, primaryRole, resolveRoles } from "@/lib/permissions";
+import { can, effectiveRoles, Permission, primaryRole, resolveRoles } from "@/lib/permissions";
 import { inactiveReason, isSuperAdminAccount } from "@/lib/user-status";
 import { resetRealtimeCollections } from "@/lib/realtime-shared";
 import { idleExempt, idleLimitMs, idleRemaining, lastActivity, LOGOUT_REASON, sessionAllowed, startTabHeartbeat } from "@/lib/session-guard";
@@ -111,7 +111,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         const cached = readProfileCache(user.uid);
         if (cached) {
           setCompanyId(superAdmin ? localStorage.getItem("selectedCompanyId") || cached.companyId : cached.companyId);
-          setRoles(superAdmin ? ["SUPERADMIN"] : cached.roles);
+          setRoles(effectiveRoles(cached, superAdmin));
           setLoading(false);
         }
 
@@ -132,7 +132,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
             return;
           }
 
-          const finalRoles = superAdmin ? ["SUPERADMIN"] : resolveRoles(data);
+          const finalRoles = effectiveRoles(data, superAdmin);
           let finalCompanyId: string | null = superAdmin
             ? localStorage.getItem("selectedCompanyId") || data.companyId || null
             : data.companyId;

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminAuth, adminDb } from "./firebase-admin";
 import { inactiveReason, isSuperAdminAccount } from "./user-status";
-import { primaryRole, resolveRoles } from "./permissions";
+import { effectiveRoles, primaryRole } from "./permissions";
 
 /**
  * [API-AUTH] Server-side authentication for Next.js API routes.
@@ -45,10 +45,7 @@ export async function requireApiUser(request: Request, companyId?: string | null
 
   const profile = (await adminDb.collection("users").doc(decoded.uid).get()).data() || {};
   const userCompanyId: string | null = (decoded.companyId as string) || profile.companyId || null;
-  let roles: string[] = resolveRoles({ role: decoded.role || profile.role, roles: profile.roles });
-  if (isSuperAdminAccount(decoded) || roles.includes("SUPERADMIN")) {
-    roles = ["SUPERADMIN"];
-  }
+  const roles: string[] = effectiveRoles({ role: decoded.role || profile.role, roles: profile.roles }, isSuperAdminAccount(decoded));
   const role = primaryRole(roles);
 
   if (role !== "SUPERADMIN") {

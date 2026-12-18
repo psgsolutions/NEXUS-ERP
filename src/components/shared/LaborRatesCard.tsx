@@ -14,7 +14,7 @@ import { createLaborRate, updateLaborRate } from "@/lib/labor-rate-client";
 
 const money = (n: number) => Number(n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const num = (v: string) => Number(String(v).replace(/[^\d.]/g, "")) || 0;
-const UNITS = ["จุด", "งาน", "ระบบ", "เมตร", "ตัว", "เครื่อง", "วัน", "ครั้ง"];
+const UNITS = ["จุด", "งาน", "ระบบ", "ม.", "ตัว", "เครื่อง", "วัน", "ครั้ง"];
 const rateOf = (p: any) => Number(p?.costPrice ?? p?.pricing?.costWAC ?? 0) || 0;
 const sellOf = (p: any) => Number(p?.pricing?.priceProject ?? p?.price ?? p?.unitPrice ?? 0) || 0;
 

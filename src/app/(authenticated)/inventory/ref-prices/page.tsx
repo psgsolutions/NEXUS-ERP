@@ -14,13 +14,14 @@ import { useProducts } from "@/hooks/useProducts";
 import { apiFetch } from "@/lib/api-client";
 import { can, canViewCost } from "@/lib/permissions";
 import { REF_STATUS_TH, isServiceCategory, parseRefRows, sameUnit, type MatchCandidate, type RefPriceRow, type RefStatus } from "@/lib/ref-prices";
+import { unitName } from "@/lib/product-units";
 import { BOM_SETTING_FIELDS, bomToRecipe, defaultInputs, expandBom, normalizeBomSettings, resolveCode, type BomSettings } from "@/lib/bom";
 import { BOM_KINDS, bomKind, kindCodes } from "@/lib/bom-kinds";
 import { useBom } from "@/hooks/useBom";
 
 const money = (n: number) => Number(n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const TONE: Record<RefStatus, string> = { "": "text-white", WEB: "text-nexus-blue", Y: "text-danger" };
-const unitOf = (u: string) => (/^ม\.?$/.test(u.trim()) ? "เมตร" : u.trim());
+const unitOf = (u: string) => unitName(u);
 
 type Decision = { kind: "link" | "create" | "skip"; productId?: string; per: number; search?: string };
 

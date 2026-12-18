@@ -41,7 +41,8 @@ import {
   GlassCard,
   PillSelect,
   NexusDataField,
-  NexusSearchInput
+  NexusSearchInput,
+  EmptyTableRow
 } from "@/components/ui/Base";
 import { DocumentFlowStepper } from "@/components/ui/DocumentFlowStepper";
 import { SkeletonRows } from "@/components/ui/MicroInteractions";
@@ -347,6 +348,19 @@ export default function ProcurementPage() {
                     <NexusTable headers={["รหัสคู่ค้า", "ชื่อคู่ค้า / นิติบุคคล", "หมวดหมู่", "เบอร์โทรศัพท์", "สถานะ"]}>
                        {suppliersLoading && filteredSuppliers.length === 0 ? (
                          <SkeletonRows variant="table" rows={6} columns={5} />
+                       ) : filteredSuppliers.length === 0 ? (
+                         <EmptyTableRow
+                           colSpan={5}
+                           icon={<Building2 size={20} />}
+                           title={searchQuery.trim() ? "ไม่พบคู่ค้าที่ค้นหา" : "ยังไม่มีข้อมูลคู่ค้า"}
+                           description={searchQuery.trim() ? undefined : "ลงทะเบียนผู้จำหน่ายเพื่อเชื่อมราคาทุนและออกใบสั่งซื้อ"}
+                           filtered={searchQuery.trim().length > 0}
+                           searchQuery={searchQuery}
+                           onClearFilter={() => setSearchQuery("")}
+                           actionLabel="ลงทะเบียนคู่ค้าใหม่"
+                           actionIcon={<UserPlus size={14} />}
+                           onAction={() => router.push("/procurement/suppliers/new")}
+                         />
                        ) : filteredSuppliers.map(s => (
                          <SupplierRow key={s.id} {...s} id={s.supplierCode || s.id} name={s.name || s.supplierName} status={s.isActive === false || s.status === "inactive" ? "inactive" : "active"} onClick={() => router.push(`/procurement/suppliers/${encodeURIComponent(s.id)}`)} />
                        ))}
@@ -355,6 +369,19 @@ export default function ProcurementPage() {
                     <NexusTable headers={["เลขที่ PR", "ผู้ขอซื้อ", "แผนก", "โครงการอ้างอิง", "ยอดโดยประมาณ", "สถานะ"]}>
                        {prsLoading && filteredPRs.length === 0 ? (
                          <SkeletonRows variant="table" rows={6} columns={6} />
+                       ) : filteredPRs.length === 0 ? (
+                         <EmptyTableRow
+                           colSpan={6}
+                           icon={<ClipboardList size={20} />}
+                           title={searchQuery.trim() ? "ไม่พบใบขอซื้อที่ค้นหา" : "ยังไม่มีใบขอซื้อ"}
+                           description={searchQuery.trim() ? undefined : "เริ่มสร้างใบขอซื้อเพื่อส่งอนุมัติและออกใบสั่งซื้อต่อ"}
+                           filtered={searchQuery.trim().length > 0}
+                           searchQuery={searchQuery}
+                           onClearFilter={() => setSearchQuery("")}
+                           actionLabel="เปิดใบขอซื้อ"
+                           actionIcon={<ClipboardList size={14} />}
+                           onAction={() => router.push("/procurement/requests/new")}
+                         />
                        ) : filteredPRs.map(pr => (
                          <PRRow key={pr.docId} {...pr} onPrint={() => print("purchase_request", pr.docId, `ใบขอซื้อ ${pr.id}`)} onClick={() => router.push(`/procurement/requests/${encodeURIComponent(pr.docId)}`)} />
                        ))}
@@ -363,6 +390,19 @@ export default function ProcurementPage() {
                     <NexusTable headers={["เลขที่ GR", "อ้างอิง PO", "ชื่อคู่ค้า", "วันที่รับ", "คลังสินค้า", "สถานะ"]}>
                        {grsLoading && filteredGRs.length === 0 ? (
                          <SkeletonRows variant="table" rows={6} columns={6} />
+                       ) : filteredGRs.length === 0 ? (
+                         <EmptyTableRow
+                           colSpan={6}
+                           icon={<Truck size={20} />}
+                           title={searchQuery.trim() ? "ไม่พบใบรับสินค้าที่ค้นหา" : "ยังไม่มีรายการรับสินค้า"}
+                           description={searchQuery.trim() ? undefined : "บันทึกรับสินค้าเข้าคลังจากใบสั่งซื้อหรือรับสินค้าเข้าโดยตรง"}
+                           filtered={searchQuery.trim().length > 0}
+                           searchQuery={searchQuery}
+                           onClearFilter={() => setSearchQuery("")}
+                           actionLabel="บันทึกรับสินค้า"
+                           actionIcon={<Truck size={14} />}
+                           onAction={() => router.push("/inventory/in/new")}
+                         />
                        ) : filteredGRs.map(gr => (
                          <GRRow key={gr.docId} {...gr} onPrint={() => print("goods_receipt", gr.docId, `ใบรับสินค้า ${gr.id}`)} />
                        ))}
@@ -372,9 +412,18 @@ export default function ProcurementPage() {
                        {posLoading && filteredPOs.length === 0 ? (
                          <SkeletonRows variant="table" rows={6} columns={6} />
                        ) : filteredPOs.length === 0 ? (
-                         <NexusTableRow>
-                           <NexusTableCell colSpan={6} className="text-center text-white/50 py-8">ไม่มีข้อมูลใบสั่งซื้อ</NexusTableCell>
-                         </NexusTableRow>
+                         <EmptyTableRow
+                           colSpan={6}
+                           icon={<ShoppingCart size={20} />}
+                           title={searchQuery.trim() ? "ไม่พบใบสั่งซื้อที่ค้นหา" : "ยังไม่มีใบสั่งซื้อ"}
+                           description={searchQuery.trim() ? undefined : "ออกใบสั่งซื้อให้ผู้จำหน่ายหรือแปลงมาจากใบขอซื้อที่อนุมัติแล้ว"}
+                           filtered={searchQuery.trim().length > 0}
+                           searchQuery={searchQuery}
+                           onClearFilter={() => setSearchQuery("")}
+                           actionLabel="ออกใบสั่งซื้อ"
+                           actionIcon={<ShoppingCart size={14} />}
+                           onAction={() => router.push("/procurement/orders/new")}
+                         />
                        ) : filteredPOs.map(po => (
                          <PORow key={po.docId} {...po} companyId={companyId || ""} onPrint={() => print("purchase_order", po.docId, `ใบสั่งซื้อ ${po.id}`)} onExpenseCreate={async () => {
                             try {
@@ -392,9 +441,18 @@ export default function ProcurementPage() {
                        {expensesLoading && filteredExpenses.length === 0 ? (
                          <SkeletonRows variant="table" rows={6} columns={6} />
                        ) : filteredExpenses.length === 0 ? (
-                         <NexusTableRow>
-                           <NexusTableCell colSpan={6} className="text-center text-white/50 py-8">ไม่มีข้อมูลบันทึกรายจ่าย</NexusTableCell>
-                         </NexusTableRow>
+                         <EmptyTableRow
+                           colSpan={6}
+                           icon={<Activity size={20} />}
+                           title={searchQuery.trim() ? "ไม่พบบันทึกรายจ่ายที่ค้นหา" : "ยังไม่มีบันทึกรายจ่าย"}
+                           description={searchQuery.trim() ? undefined : "ตั้งหนี้จากใบสั่งซื้อที่อนุมัติแล้ว หรือบันทึกใบเบิกค่าใช้จ่ายใหม่"}
+                           filtered={searchQuery.trim().length > 0}
+                           searchQuery={searchQuery}
+                           onClearFilter={() => setSearchQuery("")}
+                           actionLabel="บันทึกรายจ่ายใหม่"
+                           actionIcon={<Plus size={14} />}
+                           onAction={() => router.push("/finance/expense-claims/new")}
+                         />
                        ) : filteredExpenses.map(exp => {
                          const pvRefs: string[] = (Array.isArray(exp.paymentRefs) ? exp.paymentRefs : [])
                            .map((r: any) => String(r || "").trim())
@@ -420,9 +478,18 @@ export default function ProcurementPage() {
                        {whtsLoading && filteredWHTs.length === 0 ? (
                          <SkeletonRows variant="table" rows={6} columns={7} />
                        ) : filteredWHTs.length === 0 ? (
-                         <NexusTableRow>
-                           <NexusTableCell colSpan={7} className="text-center text-white/50 py-8">ไม่มีข้อมูลภาษีหัก ณ ที่จ่าย</NexusTableCell>
-                         </NexusTableRow>
+                         <EmptyTableRow
+                           colSpan={7}
+                           icon={<ShieldCheck size={20} />}
+                           title={searchQuery.trim() ? "ไม่พบหนังสือรับรองที่ค้นหา" : "ยังไม่มีหนังสือรับรองหัก ณ ที่จ่าย"}
+                           description={searchQuery.trim() ? undefined : "ออกหนังสือรับรอง 50 ทวิจากบันทึกรายจ่ายหรือสร้างเอกสารใหม่"}
+                           filtered={searchQuery.trim().length > 0}
+                           searchQuery={searchQuery}
+                           onClearFilter={() => setSearchQuery("")}
+                           actionLabel="ออกหนังสือรับรอง 50 ทวิ"
+                           actionIcon={<ShieldCheck size={14} />}
+                           onAction={() => router.push("/procurement/wht/new")}
+                         />
                        ) : filteredWHTs.map(wht => (
                          <WHTRow key={wht.id} {...wht} companyId={companyId || ""}
                            onPrint={() => print("wht", wht._docId || wht.id, `หนังสือรับรองหัก ณ ที่จ่าย ${wht.id}`)}

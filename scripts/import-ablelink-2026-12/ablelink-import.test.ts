@@ -135,7 +135,7 @@ function plan() {
     `แผนนำเข้า Able Link ${rows.length} แถว · ฐานข้อมูล ณ ${at} · ผู้ขาย Able Link = ${vendorId}`,
     Object.entries(cnt).map(([k, n]) => `${k} ${n}`).join(" · "),
     `สินค้าเดิมที่เติม: ต้นทุนประมาณ ${fc("costPrice")} · ราคาขาย ${fc("unitPrice")} · รุ่น ${fc("model")} · ยี่ห้อ ${fc("brand")} · หมวด ${fc("category")} · หมวดย่อย ${fc("subCategory")} · สเปก ${fc("description")} · ผูกผู้ขาย ${fc("supplierConfig")}`,
-    "", "สายแลนแบบกล่อง สร้างเป็นหลายหน่วย (หน่วยหลัก กล่อง · หน่วยย่อย เมตร):", ...out.filter((x) => x.box).map((x) => `  ${x.pn} 1 กล่อง = ${x.box.meters} เมตร${x.box.assumed ? " (ค่าสมมติ เว็บไม่ระบุ)" : ""}`),
+    "", "สายแลนแบบกล่อง สร้างเป็นหลายหน่วย (หน่วยหลัก กล่อง · หน่วยย่อย ม.):", ...out.filter((x) => x.box).map((x) => `  ${x.pn} 1 กล่อง = ${x.box.meters} ม.${x.box.assumed ? " (เว็บไม่ระบุความยาว)" : ""}`),
     "", "พบในระบบแล้ว (เติมช่องว่าง/ครบแล้ว):", ...out.filter((x) => x.action === "เติม" || x.action === "ครบแล้ว").map((x) => `  ${x.pn} → ${x.sku} ${x.action}`),
     "", "ข้าม:", ...out.filter((x) => x.action.startsWith("ข้าม")).map((x) => `  ${x.pn} ${x.action} ${(x.ids || x.errors || []).join(", ")}`),
     "", "ไม่แก้ (รายงานเท่านั้น):", ...notes.map((s) => "  " + s),

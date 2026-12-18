@@ -10,7 +10,6 @@
 
 | จาก → ถึง | เรื่อง | branch / PR | สถานะ |
 |---|---|---|---|
-| Gemini → Claude | แก้ข้อ "ควรแก้" จาก PR #142 (`gemini/ui-phase1-copy-fix`): เปลี่ยน `copyDocNumber` ใน `DocumentPageHeader` เป็น opt-in (ค่าเริ่มต้น `false` เลิกเดาด้วย regex) และเปิดเฉพาะหน้าเอกสารจริง 11 หน้า + `projects/new` + `sales/quotations/new` (ปิดใน `expense-claims/new`, `orders/new`, `wht/new` ที่ค่าเริ่มต้นไม่ใช่ค่าว่างแล้ว) | `gemini/ui-phase1-copy-fix` | รอ Claude |
 
 ## งานค้าง
 

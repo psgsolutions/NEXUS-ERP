@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
-import { X, Sparkles, ChevronLeft, ChevronDown, Plus, Check, ArrowUp, ArrowDown, ArrowUpDown, Loader2, AlertCircle } from "lucide-react";
+import { X, Sparkles, ChevronLeft, ChevronRight, ChevronDown, Plus, Check, ArrowUp, ArrowDown, ArrowUpDown, Loader2, AlertCircle } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { FloatingLayer } from "./FloatingLayer";
@@ -764,14 +764,23 @@ export function NexusTable({
   className,
   minWidth = "min-w-[700px]",
   itemCount,
-  totalCount
+  totalCount,
+  pageSize,
+  pageSizeOptions = [25, 50, 100],
+  stickyMaxHeight,
 }: {
   headers: string[],
   children: React.ReactNode,
   className?: string,
   minWidth?: string,
   itemCount?: number,
-  totalCount?: number
+  totalCount?: number,
+  /** แบ่งหน้าแสดงทีละกี่แถว (opt-in · ไม่ส่ง = แสดงครบเหมือนเดิม · เรียงทั้งตารางก่อนแบ่งหน้า) */
+  pageSize?: number,
+  /** ตัวเลือกจำนวนแถวต่อหน้าเมื่อเปิด pageSize */
+  pageSizeOptions?: number[],
+  /** คลาสจำกัดความสูงเพื่อให้หัวตาราง sticky เกาะด้านบนได้จริง เช่น "max-h-[68vh]" */
+  stickyMaxHeight?: string,
 }) {
   // [Responsive Table] ตารางพอดีพื้นที่ 13"-27" เสมอ:
   // - ทุกช่องเป็นบรรทัดเดียว คอลัมน์กว้างตามข้อมูล (table-layout auto)
@@ -790,11 +799,29 @@ export function NexusTable({
   const [order, setOrder] = useState<string[] | null>(null);
   const [sortable, setSortable] = useState(true);
   const [detail, setDetail] = useState<{ title: string; href: string; items: { label: string; value: string }[] } | null>(null);
+  const [activePageSize, setActivePageSize] = useState<number>(pageSize ?? 0);
+  const [page, setPage] = useState(0);
+  useEffect(() => {
+    setActivePageSize(pageSize ?? 0);
+    setPage(0);
+  }, [pageSize]);
   const items = React.Children.toArray(children) as React.ReactElement[];
   const byKey = new Map(items.map((c) => [String(c.key), c]));
   const shown = order ? [...order.filter((k) => byKey.has(k)).map((k) => byKey.get(k)!), ...items.filter((c) => !order.includes(String(c.key)))] : items;
   const shownKeys = shown.map((c) => String(c.key));
   const shownSig = shownKeys.join("|");
+  const normalizedSizes = React.useMemo(() => {
+    if (!pageSize || pageSize <= 0) return [] as number[];
+    const set = new Set<number>([pageSize, ...pageSizeOptions.filter((n) => n > 0)]);
+    return Array.from(set).sort((a, b) => a - b);
+  }, [pageSize, pageSizeOptions]);
+  const minPagerRows = normalizedSizes[0] || activePageSize;
+  const showPager = Boolean(pageSize && pageSize > 0 && shown.length > minPagerRows);
+  const paginationActive = activePageSize > 0 && shown.length > activePageSize;
+  const totalPages = activePageSize > 0 ? Math.max(1, Math.ceil(shown.length / activePageSize)) : 1;
+  const safePage = Math.min(page, totalPages - 1);
+  const pageStart = safePage * activePageSize + 1;
+  const pageEnd = Math.min(shown.length, (safePage + 1) * activePageSize);
   React.useLayoutEffect(() => {
     if (!sort) { if (order) setOrder(null); return; }
     const tbody = tableRef.current?.tBodies[0];
@@ -818,6 +845,7 @@ export function NexusTable({
   }, [sort, shownSig, children]);
   const clickHeader = (i: number) => {
     if (!sortable || NT_UNSORTABLE.test(String(headers[i] || "").trim())) return;
+    setPage(0);
     setSort((cur) => (!cur || cur.col !== i ? { col: i, dir: 1 } : cur.dir === 1 ? { col: i, dir: -1 } : null));
   };
   const ctx = React.useMemo(() => ({
@@ -841,7 +869,7 @@ export function NexusTable({
 
   const alignCss = React.useMemo(() => {
     const sel = `table[data-nt="${tableId}"]>tbody>tr>td:not([colspan])`;
-    return aligns.map((a, i) => {
+    const colCss = aligns.map((a, i) => {
       const td = `${sel}:nth-child(${i + 1})`;
       const rules = [
         `${td}{text-align:${a}}`,
@@ -855,7 +883,14 @@ export function NexusTable({
       }
       return rules.join("");
     }).join("");
-  }, [aligns, shrinkable, tableId]);
+    if (!paginationActive) return colCss;
+    // แบ่งหน้าด้วย CSS เพื่อคง DOM แถวทั้งหมดให้ระบบเรียงอัตโนมัติ (auto-sort) เรียงครบทั้งตาราง และไม่ซ่อนแถว pin
+    const rowSel = `table[data-nt="${tableId}"]>tbody>tr:not([data-nt-pin="1"])`;
+    const pageRules: string[] = [];
+    if (pageStart > 1) pageRules.push(`${rowSel}:nth-child(-n+${pageStart - 1}){display:none}`);
+    if (pageEnd < shown.length) pageRules.push(`${rowSel}:nth-child(n+${pageEnd + 1}){display:none}`);
+    return colCss + pageRules.join("");
+  }, [aligns, shrinkable, tableId, paginationActive, pageStart, pageEnd, shown.length]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -912,11 +947,11 @@ export function NexusTable({
       ro.disconnect();
       mo.disconnect();
     };
-  }, [shrinkable]);
+  }, [shrinkable, safePage, activePageSize]);
 
   // จอมือถือ (< 768px): ตารางกว้างกว่าจอเลื่อนแนวนอนในกรอบได้ — ไม่เช่นนั้นคอลัมน์ขวาถูกตัดหายโดยเลื่อนดูไม่ได้ (จอ 13"-27" ยังพอดีพื้นที่แบบเดิม)
   return (
-    <div ref={wrapRef} className="nexus-table-wrap w-full rounded-2xl border border-white/5 bg-black/[0.15] backdrop-blur-md relative max-md:overflow-x-auto">
+    <div ref={wrapRef} className={cn("nexus-table-wrap w-full rounded-2xl border border-white/5 bg-black/[0.15] backdrop-blur-md relative max-md:overflow-x-auto", stickyMaxHeight && "overflow-y-auto custom-scrollbar", stickyMaxHeight)}>
       <style dangerouslySetInnerHTML={{ __html: alignCss }} />
       <table ref={tableRef} data-nt={tableId} className={cn("nexus-table w-full table-auto border-collapse", className)}>
         <thead className="sticky top-0 z-20">
@@ -978,7 +1013,71 @@ export function NexusTable({
         </div>,
         document.body
       )}
-      {(itemCount !== undefined || totalCount !== undefined) && (
+      {showPager ? (
+        <div
+          data-nt-pager=""
+          className={cn(
+            "px-4 py-2.5 border-t border-white/5 flex flex-wrap items-center justify-between gap-2 bg-surface-0/85",
+            stickyMaxHeight && "sticky bottom-0 z-20 backdrop-blur-md"
+          )}
+        >
+          <p className="text-[12px] text-white/60 font-medium mono-numbers">
+            แสดง {pageStart.toLocaleString("th-TH")}–{pageEnd.toLocaleString("th-TH")} จาก {shown.length.toLocaleString("th-TH")} รายการ
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {normalizedSizes.length > 1 && (
+              <div className="inline-flex items-center gap-1 text-[12px] text-white/50">
+                <span>แสดง</span>
+                {normalizedSizes.map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => {
+                      setActivePageSize(n);
+                      setPage(0);
+                    }}
+                    className={cn(
+                      "mi-focus px-2 py-0.5 rounded-full font-mono text-[12px] font-bold transition-colors",
+                      activePageSize === n
+                        ? "bg-nexus-teal/15 text-nexus-teal border border-nexus-teal/35"
+                        : "text-white/55 hover:text-white border border-transparent"
+                    )}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="inline-flex items-center gap-1.5">
+              <PillButton
+                type="button"
+                variant="glass"
+                className="h-8 px-2.5"
+                disabled={safePage <= 0}
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+                aria-label="หน้าก่อนหน้า"
+              >
+                <ChevronLeft size={14} aria-hidden="true" />
+                ก่อนหน้า
+              </PillButton>
+              <span className="px-2 text-[12px] font-mono font-semibold text-white/75 whitespace-nowrap">
+                {safePage + 1} / {totalPages}
+              </span>
+              <PillButton
+                type="button"
+                variant="glass"
+                className="h-8 px-2.5"
+                disabled={safePage >= totalPages - 1}
+                onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                aria-label="หน้าถัดไป"
+              >
+                ถัดไป
+                <ChevronRight size={14} aria-hidden="true" />
+              </PillButton>
+            </div>
+          </div>
+        </div>
+      ) : (itemCount !== undefined || totalCount !== undefined) && (
         <div className="px-4 py-2.5 border-t border-white/5 flex items-center justify-between">
           <p className="text-xs text-slate-400 font-medium">
             แสดง 1-{itemCount || 0} จาก {totalCount || itemCount || 0} รายการ
@@ -1651,3 +1750,13 @@ export {
   type SegmentedControlProps,
   type SegmentedOption,
 } from "./SegmentedControl";
+export {
+  ActiveFilterChips,
+  type ActiveFilterChipsProps,
+  type FilterChip,
+} from "./ActiveFilterChips";
+export {
+  RowActionMenu,
+  type RowActionItem,
+  type RowActionMenuProps,
+} from "./RowActionMenu";

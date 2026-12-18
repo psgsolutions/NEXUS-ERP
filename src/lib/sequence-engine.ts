@@ -60,8 +60,8 @@ export function resolveSequenceFormat(prefix: string, formatStr: string | undefi
  * SKU แยกตามหมวดและไม่รีเซ็ตรายปี, เอกสารอื่นแยกตามปี
  * ฟังก์ชันล้วนใช้ร่วมกันได้ทั้ง client (idService) และ server (sequence-server) โดยไม่ดึง firebase-client
  */
-export function counterId(type: IdType, companyId: string, context?: string): string {
-  const yy = new Date().getFullYear().toString().slice(-2);
+export function counterId(type: IdType, companyId: string, context?: string, now: Date = new Date()): string {
+  const yy = now.getFullYear().toString().slice(-2);
 
   if (type === "SKU") {
     let cat = "GEN";

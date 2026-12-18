@@ -374,7 +374,7 @@ export default function InventoryPage() {
   
   
   // Real-time movement logs
-  const { movements, error: movementsError } = useStockMovementList(companyId);
+  const { movements, loading: movementsLoading, error: movementsError } = useStockMovementList(companyId);
 
   // Selected details for other tabs
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);
@@ -786,7 +786,9 @@ export default function InventoryPage() {
                       headers={["เลขที่ธุรกรรม", "ประเภทธุรกรรม", "รายการพัสดุ", "จำนวน", "เส้นทางจัดส่ง / โอนย้าย", "ผู้บันทึกรายการ"]}
                       minWidth="min-w-[140px]"
                     >
-                      {filteredMovements.length === 0 ? (
+                      {movementsLoading && filteredMovements.length === 0 ? (
+                        <SkeletonRows variant="table" rows={6} columns={6} />
+                      ) : filteredMovements.length === 0 ? (
                         <NexusTableRow className="bg-transparent hover:bg-transparent pointer-events-none">
                           <NexusTableCell colSpan={6} className="p-20 text-center text-white/20">
                             <span className="text-sm font-medium tracking-widest uppercase">{movementsError || "ไม่พบประวัติการเคลื่อนไหวสินค้า"}</span>

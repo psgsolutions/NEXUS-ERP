@@ -2,6 +2,17 @@ import * as admin from "firebase-admin";
 import { adminDb } from "./firebase-admin";
 import { IdType } from "./utils";
 import { counterId, formatId, resolveSequenceFormat, SequencePrefix } from "./sequence-engine";
+import { getCompanySettings } from "./company-settings.server";
+import { zonedParts } from "./datetime";
+
+/**
+ * วันนี้ตามเขตเวลาบริษัท สำหรับเดือน/ปีในเลขที่เอกสาร
+ * server ใช้ UTC: ถ้าใช้เวลาเครื่อง เอกสารที่ออกหลังเที่ยงคืนถึง 7 โมงเช้าของวันที่ 1 จะได้เลขเดือน/ปีก่อนหน้า
+ */
+async function companyToday(companyId: string): Promise<Date> {
+  const p = zonedParts(Date.now(), (await getCompanySettings(companyId)).timezone)!;
+  return new Date(p.year, p.month - 1, p.day);
+}
 
 /**
  * [SERVER-ONLY] ออกเลขตามรูปแบบของบริษัท (companies/{id}/counters/{prefix})
@@ -10,7 +21,7 @@ import { counterId, formatId, resolveSequenceFormat, SequencePrefix } from "./se
 export async function nexusSequenceServer(prefix: SequencePrefix, companyId: string): Promise<string> {
   const formatSnap = await adminDb.doc(`companies/${companyId}/settings/sequence_formats`).get();
   const formatStr = formatSnap.exists ? formatSnap.data()?.[prefix] : undefined;
-  const { prefixPart, suffixPart, padLength } = resolveSequenceFormat(prefix, formatStr);
+  const { prefixPart, suffixPart, padLength } = resolveSequenceFormat(prefix, formatStr, await companyToday(companyId));
 
   const counterRef = adminDb.doc(`companies/${companyId}/counters/${prefix}`);
   return adminDb.runTransaction(async (tx) => {
@@ -37,7 +48,7 @@ export async function nexusSequenceServer(prefix: SequencePrefix, companyId: str
 export async function prepareSequence(prefix: SequencePrefix, companyId: string) {
   const formatSnap = await adminDb.doc(`companies/${companyId}/settings/sequence_formats`).get();
   const formatStr = formatSnap.exists ? formatSnap.data()?.[prefix] : undefined;
-  const { prefixPart, suffixPart, padLength } = resolveSequenceFormat(prefix, formatStr);
+  const { prefixPart, suffixPart, padLength } = resolveSequenceFormat(prefix, formatStr, await companyToday(companyId));
   const counterRef = adminDb.doc(`companies/${companyId}/counters/${prefix}`);
   return async (tx: FirebaseFirestore.Transaction) => {
     const snap = await tx.get(counterRef);
@@ -59,8 +70,9 @@ export async function nextCounterSequence(type: IdType, companyId: string, conte
     throw new Error("APO ID System Alert: Company ID is strictly required for atomic sequence generation.");
   }
 
-  const yy = new Date().getFullYear().toString().slice(-2);
-  const counterRef = adminDb.collection("counters").doc(counterId(type, companyId, context));
+  const today = await companyToday(companyId);
+  const yy = today.getFullYear().toString().slice(-2);
+  const counterRef = adminDb.collection("counters").doc(counterId(type, companyId, context, today));
 
   return adminDb.runTransaction(async (tx) => {
     const snap = await tx.get(counterRef);

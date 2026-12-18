@@ -79,6 +79,10 @@ export interface Job {
 export const canDispatchJobs = (roles: string[] | string | null | undefined) =>
   canAny(roles as any, ["projects:edit", "inventory:edit", "sales:edit", "procurement:edit", "projects:approve"]);
 
+/** ติ๊ก/เลิกติ๊กขั้นตอนในรายการที่โหลดไว้แล้ว (หลัง /api/jobs check สำเร็จ ไม่ต้องโหลดงานทั้งหมดใหม่) */
+export const withChecklistDone = <T extends Pick<Job, "jobNo" | "checklist">>(jobs: T[], jobNo: string, index: number, done: boolean): T[] =>
+  jobs.map((j) => (j.jobNo === jobNo && j.checklist?.[index] ? { ...j, checklist: j.checklist.map((c, i) => (i === index ? { ...c, done } : c)) } : j));
+
 /** เครื่องมือที่ยังไม่คืน */
 export const toolsOut = (job: Pick<Job, "equipment">) =>
   (job.equipment || []).filter((e) => e.kind === "TOOL" && (Number(e.issuedQty) || 0) > (Number(e.returnedQty) || 0));

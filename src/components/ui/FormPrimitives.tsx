@@ -4,6 +4,7 @@ import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { PillButton, cn, nodeText } from "./Base";
+import { CopyButton } from "./MicroInteractions";
 import { OverflowTip, useOverflowTip } from "./OverflowTip";
 
 export type FormCardAccent = "teal" | "blue" | "purple" | "emerald" | "amber" | "warning" | "rose";
@@ -296,6 +297,8 @@ export interface DocumentPageHeaderProps {
   title: React.ReactNode;
   /** เลขที่เอกสาร (แสดงเป็นป้ายแคปซูลอ่านอย่างเดียว) */
   docNumber?: React.ReactNode;
+  /** แสดงปุ่มคัดลอกคลิกเดียวข้างเลขที่เอกสาร (ค่าเริ่มต้น true เมื่อเป็นเลขที่เอกสารจริง) */
+  copyDocNumber?: boolean;
   /** ป้ายเสริมข้างเลขที่เอกสาร เช่น Rev. 2, สถานะพิเศษ */
   badges?: React.ReactNode;
   /** คำอธิบายย่อยใต้หัวข้อ */
@@ -316,6 +319,7 @@ export interface DocumentPageHeaderProps {
 export function DocumentPageHeader({
   title,
   docNumber,
+  copyDocNumber = true,
   badges,
   subtitle,
   onBack,
@@ -325,6 +329,11 @@ export function DocumentPageHeader({
   className,
 }: DocumentPageHeaderProps) {
   const router = useRouter();
+  const docNoStr = typeof docNumber === "string" ? docNumber.trim() : "";
+  const canCopyDocNo =
+    copyDocNumber &&
+    docNoStr.length > 0 &&
+    !/^(-|—|–|\.\.\.|กำลัง|ร่าง|ใหม่|อัตโนมัติ)/.test(docNoStr);
   return (
     <div
       className={cn(
@@ -348,8 +357,21 @@ export function DocumentPageHeader({
           <div className="flex items-center gap-2.5 flex-wrap">
             <h1 className="text-2xl font-semibold text-white tracking-tight truncate">{title}</h1>
             {docNumber !== undefined && docNumber !== null && docNumber !== "" && (
-              <span className="font-mono text-sm font-bold text-nexus-teal bg-nexus-teal/10 px-3 py-1 rounded-full border border-nexus-teal/30 whitespace-nowrap select-text cursor-text">
-                {docNumber}
+              <span className="inline-flex items-center gap-1">
+                <span className="font-mono text-sm font-bold text-nexus-teal bg-nexus-teal/10 px-3 py-1 rounded-full border border-nexus-teal/30 whitespace-nowrap select-text cursor-text">
+                  {docNumber}
+                </span>
+                {canCopyDocNo && (
+                  <CopyButton
+                    text={docNoStr}
+                    label=""
+                    copiedLabel=""
+                    variant="ghost"
+                    title={`คัดลอกเลขที่ ${docNoStr}`}
+                    aria-label={`คัดลอกเลขที่ ${docNoStr}`}
+                    className="h-8 w-8 px-0 rounded-full text-white/55 hover:text-nexus-teal"
+                  />
+                )}
               </span>
             )}
             {badges}

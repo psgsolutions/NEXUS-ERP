@@ -47,7 +47,9 @@ import {
   PillTabs,
   GlassCard,
   NexusDataField,
-  NexusSearchInput
+  NexusSearchInput,
+  EmptyTableRow,
+  SegmentedControl
 } from "@/components/ui/Base";
 import { DocumentFlowStepper } from "@/components/ui/DocumentFlowStepper";
 import { OpportunityScorer } from "@/components/sales/OpportunityScorer";
@@ -57,7 +59,6 @@ import { CNDNModal } from "@/components/commerce/CNDNModal";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { SecureDeleteAction } from "@/components/ui/SecureDeleteAction";
 import { HoldToConfirmButton, SkeletonRows } from "@/components/ui/MicroInteractions";
-import { EmptyGuide } from "@/components/guide/Guidance";
 import { useAdvancedTabs } from "@/components/guide/Onboarding";
 import { useAuth } from "@/context/AuthContext";
 import { useCustomers } from "@/hooks/useCustomers";
@@ -508,6 +509,19 @@ export default function SalesPage() {
                     >
                       {customersLoading && filteredCustomers.length === 0 ? (
                         <SkeletonRows variant="table" rows={6} columns={6} />
+                      ) : filteredCustomers.length === 0 ? (
+                        <EmptyTableRow
+                          colSpan={6}
+                          icon={<Users size={20} />}
+                          title={searchQuery.trim() ? "ไม่พบลูกค้าที่ค้นหา" : "ยังไม่มีข้อมูลลูกค้า"}
+                          description={searchQuery.trim() ? undefined : "เพิ่มรายชื่อลูกค้าเพื่อเริ่มสร้างใบเสนอราคาและใบสั่งขาย"}
+                          filtered={searchQuery.trim().length > 0}
+                          searchQuery={searchQuery}
+                          onClearFilter={() => setSearchQuery("")}
+                          actionLabel="เพิ่มลูกค้าใหม่"
+                          actionIcon={<Plus size={14} />}
+                          onAction={() => { setSelectedItem(null); setSelectedCustomer(null); router.push("/customers/new"); }}
+                        />
                       ) : filteredCustomers.map(cus => (
                         <CustomerRow
                           key={cus.id}
@@ -536,16 +550,22 @@ export default function SalesPage() {
 
                 {activeTab === "quotations" && (
                   <div className="animate-in fade-in duration-500 space-y-2">
-                    <div className="flex flex-wrap gap-1.5 px-1 pt-1">
-                      {(["all", "draft", "pending", "sent", "won", "expired", "rejected", "superseded"] as const).map((k) => {
-                        const n = k === "all" ? searchedQuotations.length - (stageCounts.superseded || 0) : stageCounts[k] || 0;
-                        if (k !== "all" && !n && quoteFilter !== k) return null;
-                        return (
-                          <button key={k} onClick={() => setQuoteFilter(k)} className={cn("h-7 px-3 rounded-full text-[12px] font-bold border transition-colors", quoteFilter === k ? "bg-nexus-teal/15 border-nexus-teal/40 text-nexus-teal" : "border-white/10 text-white/60 hover:text-white")}>
-                            {k === "all" ? "ทั้งหมด" : QUOTATION_STAGE[k].label} <span className="font-mono">{n}</span>
-                          </button>
-                        );
-                      })}
+                    <div className="px-1 pt-1">
+                      <SegmentedControl
+                        aria-label="กรองสถานะใบเสนอราคา"
+                        value={quoteFilter}
+                        onChange={setQuoteFilter}
+                        options={(["all", "draft", "pending", "sent", "won", "expired", "rejected", "superseded"] as const)
+                          .filter((k) => {
+                            const n = k === "all" ? searchedQuotations.length - (stageCounts.superseded || 0) : stageCounts[k] || 0;
+                            return k === "all" || n > 0 || quoteFilter === k;
+                          })
+                          .map((k) => ({
+                            value: k,
+                            label: k === "all" ? "ทั้งหมด" : QUOTATION_STAGE[k].label,
+                            count: k === "all" ? searchedQuotations.length - (stageCounts.superseded || 0) : stageCounts[k] || 0,
+                          }))}
+                      />
                     </div>
                     <NexusTable
                       headers={["เลขที่ใบเสนอราคา", "ลูกค้า", "ชื่อโครงการ", "ยืนราคาถึง", "มูลค่าสุทธิ", "สถานะ", "จัดการ"]}
@@ -553,7 +573,18 @@ export default function SalesPage() {
                       {listsLoading.quotations && filteredQuotations.length === 0 ? (
                         <SkeletonRows variant="table" rows={6} columns={7} />
                       ) : filteredQuotations.length === 0 ? (
-                        <EmptyGuide cols={7} text="ไม่พบใบเสนอราคา" hint="ยังไม่เคยสร้าง: กด &quot;สร้างใบเสนอราคา&quot; มุมขวาบน (ต้องมีข้อมูลลูกค้าก่อน) · ถ้าค้นหาอยู่ ลองล้างคำค้นหรือตัวกรอง" />
+                        <EmptyTableRow
+                          colSpan={7}
+                          icon={<FileText size={20} />}
+                          title={searchQuery.trim() || quoteFilter !== "all" ? "ไม่พบใบเสนอราคาตามเงื่อนไข" : "ยังไม่มีใบเสนอราคา"}
+                          description={searchQuery.trim() || quoteFilter !== "all" ? undefined : "เริ่มสร้างใบเสนอราคาใบแรกเพื่อส่งให้ลูกค้า (ต้องมีข้อมูลลูกค้าก่อน)"}
+                          filtered={searchQuery.trim().length > 0 || quoteFilter !== "all"}
+                          searchQuery={searchQuery}
+                          onClearFilter={() => { setSearchQuery(""); setQuoteFilter("all"); }}
+                          actionLabel="สร้างใบเสนอราคา"
+                          actionIcon={<FileText size={14} />}
+                          onAction={() => { setSelectedItem(null); router.push("/sales/quotations/new"); }}
+                        />
                       ) : (
                         filteredQuotations.map(q => (
                           <QuotationRow
@@ -583,6 +614,19 @@ export default function SalesPage() {
                     >
                       {listsLoading.orders && filteredOrders.length === 0 ? (
                         <SkeletonRows variant="table" rows={6} columns={6} />
+                      ) : filteredOrders.length === 0 ? (
+                        <EmptyTableRow
+                          colSpan={6}
+                          icon={<ClipboardList size={20} />}
+                          title={searchQuery.trim() ? "ไม่พบใบสั่งขายที่ค้นหา" : "ยังไม่มีใบสั่งขาย"}
+                          description={searchQuery.trim() ? undefined : "เปิดใบสั่งขายใหม่หรือแปลงจากใบเสนอราคาที่ลูกค้าอนุมัติแล้ว"}
+                          filtered={searchQuery.trim().length > 0}
+                          searchQuery={searchQuery}
+                          onClearFilter={() => setSearchQuery("")}
+                          actionLabel="เปิดใบสั่งขาย"
+                          actionIcon={<Receipt size={14} />}
+                          onAction={() => { setSelectedItem(null); router.push("/sales/orders/new"); }}
+                        />
                       ) : filteredOrders.map(so => (
                         <SalesOrderRow
                           key={so.docId}
@@ -638,6 +682,19 @@ export default function SalesPage() {
                     >
                       {listsLoading.invoices && filteredInvoices.length === 0 ? (
                         <SkeletonRows variant="table" rows={6} columns={8} />
+                      ) : filteredInvoices.length === 0 ? (
+                        <EmptyTableRow
+                          colSpan={8}
+                          icon={<Receipt size={20} />}
+                          title={searchQuery.trim() ? "ไม่พบใบแจ้งหนี้ที่ค้นหา" : "ยังไม่มีใบแจ้งหนี้"}
+                          description={searchQuery.trim() ? undefined : "ออกใบแจ้งหนี้และใบกำกับภาษีได้จากรายการใบสั่งขาย"}
+                          filtered={searchQuery.trim().length > 0}
+                          searchQuery={searchQuery}
+                          onClearFilter={() => setSearchQuery("")}
+                          actionLabel="ไปที่ใบสั่งขาย"
+                          actionIcon={<ClipboardList size={14} />}
+                          onAction={() => setActiveTab("orders")}
+                        />
                       ) : filteredInvoices.map(inv => (
                         <InvoiceRow
                           onPrint={() => setPrintDoc({ type: "invoice", id: inv.docId, title: `ใบกำกับภาษี ${inv.id}` })}
@@ -669,6 +726,19 @@ export default function SalesPage() {
                     >
                       {listsLoading.billingNotes && filteredBilling.length === 0 ? (
                         <SkeletonRows variant="table" rows={6} columns={7} />
+                      ) : filteredBilling.length === 0 ? (
+                        <EmptyTableRow
+                          colSpan={7}
+                          icon={<FileText size={20} />}
+                          title={searchQuery.trim() ? "ไม่พบใบวางบิลที่ค้นหา" : "ยังไม่มีใบวางบิล"}
+                          description={searchQuery.trim() ? undefined : "รวบรวมใบแจ้งหนี้ที่ครบกำหนดเพื่อสร้างใบวางบิลส่งลูกค้า"}
+                          filtered={searchQuery.trim().length > 0}
+                          searchQuery={searchQuery}
+                          onClearFilter={() => setSearchQuery("")}
+                          actionLabel="ดูรายการใบแจ้งหนี้"
+                          actionIcon={<Receipt size={14} />}
+                          onAction={() => setActiveTab("invoices")}
+                        />
                       ) : filteredBilling.map(bill => (
                         <BillingNoteRow
                           onPrint={() => setPrintDoc({ type: "billing_note", id: bill.docId, title: `ใบวางบิล ${bill.id}` })}
@@ -710,6 +780,19 @@ export default function SalesPage() {
                     >
                       {listsLoading.cndn && filteredCndn.length === 0 ? (
                         <SkeletonRows variant="table" rows={6} columns={8} />
+                      ) : filteredCndn.length === 0 ? (
+                        <EmptyTableRow
+                          colSpan={8}
+                          icon={<Receipt size={20} />}
+                          title={searchQuery.trim() ? "ไม่พบใบลดหนี้หรือเพิ่มหนี้ที่ค้นหา" : "ยังไม่มีใบลดหนี้ / เพิ่มหนี้"}
+                          description={searchQuery.trim() ? undefined : "ออกเอกสารปรับปรุงยอดอ้างอิงจากใบกำกับภาษีเดิมเมื่อมีการคืนสินค้าหรือแก้ไขยอด"}
+                          filtered={searchQuery.trim().length > 0}
+                          searchQuery={searchQuery}
+                          onClearFilter={() => setSearchQuery("")}
+                          actionLabel="ออกใบลดหนี้ / เพิ่มหนี้"
+                          actionIcon={<Plus size={14} />}
+                          onAction={() => router.push("/sales/cndn/new")}
+                        />
                       ) : filteredCndn.map(cndn => (
                         <CndnRow
                           onPrint={() => setPrintDoc({ type: "cndn", id: cndn.docId, title: `${cndn.type === "DN" ? "ใบเพิ่มหนี้" : "ใบลดหนี้"} ${cndn.id}` })}
@@ -739,6 +822,19 @@ export default function SalesPage() {
                     >
                       {listsLoading.receipts && filteredReceipts.length === 0 ? (
                         <SkeletonRows variant="table" rows={6} columns={7} />
+                      ) : filteredReceipts.length === 0 ? (
+                        <EmptyTableRow
+                          colSpan={7}
+                          icon={<Landmark size={20} />}
+                          title={searchQuery.trim() ? "ไม่พบใบเสร็จรับเงินที่ค้นหา" : "ยังไม่มีใบเสร็จรับเงิน"}
+                          description={searchQuery.trim() ? undefined : "บันทึกรับชำระจากใบแจ้งหนี้ หรือรับเงินมัดจำล่วงหน้าจากลูกค้า"}
+                          filtered={searchQuery.trim().length > 0}
+                          searchQuery={searchQuery}
+                          onClearFilter={() => setSearchQuery("")}
+                          actionLabel="รับชำระจากใบแจ้งหนี้"
+                          actionIcon={<Landmark size={14} />}
+                          onAction={() => router.push("/finance/receipts/new")}
+                        />
                       ) : filteredReceipts.map(rec => (
                         <ReceiptRow
                           onPrint={() => setPrintDoc({ type: "receipt", id: rec.docId, title: `${rec.docKind === "deposit" ? "ใบรับเงินมัดจำ" : "ใบเสร็จรับเงิน"} ${rec.id}` })}

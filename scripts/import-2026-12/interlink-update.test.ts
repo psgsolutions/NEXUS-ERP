@@ -57,7 +57,7 @@ async function post(url, body) {
 }
 
 const GF = ["sku", "name", "unit", "baseUnit", "model", "mainModel", "partNumber", "brand", "category", "subCategory", "description", "technicalSpecs", "isDeleted"];
-const LF = ["sku", "isDeleted", "unitPrice", "pricing", "costPrice", "supplierConfig", "lifecycleStatus", "costEstimate", "description", "category", "subCategory"];
+const LF = ["sku", "isDeleted", "unitPrice", "wholesalePrice", "pricing", "costPrice", "supplierConfig", "lifecycleStatus", "costEstimate", "description", "category", "subCategory"];
 async function snapshot() {
   const { adminDb: db } = await import("@/lib/firebase-admin");
   const pick = (d, f) => Object.fromEntries([["id", d.id], ...f.map((k) => [k, d.get(k) ?? ""])]);

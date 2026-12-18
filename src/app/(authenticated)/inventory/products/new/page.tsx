@@ -310,7 +310,7 @@ export default function NewProductPage() {
     { value: "แพ็ค", label: "แพ็ค" },
     { value: "ม้วน", label: "ม้วน" },
     { value: "ขด", label: "ขด" },
-    { value: "เมตร", label: "เมตร" },
+    { value: "ม.", label: "ม." },
     { value: "เส้น", label: "เส้น" },
     { value: "หลอด", label: "หลอด" },
     { value: "โคม", label: "โคม" },
@@ -1926,7 +1926,7 @@ export default function NewProductPage() {
                     </h6>
                     {!isServiceProduct && (
                       <PillCheckbox
-                        label="เปิดใช้สินค้าหลายหน่วย (เช่น ขด→เมตร, ลัง→กล่อง→แพ็ค→หัว)"
+                        label="เปิดใช้สินค้าหลายหน่วย (เช่น ขด→ม., ลัง→กล่อง→แพ็ค→หัว)"
                         checked={multiUnit}
                         onChange={(e) => handleToggleMultiUnit(e.target.checked)}
                       />

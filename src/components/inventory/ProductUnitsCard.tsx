@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * การ์ดและตัวแก้ไข "สินค้าหลายหน่วย" (เช่น สายขด → เมตร, หัว RJ45 ลัง → กล่อง → แพ็ค → หัว)
+ * การ์ดและตัวแก้ไข "สินค้าหลายหน่วย" (เช่น สายขด → ม., หัว RJ45 ลัง → กล่อง → แพ็ค → หัว)
  *
  * - แยก `ProductUnitsEditor` ออกมาเพื่อใช้ซ้ำได้ทั้งในหน้าสินค้า (`ProductUnitsCard`) และหน้าสร้างสินค้าใหม่ (PR 3)
  * - การคำนวณสายหน่วย ต้นทุน และราคาขายทุกหน่วย เรียกผ่าน `src/lib/product-units.ts` เท่านั้น (ห้ามหารหรือปัดเงินเอง)
@@ -50,7 +50,7 @@ import { packsText } from "@/lib/stock-packs";
 
 const BASE_UNIT_CHOICES = [
   "ชิ้น",
-  "เมตร",
+  "ม.",
   "หัว",
   "ตัว",
   "อัน",
@@ -564,7 +564,7 @@ export function ProductUnitsEditor({
               value={draft.baseUnit}
               onChange={handleBaseUnitChange}
               options={BASE_UNIT_CHOICES}
-              placeholder="เช่น เมตร, หัว, ชิ้น"
+              placeholder="เช่น ม., หัว, ชิ้น"
               inputClassName="h-9 text-[14px]"
             />
           )}
@@ -582,7 +582,7 @@ export function ProductUnitsEditor({
           <div className="min-w-0 flex-1">
             <p className="text-[12px] font-bold text-white truncate">ขั้นบรรจุภัณฑ์</p>
             <p className="text-[11px] text-white/45 truncate">
-              กำหนดความสัมพันธ์ทีละขั้น เช่น 1 กล่อง = 305 เมตร หรือ 1 แพ็ค = 10 หัว → 1 กล่อง = 10 แพ็ค → 1 ลัง = 20 กล่อง
+              กำหนดความสัมพันธ์ทีละขั้น เช่น 1 กล่อง = 305 ม. หรือ 1 แพ็ค = 10 หัว → 1 กล่อง = 10 แพ็ค → 1 ลัง = 20 กล่อง
             </p>
           </div>
           {!readOnly && (

@@ -18,7 +18,7 @@ import { productUnitChain, rateOf, unitsEnabled } from "@/lib/product-units";
 import { addKitMaterials, isLaborItem, matQty, matUnit, setMatQty, setMatUnit, recipeCost, recipeDetails, recipeMargin, suggestServicePrice, SERVICE_MARGIN, type RecipeLabor, type RecipeMaterial, type ServiceRecipe } from "@/lib/service-recipe";
 import { FieldHistory } from "@/components/ui/FieldHistory";
 
-export const SERVICE_UNITS = ["จุด", "งาน", "ระบบ", "ชุด", "ตัว", "เครื่อง", "เมตร", "ครั้ง"];
+export const SERVICE_UNITS = ["จุด", "งาน", "ระบบ", "ชุด", "ตัว", "เครื่อง", "ม.", "ครั้ง"];
 const money = (n: number) => Number(n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 /** ต้นทุนวัสดุในสูตร (BOM): ราคากลางก่อน ไม่มี → ต้นทุนเฉลี่ยจริง (ตัดสินใจ 2026-11-20) */
 export const costOfProduct = (p: any, unit?: string) => materialUnitCost(p, unit);
@@ -76,14 +76,14 @@ export function ServiceRecipeEditor({ companyId, draft, onChange, canEdit, exclu
   const [kitId, setKitId] = useState("");
   const [kitSets, setKitSets] = useState("1");
   const [unitEdit, setUnitEdit] = useState(-1);
-  const [newSub, setNewSub] = useState({ unit: "เมตร", per: "" });
+  const [newSub, setNewSub] = useState({ unit: "ม.", per: "" });
   const patchMat = (i: number, fn: (m: RecipeMaterial) => RecipeMaterial) => set({ materials: draft.materials.map((y, k) => (k === i ? fn(y) : y)) });
-  /** หน่วยย่อยใหม่ (เช่น 1 กล่อง = 305 เมตร): ใช้กับบรรทัดนี้ และจำไว้ที่สินค้าเพื่อใช้ครั้งต่อไป */
+  /** หน่วยย่อยใหม่ (เช่น 1 กล่อง = 305 ม.): ใช้กับบรรทัดนี้ และจำไว้ที่สินค้าเพื่อใช้ครั้งต่อไป */
   const addSubUnit = async (i: number) => {
     const m = draft.materials[i]; const per = num(newSub.per); const unit = newSub.unit.trim();
     if (!m || !unit || !(per > 0)) return;
     patchMat(i, (x) => setMatUnit(x, unit, per));
-    setUnitEdit(-1); setNewSub({ unit: "เมตร", per: "" });
+    setUnitEdit(-1); setNewSub({ unit: "ม.", per: "" });
     const p = byId.get(m.productId);
     if (!canCreateProducts || !p) return;
     const subUnits = [...(Array.isArray(p.subUnits) ? p.subUnits : []).filter((x: any) => x?.unit !== unit), { unit, perBase: per }].slice(0, 10);
@@ -143,7 +143,7 @@ export function ServiceRecipeEditor({ companyId, draft, onChange, canEdit, exclu
     setCreating(true);
     try {
       // สินค้าใหม่แบบร่าง: ชื่อ + หน่วย — รายละเอียด ราคา ผู้ขาย เติมทีหลังที่หน้าสินค้า
-      const unit = /^(สาย|ท่อ|ราง)|flex|cable/i.test(name) ? "เมตร" : "ชิ้น";
+      const unit = /^(สาย|ท่อ|ราง)|flex|cable/i.test(name) ? "ม." : "ชิ้น";
       const res = await apiFetch("/api/master-data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId, action: "create", entity: "products", autoSku: true, data: { name, unit, itemType: "PRODUCT", productType: "PHYSICAL", lifecycleStatus: "DRAFT", isActive: true, notes: "สร้างจากสูตรงานบริการ — รอเติมรายละเอียด" } }) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok || !d.success) throw new Error(d.error || "สร้างสินค้าไม่สำเร็จ");
@@ -252,7 +252,7 @@ export function ServiceRecipeEditor({ companyId, draft, onChange, canEdit, exclu
                 <PillInput inputMode="decimal" value={String(matQty(m))} disabled={!canEdit} aria-label={`จำนวน ${m.name}`}
                   onChange={(e) => patchMat(i, (y) => setMatQty(y, num(e.target.value)))} className="h-8 w-[72px] text-right font-mono text-[12px]" />
                 {canEdit
-                  ? <PillButton variant="ghost" className={cn("h-8 w-[64px] px-1 text-[11px] normal-case tracking-normal truncate", m.useUnit ? "text-nexus-teal" : "text-white/60")} title="เปลี่ยนหน่วย เช่น จากกล่องเป็นเมตร" onClick={() => setUnitEdit(unitEdit === i ? -1 : i)} data-mat-unit>{matUnit(m) || "หน่วย"} ▾</PillButton>
+                  ? <PillButton variant="ghost" className={cn("h-8 w-[64px] px-1 text-[11px] normal-case tracking-normal truncate", m.useUnit ? "text-nexus-teal" : "text-white/60")} title="เปลี่ยนหน่วย เช่น จากกล่องเป็น ม." onClick={() => setUnitEdit(unitEdit === i ? -1 : i)} data-mat-unit>{matUnit(m) || "หน่วย"} ▾</PillButton>
                   : <span className="w-[64px] text-[11px] text-white/50 truncate">{matUnit(m)}</span>}
                 <span className="w-[76px] text-right font-mono text-[12px] text-white/70">{money(c * m.qty)}</span>
                 {canEdit && <PillButton variant="ghost" className="h-8 w-8 px-0 text-danger/80" aria-label="ลบวัสดุ" onClick={() => set({ materials: draft.materials.filter((_, k) => k !== i) })}><Trash2 size={12} /></PillButton>}

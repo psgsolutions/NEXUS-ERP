@@ -28,6 +28,7 @@ import {
 } from "lucide-react";
 import {
   PillButton,
+  PillLink,
   PillInput,
   MasterMetricCard,
   cn,
@@ -42,7 +43,9 @@ import {
   PillSelect,
   NexusDataField,
   NexusSearchInput,
-  EmptyTableRow
+  EmptyTableRow,
+  ActiveFilterChips,
+  RowActionMenu
 } from "@/components/ui/Base";
 import { DocumentFlowStepper } from "@/components/ui/DocumentFlowStepper";
 import { SkeletonRows } from "@/components/ui/MicroInteractions";
@@ -341,11 +344,14 @@ export default function ProcurementPage() {
                   </PillButton>
                </div>
             </div>
+            <ActiveFilterChips
+              chips={searchQuery.trim() ? [{ key: "search", label: "คำค้น", value: searchQuery.trim(), onRemove: () => setSearchQuery("") }] : []}
+            />
 
             <GlassCard accentColor="teal" className="p-0 overflow-hidden min-h-[640px] flex flex-col justify-between">
                <div className="overflow-x-auto custom-scrollbar flex-1 w-full">
                  {activeTab === "suppliers" ? (
-                    <NexusTable headers={["รหัสคู่ค้า", "ชื่อคู่ค้า / นิติบุคคล", "หมวดหมู่", "เบอร์โทรศัพท์", "สถานะ"]}>
+                    <NexusTable pageSize={25} stickyMaxHeight="max-h-[68vh]" headers={["รหัสคู่ค้า", "ชื่อคู่ค้า / นิติบุคคล", "หมวดหมู่", "เบอร์โทรศัพท์", "สถานะ"]}>
                        {suppliersLoading && filteredSuppliers.length === 0 ? (
                          <SkeletonRows variant="table" rows={6} columns={5} />
                        ) : filteredSuppliers.length === 0 ? (
@@ -366,7 +372,7 @@ export default function ProcurementPage() {
                        ))}
                     </NexusTable>
                  ) : activeTab === "pr" ? (
-                    <NexusTable headers={["เลขที่ PR", "ผู้ขอซื้อ", "แผนก", "โครงการอ้างอิง", "ยอดโดยประมาณ", "สถานะ"]}>
+                    <NexusTable pageSize={25} stickyMaxHeight="max-h-[68vh]" headers={["เลขที่ PR", "ผู้ขอซื้อ", "แผนก", "โครงการอ้างอิง", "ยอดโดยประมาณ", "สถานะ"]}>
                        {prsLoading && filteredPRs.length === 0 ? (
                          <SkeletonRows variant="table" rows={6} columns={6} />
                        ) : filteredPRs.length === 0 ? (
@@ -387,7 +393,7 @@ export default function ProcurementPage() {
                        ))}
                     </NexusTable>
                  ) : activeTab === "receipt" ? (
-                    <NexusTable headers={["เลขที่ GR", "อ้างอิง PO", "ชื่อคู่ค้า", "วันที่รับ", "คลังสินค้า", "สถานะ"]}>
+                    <NexusTable pageSize={25} stickyMaxHeight="max-h-[68vh]" headers={["เลขที่ GR", "อ้างอิง PO", "ชื่อคู่ค้า", "วันที่รับ", "คลังสินค้า", "สถานะ"]}>
                        {grsLoading && filteredGRs.length === 0 ? (
                          <SkeletonRows variant="table" rows={6} columns={6} />
                        ) : filteredGRs.length === 0 ? (
@@ -408,7 +414,7 @@ export default function ProcurementPage() {
                        ))}
                     </NexusTable>
                  ) : activeTab === "po" ? (
-                    <NexusTable headers={["เลขที่ PO", "ชื่อคู่ค้า", "ยอดรวมสุทธิ", "การอนุมัติ", "สถานะ", "จัดการ"]}>
+                    <NexusTable pageSize={25} stickyMaxHeight="max-h-[68vh]" headers={["เลขที่ PO", "ชื่อคู่ค้า", "ยอดรวมสุทธิ", "การอนุมัติ", "สถานะ", "จัดการ"]}>
                        {posLoading && filteredPOs.length === 0 ? (
                          <SkeletonRows variant="table" rows={6} columns={6} />
                        ) : filteredPOs.length === 0 ? (
@@ -437,7 +443,7 @@ export default function ProcurementPage() {
                        ))}
                     </NexusTable>
                  ) : activeTab === "expense" ? (
-                    <NexusTable headers={["เลขที่ EXP", "อ้างอิง PO", "ชื่อคู่ค้า", "ยอดสุทธิ", "สถานะ", "จัดการ"]}>
+                    <NexusTable pageSize={25} stickyMaxHeight="max-h-[68vh]" headers={["เลขที่ EXP", "อ้างอิง PO", "ชื่อคู่ค้า", "ยอดสุทธิ", "สถานะ", "จัดการ"]}>
                        {expensesLoading && filteredExpenses.length === 0 ? (
                          <SkeletonRows variant="table" rows={6} columns={6} />
                        ) : filteredExpenses.length === 0 ? (
@@ -474,7 +480,7 @@ export default function ProcurementPage() {
                        })}
                     </NexusTable>
                  ) : (
-                    <NexusTable headers={["เลขที่ WHT", "อ้างอิง EXP", "ชื่อคู่ค้า", "ยอดฐานภาษี", "ยอดหักภาษี", "สถานะ", "จัดการ"]}>
+                    <NexusTable pageSize={25} stickyMaxHeight="max-h-[68vh]" headers={["เลขที่ WHT", "อ้างอิง EXP", "ชื่อคู่ค้า", "ยอดฐานภาษี", "ยอดหักภาษี", "สถานะ", "จัดการ"]}>
                        {whtsLoading && filteredWHTs.length === 0 ? (
                          <SkeletonRows variant="table" rows={6} columns={7} />
                        ) : filteredWHTs.length === 0 ? (
@@ -670,24 +676,44 @@ function ExpenseRow({ id, _docId, poRef, vendor, supplier, totalAmount, amount, 
       </NexusTableCell>
       <NexusTableCell className="w-[1%] whitespace-nowrap text-center">
         <div onClick={(e) => e.stopPropagation()} className="flex items-center justify-end gap-2">
-          {!isPaid && !isSample && !apPosted && !(Number(paidAmount) > 0) && (Number(vatAmount) > 0 || !(poRef && documentType !== "ExpenseClaim")) && (
-            <Link href={`/finance/purchase-tax-invoice/new?expense=${encodeURIComponent(id)}`} className="h-8 px-3 rounded-full border border-white/15 text-white/70 text-[12px] font-bold flex items-center hover:bg-white/5" title="บันทึกใบกำกับภาษีซื้อ ตั้งหนี้ตามวันที่ในใบกำกับ">
-              รับใบกำกับ
-            </Link>
-          )}
           {!isPaid && !isSample && (
-            <Link href={`/finance/payments/new?expense=${encodeURIComponent(id)}`} className="h-8 px-3 rounded-full border border-nexus-teal/30 text-nexus-teal text-[12px] font-bold flex items-center hover:bg-nexus-teal/10">
+            <PillLink href={`/finance/payments/new?expense=${encodeURIComponent(id)}`} variant="primary" className="h-8 px-3">
               จ่ายชำระ
-            </Link>
+            </PillLink>
           )}
-          {onWhtCreate && !isPaid && !isSample && !whtId && (
-            <button onClick={onWhtCreate} className="h-8 px-3 rounded-full border border-nexus-blue/30 text-nexus-blue text-[12px] font-bold hover:bg-nexus-blue/10" title="ออกหนังสือรับรองการหักภาษี ณ ที่จ่ายล่วงหน้า (หักจริงตอนจ่ายชำระ)">ออก 50 ทวิ</button>
-          )}
-          {pvRefs.length > 0 && (
-            <Link href={`/finance/payments/${encodeURIComponent(pvRefs[pvRefs.length - 1])}`} className="h-8 px-3 rounded-full border border-white/15 text-white/70 text-[12px] font-bold flex items-center hover:bg-white/5" title={`ใบสำคัญจ่าย: ${pvRefs.join(", ")}`}>
-              ใบสำคัญจ่าย{pvRefs.length > 1 ? ` (${pvRefs.length})` : ""}
-            </Link>
-          )}
+          <RowActionMenu
+            label={`ตัวเลือกเพิ่มเติมสำหรับ ${id}`}
+            items={[
+              !isPaid && !isSample && !apPosted && !(Number(paidAmount) > 0) && (Number(vatAmount) > 0 || !(poRef && documentType !== "ExpenseClaim"))
+                ? {
+                    key: "tax-invoice",
+                    label: "รับใบกำกับภาษีซื้อ",
+                    icon: <FileCheck size={14} />,
+                    href: `/finance/purchase-tax-invoice/new?expense=${encodeURIComponent(id)}`,
+                    title: "บันทึกใบกำกับภาษีซื้อ ตั้งหนี้ตามวันที่ในใบกำกับ",
+                  }
+                : null,
+              onWhtCreate && !isPaid && !isSample && !whtId
+                ? {
+                    key: "wht",
+                    label: "ออกหนังสือรับรอง 50 ทวิ",
+                    icon: <ShieldCheck size={14} />,
+                    onClick: onWhtCreate,
+                    tone: "teal",
+                    title: "ออกหนังสือรับรองการหักภาษี ณ ที่จ่ายล่วงหน้า (หักจริงตอนจ่ายชำระ)",
+                  }
+                : null,
+              pvRefs.length > 0
+                ? {
+                    key: "pv",
+                    label: `ใบสำคัญจ่าย${pvRefs.length > 1 ? ` (${pvRefs.length})` : ""}`,
+                    icon: <ClipboardList size={14} />,
+                    href: `/finance/payments/${encodeURIComponent(pvRefs[pvRefs.length - 1])}`,
+                    title: `ใบสำคัญจ่าย: ${pvRefs.join(", ")}`,
+                  }
+                : null,
+            ]}
+          />
           {/* จ่ายเงินแล้วลบไม่ได้ ต้องยกเลิกใบสำคัญจ่ายก่อน */}
           {!(Number(paidAmount) > 0) && <SecureDeleteAction serverKind="expense" documentId={_docId || id} displayName={id} compact />}
         </div>

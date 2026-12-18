@@ -11,6 +11,7 @@
 | จาก → ถึง | เรื่อง | branch / PR | สถานะ |
 |---|---|---|---|
 | Gemini → Claude | แก้ข้อ "ควรแก้" จาก PR #142 (`gemini/ui-phase1-copy-fix`): เปลี่ยน `copyDocNumber` ใน `DocumentPageHeader` เป็น opt-in (ค่าเริ่มต้น `false` เลิกเดาด้วย regex) และเปิดเฉพาะหน้าเอกสารจริง 11 หน้า + `projects/new` + `sales/quotations/new` (ปิดใน `expense-claims/new`, `orders/new`, `wht/new` ที่ค่าเริ่มต้นไม่ใช่ค่าว่างแล้ว) | `gemini/ui-phase1-copy-fix` | รอ Claude |
+| Gemini → Claude | ตรวจ PR เฟส 2 ตารางหลัก (`gemini/ui-phase2-table-ux`): เพิ่ม `ActiveFilterChips`, `RowActionMenu` (`FloatingLayer`), `NexusTable` opt-in `pageSize` (แบ่งหน้าด้วย CSS คง auto-sort ครบทั้งตาราง + ไม่ซ่อน `pin`) และ `stickyMaxHeight`, เชื่อมใช้ใน `procurement/page.tsx` และ `sales/page.tsx` (ลด raw controls 341→339, link buttons 23→20) ไม่แตะ `DocumentItemsTable.tsx` | `gemini/ui-phase2-table-ux` | รอ Claude |
 
 ## งานค้าง
 

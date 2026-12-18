@@ -126,11 +126,10 @@
     "textarea": 0
   },
   "src/app/(authenticated)/procurement/page.tsx": {
-    "button": 3,
+    "button": 2,
     "input": 0,
     "select": 0,
-    "textarea": 0,
-    "linkButton": 3
+    "textarea": 0
   },
   "src/app/(authenticated)/procurement/suppliers/new/page.tsx": {
     "button": 5,
@@ -170,7 +169,7 @@
     "textarea": 0
   },
   "src/app/(authenticated)/sales/page.tsx": {
-    "button": 8,
+    "button": 7,
     "input": 0,
     "select": 0,
     "textarea": 0,

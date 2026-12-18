@@ -347,7 +347,7 @@ export default function FieldTechnicianApp() {
           <button className="absolute left-4 text-nexus-teal" onClick={() => (wo ? selectOrder(null) : window.history.back())}>
             {wo ? <ChevronLeft size={24} /> : <X size={24} />}
           </button>
-          <h1 className="font-semibold text-lg text-white tracking-widest">{wo ? (wo.woCode || wo.id) : 'งานช่างของฉัน'}</h1>
+          <h1 className="font-semibold text-lg text-white tracking-widest px-12 truncate max-w-full">{wo ? (wo.woCode || wo.id) : 'งานช่างของฉัน'}</h1>
           {wo && (
             <button className="absolute right-4 text-white/60 hover:text-white" onClick={() => setPrintOpen(true)} aria-label={wo.status === 'COMPLETED' ? 'พิมพ์ใบรายงานการให้บริการ' : 'พิมพ์ใบสั่งงาน'} title={wo.status === 'COMPLETED' ? 'พิมพ์ใบรายงานการให้บริการ' : 'พิมพ์ใบสั่งงาน'}>
               <Printer size={20} />

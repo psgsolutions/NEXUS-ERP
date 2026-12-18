@@ -15,6 +15,7 @@ import { TaxUnitPanel } from '@/components/shared/TaxUnitPanel';
 import { SpellHint } from '@/components/shared/SpellHint';
 import { useCustomers } from '@/hooks/useCustomers';
 import { taxIdProblem } from '@/lib/party-identity';
+import { emailProblem, phoneProblem } from '@/lib/contact-check';
 import { useInlineValidation } from '@/hooks/useMicroInteractions';
 import { FieldState } from '@/components/ui/MicroInteractions';
 import { ThaiAddressAutocomplete } from "@/components/ui/ThaiAddressAutocomplete";
@@ -56,6 +57,8 @@ export default function CustomerDataEntryPage() {
 
   const [isSaving, setIsSaving] = useState(false);
   const taxIdVal = useInlineValidation(convertThaiNumeralsToArabic(formData.taxId), taxIdProblem);
+  const phoneVal = useInlineValidation(formData.phoneNumber, phoneProblem);
+  const emailVal = useInlineValidation(formData.email, emailProblem);
   // ทุกรายการในเครือ (รวมที่ยังไม่ได้ใช้ในบริษัทนี้) — เตือนเลขผู้เสียภาษีที่มีอยู่แล้ว
   const { data: existingCustomers } = useCustomers<any>({ includeGroupOnly: true });
 
@@ -172,22 +175,28 @@ export default function CustomerDataEntryPage() {
           accent="blue"
         >
           <div className="space-y-3">
-            <FormField label="เบอร์โทรศัพท์">
-              <PillInput
-                value={formData.phoneNumber}
-                onChange={e => setFormData({...formData, phoneNumber: e.target.value})}
-                className="w-full h-8 font-mono"
-                placeholder="02-XXX-XXXX"
-              />
+            <FormField label="เบอร์โทรศัพท์" error={phoneVal.message || undefined}>
+              <FieldState state={phoneVal.state} showMessage={false}>
+                <PillInput
+                  value={formData.phoneNumber}
+                  onChange={e => setFormData({...formData, phoneNumber: e.target.value})}
+                  onBlur={phoneVal.onBlur}
+                  className="w-full h-8 font-mono"
+                  placeholder="02-XXX-XXXX"
+                />
+              </FieldState>
             </FormField>
-            <FormField label="อีเมล">
-              <PillInput
-                type="email"
-                value={formData.email}
-                onChange={e => setFormData({...formData, email: e.target.value})}
-                className="w-full h-8"
-                placeholder="example@domain.com"
-              />
+            <FormField label="อีเมล" error={emailVal.message || undefined}>
+              <FieldState state={emailVal.state} showMessage={false}>
+                <PillInput
+                  type="email"
+                  value={formData.email}
+                  onChange={e => setFormData({...formData, email: e.target.value})}
+                  onBlur={emailVal.onBlur}
+                  className="w-full h-8"
+                  placeholder="example@domain.com"
+                />
+              </FieldState>
             </FormField>
           </div>
         </FormCard>

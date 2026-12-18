@@ -11,6 +11,7 @@ import { can } from "@/lib/permissions";
 import { TaxUnitPanel } from "@/components/shared/TaxUnitPanel";
 import { useCustomers } from "@/hooks/useCustomers";
 import { taxIdProblem } from "@/lib/party-identity";
+import { emailProblem, phoneProblem } from "@/lib/contact-check";
 import { useInlineValidation } from "@/hooks/useMicroInteractions";
 import { FieldState } from "@/components/ui/MicroInteractions";
 import {
@@ -51,6 +52,8 @@ export default function CustomerDetailPage() {
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [saving, setSaving] = useState<"" | "basic" | "profile">("");
   const taxIdVal = useInlineValidation(basic?.taxId || "", taxIdProblem);
+  const phoneVal = useInlineValidation(basic?.phone || "", phoneProblem);
+  const emailVal = useInlineValidation(basic?.email || "", emailProblem);
 
   const load = useCallback(async () => {
     if (!companyId || !id) return;
@@ -183,8 +186,16 @@ export default function CustomerDetailPage() {
               <FormField label="อำเภอ/เขต"><PillInput value={basic.district} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, district: e.target.value })} className="w-full h-8" /></FormField>
               <FormField label="จังหวัด"><PillInput value={basic.province} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, province: e.target.value })} className="w-full h-8" /></FormField>
               <FormField label="รหัสไปรษณีย์"><PillInput value={basic.zipCode} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, zipCode: e.target.value })} className="w-full h-8 font-mono" /></FormField>
-              <FormField label="โทรศัพท์"><PillInput value={basic.phone} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, phone: e.target.value })} className="w-full h-8 font-mono" /></FormField>
-              <FormField label="อีเมล"><PillInput value={basic.email} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, email: e.target.value })} className="w-full h-8" /></FormField>
+              <FormField label="โทรศัพท์" error={canEditBasic ? phoneVal.message || undefined : undefined}>
+                <FieldState state={canEditBasic ? phoneVal.state : "idle"} showMessage={false}>
+                  <PillInput value={basic.phone} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, phone: e.target.value })} onBlur={phoneVal.onBlur} className="w-full h-8 font-mono" />
+                </FieldState>
+              </FormField>
+              <FormField label="อีเมล" error={canEditBasic ? emailVal.message || undefined : undefined}>
+                <FieldState state={canEditBasic ? emailVal.state : "idle"} showMessage={false}>
+                  <PillInput type="email" value={basic.email} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, email: e.target.value })} onBlur={emailVal.onBlur} className="w-full h-8" />
+                </FieldState>
+              </FormField>
               <FormField label="ผู้ติดต่อหลัก"><PillInput value={basic.contactPerson} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, contactPerson: e.target.value })} className="w-full h-8" /></FormField>
               <FormField label="วงเงินเครดิต (บาท)" tip={<InfoTip text="ใช้ตรวจตอนอนุมัติใบสั่งขาย · 0 = ไม่จำกัด" />}><PillInput inputMode="decimal" value={basic.creditLimit} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, creditLimit: e.target.value.replace(/[^\d.]/g, "") })} className="w-full h-8 text-right font-mono" /></FormField>
               <FormField label="เครดิต (วัน)"><PillInput inputMode="numeric" value={basic.creditTermDays} disabled={!canEditBasic} onChange={(e) => setBasic({ ...basic, creditTermDays: e.target.value.replace(/\D/g, "") })} className="w-full h-8 text-right font-mono" /></FormField>

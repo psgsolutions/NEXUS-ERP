@@ -16,6 +16,7 @@ import { sanitizeLines } from "@/lib/doc-totals";
  * งานหน้างาน (ช่างที่รับผิดชอบ หรือผู้มีสิทธิ์แก้ไขงาน):
  * body: { companyId, action: "checkin", woId, gps?, withoutGps? }  รอเริ่มงาน -> กำลังทำงาน
  * body: { companyId, action: "complete", woId, gps? }              ต้องเช็คอินแล้ว มีรูปหลังทำงานและลายเซ็นลูกค้า
+ * body: { companyId, action: "attach", woId, type, dataUrl }       รูปก่อน/หลังทำงาน หรือลายเซ็น (ใบงานที่ยังไม่ปิด)
  */
 
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
@@ -25,6 +26,35 @@ const cleanGps = (g: any) => {
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
   return { lat, lng, accuracy: Math.max(0, Math.round(Number(g?.accuracy) || 0)) };
 };
+
+const PHOTO_TYPES = ["before", "after", "signature"] as const;
+/** รูปที่หน้าจอย่อแล้ว (JPEG ≤ ~700KB) หรือลายเซ็น PNG · เผื่อไม่เกินขนาดเอกสาร Firestore 1 MiB */
+const MAX_DATA_URL = 900_000;
+
+/** บันทึกรูปถ่าย/ลายเซ็นหน้างานลง work_orders/{id}/attachments/{type} */
+async function attachAction(companyId: string, body: any, apiUser: { uid: string; roles: string[] }) {
+  const woId = str(body.woId, 120);
+  if (!woId || woId.includes("/")) throw new ApiAuthError(400, "ไม่พบใบสั่งงาน");
+  const type = PHOTO_TYPES.find((t) => t === body.type);
+  if (!type) throw new ApiAuthError(400, "ประเภทรูปไม่ถูกต้อง");
+  const dataUrl = typeof body.dataUrl === "string" ? body.dataUrl : "";
+  if (!/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) throw new ApiAuthError(400, "ไฟล์รูปไม่ถูกต้อง");
+  if (dataUrl.length > MAX_DATA_URL) throw new ApiAuthError(413, "รูปมีขนาดใหญ่เกินไป");
+  const ref = adminDb.doc(`companies/${companyId}/work_orders/${woId}`);
+  await adminDb.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new ApiAuthError(404, "ไม่พบใบสั่งงาน");
+    const w = snap.data()!;
+    if (w.technicianUid !== apiUser.uid && !EDIT_PERMS.some((p) => can(apiUser.roles, p as any))) throw new ApiAuthError(403, "ใบสั่งงานนี้ไม่ได้มอบหมายให้คุณ");
+    const st = String(w.status || "").toUpperCase();
+    if (st !== "ASSIGNED" && st !== "IN_PROGRESS") throw new ApiAuthError(409, "ใบสั่งงานนี้ปิดแล้ว แก้รูปไม่ได้");
+    tx.set(ref.collection("attachments").doc(type), {
+      companyId, type, dataUrl,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(), createdBy: apiUser.uid,
+    });
+  });
+  return type;
+}
 
 async function fieldAction(companyId: string, action: "checkin" | "complete", body: any, apiUser: { uid: string; roles: string[] }) {
   const woId = str(body.woId, 120);
@@ -70,6 +100,11 @@ export async function POST(request: Request) {
       const status = await fieldAction(companyId, body.action, body, apiUser);
       await auditServer.logUpdate(apiUser.uid, companyId, "WORK_ORDER", str(body.woId, 120), null, { action: body.action, status });
       return NextResponse.json({ success: true, status });
+    }
+    if (body.action === "attach") {
+      const type = await attachAction(companyId, body, apiUser);
+      await auditServer.logUpdate(apiUser.uid, companyId, "WORK_ORDER", str(body.woId, 120), null, { action: "attach", type });
+      return NextResponse.json({ success: true, type });
     }
     if (!EDIT_PERMS.some((p) => can(apiUser.roles, p as any))) throw new ApiAuthError(403, "สิทธิ์การใช้งานไม่เพียงพอ");
 

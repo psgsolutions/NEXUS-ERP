@@ -264,14 +264,16 @@ service cloud.firestore {
           // Lot สินค้า (ต้นทุนราย Lot): สร้าง/ตัดโดย stock engine เท่านั้น อ่านผ่าน /api/inventory/lots
           'stock_lots',
           // ค่าใช้จ่ายการขายของใบเสนอราคา (ค่าคอม ค่านายหน้า): /api/quotations/{id}/selling-costs เท่านั้น อ่านตรงไม่ได้
-          'quotation_selling_costs'];
+          'quotation_selling_costs',
+          // ประวัติช่องกรอก (กลางของบริษัท และแยกต่อผู้ใช้ใน subcollection fields): /api/field-history เท่านั้น อ่านตรงไม่ได้
+          'field_history', 'field_history_users'];
       }
       // ข้อมูลการเงินอ่านได้เฉพาะตำแหน่งที่เกี่ยวข้อง (ส่วนอื่นอ่านได้ทุกคนในบริษัท)
       function restrictedRead(collection) {
         return collection in ['journal_entries', 'payments', 'financialLedgers', 'tax_filing_locks', 'customer_refunds', 'payrolls', 'expenses', 'withholding_taxes', 'cheques', 'bank_reconciliations'];
       }
       function canReadCollection(collection) {
-        return !(collection in ['document_assets', 'attachments', 'request_keys', 'price_alerts', 'stock_lots', 'quotation_selling_costs']) && (!restrictedRead(collection) || (
+        return !(collection in ['document_assets', 'attachments', 'request_keys', 'price_alerts', 'stock_lots', 'quotation_selling_costs', 'field_history', 'field_history_users']) && (!restrictedRead(collection) || (
           collection == 'payrolls' ? hasRole(['ACCOUNTANT', 'EXECUTIVE', 'HR'])
           : collection in ['expenses', 'withholding_taxes'] ? hasRole(['ACCOUNTANT', 'EXECUTIVE', 'PURCHASING', 'WAREHOUSE', 'HR'])
           : financeReader()
@@ -284,10 +286,9 @@ service cloud.firestore {
       match /{collection}/{docId}/{sub}/{rest=**} {
         allow read: if inCompany(companyId) && canReadCollection(collection);
         // คำขอเปลี่ยนแปลงโครงการ: ยื่น/อนุมัติผ่าน /api/projects/change-orders เท่านั้น
-        allow write: if (inCompany(companyId) && !apiOnlyCollection(collection)
-          && !(collection == 'projects' && sub == 'change_orders'))
-          // ยกเว้นรูปถ่าย/ลายเซ็นหน้างานของใบสั่งงาน (เช็คอิน/ปิดงานผ่าน /api/service/work-orders)
-          || (inCompany(companyId) && collection == 'work_orders' && sub == 'attachments');
+        // รูปถ่าย/ลายเซ็นหน้างานของใบสั่งงาน: /api/service/work-orders (action attach) เท่านั้น
+        allow write: if inCompany(companyId) && !apiOnlyCollection(collection)
+          && !(collection == 'projects' && sub == 'change_orders');
       }
 
       // receipts / payments / payrolls / serial_numbers: อ่านได้ตามกฎด้านบน เขียนผ่าน API เท่านั้น (ตรวจยอดค้าง กลับรายการบัญชี ออกเลขที่ในทรานแซกชัน)

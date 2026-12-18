@@ -2,13 +2,14 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { arrayUnion, doc, limit, orderBy, writeBatch } from "firebase/firestore";
+import { limit, orderBy } from "firebase/firestore";
 import { Bell, CheckCheck } from "lucide-react";
 import { FloatingLayer } from "@/components/ui/FloatingLayer";
 import { cn } from "@/components/ui/Base";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
-import { db } from "@/lib/firebase-client";
+import { useBump } from "@/hooks/useMicroInteractions";
+import { apiFetch } from "@/lib/api-client";
 import { relativeTimeTh, toMillis } from "@/lib/dashboard-metrics";
 
 /**
@@ -21,7 +22,7 @@ export function NotificationBell() {
   const uid = user?.uid || "";
   const myRole = String(role || "").toUpperCase();
   const constraints = useMemo(() => [orderBy("createdAt", "desc"), limit(100)], []);
-  const { data } = useRealtimeCollection<any>(companyId ? `companies/${companyId}/notifications` : "", constraints, false);
+  const { data, loading } = useRealtimeCollection<any>(companyId ? `companies/${companyId}/notifications` : "", constraints, false);
 
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLButtonElement>(null);
@@ -44,12 +45,15 @@ export function NotificationBell() {
   }), [data, uid, myRole]);
   const isUnread = (n: any) => (Array.isArray(n.readBy) ? !n.readBy.includes(uid) : n.isRead !== true);
   const unread = mine.filter(isUnread);
+  const bumped = useBump(unread.length, !loading);
 
   const markRead = async (items: any[]) => {
     if (!companyId || !uid || !items.length) return;
-    const batch = writeBatch(db);
-    items.slice(0, 400).forEach((n) => batch.update(doc(db, `companies/${companyId}/notifications/${n.id}`), { readBy: arrayUnion(uid) }));
-    await batch.commit().catch((err) => console.error("[NOTIFICATION_READ]", err));
+    await apiFetch("/api/notifications/read", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ companyId, ids: items.slice(0, 400).map((n) => n.id) }),
+    }).catch((err) => console.error("[NOTIFICATION_READ]", err));
   };
 
   const openItem = async (n: any) => {
@@ -69,7 +73,7 @@ export function NotificationBell() {
       >
         <Bell size={17} />
         {unread.length > 0 && (
-          <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-white text-[11px] font-bold flex items-center justify-center font-mono">
+          <span className={cn("absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-white text-[11px] font-bold flex items-center justify-center font-mono", bumped && "mi-bump")}>
             {unread.length > 99 ? "99+" : unread.length}
           </span>
         )}

@@ -36,7 +36,7 @@ function SchedulePercentInput({
         {...field}
         disabled={disabled}
         placeholder="0"
-        className="h-8 pl-2 pr-5 text-[12px] text-right font-mono font-bold text-white"
+        className="h-8 pl-2 pr-6 text-[12px] text-right font-mono font-bold text-white"
       />
       <span className="absolute right-2 text-[11px] text-white/45 font-bold pointer-events-none select-none">%</span>
     </div>

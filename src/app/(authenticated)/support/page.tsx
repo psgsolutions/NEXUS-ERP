@@ -6,6 +6,7 @@ import Link from "next/link";
 import { AlertTriangle, Check, Clock, FileText, Headset, Image as ImageIcon, Inbox, Link as LinkIcon, Loader2, Phone, Plus, RefreshCw, Search, ShieldCheck, Wrench, X } from "lucide-react";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
 import { FormCard, FormField, GlassCard, NexusSearchInput, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, PillTextarea, StatusBadge, cn } from "@/components/ui/Base";
+import { CopyButton, PullToRefresh, SkeletonRows, SwipeRow } from "@/components/ui/MicroInteractions";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
@@ -80,6 +81,7 @@ export default function ServicePage() {
   };
 
   return (
+    <PullToRefresh onRefresh={load} className="h-full custom-scrollbar">
     <div className="px-6 py-4 space-y-4 max-w-[1800px] mx-auto">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -91,8 +93,19 @@ export default function ServicePage() {
         </div>
         <div className="flex items-center gap-2">
           <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={load} disabled={loading}>{loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}</PillButton>
-          <PillButton variant="glass" className="h-9 px-4 text-xs" title="ลิงก์ให้ลูกค้าแจ้งซ่อมเอง (ส่งทาง LINE/อีเมล หรือทำเป็น QR)" onClick={async () => { const url = `${window.location.origin}/portal/repair?company=${encodeURIComponent(companyId || "")}`; try { await navigator.clipboard.writeText(url); showAlert(`คัดลอกลิงก์แจ้งซ่อมสำหรับลูกค้าแล้ว
-${url}`); } catch { showAlert(url, "ลิงก์แจ้งซ่อมสำหรับลูกค้า"); } }}><LinkIcon size={14} /> ลิงก์แจ้งซ่อม</PillButton>
+          <CopyButton
+            variant="glass"
+            className="h-9 px-4 text-xs"
+            icon={<LinkIcon size={14} />}
+            label="ลิงก์แจ้งซ่อม"
+            copiedLabel="คัดลอกลิงก์แล้ว"
+            title="ลิงก์ให้ลูกค้าแจ้งซ่อมเอง (ส่งทาง LINE/อีเมล หรือทำเป็น QR)"
+            text={() => `${window.location.origin}/portal/repair?company=${encodeURIComponent(companyId || "")}`}
+            onCopied={(ok, url) => {
+              if (ok) showAlert(`คัดลอกลิงก์แจ้งซ่อมสำหรับลูกค้าแล้ว\n${url}`);
+              else showAlert(url, "ลิงก์แจ้งซ่อมสำหรับลูกค้า");
+            }}
+          />
           <Link href="/service/dispatch"><PillButton variant="glass" className="h-9 px-4 text-xs font-bold">ศูนย์จ่ายงาน</PillButton></Link>
           {canEdit && <PillButton variant="primary" className="h-9 px-5 text-xs font-bold" onClick={() => setForm({ priority: "NORMAL", category: "REPAIR", channel: "PHONE" })}><Plus size={14} className="mr-1" /> รับแจ้งซ่อม</PillButton>}
         </div>
@@ -110,16 +123,28 @@ ${url}`); } catch { showAlert(url, "ลิงก์แจ้งซ่อมส�
       {portal.length > 0 && canEdit && (
         <GlassCard className="p-4 space-y-2 border-warning/30">
           <p className="text-[14px] font-semibold text-white flex items-center gap-2"><Inbox size={16} className="text-warning" /> ลูกค้าแจ้งผ่านพอร์ทัล รอรับเรื่อง ({portal.length})</p>
-          {(showAllPortal ? portal : portal.slice(0, 5)).map((p) => (
-            <div key={p.id} className="flex items-center justify-between gap-3 text-[12px] border-t border-white/5 pt-2">
-              <span className="text-white/80 min-w-0 truncate">{fmt(p.createdAt)} · {p.customerName ? `${p.customerName} ` : ""}{p.phoneNumber}{p.serialNumber ? ` · S/N ${p.serialNumber}` : ""} · {p.symptom}</span>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                {p.hasPhoto && <PillButton variant="ghost" className="h-8 px-3 text-xs" disabled={busy} onClick={async () => { const d = await run("/api/service/tickets", { action: "portalPhoto", portalId: p.id }); if (d?.photo) setPhoto(d.photo); }}><ImageIcon size={13} /> รูป</PillButton>}
-                <PillButton variant="ghost" className="h-8 px-3 text-xs text-white/50" disabled={busy} onClick={async () => { if (await showConfirm(`ไม่รับเรื่องจากเบอร์ ${p.phoneNumber}? (เช่น แจ้งซ้ำหรือข้อความรบกวน)`)) run("/api/service/tickets", { action: "dismissPortal", portalId: p.id }); }}>ไม่รับ</PillButton>
-                <PillButton variant="glass" className="h-8 px-3 text-xs" onClick={() => setForm({ priority: "NORMAL", category: "REPAIR", channel: "PORTAL", customerName: p.customerName || "", phone: p.phoneNumber, symptom: p.symptom, serialNumber: p.serialNumber, portalId: p.id })}>รับเรื่อง</PillButton>
-              </div>
-            </div>
-          ))}
+          {(showAllPortal ? portal : portal.slice(0, 5)).map((p) => {
+            const acceptPortal = () => setForm({ priority: "NORMAL", category: "REPAIR", channel: "PORTAL", customerName: p.customerName || "", phone: p.phoneNumber, symptom: p.symptom, serialNumber: p.serialNumber, portalId: p.id });
+            const dismissPortal = async () => { if (await showConfirm(`ไม่รับเรื่องจากเบอร์ ${p.phoneNumber}? (เช่น แจ้งซ้ำหรือข้อความรบกวน)`)) run("/api/service/tickets", { action: "dismissPortal", portalId: p.id }); };
+            return (
+              <SwipeRow
+                key={p.id}
+                className="border-t border-white/5 rounded-xl"
+                contentClassName="pt-2 bg-surface-1"
+                leftAction={{ label: "รับเรื่อง", icon: <Plus size={14} />, tone: "teal", onClick: acceptPortal }}
+                rightAction={{ label: "ไม่รับ", icon: <X size={14} />, tone: "danger", disabled: busy, onClick: dismissPortal }}
+              >
+                <div className="flex items-center justify-between gap-3 text-[12px]">
+                  <span className="text-white/80 min-w-0 truncate">{fmt(p.createdAt)} · {p.customerName ? `${p.customerName} ` : ""}{p.phoneNumber}{p.serialNumber ? ` · S/N ${p.serialNumber}` : ""} · {p.symptom}</span>
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    {p.hasPhoto && <PillButton variant="ghost" className="h-8 px-3 text-xs" disabled={busy} onClick={async () => { const d = await run("/api/service/tickets", { action: "portalPhoto", portalId: p.id }); if (d?.photo) setPhoto(d.photo); }}><ImageIcon size={13} /> รูป</PillButton>}
+                    <PillButton variant="ghost" className="h-8 px-3 text-xs text-white/50" disabled={busy} onClick={dismissPortal}>ไม่รับ</PillButton>
+                    <PillButton variant="glass" className="h-8 px-3 text-xs" onClick={acceptPortal}>รับเรื่อง</PillButton>
+                  </div>
+                </div>
+              </SwipeRow>
+            );
+          })}
           {portal.length > 5 && <button type="button" onClick={() => setShowAllPortal((v) => !v)} className="text-[12px] text-nexus-teal hover:underline">{showAllPortal ? "ย่อ" : `ดูทั้งหมด ${portal.length} รายการ`}</button>}
         </GlassCard>
       )}
@@ -130,7 +155,11 @@ ${url}`); } catch { showAlert(url, "ลิงก์แจ้งซ่อมส�
 
       <GlassCard accentColor="teal" className="p-0 overflow-hidden">
         <NexusTable headers={["เลขที่", "วันที่แจ้ง", "ลูกค้า", "อาการ/เรื่อง", "ประเภท", "ความเร่งด่วน", "เวลาที่เหลือ", "ช่างผู้รับผิดชอบ", "สถานะ"]} itemCount={shown.length}>
-          {shown.length === 0 && <NexusTableRow className="cursor-default"><NexusTableCell colSpan={9} className="text-center text-[12px] text-white/40 py-10">{loading ? "กำลังโหลด…" : "ไม่มีใบแจ้งในรายการนี้"}</NexusTableCell></NexusTableRow>}
+          {loading && shown.length === 0 ? (
+            <SkeletonRows variant="table" rows={6} columns={9} />
+          ) : shown.length === 0 ? (
+            <NexusTableRow className="cursor-default"><NexusTableCell colSpan={9} className="text-center text-[12px] text-white/40 py-10">ไม่มีใบแจ้งในรายการนี้</NexusTableCell></NexusTableRow>
+          ) : null}
           {shown.map((t) => (
             <NexusTableRow key={t.ticketNo} onClick={() => setOpenNo(t.ticketNo)}>
               <NexusTableCell mono>{t.ticketNo}</NexusTableCell>
@@ -153,6 +182,7 @@ ${url}`); } catch { showAlert(url, "ลิงก์แจ้งซ่อมส�
       {ticket && !form && <TicketDrawer ticket={ticket} people={people} canEdit={canEdit} busy={busy} onClose={() => setOpenNo(null)}
         onAction={(action, extra = {}) => run(extra.url || "/api/service/tickets", { action, ticketNo: ticket.ticketNo, ...extra }, extra.msg)} />}
     </div>
+    </PullToRefresh>
   );
 }
 

@@ -1,6 +1,7 @@
 "use client";
 import React, { useState } from "react";
 import { PillButton, GlassCard, PillInput } from "@/components/ui/Base";
+import { PasswordStrengthMeter } from "@/components/ui/MicroInteractions";
 import { UserPlus, Building, Lock, Mail, User, ArrowRight, Loader2, CheckCircle2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -174,6 +175,7 @@ export default function RegisterUserPage() {
                     required
                   />
                 </div>
+                <PasswordStrengthMeter password={password} className="pt-1 px-1" />
               </div>
 
               <div className="pt-4">

@@ -59,6 +59,7 @@ import { NotificationBell } from "@/components/layout/NotificationBell";
 import { HelpButton } from "@/components/guide/HelpPanel";
 import { NavButtons } from "@/components/layout/NavButtons";
 import { OnboardingHost } from "@/components/guide/Onboarding";
+import { UndoToastHost } from "@/components/ui/MicroInteractions";
 import { FirebaseConnectionStatus } from "@/components/ui/FirebaseConnectionStatus";
 import { ConnectionStatus } from "@/components/ConnectionStatus";
 import { pageLabel, parentPage } from "@/lib/page-labels";
@@ -109,6 +110,7 @@ export default function AuthenticatedLayout({
       {user && <IdleGuard />}
       {user && <SecuritySettingsModal isOpen={isSecurityOpen} onClose={() => setIsSecurityOpen(false)} />}
       <CommandPalette />
+      <UndoToastHost />
       
       {/* [1] Sidebar — พับเหลือไอคอน (72px) · เอาเม้าวางขยายทับเนื้อหา (240px) · เอาเม้าออกพับทันที
           ข้างในกว้าง 240px ตายตัว (แค่ถูกตัดตอนพับ) → ไม่มีการจัดวางใหม่ระหว่างขยาย ลื่นและเร็ว */}

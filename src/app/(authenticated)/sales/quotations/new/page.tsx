@@ -100,6 +100,7 @@ export default function QuotationCreationPage() {
   // ใส่ลายเซ็น/ตราประทับอิเล็กทรอนิกส์ในใบเสนอราคาฉบับนี้หรือไม่ (ค่าเริ่มต้น = ใส่ตามที่ตั้งไว้)
   const [useStamp, setUseStamp] = useState(true);
   const createKey = useRef("");
+  const [savingKind, setSavingKind] = useState<"" | "draft" | "submit">("");
   // ลูกค้าใหม่ที่ระบบสร้างให้ตอนบันทึกครั้งก่อนบนหน้านี้ — บันทึกซ้ำใช้รหัสเดิม ไม่สร้างลูกค้าซ้ำ (ถ้ายังพิมพ์ชื่อเดิม)
   const createdCustomer = useRef<{ id: string; name: string } | null>(null);
   const [useSignature, setUseSignature] = useState(true);
@@ -403,6 +404,7 @@ export default function QuotationCreationPage() {
 
   // Handle Save with Multi-channel Audit Trail (Patch 11 & 12)
   const handleSave = async (isSubmit: boolean = false, sendChannel?: 'EMAIL' | 'LINE' | 'DOWNLOAD' | 'SYSTEM') => {
+    if (savingKind) return;
     if (!selectedCustomerId && !customerSearchTerm.trim()) {
       showAlert("กรุณาระบุชื่อลูกค้า", "ข้อมูลไม่ครบ", "warning");
       return;
@@ -465,6 +467,7 @@ export default function QuotationCreationPage() {
       }
     }
 
+    setSavingKind(isSubmit ? "submit" : "draft");
     try {
       const isGpBelowThreshold = summary.profitMargin < minGpPercentForAutoSend;
       let finalCustomerId = selectedCustomerId;
@@ -664,6 +667,8 @@ export default function QuotationCreationPage() {
     } catch (error: any) {
       console.error("Save error:", error);
       showAlert("เกิดข้อผิดพลาดในการบันทึกข้อมูล: " + error.message, "เกิดข้อผิดพลาด", "error");
+    } finally {
+      setSavingKind("");
     }
   };
 
@@ -693,6 +698,8 @@ export default function QuotationCreationPage() {
           {/* Save Draft Button */}
           <PillButton
             variant="glass"
+            state={savingKind === "draft" ? "pending" : "idle"}
+            disabled={!!savingKind}
             onClick={() => handleSave(false)}
             className="h-8 px-4 text-xs font-bold text-white border-white/20"
           >
@@ -703,6 +710,8 @@ export default function QuotationCreationPage() {
           {summary.profitMargin < minGpPercentForAutoSend || showCreditWarning ? (
             <PillButton
               variant="confirm"
+              state={savingKind === "submit" ? "pending" : "idle"}
+              disabled={!!savingKind}
               onClick={() => handleSave(true)}
               className="h-8 px-5 text-xs font-bold text-warning border-warning/40 bg-warning/20 hover:bg-warning/30"
             >
@@ -716,6 +725,8 @@ export default function QuotationCreationPage() {
                 trigger={
                   <PillButton
                     variant="primary"
+                    state={savingKind === "submit" ? "pending" : "idle"}
+                    disabled={!!savingKind}
                     onClick={() => setIsSendMenuOpen(!isSendMenuOpen)}
                     className="h-8 px-5 text-xs font-bold text-nexus-teal border-nexus-teal/40 flex items-center gap-1.5"
                   >
@@ -1100,19 +1111,19 @@ export default function QuotationCreationPage() {
                   className="font-semibold text-white"
                 />
               </FormField>
-              <FormField label="เงื่อนไขชำระ" className="col-span-7">
-                <ChoiceInput historyKey="sales.paymentTerms" value={paymentTerms} onChange={setPaymentTerms} options={PAYMENT_TERMS} placeholder="เลือกหรือพิมพ์เงื่อนไขชำระ" className="w-full" />
+              <FormField label="เลขอ้างอิง" className="col-span-7">
+                <PillInput
+                  type="text"
+                  value={referenceNo}
+                  onChange={(e) => setReferenceNo(e.target.value)}
+                  placeholder="เช่น PR-2026-001"
+                  className="w-full h-8 text-nexus-teal font-mono"
+                />
               </FormField>
             </div>
 
-            <FormField label="เลขอ้างอิง">
-              <PillInput
-                type="text"
-                value={referenceNo}
-                onChange={(e) => setReferenceNo(e.target.value)}
-                placeholder="เช่น PR-2026-001"
-                className="w-full h-8 text-nexus-teal font-mono"
-              />
+            <FormField label="เงื่อนไขชำระ">
+              <ChoiceInput historyKey="sales.paymentTerms" value={paymentTerms} onChange={setPaymentTerms} options={PAYMENT_TERMS} placeholder="เลือกหรือพิมพ์เงื่อนไขชำระ" className="w-full" />
             </FormField>
             <FormField label="ลายเซ็น · ตราประทับในเอกสาร" className="space-y-1">
               <div className="flex flex-wrap items-center gap-x-5 gap-y-1 min-h-8 pl-2.5" title="ใส่ลายเซ็น/ตราประทับอิเล็กทรอนิกส์ตามที่ตั้งไว้ที่ ตั้งค่า › ลายเซ็น · ตราประทับ — ไม่ติ๊ก = เว้นช่องไว้เซ็น/ประทับด้วยมือ">

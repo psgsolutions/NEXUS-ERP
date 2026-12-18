@@ -12,6 +12,8 @@ import { TaxUnitPanel } from "@/components/shared/TaxUnitPanel";
 import { SpellHint } from "@/components/shared/SpellHint";
 import { useSuppliers } from "@/hooks/useCustomers";
 import { partyDocName, taxIdProblem } from "@/lib/party-identity";
+import { useInlineValidation } from "@/hooks/useMicroInteractions";
+import { FieldState } from "@/components/ui/MicroInteractions";
 import { RecordDeleteButton } from "@/components/shared/RecordDeleteButton";
 import { SupplierProductsCard } from "@/components/shared/SupplierProductsCard";
 import { LaborRatesCard } from "@/components/shared/LaborRatesCard";
@@ -42,6 +44,7 @@ export default function SupplierDetailPage() {
   const [form, setForm] = useState<Form | null>(null);
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
+  const taxIdVal = useInlineValidation(form?.taxId || "", taxIdProblem);
 
   const post = useCallback(async (body: Record<string, any>) => {
     const res = await apiFetch("/api/master-data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId, ...body }) });
@@ -129,7 +132,11 @@ export default function SupplierDetailPage() {
                 {input("name")}
                 <SpellHint value={form.name} onFix={(v) => set({ name: v })} />
               </FormField>
-              <FormField label="เลขประจำตัวผู้เสียภาษี">{input("taxId", "font-mono")}</FormField>
+              <FormField label="เลขประจำตัวผู้เสียภาษี" error={taxIdVal.message || undefined}>
+                <FieldState state={canEdit ? taxIdVal.state : "idle"} showMessage={false}>
+                  <PillInput value={form.taxId} disabled={!canEdit} onChange={(e) => set({ taxId: e.target.value })} onBlur={taxIdVal.onBlur} className="w-full h-8 font-mono" />
+                </FieldState>
+              </FormField>
               <FormField label="รหัสสาขา" tip={<InfoTip text="สำนักงานใหญ่ = 00000 · ใช้บนหนังสือรับรองหัก ณ ที่จ่าย" />}>{input("branchCode", "font-mono")}</FormField>
               <div className="md:col-span-2 xl:col-span-4">
                 <TaxUnitPanel records={allSuppliers || []} taxId={form.taxId} branchCode={form.branchCode} unitName={form.unitName} taxInvoiceName={form.taxInvoiceName} baseName={form.name} exceptId={id} hrefOf={(sid) => `/procurement/suppliers/${sid}`} disabled={!canEdit} onChange={(v) => set(v)} />

@@ -4,6 +4,7 @@ import { adminDb } from "@/lib/firebase-admin";
 import { DEFAULT_VAT_RATE, fromSatang, roundBaht, toSatang, vatOf, whtOf } from "@/lib/money";
 import { canWriteBackToProductMaster } from "@/lib/erp-logic";
 import { quotationSummary } from "@/lib/quotation-calc";
+import { lineAmounts, lineDiscountTypeOf } from "@/lib/line-amounts";
 import { notifyInTx } from "@/lib/notifications.server";
 import { ENGINEER_QUOTATION_LIMIT, quotationApprovalLimit } from "@/lib/permissions";
 import { normalizeAccountCode } from "./chart-of-accounts";
@@ -39,10 +40,11 @@ export function normalizeLines(raw: any): Record<string, any>[] {
     const unitPrice = num(l.unitPrice);
     const costPrice = num(l.costPrice);
     const isHeader = l.itemType === "GROUP_HEADER";
-    const gross = qty * unitPrice;
-    const discountType = l.discountType === "AMOUNT" ? "AMOUNT" : "PERCENT";
+    const discountType = lineDiscountTypeOf(l.discountType);
     const discountValue = num(l.discountValue);
-    const discountAmount = isHeader ? 0 : r2(Math.min(gross, discountType === "PERCENT" ? gross * (discountValue / 100) : discountValue));
+    // สูตรเดียวกับหน้าจอ (line-amounts.ts): สตางค์ ส่วนลดไม่ติดลบและไม่เกินยอดบรรทัด
+    const amounts = lineAmounts({ qty, price: unitPrice, itemType: l.itemType, discountType, discountValue });
+    const discountAmount = amounts.discount;
     const whtRate = num(l.whtRate);
     return {
       sequence: i + 1,
@@ -62,12 +64,12 @@ export function normalizeLines(raw: any): Record<string, any>[] {
       discountValue,
       discountAmount,
       whtRate,
-      lineTotal: isHeader ? 0 : r2(Math.max(0, gross - discountAmount)),
+      lineTotal: amounts.net,
       isVatable: true,
       whtApplicable: whtRate > 0,
       glAccountId: normalizeAccountCode(str(l.glAccountId || "4111-00", 20)),
       isOptional: !!l.isOptional,
-      margin: r2(unitPrice - costPrice),
+      margin: fromSatang(toSatang(unitPrice) - toSatang(costPrice)),
       // สูตรงานบริการ (วัสดุต่อหน่วย + ค่าแรง) — ตัดวัสดุตอนส่งของ/เบิกงาน
       recipe: isHeader ? null : normalizeRecipe(l.recipe),
       // BOM: ราคาต่อจุดปรับเอง (กรอกระยะใหม่ไม่ทับราคา) · บรรทัดส่วนต่างการปัดเศษทั้งงาน

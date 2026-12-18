@@ -21,6 +21,7 @@ import {
   Zap,
 } from "lucide-react";
 import { PillButton, MasterMetricCard, cn, GlassCard } from "@/components/ui/Base";
+import { Skeleton, SkeletonRows } from "@/components/ui/MicroInteractions";
 import { RevenueExpenseChart } from "@/components/dashboard/RevenueExpenseChart";
 import { useAuth } from "@/context/AuthContext";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
@@ -39,6 +40,7 @@ import {
   PROJECT_STATUS_LABEL,
   relativeTimeTh,
   type ActivityKind,
+  sumCounts,
 } from "@/lib/dashboard-metrics";
 import Link from "next/link";
 import { quotationStage } from "@/lib/quotation-status";
@@ -113,7 +115,7 @@ export default function DashboardPage() {
     return rows.filter((r) => r.show);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [purchaseRequests, purchaseOrders, quotations, journals, workOrders, salesOrders, payables, advances, roles]);
-  const pendingTotal = pending.reduce((s, p) => s + p.total, 0);
+  const pendingTotal = sumCounts(pending, (p) => p.total);
 
   // เรื่องที่ควรดำเนินการก่อน (เรียงตามความเร่งด่วน)
   const attention = useMemo(() => {
@@ -288,9 +290,13 @@ export default function DashboardPage() {
               <h3 className={cn("text-[12px] font-medium uppercase tracking-[0.15em] mb-1", attention.length > 0 ? "text-warning" : "text-nexus-teal")}>
                 สิ่งที่ต้องดำเนินการ{attention.length > 1 ? ` (${attention.length} เรื่อง)` : ""}
               </h3>
-              <p className="text-[15px] font-bold text-white leading-relaxed">
-                {productsLoading ? "กำลังตรวจสอบข้อมูล…" : attention.length > 0 ? attention[0].text : "ไม่มีเรื่องเร่งด่วนในส่วนงานของคุณ"}
-              </p>
+              {productsLoading ? (
+                <Skeleton className="h-5 w-56 my-0.5" />
+              ) : (
+                <p className="text-[15px] font-bold text-white leading-relaxed">
+                  {attention.length > 0 ? attention[0].text : "ไม่มีเรื่องเร่งด่วนในส่วนงานของคุณ"}
+                </p>
+              )}
               {attention.length > 1 && (
                 <ul className="mt-1 space-y-0.5">
                   {attention.slice(1).map((a, i) => (
@@ -368,6 +374,7 @@ export default function DashboardPage() {
                 <span className="text-xs font-bold text-white/40">{lowStock.length} รายการ</span>
               </div>
               <div className="space-y-2">
+                {productsLoading && lowStock.length === 0 && <SkeletonRows rows={3} columns={2} />}
                 {!productsLoading && lowStock.length === 0 && (
                   <p className="text-[12px] text-white/40 py-6 text-center">สต็อกทุกรายการอยู่เหนือจุดสั่งซื้อ</p>
                 )}
@@ -395,6 +402,7 @@ export default function DashboardPage() {
             </div>
 
             <div className="flex-1">
+              {logsLoading && feed.length === 0 && <SkeletonRows rows={5} columns={2} className="p-4" />}
               {!logsLoading && feed.length === 0 && <p className="text-[12px] text-white/40 py-10 text-center">ยังไม่มีบันทึกกิจกรรม</p>}
               {feed.map((f) => (
                 <TacticalLogItem key={f.id} kind={f.kind} msg={f.message} time={relativeTimeTh(f.atMs)} />

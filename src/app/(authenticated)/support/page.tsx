@@ -7,6 +7,8 @@ import { AlertTriangle, Check, Clock, FileText, Headset, Image as ImageIcon, Inb
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
 import { FormCard, FormField, GlassCard, NexusSearchInput, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, PillTextarea, StatusBadge, cn } from "@/components/ui/Base";
 import { CopyButton, PullToRefresh, SkeletonRows, SwipeRow } from "@/components/ui/MicroInteractions";
+import { useUndoHidden } from "@/hooks/useMicroInteractions";
+import { undoQueue } from "@/lib/micro-interactions";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
@@ -33,10 +35,12 @@ function Sla({ t }: { t: any }) {
 
 export default function ServicePage() {
   const { companyId, roles } = useAuth();
-  const { showAlert, showConfirm } = useSystemDialog();
+  const { showAlert } = useSystemDialog();
   const canEdit = canAny(roles, ["sales:edit", "projects:edit", "inventory:edit", "projects:approve"]);
   const [tickets, setTickets] = useState<any[]>([]);
-  const [portal, setPortal] = useState<any[]>([]);
+  const [rawPortal, setPortal] = useState<any[]>([]);
+  const hiddenUndo = useUndoHidden();
+  const portal = useMemo(() => rawPortal.filter((p) => !hiddenUndo.has(`portal:${p.id}`)), [rawPortal, hiddenUndo]);
   const [people, setPeople] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<Filter>("open");
@@ -125,7 +129,15 @@ export default function ServicePage() {
           <p className="text-[14px] font-semibold text-white flex items-center gap-2"><Inbox size={16} className="text-warning" /> ลูกค้าแจ้งผ่านพอร์ทัล รอรับเรื่อง ({portal.length})</p>
           {(showAllPortal ? portal : portal.slice(0, 5)).map((p) => {
             const acceptPortal = () => setForm({ priority: "NORMAL", category: "REPAIR", channel: "PORTAL", customerName: p.customerName || "", phone: p.phoneNumber, symptom: p.symptom, serialNumber: p.serialNumber, portalId: p.id });
-            const dismissPortal = async () => { if (await showConfirm(`ไม่รับเรื่องจากเบอร์ ${p.phoneNumber}? (เช่น แจ้งซ้ำหรือข้อความรบกวน)`)) run("/api/service/tickets", { action: "dismissPortal", portalId: p.id }); };
+            const dismissPortal = () => {
+              undoQueue.push(`ไม่รับเรื่องจากเบอร์ ${p.phoneNumber || "-"}`, {
+                key: `portal:${p.id}`,
+                commit: async () => {
+                  await call("/api/service/tickets", { action: "dismissPortal", portalId: p.id });
+                  setPortal((prev) => prev.filter((x) => x.id !== p.id));
+                },
+              });
+            };
             return (
               <SwipeRow
                 key={p.id}

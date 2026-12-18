@@ -12,6 +12,7 @@ import { TaxUnitPanel } from "@/components/shared/TaxUnitPanel";
 import { SpellHint } from "@/components/shared/SpellHint";
 import { useSuppliers } from "@/hooks/useCustomers";
 import { partyDocName, taxIdProblem } from "@/lib/party-identity";
+import { emailProblem, phoneProblem } from "@/lib/contact-check";
 import { useInlineValidation } from "@/hooks/useMicroInteractions";
 import { FieldState } from "@/components/ui/MicroInteractions";
 import { RecordDeleteButton } from "@/components/shared/RecordDeleteButton";
@@ -45,6 +46,8 @@ export default function SupplierDetailPage() {
   const [msg, setMsg] = useState<{ text: string; error?: boolean } | null>(null);
   const [saving, setSaving] = useState(false);
   const taxIdVal = useInlineValidation(form?.taxId || "", taxIdProblem);
+  const phoneVal = useInlineValidation(form?.phone || "", phoneProblem);
+  const emailVal = useInlineValidation(form?.email || "", emailProblem);
 
   const post = useCallback(async (body: Record<string, any>) => {
     const res = await apiFetch("/api/master-data", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ companyId, ...body }) });
@@ -161,8 +164,16 @@ export default function SupplierDetailPage() {
               <FormField label="อำเภอ/เขต">{input("district")}</FormField>
               <FormField label="จังหวัด">{input("province")}</FormField>
               <FormField label="รหัสไปรษณีย์">{input("zipCode", "font-mono")}</FormField>
-              <FormField label="โทรศัพท์">{input("phone", "font-mono")}</FormField>
-              <FormField label="อีเมล">{input("email")}</FormField>
+              <FormField label="โทรศัพท์" error={canEdit ? phoneVal.message || undefined : undefined}>
+                <FieldState state={canEdit ? phoneVal.state : "idle"} showMessage={false}>
+                  <PillInput value={form.phone} disabled={!canEdit} onChange={(e) => set({ phone: e.target.value })} onBlur={phoneVal.onBlur} className="w-full h-8 font-mono" />
+                </FieldState>
+              </FormField>
+              <FormField label="อีเมล" error={canEdit ? emailVal.message || undefined : undefined}>
+                <FieldState state={canEdit ? emailVal.state : "idle"} showMessage={false}>
+                  <PillInput type="email" value={form.email} disabled={!canEdit} onChange={(e) => set({ email: e.target.value })} onBlur={emailVal.onBlur} className="w-full h-8" />
+                </FieldState>
+              </FormField>
               <FormField label="ธนาคาร"><ChoiceInput historyKey="finance.bankName" value={form.bankName} onChange={(v) => set({ bankName: v })} options={THAI_BANKS} disabled={!canEdit} placeholder="เลือกหรือพิมพ์ชื่อธนาคาร" className="w-full" /></FormField>
               <FormField label="เลขที่บัญชี">{input("bankAccount", "font-mono")}</FormField>
               <FormField label="ชื่อบัญชี" className="md:col-span-2">{input("bankAccountName")}</FormField>

@@ -188,7 +188,7 @@ export default function SalesPage() {
   const [listLimit, setListLimit] = useState(PAGE);
   const {
     quotations: quotationsList, orders: ordersList, invoices: invoicesList, billingNotes: billingList, receipts: receiptsList,
-    cndn: cndnList, opportunities: opportunitiesList, truncated, loadErrors,
+    cndn: cndnList, opportunities: opportunitiesList, loading: listsLoading, truncated, loadErrors,
   } = useSalesLists(companyId, timezone, listLimit);
 
   useEffect(() => {
@@ -541,7 +541,11 @@ export default function SalesPage() {
                 )}
 
                 {activeTab === "opportunities" && (
-                  <OpportunityScorer leads={opportunitiesList.filter(l => (l.customerName || "").toLowerCase().includes(searchQuery.toLowerCase()))} />
+                  listsLoading.opportunities && opportunitiesList.length === 0 ? (
+                    <SkeletonRows rows={4} columns={3} className="p-2" />
+                  ) : (
+                    <OpportunityScorer leads={opportunitiesList.filter(l => (l.customerName || "").toLowerCase().includes(searchQuery.toLowerCase()))} />
+                  )
                 )}
 
                 {activeTab === "quotations" && (
@@ -566,7 +570,9 @@ export default function SalesPage() {
                     <NexusTable
                       headers={["เลขที่ใบเสนอราคา", "ลูกค้า", "ชื่อโครงการ", "ยืนราคาถึง", "มูลค่าสุทธิ", "สถานะ", "จัดการ"]}
                     >
-                      {filteredQuotations.length === 0 && (
+                      {listsLoading.quotations && filteredQuotations.length === 0 ? (
+                        <SkeletonRows variant="table" rows={6} columns={7} />
+                      ) : filteredQuotations.length === 0 ? (
                         <EmptyTableRow
                           colSpan={7}
                           icon={<FileText size={20} />}
@@ -579,23 +585,24 @@ export default function SalesPage() {
                           actionIcon={<FileText size={14} />}
                           onAction={() => { setSelectedItem(null); router.push("/sales/quotations/new"); }}
                         />
+                      ) : (
+                        filteredQuotations.map(q => (
+                          <QuotationRow
+                            key={q.docId}
+                            docId={q.docId}
+                            id={q.id}
+                            customer={q.customer}
+                            title={q.title}
+                            value={q.value}
+                            stage={q.stage}
+                            validUntil={q.validUntil}
+                            canDelete={q.canDelete}
+                            companyId={companyId || ""}
+                            onClick={() => setSelectedItem(q)}
+                            onDuplicate={() => duplicateQuotation(q.docId)}
+                          />
+                        ))
                       )}
-                      {filteredQuotations.map(q => (
-                        <QuotationRow
-                          key={q.docId}
-                          docId={q.docId}
-                          id={q.id}
-                          customer={q.customer}
-                          title={q.title}
-                          value={q.value}
-                          stage={q.stage}
-                          validUntil={q.validUntil}
-                          canDelete={q.canDelete}
-                          companyId={companyId || ""}
-                          onClick={() => setSelectedItem(q)}
-                          onDuplicate={() => duplicateQuotation(q.docId)}
-                        />
-                      ))}
                     </NexusTable>
                   </div>
                 )}
@@ -605,7 +612,9 @@ export default function SalesPage() {
                     <NexusTable
                       headers={["เลขที่ใบสั่งขาย", "ลูกค้า", "สืบหน้าจากงาน", "ยอดรวม", "สถานะ", "จัดการ"]}
                     >
-                      {filteredOrders.length === 0 ? (
+                      {listsLoading.orders && filteredOrders.length === 0 ? (
+                        <SkeletonRows variant="table" rows={6} columns={6} />
+                      ) : filteredOrders.length === 0 ? (
                         <EmptyTableRow
                           colSpan={6}
                           icon={<ClipboardList size={20} />}
@@ -671,7 +680,9 @@ export default function SalesPage() {
                     <NexusTable
                       headers={["เลขที่ใบแจ้งหนี้", "อ้างอิง SO", "ลูกค้า", "วันที่ออก", "ครบกำหนด", "ยอดรวม", "สถานะ", "จัดการ"]}
                     >
-                      {filteredInvoices.length === 0 ? (
+                      {listsLoading.invoices && filteredInvoices.length === 0 ? (
+                        <SkeletonRows variant="table" rows={6} columns={8} />
+                      ) : filteredInvoices.length === 0 ? (
                         <EmptyTableRow
                           colSpan={8}
                           icon={<Receipt size={20} />}
@@ -713,7 +724,9 @@ export default function SalesPage() {
                     <NexusTable
                       headers={["เลขที่ใบวางบิล", "ลูกค้า", "วันที่ออก", "นัดรับชำระ", "ยอดรวม", "สถานะ", "จัดการ"]}
                     >
-                      {filteredBilling.length === 0 ? (
+                      {listsLoading.billingNotes && filteredBilling.length === 0 ? (
+                        <SkeletonRows variant="table" rows={6} columns={7} />
+                      ) : filteredBilling.length === 0 ? (
                         <EmptyTableRow
                           colSpan={7}
                           icon={<FileText size={20} />}
@@ -765,7 +778,9 @@ export default function SalesPage() {
                     <NexusTable
                       headers={["เลขที่เอกสาร", "ลูกค้า", "ประเภท", "อ้างอิงใบกำกับ", "วันที่ออก", "ยอดรวม", "สถานะ", ""]}
                     >
-                      {filteredCndn.length === 0 ? (
+                      {listsLoading.cndn && filteredCndn.length === 0 ? (
+                        <SkeletonRows variant="table" rows={6} columns={8} />
+                      ) : filteredCndn.length === 0 ? (
                         <EmptyTableRow
                           colSpan={8}
                           icon={<Receipt size={20} />}
@@ -805,7 +820,9 @@ export default function SalesPage() {
                     <NexusTable
                       headers={["เลขที่ใบเสร็จ", "อ้างอิง INV", "ลูกค้า", "วันที่รับชำระ", "ยอดรวม", "สถานะ", "จัดการ"]}
                     >
-                      {filteredReceipts.length === 0 ? (
+                      {listsLoading.receipts && filteredReceipts.length === 0 ? (
+                        <SkeletonRows variant="table" rows={6} columns={7} />
+                      ) : filteredReceipts.length === 0 ? (
                         <EmptyTableRow
                           colSpan={7}
                           icon={<Landmark size={20} />}

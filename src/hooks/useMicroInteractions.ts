@@ -127,6 +127,12 @@ export function useUndoItems() {
   return useSyncExternalStore(undoQueue.subscribe, undoQueue.snapshot, () => NO_ITEMS);
 }
 
+const NO_KEYS: ReadonlySet<string> = new Set();
+/** key ของรายการที่กำลังรอหรือส่งแล้วจาก undoQueue.push(..., { key }) · หน้าจอกรองออก: list.filter((x) => !hidden.has(`portal:${x.id}`)) */
+export function useUndoHidden(): ReadonlySet<string> {
+  return useSyncExternalStore(undoQueue.subscribe, undoQueue.hidden, () => NO_KEYS);
+}
+
 /** ปัดแถวบนจอสัมผัสเพื่อเปิดปุ่ม (ไม่สั่งงานเอง) · ต้องมีปุ่มเดียวกันให้กดแบบปกติด้วยเสมอ · ตัวแถวใส่ style touch-action: pan-y */
 export function useSwipeActions(sides: { left: boolean; right: boolean }) {
   const [offset, setOffset] = useState(0);

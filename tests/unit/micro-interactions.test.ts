@@ -54,6 +54,22 @@ describe("เลิกทำ", () => {
     expect(undo).toHaveBeenCalledTimes(1);
     expect(err).toHaveBeenCalledWith("ไม่มีสิทธิ์");
   });
+  it("key ซ่อนจนกว่าจะเลิกทำหรือส่งไม่สำเร็จ · ส่งสำเร็จซ่อนต่อ · สั่งซ้ำไม่ได้", async () => {
+    const q = createUndoQueue(), commit = vi.fn();
+    const a = q.push("ก", { key: "p:1", commit }, 1000);
+    expect(q.push("ก ซ้ำ", { key: "p:1", commit }, 1000)).toBe(-1);
+    expect([q.hidden().has("p:1"), q.hidden() === q.hidden(), q.snapshot().length]).toEqual([true, true, 1]);
+    q.undo(a);
+    expect(q.hidden().size).toBe(0);
+    q.push("ก", { key: "p:1", commit }, 1000);
+    q.push("ข", { key: "p:2", commit: () => Promise.reject(new Error("รับเรื่องแล้ว")) }, 1000);
+    const seen: number[] = [];
+    q.subscribe(() => seen.push(q.hidden().size));
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(commit).toHaveBeenCalledTimes(1);
+    expect([...q.hidden()]).toEqual(["p:1"]);
+    expect(seen.at(-1)).toBe(1);
+  });
 });
 
 describe("แสดงผลทันที", () => {

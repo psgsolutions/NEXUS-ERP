@@ -73,6 +73,7 @@ import { FieldHistory } from "@/components/ui/FieldHistory";
 import { productBaseUnit, productUnitChain, unitPrice, unitsEnabled } from "@/lib/product-units";
 import { priceToBase, priceToMain, productMainUnit, saleTiersToMain } from "@/lib/main-unit-price";
 import { packsToBase, stockText, wholeUnitFor } from "@/lib/stock-packs";
+import { onHandText } from "@/lib/stock-pieces";
 import { refCostUnitLabel } from "@/lib/ref-prices";
 import { grossMarginPct } from "@/lib/line-amounts";
 
@@ -276,7 +277,8 @@ export default function ProductDetailPage() {
     return errs;
   }, [minStockBase, reorderPointBase, maxStockBase]);
 
-  const onHandSt = useMemo(() => stockText(product, form.onHand, settings.locale), [product, form.onHand, settings.locale]);
+  const onHandSt = useMemo(() => onHandText(product, settings.locale), [product, settings.locale]);
+  const onHandTip = onHandSt.baseText ? `${onHandSt.text} (${onHandSt.baseText})` : onHandSt.text;
   const reservedSt = useMemo(() => stockText(product, form.reserved, settings.locale), [product, form.reserved, settings.locale]);
   const availableSt = useMemo(
     () => stockText(product, Math.max(0, form.onHand - form.reserved), settings.locale),
@@ -519,13 +521,14 @@ export default function ProductDetailPage() {
               neon="shadow-neon-teal"
             />
           ) : (
-            <div title={onHandSt.baseText ?? undefined}>
+            <div className="min-w-0" title={onHandTip}>
               <MasterMetricCard
                 icon={<Package size={20} />}
                 label="คงเหลือในคลัง"
                 value={onHandSt.text}
                 color="text-nexus-teal"
                 neon="shadow-neon-teal"
+                className={onHandSt.offcuts.length ? "[&_.mono-numbers]:truncate [&_.mono-numbers]:text-base [&_.mono-numbers]:2xl:text-lg [&_.mono-numbers]:leading-normal" : undefined}
               />
             </div>
           )}
@@ -784,7 +787,7 @@ export default function ProductDetailPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
               {/* ยอดคงเหลือ/ยอดจองเปลี่ยนผ่านการรับสินค้า เบิก หรือจองตามใบสั่งขายเท่านั้น (ไม่ให้แก้ตรง) */}
               <FormField label="ระดับสต็อกปัจจุบัน" hint={onHandSt.baseText ? `รวม ${onHandSt.baseText}` : undefined}>
-                <ReadonlyFieldValue mono className="text-nexus-teal" title={onHandSt.baseText ?? undefined}>
+                <ReadonlyFieldValue mono className="text-nexus-teal" title={onHandTip}>
                   {onHandSt.text}
                 </ReadonlyFieldValue>
               </FormField>
@@ -1080,9 +1083,9 @@ export default function ProductDetailPage() {
         {isService ? (
           <p className="pt-2 border-t border-white/5 text-[12px] text-white/55" data-service-no-stock>งานบริการไม่ต้องมีสต็อก ใส่จำนวนในใบเสนอราคาได้เลย ระบบคิดต้นทุนและตัดวัสดุตามสูตรด้านล่างให้</p>
         ) : <div className="grid grid-cols-2 gap-3 pt-2 border-t border-white/5">
-          <div className="p-3 rounded-xl bg-nexus-teal/5 border border-nexus-teal/10 text-center min-w-0" title={onHandSt.baseText ?? undefined}>
+          <div className="p-3 rounded-xl bg-nexus-teal/5 border border-nexus-teal/10 text-center min-w-0" title={onHandTip}>
             <span className="text-[11px] font-semibold text-white/45 block">คงเหลือในคลัง</span>
-            <span className="text-base font-bold text-nexus-teal mt-1 block mono-numbers break-words">{onHandSt.text}</span>
+            <span className={cn("font-bold text-nexus-teal mt-1 block mono-numbers break-words line-clamp-3", onHandSt.offcuts.length ? "text-xs leading-relaxed" : "text-base")}>{onHandSt.text}</span>
             {onHandSt.baseText && (
               <span className="text-[11px] text-white/45 block truncate mono-numbers" title={onHandSt.baseText}>{onHandSt.baseText}</span>
             )}
@@ -1108,7 +1111,7 @@ export default function ProductDetailPage() {
       {/* ราคาทุนแต่ละล็อตที่รับเข้า เทียบต้นทุนเฉลี่ย */}
       {companyId && String((product as any).itemType || "").toUpperCase() === "SERVICE"
         ? <div id="service-recipe" className="scroll-mt-4"><ServiceRecipeCard companyId={companyId} product={product} canEdit={can(roles, "inventory:edit")} /></div>
-        : companyId && <><ProductLotsCard companyId={companyId} productId={productId} unit={unitLabel} /><ProductCostHistory companyId={companyId} productId={productId} /></>}
+        : companyId && <><ProductLotsCard companyId={companyId} productId={productId} unit={unitLabel} mainUnit={isMultiUnit ? mainUnit.unit : undefined} /><ProductCostHistory companyId={companyId} productId={productId} /></>}
 
       {/* Actions Card */}
       <FormCard title="การดำเนินการด่วน" cleanForm={false}>

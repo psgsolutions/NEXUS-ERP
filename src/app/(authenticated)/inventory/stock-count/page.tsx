@@ -16,6 +16,8 @@ import { productBaseUnit, productUnitChain, unitsEnabled, type UnitLevel } from 
 import { productMainUnit } from "@/lib/main-unit-price";
 import { countDiffValue } from "@/lib/stock-status";
 import { packsToBase, splitPacks, stockText } from "@/lib/stock-packs";
+import { onHandText, piecePackSize, type PiecePick } from "@/lib/stock-pieces";
+import { LotPicker, type OpenLotView } from "@/components/inventory/LotPicker";
 
 /**
  * ตรวจนับสต็อก: กรอกจำนวนที่นับได้ เทียบยอดในระบบ แล้วบันทึกปรับสต็อกตามผลต่าง
@@ -40,6 +42,7 @@ type StockCountItem = {
   chain: UnitLevel[];
   mainUnit: string;
   packUnits: string[];
+  pieceTrack: boolean;
   onHand: number;
   wac: number;
 };
@@ -94,6 +97,10 @@ export default function StockCountPage() {
   const [note, setNote] = useState("");
   const [saving, setSaving] = useState(false);
   const [history, setHistory] = useState<CountRow[]>([]);
+  const [lotPicks, setLotPicks] = useState<Record<string, PiecePick[]>>({});
+  const [lotsByProduct, setLotsByProduct] = useState<Record<string, OpenLotView[]>>({});
+  const [loadingLotsId, setLoadingLotsId] = useState("");
+  const [openLotRowId, setOpenLotRowId] = useState("");
   const money = (n: number) => formatAmount(n || 0, settings.locale);
 
   const loadHistory = useCallback(async () => {
@@ -125,6 +132,7 @@ export default function StockCountPage() {
         chain,
         mainUnit: main.unit,
         packUnits,
+        pieceTrack: piecePackSize(p) > 0,
         onHand: Number(p.stockStatus?.onHand ?? 0),
         wac: Number(p.pricing?.costWAC ?? p.costPrice ?? 0) || 0,
       };
@@ -156,7 +164,40 @@ export default function StockCountPage() {
   };
   const { shortValue, overValue } = countDiffValue(enteredValid.map((p) => ({ diff: diffOf(p)!, unitCost: p.wac })));
 
+  const clearPicks = (productId: string) => {
+    setLotPicks((prev) => {
+      if (!prev[productId]?.length) return prev;
+      const next = { ...prev };
+      delete next[productId];
+      return next;
+    });
+  };
+
+  const toggleShortageLots = async (productId: string) => {
+    if (openLotRowId === productId) {
+      setOpenLotRowId("");
+      return;
+    }
+    setOpenLotRowId(productId);
+    if (!companyId || lotsByProduct[productId]) return;
+    setLoadingLotsId(productId);
+    try {
+      const res = await apiFetch("/api/inventory/lots", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ companyId, action: "open", productId }),
+      });
+      const d = await res.json().catch(() => ({}));
+      setLotsByProduct((prev) => ({ ...prev, [productId]: d.success ? d.lots || [] : [] }));
+    } catch {
+      setLotsByProduct((prev) => ({ ...prev, [productId]: [] }));
+    } finally {
+      setLoadingLotsId((cur) => (cur === productId ? "" : cur));
+    }
+  };
+
   const setCount = (p: StockCountItem, v: string) => {
+    clearPicks(p.id);
     setCounted((m) => {
       const n = { ...m };
       if (v.trim() === "") delete n[p.id];
@@ -167,6 +208,7 @@ export default function StockCountPage() {
   };
 
   const setCountPack = (p: StockCountItem, unit: string, v: string) => {
+    clearPicks(p.id);
     setCounted((m) => {
       const n = { ...m };
       const nextPacks = { ...(m[p.id]?.packs || {}) };
@@ -179,6 +221,7 @@ export default function StockCountPage() {
   };
 
   const fillFromBook = (p: StockCountItem) => {
+    clearPicks(p.id);
     const book = counted[p.id]?.book ?? p.onHand;
     setCounted((m) => ({
       ...m,
@@ -194,7 +237,7 @@ export default function StockCountPage() {
       return;
     }
     if (!enteredValid.length) return;
-    const lines: { productId: string; counted: number; book: number }[] = [];
+    const lines: { productId: string; counted: number; book: number; lots?: PiecePick[] }[] = [];
     for (const p of enteredValid) {
       const c = counted[p.id];
       const ev = evalById.get(p.id);
@@ -202,7 +245,9 @@ export default function StockCountPage() {
         showAlert(`จำนวนนับของ "${p.name}" ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง`, "ข้อมูลไม่ถูกต้อง", "error");
         return;
       }
-      lines.push({ productId: p.id, counted: ev.baseQty, book: c.book });
+      const d = ev.baseQty - c.book;
+      const picks = d < 0 ? lotPicks[p.id] : undefined;
+      lines.push({ productId: p.id, counted: ev.baseQty, book: c.book, ...(picks?.length ? { lots: picks } : {}) });
     }
     const diffs = enteredValid.filter((p) => diffOf(p) !== 0).length;
     if (!(await showConfirm(`บันทึกผลตรวจนับ ${enteredValid.length} รายการ (มีผลต่าง ${diffs} รายการ)?\nสินค้าขาด ${money(shortValue)} บาท · เกิน ${money(overValue)} บาท\nระบบจะปรับสต็อกและบันทึกบัญชีผลต่างรอฝ่ายบัญชีอนุมัติ`))) return;
@@ -213,7 +258,7 @@ export default function StockCountPage() {
       }) });
       const d = await res.json();
       if (!res.ok || !d.success) throw new Error(d.error || "บันทึกไม่สำเร็จ");
-      setCounted({}); setNote("");
+      setCounted({}); setNote(""); setLotPicks({}); setOpenLotRowId(""); setLotsByProduct({});
       showAlert(`บันทึกใบตรวจนับ ${d.id} แล้ว ปรับสต็อก ${d.diffLines} รายการ`);
       loadHistory();
     } catch (e: any) { showAlert(e.message, "บันทึกไม่สำเร็จ", "error"); } finally { setSaving(false); }
@@ -256,97 +301,142 @@ export default function StockCountPage() {
                 const ev = evalById.get(p.id);
                 const d = diffOf(p);
                 const bookVal = c ? c.book : p.onHand;
-                const bookSt = stockText(p.raw, bookVal, settings.locale);
-                const latestSt = stockText(p.raw, p.onHand, settings.locale);
                 const bookChanged = Boolean(c && c.book !== p.onHand);
+                const latestSt = onHandText(p.raw, settings.locale);
+                const bookSt = bookChanged ? stockText(p.raw, bookVal, settings.locale) : latestSt;
+                const bookTip = bookSt.baseText ? `${bookSt.text} (${bookSt.baseText})` : bookSt.text;
                 const diffSt = d !== null ? stockText(p.raw, d, settings.locale) : null;
                 const diffLabel = d === null ? "-" : d > 0 ? `+${diffSt!.text}` : diffSt!.text;
                 const rowError = ev?.state === "invalid" ? ev.error : undefined;
+                const showShortagePick = p.pieceTrack && d !== null && d < 0;
+                const picksCount = lotPicks[p.id]?.length || 0;
+                const isLotOpen = showShortagePick && openLotRowId === p.id;
                 return (
-                  <NexusTableRow key={p.id} className="cursor-default">
-                    <NexusTableCell mono>{p.sku || "-"}</NexusTableCell>
-                    <NexusTableCell title={p.name}>{p.name}</NexusTableCell>
-                    <NexusTableCell title={p.multi ? p.packUnits.join(" / ") : p.unit}>
-                      {p.multi ? p.mainUnit : p.unit}
-                    </NexusTableCell>
-                    <NexusTableCell
-                      mono
-                      title={
-                        bookChanged
-                          ? `ยอดเปลี่ยนเป็น ${latestSt.text} หลังเริ่มนับ — ล้างแล้วกรอกใหม่`
-                          : (bookSt.baseText ?? undefined)
-                      }
-                      className={cn("whitespace-nowrap", bookChanged ? "text-warning" : "")}
-                    >
-                      <div>{bookSt.text}</div>
-                      {bookSt.baseText && (
-                        <div className="text-[11px] font-normal text-white/40">{bookSt.baseText}</div>
-                      )}
-                    </NexusTableCell>
-                    <NexusTableCell>
-                      <div className="space-y-1">
-                        {p.multi ? (
-                          <div className="flex flex-wrap items-start gap-2">
-                            {p.packUnits.map((unitName) => (
-                              <div key={unitName} className="flex items-center gap-1">
-                                <PillInput
-                                  type="text"
-                                  inputMode="decimal"
-                                  value={c?.packs?.[unitName] ?? ""}
-                                  onChange={(e) => setCountPack(p, unitName, e.target.value)}
-                                  placeholder="–"
-                                  aria-label={`จำนวนที่นับได้ ${p.name} (${unitName})`}
-                                  className={cn(
-                                    "h-8 w-[76px] text-right font-mono text-sm",
-                                    rowError && "border-danger/60"
-                                  )}
-                                />
-                                <span className="text-[12px] text-white/70 whitespace-nowrap">{unitName}</span>
-                              </div>
-                            ))}
+                  <React.Fragment key={p.id}>
+                    <NexusTableRow className="cursor-default">
+                      <NexusTableCell mono>{p.sku || "-"}</NexusTableCell>
+                      <NexusTableCell title={p.name}>{p.name}</NexusTableCell>
+                      <NexusTableCell title={p.multi ? p.packUnits.join(" / ") : p.unit}>
+                        {p.multi ? p.mainUnit : p.unit}
+                      </NexusTableCell>
+                      <NexusTableCell
+                        mono
+                        title={
+                          bookChanged
+                            ? `ยอดเปลี่ยนเป็น ${latestSt.text} หลังเริ่มนับ — ล้างแล้วกรอกใหม่`
+                            : bookTip
+                        }
+                        className={cn("whitespace-nowrap", bookChanged ? "text-warning" : "")}
+                      >
+                        <div className="max-w-[240px] truncate">{bookSt.text}</div>
+                        {bookSt.baseText && (
+                          <div className="text-[11px] font-normal text-white/40">{bookSt.baseText}</div>
+                        )}
+                      </NexusTableCell>
+                      <NexusTableCell>
+                        <div className="space-y-1">
+                          {p.multi ? (
+                            <div className="flex flex-wrap items-start gap-2">
+                              {p.packUnits.map((unitName) => (
+                                <div key={unitName} className="flex items-center gap-1">
+                                  <PillInput
+                                    type="text"
+                                    inputMode="decimal"
+                                    value={c?.packs?.[unitName] ?? ""}
+                                    onChange={(e) => setCountPack(p, unitName, e.target.value)}
+                                    placeholder="–"
+                                    aria-label={`จำนวนที่นับได้ ${p.name} (${unitName})`}
+                                    className={cn(
+                                      "h-8 w-[76px] text-right font-mono text-sm",
+                                      rowError && "border-danger/60"
+                                    )}
+                                  />
+                                  <span className="text-[12px] text-white/70 whitespace-nowrap">{unitName}</span>
+                                </div>
+                              ))}
+                              <PillButton
+                                type="button"
+                                variant="ghost"
+                                className="h-8 px-2 text-[11px] text-white/50 hover:text-white"
+                                onClick={() => fillFromBook(p)}
+                                title="เติมยอดตามระบบลงช่องนับ"
+                              >
+                                ตรงระบบ
+                              </PillButton>
+                            </div>
+                          ) : (
+                            <PillInput
+                              type="text"
+                              inputMode="decimal"
+                              value={c?.counted ?? ""}
+                              onChange={(e) => setCount(p, e.target.value)}
+                              placeholder="–"
+                              aria-label={`จำนวนที่นับได้ ${p.name}`}
+                              className={cn(
+                                "h-8 w-[100px] text-right font-mono text-sm",
+                                rowError && "border-danger/60"
+                              )}
+                            />
+                          )}
+                          {rowError && (
+                            <p className="text-[11px] font-semibold text-rose-400" role="alert">{rowError}</p>
+                          )}
+                        </div>
+                      </NexusTableCell>
+                      <NexusTableCell
+                        mono
+                        title={diffSt?.baseText ?? undefined}
+                        className={cn("whitespace-nowrap", d === null ? "text-white/30" : d < 0 ? "text-danger" : d > 0 ? "text-nexus-teal" : "")}
+                      >
+                        <div>{diffLabel}</div>
+                        {diffSt?.baseText && (
+                          <div className="text-[11px] font-normal text-white/40">
+                            {d! > 0 ? `+${diffSt.baseText}` : diffSt.baseText}
+                          </div>
+                        )}
+                        {showShortagePick && (
+                          <div className="mt-1">
                             <PillButton
                               type="button"
-                              variant="ghost"
-                              className="h-8 px-2 text-[11px] text-white/50 hover:text-white"
-                              onClick={() => fillFromBook(p)}
-                              title="เติมยอดตามระบบลงช่องนับ"
+                              variant={picksCount > 0 || isLotOpen ? "primary" : "glass"}
+                              className="h-8 px-2.5 text-[11px] normal-case tracking-normal font-sans"
+                              onClick={() => toggleShortageLots(p.id)}
+                              data-stock-count-pick-lots={p.id}
                             >
-                              ตรงระบบ
+                              {picksCount > 0 ? `เลือกเศษแล้ว (${picksCount})` : "เลือกเศษที่ขาด"}
                             </PillButton>
                           </div>
-                        ) : (
-                          <PillInput
-                            type="text"
-                            inputMode="decimal"
-                            value={c?.counted ?? ""}
-                            onChange={(e) => setCount(p, e.target.value)}
-                            placeholder="–"
-                            aria-label={`จำนวนที่นับได้ ${p.name}`}
-                            className={cn(
-                              "h-8 w-[100px] text-right font-mono text-sm",
-                              rowError && "border-danger/60"
+                        )}
+                      </NexusTableCell>
+                      <NexusTableCell mono className={cn(d && d < 0 ? "text-danger" : d && d > 0 ? "text-nexus-teal" : "text-white/40")}>{d ? money(d * p.wac) : "-"}</NexusTableCell>
+                    </NexusTableRow>
+                    {isLotOpen && (
+                      <NexusTableRow className="cursor-default bg-white/[0.02]">
+                        <NexusTableCell colSpan={7} className="whitespace-normal py-3">
+                          <div className="space-y-1.5" data-stock-count-lots-panel={p.id}>
+                            <p className="text-[12px] font-bold text-white/80">
+                              เลือกเศษ/ขดที่ขาดของ {p.name} (ขาด {Math.abs(d!).toLocaleString(settings.locale, { maximumFractionDigits: 4 })} {p.unit})
+                            </p>
+                            {loadingLotsId === p.id ? (
+                              <p className="text-[12px] text-white/50 flex items-center gap-1.5">
+                                <Loader2 size={12} className="animate-spin" /> กำลังโหลดรายการ Lot…
+                              </p>
+                            ) : (
+                              <LotPicker
+                                lots={lotsByProduct[p.id] || []}
+                                qty={Math.abs(d!)}
+                                value={lotPicks[p.id] || []}
+                                onChange={(v) => setLotPicks((prev) => ({ ...prev, [p.id]: v }))}
+                                packUnit={p.mainUnit}
+                                baseUnit={p.unit}
+                                disabled={saving}
+                              />
                             )}
-                          />
-                        )}
-                        {rowError && (
-                          <p className="text-[11px] font-semibold text-rose-400" role="alert">{rowError}</p>
-                        )}
-                      </div>
-                    </NexusTableCell>
-                    <NexusTableCell
-                      mono
-                      title={diffSt?.baseText ?? undefined}
-                      className={cn("whitespace-nowrap", d === null ? "text-white/30" : d < 0 ? "text-danger" : d > 0 ? "text-nexus-teal" : "")}
-                    >
-                      <div>{diffLabel}</div>
-                      {diffSt?.baseText && (
-                        <div className="text-[11px] font-normal text-white/40">
-                          {d! > 0 ? `+${diffSt.baseText}` : diffSt.baseText}
-                        </div>
-                      )}
-                    </NexusTableCell>
-                    <NexusTableCell mono className={cn(d && d < 0 ? "text-danger" : d && d > 0 ? "text-nexus-teal" : "text-white/40")}>{d ? money(d * p.wac) : "-"}</NexusTableCell>
-                  </NexusTableRow>
+                          </div>
+                        </NexusTableCell>
+                      </NexusTableRow>
+                    )}
+                  </React.Fragment>
                 );
               })}
             </NexusTable>

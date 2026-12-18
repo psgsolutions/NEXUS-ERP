@@ -15,7 +15,8 @@ import { apiFetch } from "@/lib/api-client";
 import { findLocation, findProductByScan, UNASSIGNED } from "@/lib/warehouse-location";
 import { soPickRemaining } from "@/lib/picking";
 import { LotPicker, type OpenLotView } from "@/components/inventory/LotPicker";
-import type { LotPick } from "@/lib/stock-lots";
+import type { PiecePick } from "@/lib/stock-pieces";
+import { productMainUnit } from "@/lib/main-unit-price";
 import { unitsEnabled } from "@/lib/product-units";
 import { stockText } from "@/lib/stock-packs";
 
@@ -55,7 +56,7 @@ function PickingScreen() {
   const focusScan = () => { setTimeout(() => scanRef.current?.focus(), 0); };
   // Lot ที่ยังมีของของสินค้าที่ค้างเบิก (โหลดใหม่หลังบันทึก) และ Lot ที่เลือกเองรายสินค้า
   const [lotsByProduct, setLotsByProduct] = useState<Record<string, OpenLotView[]>>({});
-  const [lotPicks, setLotPicks] = useState<Record<string, LotPick[]>>({});
+  const [lotPicks, setLotPicks] = useState<Record<string, PiecePick[]>>({});
   const [lotsTick, setLotsTick] = useState(0);
   const remainingKey = Array.from(remaining.keys()).sort().join("|");
   useEffect(() => {
@@ -234,8 +235,15 @@ function PickingScreen() {
               <p className="text-[12px] font-bold text-white/80 truncate" title={lotQtySt.baseText ?? undefined}>
                 Lot ที่ตัด: {prod?.name || pid} · {lotQtySt.text}
               </p>
-              <LotPicker lots={lotsByProduct[pid] || []} qty={pickedInLines(pid)} value={multi ? [] : lotPicks[pid] || []} disabled={multi || saving}
-                onChange={(v) => setLotPicks((x) => ({ ...x, [pid]: v }))} />
+              <LotPicker
+                lots={lotsByProduct[pid] || []}
+                qty={pickedInLines(pid)}
+                value={multi ? [] : lotPicks[pid] || []}
+                disabled={multi || saving}
+                packUnit={unitsEnabled(prod) ? productMainUnit(prod).unit : undefined}
+                baseUnit={unitsEnabled(prod) ? productMainUnit(prod).baseUnit : prod?.unit}
+                onChange={(v) => setLotPicks((x) => ({ ...x, [pid]: v }))}
+              />
               {multi && <p className="text-[11px] text-white/45">หยิบจากหลายตำแหน่ง — ระบบตัด Lot แบบเข้าก่อนออกก่อนให้</p>}
             </div>
           );

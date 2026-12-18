@@ -1,6 +1,6 @@
 # PROJECT_STATE.md: งานค้างล่าสุด
 
-อัปเดต 2026-12-16 · แก้ไฟล์นี้ทุกครั้งที่ทำงานเสร็จหรือมีงานค้างใหม่ (ลบแถวที่เสร็จและไม่มีอะไรต้องทำต่อ)
+อัปเดต 2026-12-17 · แก้ไฟล์นี้ทุกครั้งที่ทำงานเสร็จหรือมีงานค้างใหม่ (ลบแถวที่เสร็จและไม่มีอะไรต้องทำต่อ)
 กฎร่วมอยู่ที่ `AGENTS.md` · นโยบายที่ผู้ใช้ตัดสินแล้วและรายละเอียดโมดูลอยู่ที่ `docs/MODULE_NOTES_TH.md` · ภาพรวมระบบชุดเก่า (2026-09, ล้าสมัยบางส่วน) และรายงานตรวจปุ่ม 2026-12-05 อยู่ที่ `docs/archive/PROJECT_STATE_2026-09_TH.md`
 2026-12-10: ลบสคริปต์ใช้ครั้งเดียวที่ root, `backup_v3/`, `artifacts/layout/` (ภาพที่ `check:layout` สร้างใหม่ได้) และเอกสาร spec รุ่นเก่าที่เลิกใช้ ดูย้อนหลังได้จากประวัติ git · แม่แบบ PR วิธีทดสอบ และแนวทางประหยัด token ย้ายไป `docs/AI_WORKFLOW_TH.md`
 
@@ -16,13 +16,13 @@
 | เรื่อง | สถานะ | ทำต่ออย่างไร |
 |---|---|---|
 | ตั้งค่าบริษัท: เขตเวลา สกุลเงิน อัตรา VAT/WHT (กฎข้อ 6) | PR #3, #4, #44 รวมแล้ว · PR ล่าสุด: สูตรวันที่ฝั่งหน้าจอ (รวมงาน `gemini/ui-datetime-sweep`), ใบลดหนี้ รับสินค้า POS ตารางรายการ ใช้ VAT/WHT จากตั้งค่า + `npm run check:regional` | หน้าจอยังใช้เขตเวลาค่าเริ่มต้น (Bangkok) · วันที่เริ่มต้นของเอกสารใช้ `useToday()` ตามเขตเวลาบริษัท (PR #65) · จุดเก่าใน baseline เหลือ 0 (branch `claude/regional-leftovers` ลบหน้าต่างตัวอย่าง 4 ไฟล์ที่ไม่มีหน้าไหนเปิดใช้) · ยังไม่ทำ: หลายสกุลเงิน เอกสาร TH/EN e-Tax |
-| ตารางรายการสินค้า (แถวร่าง ช่องตัวเลข งวดชำระเริ่มว่าง) | รวมแล้ว (PR #25) · งานหน้าตา G1–G4 (`gemini/items-table-ui`) + ปรับการ์ดหน้าสร้างใบเสนอราคา 5 แถว/โหมดไร้กรอบ/ปุ่มอิสระสูงขึ้น + `ChoiceInput` จำแยกต่อผู้ใช้ (รวมชื่อโครงการและช่องลักษณะเดียวกันทั่วระบบ) + รวม `gemini/next-upgrade-16-5-1` + แยก `counterId`/`formatId` ออกจาก `idService` ไม่ให้ `sequence-server` ลาก `firebase-client` ใน branch `gemini/quotation-cards-ui` | **ต้องให้ Claude ตรวจ** `/api/field-history/route.ts` (per-user scope) และ `sequence-engine.ts`/`sequence-server.ts`/`idService.ts` · เหลือ G8–G9 ตาม `docs/GEMINI_HANDOFF_ITEMS_TABLE_TH.md` |
+| ตารางรายการสินค้า (แถวร่าง ช่องตัวเลข งวดชำระเริ่มว่าง) | รวมแล้ว (PR #25) · งานหน้าตา G1–G4 (`gemini/items-table-ui`) + ปรับการ์ดหน้าสร้างใบเสนอราคา 5 แถว/โหมดไร้กรอบ/ปุ่มอิสระสูงขึ้น + `ChoiceInput` จำแยกต่อผู้ใช้ (รวมชื่อโครงการและช่องลักษณะเดียวกันทั่วระบบ) + รวม `gemini/next-upgrade-16-5-1` + แยก `counterId`/`formatId` ออกจาก `idService` ไม่ให้ `sequence-server` ลาก `firebase-client` ใน branch `gemini/quotation-cards-ui` | Claude ตรวจ `/api/field-history` และระบบออกเลขที่แล้ว 2026-12-17: แก้ใน `claude/field-history-rules`, `claude/sequence-company-timezone` · เหลือ G8–G9 ตาม `docs/GEMINI_HANDOFF_ITEMS_TABLE_TH.md` |
 | ขยายมาตรฐานการ์ดและฟอร์มกลางไปทุกหน้า (`FormPrimitives.tsx`) | รวมเข้า `main` แล้ว (PR #60) · แก้ `ReadonlyFieldValue` และเลขที่เอกสารใน `DocumentPageHeader` ให้ชี้ดูข้อความเต็ม (`OverflowTip`/`title`) และคัดลอกได้ (`select-text`) ใน PR #74 · เพิ่ม `px-2.5` ช่องราคากลาง BOM ใน `gemini/product-units-pages` | เหลือเก็บเล็กน้อย 1 จุด: `sales/quotations/[id]` ช่องที่อยู่ย่อใส่ `title={fullAddress}` ตอนล็อก (รอปิด branch เก่า `claude/project-name-choice`) |
 | หน่วยสินค้าหลายขนาด (สายขด→เมตร, RJ45 ลัง→หัว) ผู้ใช้สั่ง 2026-12-11 | รวมเข้า `main` ครบแล้วทั้งฝั่งเซิร์ฟเวอร์และหน้าจอ: ตารางหน่วย + หน้ารายละเอียด/สร้างสินค้า + ราคาต่อหน่วยหลัก + สต็อกหน่วยหลัก + เอกสารขาย/จัดซื้อ/รับสินค้า + `noUsageSort` (PR #52–#112) | เหลือทดสอบบนหน้าจอจริงตามรายการด้านล่าง · นโยบายใน MODULE_NOTES ข้อ 9 และ 3.1 |
 | ไฟล์แนบใบเสนอราคา | รวมเข้า `main` แล้ว (PR #62 + `gemini/attachments-card-ui` PR #72) | ยังไม่รองรับ DWG และ PDF เกิน ~550 KB (ต้องใช้ Cloud Storage) · ยังไม่ได้ลองบนหน้าจอจริง |
 | ส่วนลดท้ายบิลเกินจริง (ใบเสนอราคา) | `claude/doc-discount-cap`: `calculateERPDocument` จำกัด % ไม่เกิน 100 และไม่ติดลบ · API สร้าง/บันทึกใบเสนอราคาไม่รับส่วนลดรวมเกินมูลค่ารายการ (400) | หน้าจอ (Gemini, PR #47): ตัดค่าตอนสลับ ฿ เป็น % และแสดง `summary.error` ก่อนกดบันทึก · `claude/erp-logic-money` รวม main แล้ว คงการจำกัดนี้ไว้ในแบบสตางค์ |
 | ตรวจปุ่มที่ไม่ใช้ค่ากลาง | Claude ทำ `PillLink` + guard แล้ว (PR #22) · Gemini กวาดรอบแรกแล้ว (`gemini/ui-primitives-sweep` รวมแล้ว) | Gemini ทยอยลดจุดที่เหลือ นับด้วย `scripts/check-ui-primitives.js` แล้วรัน `--update` · รายการเดิมดู archive |
-| หน้าจอของ API ที่ Claude ทำไว้ 2026-12-02 | รวมเข้า `main` ครบทั้ง 5 โมดูลแล้ว: `ewallet-ui` (#69), `sales-deposits-ui` (#70), `executive-cards-ui` (#71), `wht-received-ui` (#93), `petty-cash-ui` (#98) | เหลือทดสอบบนหน้าจอจริง และ deploy `firestore.rules` (ดูข้อควรรู้ด้านล่าง) |
+| หน้าจอของ API ที่ Claude ทำไว้ 2026-12-02 | รวมเข้า `main` ครบทั้ง 5 โมดูลแล้ว: `ewallet-ui` (#69), `sales-deposits-ui` (#70), `executive-cards-ui` (#71), `wht-received-ui` (#93), `petty-cash-ui` (#98) | เหลือทดสอบบนหน้าจอจริง |
 | ใบเสนอราคา: สลับรูปแบบภาษี (PR #20, `src/lib/vat-markup.ts`) | ผู้ใช้ตัดสินแล้ว 2026-12-10: เปลี่ยนโหมดใดก็ตาม แปลงราคาและส่วนลดแบบจำนวนเงิน (บรรทัด + ท้ายบิล) ให้ยอดก่อน VAT คงเดิม · branch `claude/quotation-tax-mode-switch` | ไม่รวม VAT ↔ ไม่มี VAT ราคาเดิม (ยอดรวมลดลงเท่า VAT) · ยังไม่ได้ลองบนหน้าจอจริง |
 | ตั้งเวลาออกจากระบบอัตโนมัติ (PR #14, #18) | ผู้ใช้ยืนยันว่าขึ้น 2026-12-05 | Gemini ตรวจ modal (หัว `Modal` ยังมีข้อความอังกฤษ) |
 | ช่องเลือกที่พิมพ์ค้นได้ · ที่อยู่ลูกค้า (PR #20) · ข้อความล้นกรอบ (PR #21) · PDF ขอบเขตงาน | รวมแล้ว · ยังไม่ตรวจหน้าจริง | Gemini/ผู้ใช้ตรวจหน้าจอ · ใบเสนอราคาที่ส่งแล้วและขอบเขตงานยาว ควรตรวจว่าลูกค้าได้ข้อความครบ |
@@ -30,7 +30,9 @@
 | สินค้า 33 รหัสจากไฟล์ราคา (สถานะร่าง) | แก้หมวดแล้ว 2026-11-29 | ผู้ใช้ตรวจชื่อ/สเปกแล้วเปลี่ยนเป็นใช้งาน |
 | สูตร BOM โซลาร์รุ่นใหม่ (แผง 630W, PLP, Optimizer, RSD) | รอไฟล์ Excel แม่แบบจากผู้ใช้ | ไฟล์สูตรแบบแบนมีเงื่อนไข GEN/MP/PB/O:/P: ที่ยังไม่ชัด |
 | เทียบชื่อผู้ขายใน Stock PSG (A8) | รอไฟล์ครบจากผู้ใช้ | — |
-| `firestore.rules` (financialLedgers, `petty_cash`, `sellingCosts` ผ่าน API) · ย้ายรหัสบัญชีเก่า (`scripts/migrate-account-codes.mts`) | มีในโค้ดแล้ว | ถามผู้ใช้ว่า deploy rules / รันสคริปต์แล้วหรือยัง |
+| `firestore.rules` | deploy แล้ว 2026-12-17 17:17 น. ตรงกับ `main` (e225496) · รอ deploy เพิ่ม: `field_history`, `field_history_users` เขียน/อ่านผ่าน API เท่านั้น (`claude/field-history-rules`) | deploy จาก `D:\NEXUS-ERP-deploy` หลัง `git checkout --detach origin/main` ไม่ใช้โฟลเดอร์ที่ค้าง branch เก่า |
+| ย้ายรหัสบัญชีเก่า (`scripts/migrate-account-codes.mts`) | มีในโค้ดแล้ว | ถามผู้ใช้ว่ารันสคริปต์แล้วหรือยัง |
+| แอพหน้างานและลูกค้า (NEXUS Field) ผู้ใช้สั่ง 2026-12-17 | เฟส 0 สัญญา `src/lib/field-service.ts` (branch `claude/project-thread-crb717`) · เอกสารออกแบบ https://claude.ai/artifact/4ZTnFFwvgQBg5cpE4y9y4a | ผู้ใช้รวม PR สัญญา → Claude เฟส 1 (SLA/เลื่อนนัด/คิวตรวจ/rules) พร้อมกับ Gemini ทำหน้าจอเฟส 1–2 · เลิก `work_orders` ย้ายเช็กอินไป `visits` |
 
 **ข้อควรรู้ของ API ที่รอหน้าจอ**
 - มัดจำ `/api/sales/deposits`: เก็บใน `receipts` (`docKind: "deposit"`, เล่ม RE) · ยกเลิกใช้ action `cancel` (ใช้ `/api/finance/document-cancel` ไม่ได้) · ใบกำกับที่หักมัดจำแล้วยกเลิกคืนมัดจำไม่ได้ ให้ทำใบลดหนี้

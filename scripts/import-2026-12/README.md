@@ -24,3 +24,15 @@ UPD_STEP=verify   npx vitest run --config scripts/import-2026-12/vitest.config.m
 โฟลเดอร์ repo อื่นที่ไม่ใช่ `D:/NEXUS-ERP` ตั้ง `NEXUS_ROOT` · เจอ `RESOURCE_EXHAUSTED` หยุดทันที แล้วรันต่อวันถัดไป
 
 ค้นสินค้าที่ต้นทุนยังเป็นค่าประมาณ: `companies/COM-NEXUS-01/products` ที่มี `costEstimate` (ได้ราคาจริงแล้วให้แก้ต้นทุนและลบ `costEstimate`)
+
+## ปรับราคา 296 รายการ (ผู้ใช้เลือก 2026-12-18 "แก้ทั้งต้นทุนและราคาขาย")
+
+รอบ apply พบสินค้า 296 ตัวที่ยังเป็นค่าจากไฟล์รุ่นแรก (ต้นทุน = ราคา List เต็ม · ราคาขาย = List ×1.3 ปัดขึ้นหลักสิบ) ซึ่งขัดกับหลัก "List = ราคาขายหน้าร้าน · ต้นทุน = List −15%"
+ขั้นนี้แก้เฉพาะตัวที่ตรงรูปแบบนั้นทั้งสองช่อง (ตัวอื่นไม่แตะ รายงานใน `reprice-plan.txt`) และเก็บค่าเดิมไว้ใน `costEstimate.replaced`
+
+```bash
+UPD_STEP=snapshot       npx vitest run --config scripts/import-2026-12/vitest.config.mts interlink
+UPD_STEP=reprice-plan   npx vitest run --config scripts/import-2026-12/vitest.config.mts interlink
+UPD_STEP=reprice-apply  npx vitest run --config scripts/import-2026-12/vitest.config.mts interlink   # เกิน 320 ตัวหยุดให้ตรวจ
+UPD_STEP=reprice-verify npx vitest run --config scripts/import-2026-12/vitest.config.mts interlink
+```

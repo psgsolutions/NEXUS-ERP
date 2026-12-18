@@ -43,17 +43,26 @@ export const pullDistance = (dy: number) => (dy <= 0 ? 0 : Math.min(PULL_TRIGGER
 
 // ---------- ทำแล้วเลิกทำได้ ----------
 export interface UndoItem { id: number; message: string; expiresAt: number }
-interface Pending extends UndoItem { commit: () => void | Promise<void>; undo?: () => void; timer: ReturnType<typeof setTimeout> }
+interface Pending extends UndoItem { key: string; commit: () => void | Promise<void>; undo?: () => void; timer: ReturnType<typeof setTimeout> }
 
 /**
  * หน่วงคำสั่งไว้ให้กด "เลิกทำ" ได้ก่อนส่งจริง: ครบเวลา = commit, เลิกทำ = undo (คืนหน้าจอ) และไม่ส่งอะไรเลย
  * ปิดแท็บก่อนครบเวลา = ยังไม่ได้ทำ (ปลอดภัยกว่า) · commit ล้มเหลว = undo แล้วแจ้ง onError
  * ห้ามใช้กับเงิน ภาษี สต็อก หรือเอกสารที่ออกเลขแล้ว (ใช้กดค้างยืนยันแทน)
+ * key (เช่น "portal:<id>") = รายการที่ต้องซ่อนจากรายการทันที: อยู่ใน hidden() จนกว่าจะเลิกทำหรือส่งไม่สำเร็จ
+ * ซ่อนต่อแม้เปลี่ยนหน้าหรือโหลดรายการใหม่ระหว่างรอ · สั่งซ้ำด้วย key เดิมที่ซ่อนอยู่ = ไม่ทำอะไร (คืน -1)
  */
 export function createUndoQueue(onError: (message: string) => void = () => {}) {
   let items: Pending[] = [];
   let view: UndoItem[] = [];
   let nextId = 1;
+  let hidden: ReadonlySet<string> = new Set();
+  const setHidden = (key: string, on: boolean) => {
+    if (!key || hidden.has(key) === on) return;
+    const next = new Set(hidden);
+    if (on) next.add(key); else next.delete(key);
+    hidden = next;
+  };
   const listeners = new Set<() => void>();
   const publish = () => {
     view = items.map(({ id, message, expiresAt }) => ({ id, message, expiresAt }));
@@ -70,20 +79,30 @@ export function createUndoQueue(onError: (message: string) => void = () => {}) {
   const commit = async (id: number) => {
     const it = take(id);
     if (!it) return;
-    try { await it.commit(); } catch (e: any) { it.undo?.(); onError(e?.message || "ทำรายการไม่สำเร็จ"); }
+    try { await it.commit(); } catch (e: any) { setHidden(it.key, false); publish(); it.undo?.(); onError(e?.message || "ทำรายการไม่สำเร็จ"); }
   };
   return {
-    push(message: string, action: { commit: () => void | Promise<void>; undo?: () => void }, ms: number = MOTION.undo) {
+    push(message: string, action: { commit: () => void | Promise<void>; undo?: () => void; key?: string }, ms: number = MOTION.undo) {
+      const key = action.key || "";
+      if (key && hidden.has(key)) return -1;
       const id = nextId++;
-      items = [...items, { id, message, expiresAt: Date.now() + ms, ...action, timer: setTimeout(() => void commit(id), ms) }];
+      setHidden(key, true);
+      items = [...items, { id, message, expiresAt: Date.now() + ms, ...action, key, timer: setTimeout(() => void commit(id), ms) }];
       publish();
       return id;
     },
-    undo(id: number) { take(id)?.undo?.(); },
+    undo(id: number) {
+      const it = take(id);
+      if (!it) return;
+      setHidden(it.key, false);
+      publish();
+      it.undo?.();
+    },
     /** ปิดแถบแจ้ง = ยืนยันทันที */
     commit,
     subscribe(l: () => void) { listeners.add(l); return () => { listeners.delete(l); }; },
     snapshot: () => view,
+    hidden: () => hidden,
     setErrorHandler(fn: (message: string) => void) { onError = fn; },
   };
 }

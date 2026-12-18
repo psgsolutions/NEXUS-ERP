@@ -13,7 +13,7 @@ export function useStockMovementList(companyId: string | null | undefined) {
   const error = !failed ? "" : failed.code === "failed-precondition"
     ? "ฐานข้อมูลยังสร้างดัชนี (index) สำหรับประวัติสต็อกไม่เสร็จ กรุณาลองใหม่ภายหลัง"
     : "โหลดประวัติการเคลื่อนไหวสินค้าไม่สำเร็จ";
-  return { movements, error };
+  return { movements, loading: legacy.loading || engine.loading, error };
 }
 
 /** ประวัติล่าสุด 10 รายการของสินค้าหนึ่งตัว */

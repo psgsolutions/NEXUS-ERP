@@ -5,10 +5,11 @@ import Link from "next/link";
 import { CalendarClock, Check, ChevronLeft, ChevronRight, ClipboardList, Hammer, Loader2, MapPin, Package, Phone, PlayCircle, RefreshCw, Wrench, X } from "lucide-react";
 import { PillButton, StatusBadge, cn } from "@/components/ui/Base";
 import { PullToRefresh, SkeletonRows, SwipeRow, type SwipeAction } from "@/components/ui/MicroInteractions";
+import { useOptimisticSave } from "@/hooks/useMicroInteractions";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
-import { JOB_PRIORITY, JOB_STATUS, jobTypeLabel, toolsOut, type Job } from "@/lib/jobs";
+import { JOB_PRIORITY, JOB_STATUS, jobTypeLabel, toolsOut, withChecklistDone, type Job } from "@/lib/jobs";
 
 /**
  * งานของฉัน — ช่าง/พนักงานหลังร้านรับงานที่ถูกมอบหมาย (ข้อมูลจาก /api/jobs ใช้ร่วมกับแอปภายนอกได้)
@@ -56,6 +57,11 @@ export default function MyJobsPage() {
     try { await call(body); setSheet(null); await load(); after?.(); }
     catch (e: any) { showAlert(e.message); } finally { setBusy(false); }
   };
+
+  const handleCheck = useCallback(async (jobNo: string, index: number, done: boolean) => {
+    await call({ action: "check", jobNo, index, done });
+    setJobs((p) => withChecklistDone(p, jobNo, index, done));
+  }, [call]);
 
   const swipeFor = (j: Job): { left?: SwipeAction; right?: SwipeAction } => {
     if (j.status === "ASSIGNED") {
@@ -127,10 +133,10 @@ export default function MyJobsPage() {
           </div>
         </>
       ) : (
-        <JobDetail job={job} busy={busy} onBack={() => setOpenNo(null)}
+        <JobDetail key={job.jobNo} job={job} busy={busy} onBack={() => setOpenNo(null)}
           onAccept={() => setSheet("accept")} onReject={() => setSheet("reject")} onComplete={() => setSheet("complete")}
           onStart={() => act({ action: "start", jobNo: job.jobNo })}
-          onCheck={(index, done) => act({ action: "check", jobNo: job.jobNo, index, done })} />
+          onCheck={(index, done) => handleCheck(job.jobNo, index, done)} />
       )}
 
       {job && sheet === "accept" && (
@@ -175,9 +181,78 @@ function JobCard({ job, onOpen }: { job: Job; onOpen: () => void }) {
   );
 }
 
-function JobDetail({ job, busy, onBack, onAccept, onReject, onStart, onComplete, onCheck }: { job: Job; busy: boolean; onBack: () => void; onAccept: () => void; onReject: () => void; onStart: () => void; onComplete: () => void; onCheck: (i: number, done: boolean) => void }) {
+function ChecklistRow({
+  text,
+  done,
+  index,
+  canCheck,
+  onCheck,
+  onPendingChange,
+}: {
+  text: string;
+  done: boolean;
+  index: number;
+  canCheck: boolean;
+  onCheck: (i: number, done: boolean) => Promise<void>;
+  onPendingChange: (i: number, pending: boolean) => void;
+}) {
+  const { value, pending, error, set } = useOptimisticSave(done, (v) => onCheck(index, v));
+  useEffect(() => {
+    onPendingChange(index, pending);
+    return () => onPendingChange(index, false);
+  }, [index, pending, onPendingChange]);
+
+  return (
+    <div>
+      <button
+        type="button"
+        disabled={!canCheck}
+        aria-busy={pending || undefined}
+        onClick={() => set(!value)}
+        className={cn("w-full flex items-center gap-3 py-2.5 text-left mi-press", !canCheck && "opacity-60")}
+      >
+        <span
+          className={cn(
+            "w-6 h-6 rounded-md border flex items-center justify-center shrink-0 transition-colors",
+            value ? "bg-nexus-teal border-nexus-teal text-surface-0" : "border-white/30",
+            pending && "opacity-75"
+          )}
+        >
+          {value && <Check size={15} strokeWidth={3} />}
+        </span>
+        <span className={cn("flex-1 min-w-0 text-[15px] break-words", value ? "text-white/50 line-through" : "text-white")}>
+          {text}
+        </span>
+        {pending && (
+          <span className="shrink-0 inline-flex items-center gap-1 text-[11px] text-white/45">
+            <Loader2 size={12} className="animate-spin" />
+            <span>กำลังบันทึก</span>
+          </span>
+        )}
+      </button>
+      {error && (
+        <p role="alert" className="text-[12px] text-danger pl-9 pb-1.5 leading-snug break-words">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function JobDetail({ job, busy, onBack, onAccept, onReject, onStart, onComplete, onCheck }: { job: Job; busy: boolean; onBack: () => void; onAccept: () => void; onReject: () => void; onStart: () => void; onComplete: () => void; onCheck: (i: number, done: boolean) => Promise<void> }) {
   const canCheck = job.status === "ACCEPTED" || job.status === "IN_PROGRESS";
   const out = toolsOut(job);
+  const [pendingRows, setPendingRows] = useState<ReadonlySet<number>>(() => new Set());
+  const handleRowPending = useCallback((index: number, isPending: boolean) => {
+    setPendingRows((prev) => {
+      if (prev.has(index) === isPending) return prev;
+      const next = new Set(prev);
+      if (isPending) next.add(index);
+      else next.delete(index);
+      return next;
+    });
+  }, []);
+  const checklistPending = pendingRows.size > 0;
   return (
     <div className="space-y-4">
       <button type="button" onClick={onBack} className="flex items-center gap-1 text-[14px] text-nexus-teal"><ChevronLeft size={18} /> งานของฉัน</button>
@@ -225,11 +300,15 @@ function JobDetail({ job, busy, onBack, onAccept, onReject, onStart, onComplete,
         <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 space-y-1">
           <h3 className="text-[15px] font-semibold text-white mb-1">ขั้นตอนงาน {job.checklist.filter((c) => c.done).length}/{job.checklist.length}</h3>
           {job.checklist.map((c, i) => (
-            <button key={i} type="button" disabled={!canCheck || busy} onClick={() => onCheck(i, !c.done)}
-              className={cn("w-full flex items-center gap-3 py-2.5 text-left", !canCheck && "opacity-60")}>
-              <span className={cn("w-6 h-6 rounded-md border flex items-center justify-center flex-shrink-0", c.done ? "bg-nexus-teal border-nexus-teal text-surface-0" : "border-white/30")}>{c.done && <Check size={15} strokeWidth={3} />}</span>
-              <span className={cn("text-[15px]", c.done ? "text-white/50 line-through" : "text-white")}>{c.text}</span>
-            </button>
+            <ChecklistRow
+              key={`${job.jobNo}:${i}`}
+              text={c.text}
+              done={c.done}
+              index={i}
+              canCheck={canCheck && !busy}
+              onCheck={onCheck}
+              onPendingChange={handleRowPending}
+            />
           ))}
           {!canCheck && job.status === "ASSIGNED" && <p className="text-[12px] text-white/40">กดรับงานก่อนจึงติ๊กขั้นตอนได้</p>}
         </div>
@@ -245,7 +324,7 @@ function JobDetail({ job, busy, onBack, onAccept, onReject, onStart, onComplete,
           <PillButton variant="confirm" className="h-12 flex-1 text-[16px] font-bold" onClick={onAccept} disabled={busy}><Check size={18} className="mr-1.5" /> รับงาน</PillButton>
         </>}
         {job.status === "ACCEPTED" && <PillButton variant="confirm" className="h-12 flex-1 text-[16px] font-bold" onClick={onStart} disabled={busy}>{busy ? <Loader2 size={18} className="animate-spin mr-1.5" /> : <PlayCircle size={18} className="mr-1.5" />} เริ่มงาน</PillButton>}
-        {job.status === "IN_PROGRESS" && <PillButton variant="confirm" className="h-12 flex-1 text-[16px] font-bold" onClick={onComplete} disabled={busy}><Wrench size={18} className="mr-1.5" /> ปิดงาน</PillButton>}
+        {job.status === "IN_PROGRESS" && <PillButton variant="confirm" className="h-12 flex-1 text-[16px] font-bold" onClick={onComplete} disabled={busy || checklistPending} title={checklistPending ? "รอการบันทึกขั้นตอนงานให้เสร็จก่อน" : undefined}>{checklistPending ? <Loader2 size={18} className="animate-spin mr-1.5" /> : <Wrench size={18} className="mr-1.5" />} ปิดงาน</PillButton>}
       </div>
     </div>
   );

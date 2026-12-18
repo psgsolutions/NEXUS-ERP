@@ -13,12 +13,14 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-const R = (process.env.NEXUS_ROOT || "D:/NEXUS-ERP").replace(/\\/g, "/");
+const S = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")) + "/";
+// โค้ดใช้ของโฟลเดอร์ที่สคริปต์นี้อยู่ · .env.local อ่านจาก NEXUS_ENV_DIR (ค่าเริ่มต้น D:/NEXUS-ERP)
+const R = (process.env.NEXUS_ENV_DIR || "D:/NEXUS-ERP").replace(/\\/g, "/");
 import { loadEnvConfig } from "@next/env";
 const _env = process.env.NODE_ENV; (process.env as any).NODE_ENV = "development"; loadEnvConfig(R, true); (process.env as any).NODE_ENV = _env;
 import { IMPORT_TEMPLATES, mapHeaders, parseRows, toCreateRequest } from "@/lib/import/templates";
+import { boxedCableData, boxMeters, canFillPrice, normalizeUnit } from "./units";
 
-const S = path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")) + "/";
 const C = "COM-NEXUS-01", G = "COM-NEXUS-01", API = "http://localhost:3000";
 const STEP = process.env.ABL_STEP || "plan";
 const MAX = Number(process.env.ABL_MAX || 700);
@@ -34,11 +36,12 @@ const empty = (v) => v === undefined || v === null || v === "" || (typeof v === 
 const rj = (f, d = null) => { try { return JSON.parse(fs.readFileSync(S + f, "utf8")); } catch { return d; } };
 const wj = (f, v) => fs.writeFileSync(S + f, JSON.stringify(v, null, 1));
 const quota = (e) => /RESOURCE_EXHAUSTED|Quota|โควตา/i.test(String(e?.message || e));
-const estimate = (v) => ({ cost: v.cost, sellPrice: v.price, basis: BASIS, at: AT });
+// cost/sellPrice ของ costEstimate เป็นต่อหน่วยในไฟล์ (สายแบบกล่อง = ต่อกล่อง)
+const estimate = (v) => ({ cost: v.cost, sellPrice: v.price, unit: v.unit, basis: BASIS, at: AT });
 
 function fileRows() {
   const f = rj("ablelink-2026-12.json"), t = IMPORT_TEMPLATES.products;
-  return parseRows(t, f.rows, mapHeaders(t, f.headers).index).map((r) => ({ row: r.rowNo, v: r.values, errors: r.errors || [] }));
+  return parseRows(t, f.rows, mapHeaders(t, f.headers).index).map((r) => ({ row: r.rowNo, v: { ...r.values, unit: normalizeUnit(r.values.unit) }, errors: r.errors || [] }));
 }
 
 let TOKEN = "";
@@ -62,7 +65,7 @@ async function post(url, body) {
 }
 
 const GF = ["sku", "name", "unit", "baseUnit", "model", "mainModel", "partNumber", "brand", "category", "subCategory", "description", "technicalSpecs", "isDeleted"];
-const LF = ["sku", "isDeleted", "unitPrice", "pricing", "costPrice", "supplierConfig", "lifecycleStatus", "costEstimate"];
+const LF = ["sku", "isDeleted", "unit", "baseUnit", "conversions", "unitPricing", "unitPrice", "pricing", "costPrice", "supplierConfig", "lifecycleStatus", "costEstimate"];
 async function snapshot() {
   const { adminDb: db } = await import("@/lib/firebase-admin");
   const pick = (d, f) => Object.fromEntries([["id", d.id], ...f.map((k) => [k, d.get(k) ?? ""])]);
@@ -103,13 +106,16 @@ function plan() {
     const byCode = [...(idx.get("V:" + K(code)) || [])], bySku = [...(idx.get("S:" + K(sku)) || [])];
     for (const alt of [byCode, bySku]) { if (!hit.length) hit = alt; else if (hit.length > 1 && alt.length === 1 && hit.includes(alt[0])) hit = alt; }
     if (hit.length > 1) { out.push({ row, pn, action: "ข้าม-พบหลายตัว", ids: hit.map((p) => `${p.sku} ${p.id}`) }); continue; }
-    if (!hit.length) { out.push({ row, pn, sku, code, action: "สร้าง" }); continue; }
+    if (!hit.length) { out.push({ row, pn, sku, code, action: "สร้าง", ...(boxMeters(v) ? { box: boxMeters(v) } : {}) }); continue; }
     const p = hit[0], L = p.L, g = {}, l = {};
     const cfg = Array.isArray(L.supplierConfig) ? L.supplierConfig : [];
     const hasCost = !empty(L.costPrice) || cfg.some((c) => !empty(c?.latestCost) || !empty(c?.quotedCost));
-    if (!hasCost && v.cost > 0) { l.costPrice = v.cost; l.costEstimate = estimate(v); }
+    const sameUnit = canFillPrice(L, p, v.unit);
+    if (!sameUnit && v.price > 0) notes.push(`ไม่เติมต้นทุน/ราคา ${p.sku} (${pn}): หน่วยในระบบไม่ตรงกับไฟล์ (${v.unit} ละ ${v.price})`);
+    if (sameUnit && !hasCost && v.cost > 0) { l.costPrice = v.cost; l.costEstimate = estimate(v); }
     const curPrice = Number(L.unitPrice || L.pricing?.pricePOS || 0);
-    if (!(curPrice > 0) && v.price > 0) { l.unitPrice = v.price; l.wholesalePrice = v.price; l.pricing = { ...(L.pricing || {}), pricePOS: v.price, priceProject: v.price, priceWholesale: v.price }; }
+    if (!sameUnit) { /* ราคาคนละหน่วย ไม่เติมและไม่เทียบ */ }
+    else if (!(curPrice > 0) && v.price > 0) { l.unitPrice = v.price; l.wholesalePrice = v.price; l.pricing = { ...(L.pricing || {}), pricePOS: v.price, priceProject: v.price, priceWholesale: v.price }; }
     else if (v.price > 0 && Math.abs(curPrice - v.price) >= 0.01) notes.push(`ราคาขายต่าง ${p.sku} (${pn}): ระบบ ${curPrice} · เว็บ Able Link ${v.price} — ไม่แก้`);
     if (empty(p.model) && empty(p.mainModel)) { g.model = pn; g.mainModel = pn; }
     if (empty(p.brand) && v.brand) g.brand = v.brand;
@@ -118,7 +124,7 @@ function plan() {
     if (empty(p.description) && empty(p.technicalSpecs) && v.description) { g.description = v.description; g.technicalSpecs = v.description; }
     // ผูกผู้ขาย Able Link: เพิ่มแถวผู้ขายใหม่ ไม่แตะแถวผู้ขายเดิม
     if (!cfg.some((c) => c?.supplierId === vendorId)) l.supplierConfig = [...cfg, { supplierId: vendorId, supplierSku: code, mpn: pn, latestCost: 0, leadTimeDays: 0, isPrimary: !cfg.length }];
-    const u = String(p.unit || p.baseUnit || "").trim();
+    const u = normalizeUnit(L.unit || p.unit || p.baseUnit);
     if (u && v.unit && u !== v.unit) notes.push(`หน่วยต่าง ${p.sku} (${pn}): ระบบ ${u} · ไฟล์ ${v.unit} — ไม่แก้`);
     const n = Object.keys(g).length + Object.keys(l).length;
     out.push({ row, pn, id: p.id, sku: p.sku, action: n ? "เติม" : "ครบแล้ว", g, l });
@@ -129,6 +135,7 @@ function plan() {
     `แผนนำเข้า Able Link ${rows.length} แถว · ฐานข้อมูล ณ ${at} · ผู้ขาย Able Link = ${vendorId}`,
     Object.entries(cnt).map(([k, n]) => `${k} ${n}`).join(" · "),
     `สินค้าเดิมที่เติม: ต้นทุนประมาณ ${fc("costPrice")} · ราคาขาย ${fc("unitPrice")} · รุ่น ${fc("model")} · ยี่ห้อ ${fc("brand")} · หมวด ${fc("category")} · หมวดย่อย ${fc("subCategory")} · สเปก ${fc("description")} · ผูกผู้ขาย ${fc("supplierConfig")}`,
+    "", "สายแลนแบบกล่อง สร้างเป็นหลายหน่วย (หน่วยหลัก กล่อง · หน่วยย่อย เมตร):", ...out.filter((x) => x.box).map((x) => `  ${x.pn} 1 กล่อง = ${x.box.meters} เมตร${x.box.assumed ? " (ค่าสมมติ เว็บไม่ระบุ)" : ""}`),
     "", "พบในระบบแล้ว (เติมช่องว่าง/ครบแล้ว):", ...out.filter((x) => x.action === "เติม" || x.action === "ครบแล้ว").map((x) => `  ${x.pn} → ${x.sku} ${x.action}`),
     "", "ข้าม:", ...out.filter((x) => x.action.startsWith("ข้าม")).map((x) => `  ${x.pn} ${x.action} ${(x.ids || x.errors || []).join(", ")}`),
     "", "ไม่แก้ (รายงานเท่านั้น):", ...notes.map((s) => "  " + s),
@@ -151,13 +158,16 @@ async function apply() {
         if (Object.keys(x.l).length) await post("/api/master-data", { action: "update", entity: "products", id: x.id, scope: "company", changes: x.l });
         done.updated[key] = x.id;
       } else if (x.action === "สร้าง" && !done.created[key]) {
-        if (done.failed[key]) { console.log(`ข้าม ${key}: เคยสร้างไม่สำเร็จ (${done.failed[key]}) ตรวจในระบบก่อนแล้วลบออกจาก abl-done.json`); continue; }
         const v = rows.get(x.row), req = toCreateRequest("products", v);
         req.data.supplierConfig = [{ supplierId: P.vendorId, supplierSku: v.supplierSku || "", mpn: v.model || "", latestCost: 0, leadTimeDays: 0, isPrimary: true }];
         if (v.cost > 0) req.data.costEstimate = estimate(v);
+        if (x.box) Object.assign(req.data, boxedCableData(v, x.box.meters));
         req.data.importedFrom = "ablelink-web-2026-12";
-        const d = await post("/api/master-data", { action: "create", entity: "products", id: `PROD-${Date.now()}-${x.row}`, autoSku: !v.sku, ...req });
-        done.created[key] = d.id;
+        // id คงที่ตามรหัส Able Link: โควตาหมดหรือคำตอบหายแล้วรันซ้ำได้ ไม่เกิดสินค้าซ้ำ (มีอยู่แล้ว = รอบก่อนสร้างสำเร็จ)
+        const id = `PROD-ABL-${v.supplierSku}`;
+        await post("/api/master-data", { action: "create", entity: "products", id, autoSku: !v.sku, ...req })
+          .catch((e) => { if (String(e.message) !== `รหัส ${id} มีอยู่แล้ว`) throw e; });
+        done.created[key] = id;
       } else continue;
       delete done.failed[key];
     } catch (e) { done.failed[key] = String(e.message || e); wj("abl-done.json", done); if (quota(e)) throw e; console.log(`✗ ${key}: ${e.message}`); continue; }

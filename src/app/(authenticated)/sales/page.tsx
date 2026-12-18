@@ -49,7 +49,9 @@ import {
   NexusDataField,
   NexusSearchInput,
   EmptyTableRow,
-  SegmentedControl
+  SegmentedControl,
+  ActiveFilterChips,
+  RowActionMenu
 } from "@/components/ui/Base";
 import { DocumentFlowStepper } from "@/components/ui/DocumentFlowStepper";
 import { OpportunityScorer } from "@/components/sales/OpportunityScorer";
@@ -498,6 +500,20 @@ export default function SalesPage() {
                   </PillButton>
                </div>
             </div>
+            <ActiveFilterChips
+              chips={[
+                ...(searchQuery.trim()
+                  ? [{ key: "search", label: "คำค้น", value: searchQuery.trim(), onRemove: () => setSearchQuery("") }]
+                  : []),
+                ...(activeTab === "quotations" && quoteFilter !== "all"
+                  ? [{ key: "stage", label: "สถานะ", value: QUOTATION_STAGE[quoteFilter].label, onRemove: () => setQuoteFilter("all") }]
+                  : []),
+              ]}
+              onClearAll={() => {
+                setSearchQuery("");
+                setQuoteFilter("all");
+              }}
+            />
 
             {/* CRM / Quotation / Order Content - Conditional Rendering wrapped in standard GlassCard viewport */}
             <GlassCard accentColor="teal" className="p-0 overflow-hidden min-h-[640px] flex flex-col justify-between">
@@ -505,6 +521,8 @@ export default function SalesPage() {
                 {activeTab === "crm" && (
                   <div className="animate-in fade-in duration-500">
                     <NexusTable
+                      pageSize={25}
+                      stickyMaxHeight="max-h-[68vh]"
                       headers={["รหัสลูกค้า", "ชื่อนิติบุคคล / ลูกค้า (ชื่อทางการ)", "ประเภทธุรกิจ", "เลขผู้เสียภาษี", "สถานะ", "จัดการ"]}
                     >
                       {customersLoading && filteredCustomers.length === 0 ? (
@@ -568,6 +586,8 @@ export default function SalesPage() {
                       />
                     </div>
                     <NexusTable
+                      pageSize={25}
+                      stickyMaxHeight="max-h-[68vh]"
                       headers={["เลขที่ใบเสนอราคา", "ลูกค้า", "ชื่อโครงการ", "ยืนราคาถึง", "มูลค่าสุทธิ", "สถานะ", "จัดการ"]}
                     >
                       {listsLoading.quotations && filteredQuotations.length === 0 ? (
@@ -610,6 +630,8 @@ export default function SalesPage() {
                 {activeTab === "orders" && (
                   <div className="animate-in fade-in duration-500">
                     <NexusTable
+                      pageSize={25}
+                      stickyMaxHeight="max-h-[68vh]"
                       headers={["เลขที่ใบสั่งขาย", "ลูกค้า", "สืบหน้าจากงาน", "ยอดรวม", "สถานะ", "จัดการ"]}
                     >
                       {listsLoading.orders && filteredOrders.length === 0 ? (
@@ -678,6 +700,8 @@ export default function SalesPage() {
                       </div>
                     )}
                     <NexusTable
+                      pageSize={25}
+                      stickyMaxHeight="max-h-[68vh]"
                       headers={["เลขที่ใบแจ้งหนี้", "อ้างอิง SO", "ลูกค้า", "วันที่ออก", "ครบกำหนด", "ยอดรวม", "สถานะ", "จัดการ"]}
                     >
                       {listsLoading.invoices && filteredInvoices.length === 0 ? (
@@ -722,6 +746,8 @@ export default function SalesPage() {
                 {activeTab === "billing" && (
                   <div className="animate-in fade-in duration-500">
                     <NexusTable
+                      pageSize={25}
+                      stickyMaxHeight="max-h-[68vh]"
                       headers={["เลขที่ใบวางบิล", "ลูกค้า", "วันที่ออก", "นัดรับชำระ", "ยอดรวม", "สถานะ", "จัดการ"]}
                     >
                       {listsLoading.billingNotes && filteredBilling.length === 0 ? (
@@ -776,6 +802,8 @@ export default function SalesPage() {
                       </div>
                     )}
                     <NexusTable
+                      pageSize={25}
+                      stickyMaxHeight="max-h-[68vh]"
                       headers={["เลขที่เอกสาร", "ลูกค้า", "ประเภท", "อ้างอิงใบกำกับ", "วันที่ออก", "ยอดรวม", "สถานะ", ""]}
                     >
                       {listsLoading.cndn && filteredCndn.length === 0 ? (
@@ -818,6 +846,8 @@ export default function SalesPage() {
                 {activeTab === "receipts" && (
                   <div className="animate-in fade-in duration-500">
                     <NexusTable
+                      pageSize={25}
+                      stickyMaxHeight="max-h-[68vh]"
                       headers={["เลขที่ใบเสร็จ", "อ้างอิง INV", "ลูกค้า", "วันที่รับชำระ", "ยอดรวม", "สถานะ", "จัดการ"]}
                     >
                       {listsLoading.receipts && filteredReceipts.length === 0 ? (
@@ -1152,7 +1182,24 @@ function QuotationRow({ id, docId, customer, title, value, stage, validUntil, ca
       <NexusTableCell><StatusBadge status={st.badge} label={st.label} /></NexusTableCell>
       <NexusTableCell>
         <div onClick={(e) => e.stopPropagation()} className="inline-flex items-center gap-1.5" style={{ width: 86, justifyContent: "flex-start" }}>
-          <button onClick={onDuplicate} className="w-8 h-8 rounded-full border border-white/15 text-white/60 flex items-center justify-center hover:text-white hover:bg-white/[0.05]" title="คัดลอกเป็นใบเสนอราคาใหม่" aria-label="คัดลอก"><Copy size={14} /></button>
+          <RowActionMenu
+            label={`ตัวเลือกเพิ่มเติมสำหรับ ${id}`}
+            items={[
+              {
+                key: "open",
+                label: "เปิดใบเสนอราคา",
+                icon: <FileText size={14} />,
+                href,
+              },
+              {
+                key: "duplicate",
+                label: "คัดลอกเป็นใบเสนอราคาใหม่",
+                icon: <Copy size={14} />,
+                onClick: onDuplicate,
+                tone: "teal",
+              },
+            ]}
+          />
           {/* ลบได้เฉพาะใบที่ยังไม่ส่งออกไปภายนอก เพื่อไม่ให้เลขเอกสารที่ลูกค้าเห็นแล้วหายไป (เว้นช่องไว้ให้ปุ่มตรงแนวกัน) */}
           {canDelete ? <SecureDeleteAction collectionName={`companies/${companyId}/quotations`} documentId={docId} displayName={title} compact /> : null}
         </div>

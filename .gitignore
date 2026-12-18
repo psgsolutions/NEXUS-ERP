@@ -87,3 +87,4 @@ recovered_page.tsx
 # อัปเดต InterLink 2026-12: สำเนาฐานข้อมูลและแผนเต็ม (สร้างใหม่ด้วยขั้น snapshot/plan)
 scripts/import-2026-12/upd-db.json
 scripts/import-2026-12/upd-plan.json
+scripts/import-2026-12/reprice-plan.json

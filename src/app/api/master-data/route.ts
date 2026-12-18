@@ -1,5 +1,5 @@
 import { normalizePackOf } from "@/lib/repack";
-import { normalizeConversions, normalizeUnitPricing, productBaseUnit, resolveUnitChain, unitsEnabled } from "@/lib/product-units";
+import { normalizeConversions, normalizeProductUnits, normalizeUnitPricing, productBaseUnit, resolveUnitChain, unitName, unitsEnabled } from "@/lib/product-units";
 import { repackPatch } from "@/lib/stock-packs";
 import { stampModelUnit } from "@/lib/product-units.server";
 import { getRecord, getRecords } from "@/lib/master-store.server";
@@ -371,24 +371,26 @@ export async function POST(request: Request) {
       // ห่อเล็กที่แบ่งบรรจุจากสินค้าต้นทาง (สกรูถุงละ 50 ตัว ← กล่อง 1,000 ตัว)
       if ("packOf" in bag) { const po = normalizePackOf(bag.packOf); if (po) bag.packOf = po; else delete bag.packOf; }
       // หน่วยหลายขนาด: แก้ rateToBase ให้สะสมจริง และราคาหน่วยหลักต้องอยู่ในสายหน่วย (ข้อมูลของบริษัท)
+      normalizeProductUnits(bag);
       const unitKeys = ["conversions", "unitPricing", "baseUnit", "unit"].some((k) => k in bag);
       const curRecord = action === "update" && body.id && unitKeys ? await getRecord("products", companyId, str(body.id, 120)) : null;
       // บริษัทยังไม่ได้ใช้สินค้านี้ = ไม่รู้หน่วยเดิม ห้ามเดาเป็น "ชิ้น" (สายหน่วยและบรรจุภัณฑ์หลักจะถูกบันทึกผิด)
       if (!curRecord && (action === "update" || action === "adopt") && ("conversions" in bag || "unitPricing" in bag)) {
         throw new ApiAuthError(409, "บริษัทนี้ยังไม่ได้ใช้สินค้านี้ — นำสินค้ามาใช้ในบริษัทก่อน แล้วจึงตั้งหน่วยและราคาต่อหน่วย");
       }
-      const cur = curRecord?.data || {};
+      const cur = { ...(curRecord?.data || {}) };
+      if (curRecord) normalizeProductUnits(cur);
       // เปิดใช้หลายหน่วยแล้ว: สต็อก Lot และเอกสารนับเป็นหน่วยเล็กสุด เปลี่ยนหน่วยตรง ๆ ไม่ได้ · หน้าสินค้าส่งหน่วยเดิมกลับมา = ไม่แตะหน่วยกลางของเครือ
       if (unitsEnabled(cur)) {
         const own = productBaseUnit(cur);
         for (const k of ["unit", "baseUnit"]) {
           if (!(k in bag)) continue;
-          if (str(bag[k], 40) && str(bag[k], 40) !== own) throw new ApiAuthError(409, `สินค้านี้นับสต็อกเป็น${own}และเปิดใช้หลายหน่วยแล้ว เปลี่ยนหน่วยเล็กสุดไม่ได้`);
+          if (str(bag[k], 40) && unitName(str(bag[k], 40)) !== unitName(own)) throw new ApiAuthError(409, `สินค้านี้นับสต็อกเป็น${own}และเปิดใช้หลายหน่วยแล้ว เปลี่ยนหน่วยเล็กสุดไม่ได้`);
           delete bag[k];
         }
       }
       if ("conversions" in bag || "unitPricing" in bag) {
-        const base = str(bag.baseUnit || bag.unit || cur.baseUnit || cur.unit, 40).trim() || "ชิ้น";
+        const base = str(bag.baseUnit || bag.unit || cur.baseUnit || cur.unit, 40).trim() || "ชิ้น"; // ชื่อหน่วยมาตรฐานแล้วทั้งของใหม่และของเดิม
         if ("conversions" in bag) bag.conversions = normalizeConversions(base, bag.conversions);
         const chain = resolveUnitChain(base, "conversions" in bag ? bag.conversions : cur.conversions);
         const pricing = "unitPricing" in bag ? bag.unitPricing : cur.unitPricing;
@@ -404,7 +406,7 @@ export async function POST(request: Request) {
         if (action === "update" && !unitsEnabled(cur) && unitsEnabled(bag)) {
           const oldUnit = str(cur.unit || cur.baseUnit, 40).trim();
           // หน่วยเล็กสุดใหม่ไม่ใช่หน่วยที่สต็อกนับอยู่ = ยอดคงเหลือ ต้นทุน และเอกสารค้างต้องแปลงพร้อมกัน
-          if (oldUnit && base !== oldUnit) throw new ApiAuthError(409, `สต็อกสินค้านี้นับเป็น${oldUnit} ต้องเปิดใช้หลายหน่วยผ่าน "แปลงหน่วยสต็อก" เพื่อแปลงยอดคงเหลือเป็น${base}พร้อมกัน`);
+          if (oldUnit && unitName(base) !== unitName(oldUnit)) throw new ApiAuthError(409, `สต็อกสินค้านี้นับเป็น${oldUnit} ต้องเปิดใช้หลายหน่วยผ่าน "แปลงหน่วยสต็อก" เพื่อแปลงยอดคงเหลือเป็น${base}พร้อมกัน`);
           if (oldUnit && Number(cur.refCost) > 0 && !str(cur.refCostUnit, 20).trim()) bag.refCostUnit = oldUnit;
           if (oldUnit) await stampModelUnit(companyId, str(body.id, 120), oldUnit);
         }

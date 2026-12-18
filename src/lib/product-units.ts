@@ -69,6 +69,22 @@ const RATE_SCALE = 10_000; // อัตรารับทศนิยมได�
 const B = BigInt;
 
 const clean = (s: unknown) => String(s ?? "").trim();
+
+/** ชื่อหน่วยมาตรฐานของระบบ: ความยาวเป็นเมตรใช้ "ม." ทั้งระบบ (ผู้ใช้ตัดสิน 2026-12-18) หน่วยอื่นคงตามที่พิมพ์ */
+export const unitName = (u: unknown): string => (/^(ม\.?|เมตร|m\.?|meters?|metres?)$/i.test(clean(u)) ? "ม." : clean(u));
+
+/** แก้ชื่อหน่วยในข้อมูลสินค้าก่อนบันทึก (ทุกช่องที่เก็บชื่อหน่วย) · แก้ใน bag ที่ส่งมา */
+export function normalizeProductUnits(bag: Record<string, any>): void {
+  for (const k of ["unit", "baseUnit", "packageUnit", "purchaseUnit"]) if (typeof bag[k] === "string" && bag[k]) bag[k] = unitName(bag[k]);
+  if (typeof bag.inventoryControl?.orderUnit === "string") bag.inventoryControl = { ...bag.inventoryControl, orderUnit: unitName(bag.inventoryControl.orderUnit) };
+  if (Array.isArray(bag.conversions)) bag.conversions = bag.conversions.map((t: any) => (t && typeof t === "object"
+    ? { ...t, ...(t.toUnit ? { toUnit: unitName(t.toUnit) } : {}), ...(t.relativeToUnit ? { relativeToUnit: unitName(t.relativeToUnit) } : {}) } : t));
+  const p = bag.unitPricing;
+  if (p && typeof p === "object") bag.unitPricing = {
+    ...p, ...(p.mainUnit ? { mainUnit: unitName(p.mainUnit) } : {}),
+    ...(p.overrides && typeof p.overrides === "object" ? { overrides: Object.fromEntries(Object.entries(p.overrides).map(([u, o]) => [unitName(u), o])) } : {}),
+  };
+}
 const posNum = (v: unknown) => {
   const n = Number(v);
   return Number.isFinite(n) && n > 0 ? n : 0;
@@ -104,7 +120,9 @@ export function resolveUnitChain(baseUnit: string, tiers: UnitTierInput[] | null
       const t = pending[i];
       const unit = clean(t.toUnit);
       if (levels.has(unit)) { pending.splice(i--, 1); continue; }
-      const parent = clean(t.relativeToUnit);
+      const named = clean(t.relativeToUnit);
+      // "เมตร" กับ "ม." คือหน่วยเดียวกัน (ข้อมูลเก่าสะกดปนกันได้)
+      const parent = levels.has(named) ? named : [...levels.keys()].find((k) => unitName(k) === unitName(named)) ?? named;
       const rel = posNum(t.relativeRate);
       let rate = 0;
       if (parent && rel) {
@@ -122,8 +140,8 @@ export function resolveUnitChain(baseUnit: string, tiers: UnitTierInput[] | null
 
 /** 1 หน่วยนี้ = กี่หน่วยเล็กสุด · หน่วยที่ไม่รู้จักคืน 0 */
 export function rateOf(unit: string, chain: UnitLevel[]): number {
-  const u = clean(unit);
-  return chain.find((l) => l.unit === u)?.rateToBase ?? 0;
+  const u = unitName(unit);
+  return (chain.find((l) => l.unit === clean(unit)) ?? chain.find((l) => unitName(l.unit) === u))?.rateToBase ?? 0;
 }
 
 /** จำนวนในหน่วยที่เลือก → จำนวนหน่วยเล็กสุด (สำหรับตัด/รับสต็อก) · หน่วยไม่รู้จัก = null */
@@ -144,7 +162,7 @@ export function unitPriceTable(chain: UnitLevel[], pricing: UnitPricingInput | n
   if (!chain.length) return [];
   const p = pricing || {};
   const smallest = chain[0].unit;
-  const main = chain.find((l) => l.unit === clean(p.mainUnit)) || chain[chain.length - 1];
+  const main = chain.find((l) => unitName(l.unit) === unitName(p.mainUnit)) || chain[chain.length - 1];
   const mainRateS = scaled(main.rateToBase);
   const costS = p.mainCost == null || p.mainCost === ("" as any) ? null : B(Math.max(0, toSatang(p.mainCost)));
   const priceS = p.mainPrice == null || p.mainPrice === ("" as any) ? null : B(Math.max(0, toSatang(p.mainPrice)));
@@ -188,22 +206,24 @@ export function unitPriceTable(chain: UnitLevel[], pricing: UnitPricingInput | n
 
 /** ราคาขายของหน่วยที่เลือก (ใช้เติมราคาตอนเลือกหน่วยในเอกสาร) · ไม่มี = null */
 export function unitPrice(chain: UnitLevel[], pricing: UnitPricingInput | null | undefined, unit: string): number | null {
-  return unitPriceTable(chain, pricing).find((r) => r.unit === clean(unit))?.price ?? null;
+  return unitPriceTable(chain, pricing).find((r) => unitName(r.unit) === unitName(unit))?.price ?? null;
 }
 
 /** ทำความสะอาดค่าก่อนบันทึก (ฝั่ง API) · หน่วยหลักต้องอยู่ในสาย ค่าติดลบ/ไม่ใช่ตัวเลขถูกตัดทิ้ง */
 export function normalizeUnitPricing(input: unknown, chain: UnitLevel[]): UnitPricingInput {
   const p = (input && typeof input === "object" ? input : {}) as UnitPricingInput;
-  const units = new Set(chain.map((l) => l.unit));
+  // ชื่อหน่วยในสาย ("เมตร" ตรงกับ "ม.")
+  const known = (u: unknown) => chain.find((l) => unitName(l.unit) === unitName(u))?.unit;
   const money = (v: unknown) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) || Number(v) < 0 ? null : fromSatang(toSatang(v)));
   const overrides: NonNullable<UnitPricingInput["overrides"]> = {};
-  for (const [unit, o] of Object.entries(p.overrides || {})) {
-    if (!units.has(unit) || !o) continue;
+  for (const [name, o] of Object.entries(p.overrides || {})) {
+    const unit = known(name);
+    if (!unit || !o) continue;
     const cost = money(o.cost);
     const price = money(o.price);
     if (cost !== null || price !== null) overrides[unit] = { ...(cost !== null ? { cost } : {}), ...(price !== null ? { price } : {}) };
   }
-  const mainUnit = units.has(clean(p.mainUnit)) ? clean(p.mainUnit) : chain[chain.length - 1]?.unit || "";
+  const mainUnit = known(p.mainUnit) ?? chain[chain.length - 1]?.unit ?? "";
   const markup = p.retailMarkupPct === null || p.retailMarkupPct === undefined || (p.retailMarkupPct as any) === "" ? DEFAULT_RETAIL_MARKUP_PCT : Number(p.retailMarkupPct);
   return {
     mainUnit,

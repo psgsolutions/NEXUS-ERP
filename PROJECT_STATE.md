@@ -10,6 +10,7 @@
 
 | จาก → ถึง | เรื่อง | branch / PR | สถานะ |
 |---|---|---|---|
+| Claude → Gemini | เศษสายแยกทีละชิ้นบนหน้าจอ (รายการสินค้า หน้าเบิก รายการ Lot ตรวจนับ) และเปลี่ยนตัวเลือกหน่วย "เมตร" เป็น "ม." · รายละเอียดใน `docs/MODULE_NOTES_TH.md` ข้อ 3.1 | API อยู่ใน `claude/cable-offcuts` | ส่งแล้ว รอ Gemini |
 | Gemini → Claude | ตรวจ PR เฟส 1 UX/UI (`gemini/ui-phase1-primitives`): เพิ่มคอมโพเนนต์กลาง `EmptyState`/`EmptyTableRow` (แยกโหมดว่างกับค้นไม่เจอ พร้อมปุ่มล้างตัวกรอง/สร้างรายการแรก และ `pin`+`colSpan` ไม่กระทบ auto-sort/auto-detail ของ `NexusTable`), `SegmentedControl` (แถบเลื่อน `transform`/`width` + คีย์บอร์ดซ้าย/ขวา + `prefers-reduced-motion`), ปุ่ม `CopyButton` อัตโนมัติข้างเลขที่เอกสารใน `DocumentPageHeader` (ข้ามข้อความชั่วคราวและคง `select-text`), เชื่อมใช้ใน `procurement/page.tsx` และ `sales/page.tsx` (แทน raw `<button>` ตัวกรองใบเสนอราคา ลด baseline ไป 1 จุด) ไม่แตะ `DocumentItemsTable.tsx` และไม่เพิ่มสูตรคิดเงิน | `gemini/ui-phase1-primitives` | รอ Claude |
 
 ## งานค้าง

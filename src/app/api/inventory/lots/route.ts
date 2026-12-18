@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
 import { requireApiUser, authErrorResponse } from "@/lib/api-auth";
+import * as admin from "firebase-admin";
 import { adminDb } from "@/lib/firebase-admin";
 import { can } from "@/lib/permissions";
 import { fifoOrder } from "@/lib/stock-lots";
 import { processStockMovements, type StockMovement } from "@/lib/stock-service";
 import { auditServer } from "@/services/audit.server";
-import { getProduct } from "@/lib/product-store.server";
+import { getProduct, getProductTx } from "@/lib/product-store.server";
+import { lotPieces, offcutsError, piecePackSize } from "@/lib/stock-pieces";
+import { groupIdOfCompany } from "@/lib/company-group.server";
 import { movementInCurrentUnit } from "@/lib/stock-unit-convert";
 
 /**
@@ -16,6 +19,8 @@ import { movementInCurrentUnit } from "@/lib/stock-unit-convert";
  *  trace   { lotNo }      ติดตาม Lot: ที่มา (ผู้ขาย ใบรับ ใบสั่งซื้อ) และตัดออกให้ใครไปเท่าไร
  *  importOpening { ref, lots: [{ productId, qty, unitCost, receivedDate, supplierName, projectName, sourceRef }] }
  *          ยอดยกมาเป็น Lot (คงวันที่รับเดิม → FIFO ถูกลำดับ) · ไม่ลงบัญชี (มูลค่าอยู่ในงบทดลองยกมา) · ต้องมี inventory:edit
+ *  setOffcuts { lotNo, offcuts: [72, 40], expectRemaining }  แก้รายการเศษให้ตรงของจริง (ยอดรวมของ Lot ต้องเท่าเดิม) · inventory:edit
+ * สินค้าที่แยกเศษทีละชิ้น (สาย): Lot มี packSize (ม. ต่อขด), fullPacks (ขดเต็ม), offcuts (เศษแต่ละชิ้น) เพิ่ม · สินค้าอื่นไม่มีช่องนี้
  * ต้นทุนของ Lot แสดงเฉพาะผู้มีสิทธิ์ดูต้นทุน (inventory:edit / procurement:view / sales:cost)
  */
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -31,7 +36,8 @@ export async function POST(request: Request) {
     }
     const seeCost = can(user.roles, "inventory:edit") || can(user.roles, "procurement:view") || can(user.roles, "sales:cost");
     const col = adminDb.collection(`companies/${companyId}/stock_lots`);
-    const view = (id: string, d: any) => ({
+    const view = (id: string, d: any, pack = 0) => ({
+      ...(pack ? (({ packSize, full, offcuts }) => ({ packSize, fullPacks: full, offcuts }))(lotPieces(d.qtyRemaining, Number(d.packSize) || pack, d.offcuts)) : {}),
       lotNo: id, productId: d.productId, sku: d.sku || "", name: d.name || "", unit: d.unit || "",
       qtyReceived: Number(d.qtyReceived) || 0, qtyRemaining: Number(d.qtyRemaining) || 0, status: d.status, receivedDate: d.receivedDate || "",
       supplierId: d.supplierId || "", supplierName: d.supplierName || "", poRef: d.poRef || "", grNo: d.grNo || "", projectId: d.projectId || "", projectName: d.projectName || "", source: d.source || "GR", location: d.location || "",
@@ -44,7 +50,9 @@ export async function POST(request: Request) {
       if (!productId || productId.includes("/")) return NextResponse.json({ success: false, error: "ไม่ระบุสินค้า" }, { status: 400 });
       let q = col.where("productId", "==", productId);
       if (action === "open") q = q.where("status", "==", "open");
-      const lots = fifoOrder((await q.limit(500).get()).docs.filter((d) => d.get("isDeleted") !== true).map((d) => view(d.id, d.data())));
+      const [snap, product] = await Promise.all([q.limit(500).get(), getProduct(companyId, productId)]);
+      const pack = piecePackSize(product?.data);
+      const lots = fifoOrder(snap.docs.filter((d) => d.get("isDeleted") !== true).map((d) => view(d.id, d.data(), pack)));
       return NextResponse.json({ success: true, lots: action === "open" ? lots.filter((l) => l.qtyRemaining > 0) : lots.reverse() });
     }
 
@@ -71,9 +79,37 @@ export async function POST(request: Request) {
       const product = (await getProduct(companyId, String(snap.get("productId") || "")))?.data;
       const issues = moves.docs.map((d) => movementInCurrentUnit(d.data(), product)).filter((m) => !m.isDeleted).map((m) => ({
         at: iso(m.timestamp), ref: String(m.referenceId || ""), party: String(m.partyName || ""),
-        qty: Number((m.lots || []).find((a: any) => a.lotNo === lotNo)?.qty) || 0, movementId: String(m.transactionId || ""),
+        qty: Number((m.lots || []).find((a: any) => a.lotNo === lotNo)?.qty) || 0, cuts: (m.lots || []).find((a: any) => a.lotNo === lotNo)?.cuts || [], movementId: String(m.transactionId || ""),
       })).sort((a, b) => (a.at < b.at ? -1 : 1));
-      return NextResponse.json({ success: true, lot: view(snap.id, snap.data()), issues });
+      return NextResponse.json({ success: true, lot: view(snap.id, snap.data(), piecePackSize(product)), issues });
+    }
+
+    if (action === "setOffcuts") {
+      if (!can(user.roles, "inventory:edit")) return NextResponse.json({ success: false, error: "แก้รายการเศษได้เฉพาะผู้ดูแลคลังสินค้า" }, { status: 403 });
+      const lotNo = String(body.lotNo || "");
+      if (!lotNo || lotNo.includes("/")) return NextResponse.json({ success: false, error: "ไม่ระบุ Lot" }, { status: 400 });
+      const groupId = await groupIdOfCompany(companyId);
+      const saved = await adminDb.runTransaction(async (tx) => {
+        const snap = await tx.get(col.doc(lotNo));
+        if (!snap.exists || snap.get("isDeleted") === true) return { status: 404, error: `ไม่พบ Lot ${lotNo}` };
+        const pid = String(snap.get("productId") || ""), remaining = Number(snap.get("qtyRemaining")) || 0;
+        const [product, open] = [await getProductTx(tx, companyId, groupId, pid), await tx.get(col.where("productId", "==", pid).where("status", "==", "open"))];
+        const pack = piecePackSize(product?.data);
+        if (!product || !pack) return { status: 400, error: "สินค้านี้ไม่ได้แยกเศษทีละชิ้น" };
+        // มีการเบิกระหว่างเปิดหน้าจอ = เศษที่นับไว้อาจไม่ใช่ของปัจจุบัน
+        if (Math.abs(remaining - Number(body.expectRemaining)) > 1e-6 || Number.isNaN(Number(body.expectRemaining))) return { status: 409, error: `Lot ${lotNo} คงเหลือเปลี่ยนเป็น ${remaining} — เปิดดูใหม่แล้วแก้อีกครั้ง` };
+        const packSize = Number(snap.get("packSize")) || pack, error = offcutsError(remaining, packSize, body.offcuts);
+        if (error) return { status: 400, error };
+        const offcuts = (body.offcuts as unknown[]).map(Number).sort((a, b) => b - a), before = lotPieces(remaining, packSize, snap.get("offcuts")).offcuts;
+        const all = open.docs.flatMap((d) => (d.id === lotNo ? offcuts : lotPieces(Number(d.get("qtyRemaining")) || 0, Number(d.get("packSize")) || pack, d.get("offcuts")).offcuts)).sort((a, b) => b - a);
+        const now = admin.firestore.FieldValue.serverTimestamp();
+        tx.update(snap.ref, { packSize, offcuts, updatedAt: now });
+        tx.update(product.ref, { "stockStatus.offcuts": all, updatedAt: now, updatedBy: user.uid });
+        return { before, lot: view(lotNo, { ...snap.data(), packSize, offcuts }, pack) };
+      });
+      if (!saved.lot) return NextResponse.json({ success: false, error: saved.error }, { status: saved.status });
+      await auditServer.logUpdate(user.uid, companyId, "LOT_OFFCUTS", lotNo, { offcuts: saved.before }, { offcuts: saved.lot.offcuts });
+      return NextResponse.json({ success: true, lot: saved.lot });
     }
 
     if (action === "importOpening") {

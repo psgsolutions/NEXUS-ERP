@@ -6,7 +6,8 @@ import { auditServer } from "@/services/audit.server";
 import { assertPeriodOpen } from "./period-close-service";
 import { getProductTx } from "./product-store.server";
 import { groupIdOfCompany } from "./company-group.server";
-import { allocateLots, allocationCost, costMethodOf, type LotAllocation, type LotPick } from "./stock-lots";
+import { allocateLots, allocationCost, costMethodOf, type LotAllocation } from "./stock-lots";
+import { addProductOffcuts, allocatePieces, lotPieces, piecePackSize, type PiecePick } from "./stock-pieces";
 import { todayIn } from "./datetime";
 import { resolveCompanySettings } from "./company-settings";
 
@@ -40,7 +41,7 @@ export interface StockMovement {
   /** ผู้ขาย/ผู้รับ (เก็บไว้ในประวัติการเคลื่อนไหว — หน้าประวัติราคาทุนรายล็อต) */
   partyName?: string;
   /** OUT: Lot ที่เลือกเอง (ที่เหลือระบบเติมแบบ FIFO) */
-  lots?: LotPick[];
+  lots?: PiecePick[];
   /** IN: ข้อมูลของ Lot ที่สร้าง (ผู้ขาย เอกสารต้นทาง โปรเจกต์) — ผู้เรียกเติม grNo ในช่วงอ่านของทรานแซกชันได้ */
   lotInfo?: { supplierId?: string; supplierName?: string; poRef?: string; grNo?: string; projectId?: string; projectName?: string; receivedDate?: string; source?: "GR" | "OPENING" | "RETURN" | "ADJUST" | "REPACK" };
   /**
@@ -50,7 +51,7 @@ export interface StockMovement {
   costFrom?: { index: number; share: number };
 }
 
-type LotState = { ref: DocumentReference; lotNo: string; remaining: number; unitCost: number; receivedDate: string; dirty: boolean; fresh?: Record<string, any> };
+type LotState = { ref: DocumentReference; lotNo: string; remaining: number; unitCost: number; receivedDate: string; dirty: boolean; packSize?: number; offcuts?: number[]; fresh?: Record<string, any> };
 
 /**
  * [WAC-CALC-V1.0] Real-time Weighted Average Cost (WAC) Formula
@@ -145,6 +146,11 @@ export async function processStockMovements(
       availableDelta: number;
       wacChanged: boolean;
       lots: LotState[];
+      /** สินค้าที่แยกเศษทีละชิ้น: ความยาวต่อบรรจุภัณฑ์หลัก (0 = ไม่แยก) */
+      pack: number;
+      /** เศษรวมของสินค้า (ให้หน้ารายการแสดงได้โดยไม่ต้องอ่าน Lot) · undefined = ยังไม่รู้ */
+      offcuts?: number[];
+      hasOut: boolean;
     }>();
     for (const productId of Array.from(new Set(movements.map(m => m.productId)))) {
       // สินค้าของบริษัท (ข้อมูลกลาง+ของบริษัท หรือ root รุ่นเก่า) — ref = เอกสารที่เก็บสต็อก
@@ -161,13 +167,17 @@ export async function processStockMovements(
         reservedDelta: 0,
         availableDelta: 0,
         wacChanged: false,
-        lots: []
+        lots: [],
+        pack: piecePackSize(data),
+        offcuts: (data.stockStatus as { offcuts?: number[] } | undefined)?.offcuts,
+        hasOut: false
       });
     }
     // Lot ที่ยังมีของ ของสินค้าที่มีการตัดออก (อ่านในทรานแซกชัน: สองรายการตัด Lot เดียวกันพร้อมกันไม่ได้)
     for (const productId of Array.from(new Set(movements.filter((m) => m.type === "OUT").map((m) => m.productId)))) {
       const snap = await transaction.get(lotCol.where("productId", "==", productId).where("status", "==", "open"));
-      products.get(productId)!.lots = snap.docs.map((d) => ({ ref: d.ref, lotNo: d.id, remaining: Number(d.get("qtyRemaining")) || 0, unitCost: Number(d.get("unitCost")) || 0, receivedDate: String(d.get("receivedDate") || ""), dirty: false }))
+      products.get(productId)!.hasOut = true;
+      products.get(productId)!.lots = snap.docs.map((d) => ({ ref: d.ref, lotNo: d.id, remaining: Number(d.get("qtyRemaining")) || 0, unitCost: Number(d.get("unitCost")) || 0, receivedDate: String(d.get("receivedDate") || ""), dirty: false, packSize: Number(d.get("packSize")) || undefined, offcuts: d.get("offcuts") }))
         .filter((l) => l.remaining > 0);
     }
 
@@ -197,9 +207,12 @@ export async function processStockMovements(
       let allocations: LotAllocation[] = [];
       let lotCostUnit: number | null = null;
       if (type === "OUT") {
-        const r = allocateLots(product.lots.filter((l) => l.remaining > 0), quantity, movement.lots);
+        const openLots = product.lots.filter((l) => l.remaining > 0);
+        // สายที่แยกเศษ: ตัดจากชิ้นจริง (เศษที่พอดีก่อน) และจำเศษที่เหลือแต่ละชิ้น
+        const pieces = product.pack ? allocatePieces(openLots, quantity, movement.lots, product.pack) : null;
+        const r = pieces ?? allocateLots(openLots, quantity, movement.lots);
         allocations = r.allocations;
-        for (const a of allocations) { const l = product.lots.find((x) => x.lotNo === a.lotNo)!; l.remaining = Math.round((l.remaining - a.qty) * 10000) / 10000; l.dirty = true; }
+        for (const a of allocations) { const l = product.lots.find((x) => x.lotNo === a.lotNo)!; l.remaining = Math.round((l.remaining - a.qty) * 10000) / 10000; l.dirty = true; if (pieces) { l.packSize = l.packSize || product.pack; l.offcuts = pieces.after.get(a.lotNo) || []; } }
         if (costMethod === "FIFO") lotCostUnit = (allocationCost(allocations) + r.short * previousWAC) / quantity;
       }
       const cf = type === "IN" && movement.costFrom && movement.costFrom.index < index ? movement.costFrom : null;
@@ -239,11 +252,13 @@ export async function processStockMovements(
         product.onHand += quantity;
         product.onHandDelta += quantity;
         product.availableDelta += quantity;
+        const cuts = product.pack ? lotPieces(quantity, product.pack).offcuts : undefined;
+        if (cuts) product.offcuts = addProductOffcuts(product.offcuts, previousOnHand, cuts);
         // รับเข้า 1 รายการ = 1 Lot
         const info = movement.lotInfo || {};
         const receivedDate = /^\d{4}-\d{2}-\d{2}/.test(String(info.receivedDate || "")) ? String(info.receivedDate).slice(0, 10) : today;
         product.lots.push({
-          ref: lotCol.doc(lotNos[index]), lotNo: lotNos[index], remaining: quantity, unitCost: currentUnitCost, receivedDate, dirty: false,
+          ref: lotCol.doc(lotNos[index]), lotNo: lotNos[index], remaining: quantity, unitCost: currentUnitCost, receivedDate, dirty: false, ...(cuts ? { packSize: product.pack, offcuts: cuts } : {}),
           fresh: {
             lotNo: lotNos[index], companyId, productId, sku: String((product.data as any).sku || ""), name: String(product.data.name || ""), unit: String((product.data as any).unit || ""),
             unitCost: currentUnitCost, qtyReceived: quantity, receivedDate, info, movementId: transactionId,
@@ -347,6 +362,11 @@ export async function processStockMovements(
         update["pricing.costWAC"] = product.wac;
         update.costPrice = product.wac;
       }
+      if (product.pack) {
+        // มีการตัดออก = อ่าน Lot ครบแล้ว คิดเศษใหม่ทั้งหมด · รับเข้าอย่างเดียว = ต่อท้ายรายการเดิม
+        const offcuts = product.hasOut ? product.lots.flatMap((l) => lotPieces(l.remaining, l.packSize || product.pack, l.offcuts).offcuts).sort((a, b) => b - a) : product.offcuts;
+        if (offcuts) update["stockStatus.offcuts"] = offcuts;
+      }
       transaction.update(product.ref, update);
     }
 
@@ -356,10 +376,11 @@ export async function processStockMovements(
         if (l.fresh) {
           // lotInfo อ่านตอนเขียน: ผู้เรียกเติมเลขใบรับ (grNo) ในช่วงอ่านของทรานแซกชัน
           const { info, ...rest } = l.fresh;
+          const pieces = l.packSize ? { packSize: l.packSize, offcuts: l.offcuts || [] } : {};
           const clean = Object.fromEntries(Object.entries({ supplierId: "", supplierName: rest.partyName || "", poRef: "", grNo: "", projectId: "", projectName: "", source: "GR", ...info }).filter(([k]) => k !== "receivedDate").map(([k, v]) => [k, String(v ?? "").slice(0, 300)]));
-          transaction.set(l.ref, { ...rest, ...clean, qtyRemaining: l.remaining, status: l.remaining > 0 ? "open" : "closed", receivedAt: serverTimestamp(), updatedAt: serverTimestamp(), isDeleted: false });
+          transaction.set(l.ref, { ...rest, ...clean, ...pieces, qtyRemaining: l.remaining, status: l.remaining > 0 ? "open" : "closed", receivedAt: serverTimestamp(), updatedAt: serverTimestamp(), isDeleted: false });
         } else if (l.dirty) {
-          transaction.update(l.ref, { qtyRemaining: l.remaining, status: l.remaining > 0 ? "open" : "closed", updatedAt: serverTimestamp() });
+          transaction.update(l.ref, { qtyRemaining: l.remaining, status: l.remaining > 0 ? "open" : "closed", ...(l.packSize && product.pack ? { packSize: l.packSize, offcuts: l.offcuts || [] } : {}), updatedAt: serverTimestamp() });
         }
       }
     }

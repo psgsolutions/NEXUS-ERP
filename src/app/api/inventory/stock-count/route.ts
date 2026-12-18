@@ -5,6 +5,7 @@ import { adminDb } from "@/lib/firebase-admin";
 import { can } from "@/lib/permissions";
 import { auditServer } from "@/services/audit.server";
 import { processStockMovements, type StockMovement } from "@/lib/stock-service";
+import type { PiecePick } from "@/lib/stock-pieces";
 import { getProduct, getProductTx } from "@/lib/product-store.server";
 import { groupIdOfCompany } from "@/lib/company-group.server";
 import { nexusSequenceServer } from "@/lib/sequence-server";
@@ -17,13 +18,16 @@ import { getCompanySettings } from "@/lib/company-settings.server";
 /**
  * [API-SERVER] ตรวจนับและปรับปรุงสต็อก — POST /api/inventory/stock-count
  *  - { companyId, action: "list" }  ใบตรวจนับล่าสุด 50 ใบ
- *  - { companyId, action: "post", countDate, note, lines: [{ productId, counted, book }] }
+ *  - { companyId, action: "post", countDate, note, lines: [{ productId, counted, book, lots?: [{ lotNo, qty, piece? }] }] }
  *      book = ยอดในระบบที่เห็นตอนนับ — ยอดเปลี่ยนก่อนบันทึก (มีรับ/เบิกระหว่างนับ) = ปฏิเสธ ให้โหลดยอดใหม่
  *      ผลต่าง: เกิน = รับเข้า · ขาด = เบิกออก (มูลค่าตามต้นทุนเฉลี่ย ไม่เปลี่ยนต้นทุนเฉลี่ย)
  *      บันทึกบัญชีผลต่างรวมหนึ่งรายการ (รอฝ่ายบัญชีอนุมัติ): ขาด Dr 5311-00 / Cr 1141-00 · เกิน Dr 1141-00 / Cr 5311-00
  *      ใบตรวจนับเก็บที่ companies/{id}/stock_counts/{SC…} (ยอดในระบบ ยอดนับ ผลต่าง มูลค่า) แก้/ลบไม่ได้
  */
 const str = (v: any, max = 300) => String(v ?? "").trim().slice(0, max);
+/** ของที่ขาดมาจาก Lot/เศษชิ้นไหน (ไม่ระบุ = ระบบเลือก) */
+const lotPicks = (v: any): PiecePick[] => (Array.isArray(v) ? v : []).slice(0, 50)
+  .map((p: any) => ({ lotNo: str(p?.lotNo, 60), qty: Number(p?.qty) || 0, ...(Number(p?.piece) > 0 ? { piece: Number(p.piece) } : {}) })).filter((p) => p.lotNo && p.qty > 0);
 const r2 = roundBaht;
 const r4 = (n: number) => Math.round(n * 10000) / 10000;
 
@@ -48,7 +52,7 @@ export async function POST(request: Request) {
     await assertPeriodOpen(companyId, countDate);
     const raw: any[] = Array.isArray(body.lines) ? body.lines.slice(0, 1000) : [];
     const seen = new Set<string>();
-    const lines = raw.map((l) => ({ productId: str(l?.productId, 120), counted: Number(l?.counted), book: Number(l?.book) }))
+    const lines = raw.map((l) => ({ productId: str(l?.productId, 120), counted: Number(l?.counted), book: Number(l?.book), lots: lotPicks(l?.lots) }))
       .filter((l) => l.productId && Number.isFinite(l.counted) && l.counted >= 0 && Number.isFinite(l.book) && !seen.has(l.productId) && seen.add(l.productId));
     if (!lines.length) throw new ApiAuthError(400, "กรอกจำนวนที่นับได้อย่างน้อย 1 รายการ");
 
@@ -65,8 +69,10 @@ export async function POST(request: Request) {
       const p = info.get(l.productId)!, diff = r4(l.counted - l.book);
       return { productId: l.productId, name: p.name, sku: p.sku, unit: p.unit, book: l.book, counted: l.counted, diff, unitCost: r4(p.wac), value: r2(diff * p.wac) };
     });
+    const picksOf = new Map(lines.map((l) => [l.productId, l.lots]));
     const moves: StockMovement[] = rows.filter((r) => r.diff !== 0).map((r) => ({
       productId: r.productId, type: r.diff > 0 ? "IN" : "OUT", quantity: Math.abs(r.diff), unitCost: r.unitCost, skipGl: true, userId: apiUser.uid, companyId,
+      ...(r.diff < 0 && picksOf.get(r.productId)?.length ? { lots: picksOf.get(r.productId) } : {}),
     }));
     const { shortValue, overValue } = countDiffValue(rows.map((r) => ({ diff: r.diff, unitCost: info.get(r.productId)!.wac })));
 

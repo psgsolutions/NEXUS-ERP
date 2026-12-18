@@ -946,6 +946,7 @@ export default function NewProjectPage() {
       <DocumentPageHeader
         title={editDocId ? "แก้ไขโครงการ" : "สร้างโครงการใหม่"}
         docNumber={projectId || "ออกเลขเมื่อบันทึก"}
+        copyDocNumber={Boolean(projectId)}
         badges={
           isGov && stage !== "CONTRACTED" ? (
             <span className="px-3 py-1 rounded-full bg-warning/10 border border-warning/30 text-warning text-xs font-bold">แผนโครงการ</span>

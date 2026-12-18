@@ -82,6 +82,7 @@ export default function JournalDetailPage() {
       <DocumentPageHeader
         title="รายการบัญชี"
         docNumber={jv.jvId || jv.journalNo || jv.id}
+        copyDocNumber
         badges={<StatusBadge status={isDraft ? "pending" : "active"} label={isDraft ? "รอตรวจ (ร่าง)" : "ลงบัญชีแล้ว"} />}
         subtitle={jv.description || "-"}
         onBack={() => router.push("/finance")}

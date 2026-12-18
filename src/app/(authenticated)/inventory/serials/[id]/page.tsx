@@ -48,6 +48,7 @@ export default function SerialDetailPage() {
     <DocumentPageHeader
       title={product?.name || product?.productName || s?.productId || "-"}
       docNumber={sn}
+      copyDocNumber={Boolean(sn)}
       badges={s ? <StatusBadge status={st.badge} label={st.label} /> : undefined}
       subtitle={product?.sku || undefined}
     />

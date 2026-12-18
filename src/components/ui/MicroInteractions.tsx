@@ -249,6 +249,7 @@ export interface CopyButtonProps {
   variant?: "primary" | "save" | "confirm" | "warning" | "danger" | "glass" | "ghost";
   disabled?: boolean;
   title?: string;
+  "aria-label"?: string;
   className?: string;
   /** เรียกหลังพยายามคัดลอก (ok = false เมื่อเบราว์เซอร์ไม่อนุญาต) */
   onCopied?: (ok: boolean, copiedText: string) => void;
@@ -262,6 +263,7 @@ export function CopyButton({
   variant = "glass",
   disabled = false,
   title,
+  "aria-label": ariaLabel,
   className,
   onCopied,
 }: CopyButtonProps) {
@@ -297,6 +299,7 @@ export function CopyButton({
       variant={variant}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
+      aria-label={ariaLabel}
       title={title}
       onClick={handleClick}
       className={className}

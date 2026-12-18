@@ -1283,6 +1283,19 @@ input.mi-num-bump:focus { animation: none; }
   border-color: rgb(var(--nexus-teal-rgb) / 0.75);
 }
 
+/* แถบเลื่อนของ SegmentedControl (เคลื่อนเฉพาะ transform และ width) */
+.mi-seg-thumb {
+  will-change: transform, width;
+}
+.mi-seg-thumb[data-animate="true"] {
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-theme="light"] .mi-seg-thumb {
+  box-shadow: 0 1px 4px rgb(var(--nexus-teal-rgb) / 0.16);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mi-press,
   .mi-press:active,
@@ -1294,6 +1307,7 @@ input.mi-num-bump:focus { animation: none; }
   .mi-spin,
   .mi-skeleton::after,
   .mi-toggle-thumb,
+  .mi-seg-thumb,
   .mi-hold-bar,
   .mi-undo-bar,
   .mi-strength-fill {

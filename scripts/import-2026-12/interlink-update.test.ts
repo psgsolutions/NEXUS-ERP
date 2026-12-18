@@ -9,6 +9,7 @@
  *  - ราคาขาย (unitPrice/pricing) เติมเฉพาะที่ยังเป็น 0 · รหัสผู้ขาย รุ่น ยี่ห้อ หมวด สเปก เติมเฉพาะที่ว่าง
  *  - ชื่อ หน่วย สถานะ ราคาขายที่ต่างจากไฟล์: ไม่แก้ แค่รายงานใน upd-plan.txt
  *  - ไม่พบในระบบ = สร้างใหม่ตามไฟล์
+ * ปรับราคา 296 รายการที่ยังเป็นค่าจากไฟล์รุ่นแรก: snapshot → reprice-plan → reprice-apply → reprice-verify (ผู้ใช้เลือก 2026-12-18)
  * STEP (env UPD_STEP): snapshot (อ่านครั้งเดียว) → plan (ไม่แตะฐานข้อมูล) → apply (เขียน, รันซ้ำได้) → verify (อ่านเฉพาะตัวที่แก้)
  * หยุดทันทีเมื่อโควตาเต็ม (RESOURCE_EXHAUSTED)
  */
@@ -166,10 +167,67 @@ async function verify() {
   console.log(`VERIFY ตรง ${ok}/${ids.length}${bad.length ? "\n" + bad.join("\n") : ""} · reads ≈ ${ids.length}`);
 }
 
+// ---------- ปรับราคา 296 รายการ (ผู้ใช้เลือก "แก้ทั้งต้นทุนและราคาขาย" 2026-12-18) ----------
+// เฉพาะสินค้าที่ยังเป็นค่าจากไฟล์รุ่นแรก: ต้นทุน = ราคา List เต็ม และราคาขาย = ROUNDUP(List × 1.3, หลักสิบ)
+// → ต้นทุน = List −15% (ประมาณการ + costEstimate) · ราคาขาย/โครงการ/ส่ง ที่ยังเท่าราคาเดิม = List · ตัวอื่นไม่แตะ รายงานใน reprice-plan.txt
+const sat = (b) => Math.round(Number(b || 0) * 100);
+function repricePlan() {
+  const rows = fileRows(), prods = dbProducts();
+  const byModel = new Map();
+  for (const p of prods) for (const k of new Set([p.model, p.mainModel, p.partNumber].map(K).filter(Boolean))) (byModel.get(k) || byModel.set(k, []).get(k)).push(p);
+  const out = [], skip = [];
+  for (const { v } of rows) {
+    if (!(v.price > 0)) continue;
+    const hit = byModel.get(K(v.model)) || [];
+    if (hit.length !== 1) { if (hit.length > 1) skip.push(`${v.model}: พบ ${hit.length} ตัว`); continue; }
+    const p = hit[0], L = p.L, list = sat(v.price), cost = sat(L.costPrice), price = sat(L.unitPrice || L.pricing?.pricePOS);
+    if (cost !== list) continue;
+    const old130 = Math.ceil((list * 13) / 10 / 1000) * 1000; // ROUNDUP(List×1.3, -1) เป็นสตางค์
+    if (price !== old130) { skip.push(`${p.sku} (${v.model}): ต้นทุน = List แต่ราคาขาย ${price / 100} ไม่ใช่ List×1.3 (${old130 / 100}) — ไม่แตะ`); continue; }
+    const l = { costPrice: v.cost, costEstimate: { cost: v.cost, listPrice: v.price, basis: BASIS, at: "2026-12-18", replaced: { costPrice: cost / 100, unitPrice: price / 100 } }, unitPrice: v.price };
+    const pr = L.pricing && typeof L.pricing === "object" ? { ...L.pricing } : {};
+    for (const k of ["pricePOS", "priceProject", "priceWholesale"]) if (pr[k] === undefined || sat(pr[k]) === price) pr[k] = v.price;
+    l.pricing = pr;
+    if (L.wholesalePrice === undefined || L.wholesalePrice === "" || sat(L.wholesalePrice) === price) l.wholesalePrice = pr.priceWholesale;
+    out.push({ pn: v.model, id: p.id, sku: p.sku, l });
+  }
+  wj("reprice-plan.json", out);
+  const txt = [`ปรับราคา ${out.length} รายการ (ต้นทุน = List −15% · ราคาขาย = List) · ฐานข้อมูล ณ ${rj("upd-db.json").at}`, ...out.slice(0, 15).map((x) => `  ${x.sku} (${x.pn}): ต้นทุน ${x.l.costEstimate.replaced.costPrice} → ${x.l.costPrice} · ราคาขาย ${x.l.costEstimate.replaced.unitPrice} → ${x.l.unitPrice}`), "", "ไม่แตะ:", ...skip.map((s) => "  " + s)].join("\n");
+  fs.writeFileSync(S + "reprice-plan.txt", txt);
+  console.log(txt.split("\n").slice(0, 4).join("\n") + `\nไม่แตะ ${skip.length}`);
+}
+async function repriceApply() {
+  const P = rj("reprice-plan.json"); if (!P) throw new Error("ยังไม่มี reprice-plan.json — รัน reprice-plan ก่อน");
+  if (P.length > 320 && process.env.UPD_ALLOW_MANY !== "1") throw new Error(`แผนจะปรับ ${P.length} รายการ มากกว่าที่คาด (296) — ตรวจ reprice-plan.txt ก่อน`);
+  const done = rj("reprice-done.json", { updated: {}, failed: {} });
+  let n = 0;
+  for (const x of P) {
+    if (done.updated[x.pn]) continue;
+    try { await post("/api/master-data", { action: "update", entity: "products", id: x.id, scope: "company", changes: x.l }); done.updated[x.pn] = x.id; delete done.failed[x.pn]; }
+    catch (e) { done.failed[x.pn] = String(e.message || e); wj("reprice-done.json", done); if (quota(e)) throw e; console.log(`✗ ${x.pn}: ${e.message}`); continue; }
+    if (++n % 25 === 0) { wj("reprice-done.json", done); console.log(`… ${n}`); }
+  }
+  wj("reprice-done.json", done);
+  console.log(`ปรับแล้ว ${Object.keys(done.updated).length}/${P.length} · ผิดพลาด ${Object.keys(done.failed).length}`);
+}
+async function repriceVerify() {
+  const { adminDb: db } = await import("@/lib/firebase-admin");
+  const P = rj("reprice-plan.json"); let ok = 0; const bad = [];
+  for (let i = 0; i < P.length; i += 100) {
+    const part = P.slice(i, i + 100);
+    const docs = await db.getAll(...part.map((x) => db.doc(`companies/${C}/products/${x.id}`)), { fieldMask: ["costPrice", "unitPrice"] });
+    docs.forEach((d, j) => { const x = part[j]; if (sat(d.get("costPrice")) === sat(x.l.costPrice) && sat(d.get("unitPrice")) === sat(x.l.unitPrice)) ok++; else bad.push(`${x.sku} ${x.pn}`); });
+  }
+  console.log(`VERIFY ตรง ${ok}/${P.length}${bad.length ? "\nไม่ตรง: " + bad.join(", ") : ""} · reads ≈ ${P.length}`);
+}
+
 test(`interlink-update ${STEP}`, async () => {
   if (STEP === "snapshot") await snapshot();
   else if (STEP === "plan") plan();
   else if (STEP === "apply") await apply();
   else if (STEP === "verify") await verify();
+  else if (STEP === "reprice-plan") repricePlan();
+  else if (STEP === "reprice-apply") await repriceApply();
+  else if (STEP === "reprice-verify") await repriceVerify();
   else throw new Error(`UPD_STEP ไม่รู้จัก: ${STEP}`);
 });

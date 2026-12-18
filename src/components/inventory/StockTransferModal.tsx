@@ -24,7 +24,7 @@ import { useSystemDialog } from "@/context/DialogContext";
 import { cn } from "@/lib/utils";
 import { SmartSelect } from "@/components/ui/SmartComponents";
 import { productBaseUnit, unitsEnabled } from "@/lib/product-units";
-import { stockText } from "@/lib/stock-packs";
+import { onHandText } from "@/lib/stock-pieces";
 
 interface StockTransferModalProps {
   isOpen: boolean;
@@ -49,7 +49,7 @@ export function StockTransferModal({ isOpen, onClose, onConfirm }: StockTransfer
 
   const selectedProduct = products.find(p => p.id === formData.productId);
   const selectedStock = selectedProduct
-    ? stockText(selectedProduct, selectedProduct.stockStatus?.onHand || 0, settings.locale)
+    ? onHandText(selectedProduct, settings.locale)
     : null;
   const selectedBaseUnit = selectedProduct
     ? (unitsEnabled(selectedProduct) ? productBaseUnit(selectedProduct) : (selectedProduct.unit || productBaseUnit(selectedProduct)))
@@ -70,7 +70,7 @@ export function StockTransferModal({ isOpen, onClose, onConfirm }: StockTransfer
     if (formData.fromWarehouse === formData.toWarehouse) return void showAlert("คลังต้นทางและปลายทางต้องไม่เหมือนกัน");
     
     if (selectedProduct && (selectedProduct.stockStatus?.onHand || 0) < formData.qty) {
-      const st = stockText(selectedProduct, selectedProduct.stockStatus?.onHand || 0, settings.locale);
+      const st = onHandText(selectedProduct, settings.locale);
       return void showAlert(`สต็อกไม่เพียงพอในคลังต้นทาง (คงเหลือ: ${st.baseText ? `${st.text} / ${st.baseText}` : st.text})`);
     }
 
@@ -152,9 +152,12 @@ export function StockTransferModal({ isOpen, onClose, onConfirm }: StockTransfer
                   <p className="text-[11px] font-semibold text-white/45">รายละเอียดการโอน</p>
                   {selectedProduct && (
                     <div className="flex items-start justify-between gap-3 p-3.5 rounded-xl bg-white/[0.03] border border-white/10">
-                      <div className="space-y-0.5 min-w-0">
+                      <div className="space-y-0.5 min-w-0 flex-1">
                         <p className="text-[14px] font-semibold text-white truncate">{selectedProduct.name}</p>
-                        <p className="text-[11px] text-white/45 font-medium" title={selectedStock?.baseText ?? undefined}>
+                        <p
+                          className="text-[11px] text-white/45 font-medium break-words"
+                          title={selectedStock ? (selectedStock.baseText ? `${selectedStock.text} (${selectedStock.baseText})` : selectedStock.text) : undefined}
+                        >
                           คงเหลือในคลัง:{" "}
                           <span className="text-nexus-teal font-semibold mono-numbers">{selectedStock?.text}</span>
                           {selectedStock?.baseText && (

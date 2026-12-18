@@ -78,6 +78,7 @@ import { apiFetch } from "@/lib/api-client";
 import { useUrlTab } from "@/hooks/useUrlTab";
 import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { stockText } from "@/lib/stock-packs";
+import { onHandText } from "@/lib/stock-pieces";
 
 interface CreateKitModalProps {
   isOpen: boolean;
@@ -251,11 +252,12 @@ function CreateKitModal({ isOpen, onClose, products, onSave }: CreateKitModalPro
                         </NexusTableCell>
                         <NexusTableCell className="w-[10%]">
                           {(() => {
-                            const st = stockText(p, p.stockStatus?.onHand || 0, settings.locale);
+                            const st = onHandText(p, settings.locale);
+                            const tip = st.baseText ? `${st.text} (${st.baseText})` : st.text;
                             return (
                               <div
-                                className="bg-nexus-teal/10 text-nexus-teal text-xs font-mono font-medium py-1 px-2 rounded text-center whitespace-nowrap"
-                                title={st.baseText ?? undefined}
+                                className="bg-nexus-teal/10 text-nexus-teal text-xs font-mono font-medium py-1 px-2 rounded text-center truncate max-w-[180px]"
+                                title={tip}
                               >
                                 {st.text}
                               </div>
@@ -666,14 +668,15 @@ export default function InventoryPage() {
                                 </span>
                               </NexusTableCell>
                               {(() => {
-                                const st = stockText(item, item.stockStatus?.onHand || 0, settings.locale);
+                                const st = onHandText(item, settings.locale);
+                                const tip = st.baseText ? `${st.text} (${st.baseText})` : st.text;
                                 return (
                                   <NexusTableCell
                                     className="w-[1%] whitespace-nowrap text-right font-bold text-white"
                                     mono
-                                    title={st.baseText ?? undefined}
+                                    title={tip}
                                   >
-                                    <div>{st.text}</div>
+                                    <div className="max-w-[220px] truncate ml-auto">{st.text}</div>
                                     {st.baseText && (
                                       <div className="text-[11px] font-normal text-white/40">{st.baseText}</div>
                                     )}
@@ -913,11 +916,12 @@ export default function InventoryPage() {
 
                       <div className="grid grid-cols-2 gap-3">
                         {(() => {
-                          const onHandSt = stockText(selectedProduct, selectedProduct.stockStatus?.onHand || 0, settings.locale);
+                          const onHandSt = onHandText(selectedProduct, settings.locale);
+                          const tip = onHandSt.baseText ? `${onHandSt.text} (${onHandSt.baseText})` : onHandSt.text;
                           return (
-                            <div className="p-4 rounded-xl border border-nexus-teal/10 flex flex-col justify-between min-w-0" title={onHandSt.baseText ?? undefined}>
+                            <div className="p-4 rounded-xl border border-nexus-teal/10 flex flex-col justify-between min-w-0" title={tip}>
                               <span className="text-sm font-medium text-white/30 uppercase tracking-widest">ในคลังพร้อมใช้</span>
-                              <span className="text-xl font-medium text-nexus-teal mt-1 mono-numbers break-words">{onHandSt.text}</span>
+                              <span className={cn("font-medium text-nexus-teal mt-1 mono-numbers break-words line-clamp-3", onHandSt.offcuts.length ? "text-sm leading-relaxed" : "text-xl")}>{onHandSt.text}</span>
                               {onHandSt.baseText && (
                                 <span className="text-[11px] text-white/45 mt-0.5 mono-numbers">{onHandSt.baseText}</span>
                               )}
@@ -1020,7 +1024,8 @@ export default function InventoryPage() {
                       <p className="text-xs font-medium text-white/30 uppercase tracking-widest">สินค้าสต็อกต่ำที่ควรตรวจสอบ</p>
                       <div className="space-y-2 max-h-60 overflow-y-auto pr-1 custom-scrollbar">
                         {products.filter(p => (p.stockStatus?.onHand || 0) <= ((p as any).minStock || 0)).slice(0, 3).map(p => {
-                          const lowSt = stockText(p, p.stockStatus?.onHand || 0, settings.locale);
+                          const lowSt = onHandText(p, settings.locale);
+                          const tip = lowSt.baseText ? `${lowSt.text} (${lowSt.baseText})` : lowSt.text;
                           return (
                             <div 
                               key={p.id}
@@ -1032,8 +1037,8 @@ export default function InventoryPage() {
                                 <p className="text-xs text-white/20 font-medium tracking-widest mt-0.5 truncate">{p.sku}</p>
                               </div>
                               <span
-                                className="text-xs font-medium text-warning bg-warning/10 px-2 py-0.5 rounded font-mono shrink-0"
-                                title={lowSt.baseText ?? undefined}
+                                className="text-xs font-medium text-warning bg-warning/10 px-2 py-0.5 rounded font-mono shrink-0 max-w-[140px] truncate"
+                                title={tip}
                               >
                                 {lowSt.text}
                               </span>

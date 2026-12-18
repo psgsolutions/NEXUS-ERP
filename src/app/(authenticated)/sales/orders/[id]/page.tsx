@@ -168,6 +168,7 @@ export default function SalesOrderDetailPage() {
       <DocumentPageHeader
         title="ใบสั่งขาย"
         docNumber={docNo}
+        copyDocNumber={Boolean(docNo)}
         badges={<StatusBadge status={view.badge} label={view.label} />}
         subtitle={customerName}
         onBack={() => router.push("/sales/orders")}

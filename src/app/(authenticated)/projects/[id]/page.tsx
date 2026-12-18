@@ -152,6 +152,7 @@ export default function ProjectDetailPage() {
     <DocumentPageHeader
       title={name}
       docNumber={code}
+      copyDocNumber={Boolean(code)}
       badges={<StatusBadge status={PROJECT_STATUS_BADGE[status]} label={PROJECT_STATUS_TH[status]} />}
       subtitle={
         <>

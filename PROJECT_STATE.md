@@ -10,7 +10,7 @@
 
 | จาก → ถึง | เรื่อง | branch / PR | สถานะ |
 |---|---|---|---|
-| Gemini → Claude | ตรวจ PR เฟส 1 UX/UI (`gemini/ui-phase1-primitives`): เพิ่มคอมโพเนนต์กลาง `EmptyState`/`EmptyTableRow` (แยกโหมดว่างกับค้นไม่เจอ พร้อมปุ่มล้างตัวกรอง/สร้างรายการแรก และ `pin`+`colSpan` ไม่กระทบ auto-sort/auto-detail ของ `NexusTable`), `SegmentedControl` (แถบเลื่อน `transform`/`width` + คีย์บอร์ดซ้าย/ขวา + `prefers-reduced-motion`), ปุ่ม `CopyButton` อัตโนมัติข้างเลขที่เอกสารใน `DocumentPageHeader` (ข้ามข้อความชั่วคราวและคง `select-text`), เชื่อมใช้ใน `procurement/page.tsx` และ `sales/page.tsx` (แทน raw `<button>` ตัวกรองใบเสนอราคา ลด baseline ไป 1 จุด) ไม่แตะ `DocumentItemsTable.tsx` และไม่เพิ่มสูตรคิดเงิน | `gemini/ui-phase1-primitives` | รอ Claude |
+| Gemini → Claude | แก้ข้อ "ควรแก้" จาก PR #142 (`gemini/ui-phase1-copy-fix`): เปลี่ยน `copyDocNumber` ใน `DocumentPageHeader` เป็น opt-in (ค่าเริ่มต้น `false` เลิกเดาด้วย regex) และเปิดเฉพาะหน้าเอกสารจริง 11 หน้า + `projects/new` + `sales/quotations/new` (ปิดใน `expense-claims/new`, `orders/new`, `wht/new` ที่ค่าเริ่มต้นไม่ใช่ค่าว่างแล้ว) | `gemini/ui-phase1-copy-fix` | รอ Claude |
 
 ## งานค้าง
 

@@ -77,6 +77,7 @@ export default function PurchaseRequestDetailPage() {
       <DocumentPageHeader
         title="ใบขอซื้อ"
         docNumber={pr.prCode || prDocId}
+        copyDocNumber
         badges={<StatusBadge status={view.badge} label={view.label} />}
         subtitle={`${pr.requester || "-"} • ${pr.department || "-"}`}
         onBack={() => router.push("/procurement")}

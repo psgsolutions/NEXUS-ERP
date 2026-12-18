@@ -52,6 +52,7 @@ export default function CustomerRefundPage() {
       <DocumentPageHeader
         title="ใบคืนเงิน"
         docNumber={refundNo}
+        copyDocNumber={Boolean(refundNo)}
         badges={d ? (cancelled ? <StatusBadge status="danger" label="ยกเลิกแล้ว" /> : <StatusBadge status="active" label="คืนเงินแล้ว" />) : undefined}
         subtitle={d?.customerName || (loading ? "กำลังโหลด..." : "ไม่พบเอกสาร")}
         actions={

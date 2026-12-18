@@ -84,6 +84,7 @@ export default function PODetailPage() {
       <DocumentPageHeader
         title="ใบสั่งซื้อ"
         docNumber={po.poCode || poDocId}
+        copyDocNumber
         badges={<StatusBadge status={view.badge} label={view.label} />}
         subtitle={po.supplierName || po.supplierId || "-"}
         onBack={() => router.push("/procurement")}

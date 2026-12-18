@@ -24,7 +24,7 @@ describe("แปลงสต็อกเป็นหน่วยเล็กส�
     expect(p.factor).toBe(305);
     expect(p.after).toMatchObject({ onHand: 1525, reserved: 610, available: 915, costWAC: 21.15 });
     expect(p.after.value).toBe(p.before.value);
-    expect(p.lots[0].data).toMatchObject({ unit: "เมตร", qtyReceived: 1220, qtyRemaining: 915, unitCost: 21.15 });
+    expect(p.lots[0].data).toMatchObject({ unit: "ม.", qtyReceived: 1220, qtyRemaining: 915, unitCost: 21.15 });
     expect(p.lots[1].data.qtyRemaining * p.lots[1].data.unitCost).toBeCloseTo(12200, 2);
     expect(p.balances).toEqual([{ id: "A1_C", data: { quantity: 1220 } }]);
   });
@@ -55,7 +55,7 @@ describe("แปลงสต็อกเป็นหน่วยเล็กส�
     expect(soPickRemaining(next).get("C")).toBe(610);
     expect(next.picked.X).toBe(4);
     expect(next.items[1]).toEqual(so.items[1]);
-    expect(p.purchaseOrders[0].data.items[0]).toMatchObject({ qty: 4, qtyReceived: 1, uomConversionFactor: 305, baseUom: "เมตร" });
+    expect(p.purchaseOrders[0].data.items[0]).toMatchObject({ qty: 4, qtyReceived: 1, uomConversionFactor: 305, baseUom: "ม." });
     expect(lineBaseQty({ ...p.purchaseOrders[0].data.items[0], qty: 3 })).toBe(915);
   });
 
@@ -94,7 +94,7 @@ describe("แปลงสต็อกเป็นหน่วยเล็กส�
     expect(p.factor).toBe(1);
     expect(p.after).toEqual(p.before);
     expect(p.product.supplierConfig).toBeUndefined();
-    expect(p.product.unitPricing.mainUnit).toBe("เมตร");
+    expect(p.product.unitPricing.mainUnit).toBe("ม.");
   });
 
   it("แจ้งเตือนราคาทุนที่ค้างอยู่ใช้ต้นทุนต่อหน่วยใหม่", () => {

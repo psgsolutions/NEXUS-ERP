@@ -7,7 +7,7 @@
  */
 import { fromSatang, toSatang } from "@/lib/money";
 import { isStockItem } from "@/lib/product-kind";
-import { normalizeConversions, normalizeUnitPricing, rateOf, resolveUnitChain, unitPriceTable, unitsEnabled, type UnitPricingInput } from "@/lib/product-units";
+import { normalizeConversions, normalizeProductUnits, normalizeUnitPricing, rateOf, resolveUnitChain, unitName, unitPriceTable, unitsEnabled, type UnitPricingInput } from "@/lib/product-units";
 
 type Doc = Record<string, any>;
 export interface ConvertInput {
@@ -70,6 +70,10 @@ export const stockUnitOf = (p: Doc | null | undefined) => s(p?.unit || p?.baseUn
 
 export function planUnitConversion(st: ConvertState, input: ConvertInput): ConvertPlan {
   const p = st.product || {}, pid = s(p.id);
+  // ใบเดิมอาจสะกด "เมตร" · ระบบบันทึกเป็น "ม."
+  const bag: Doc = { baseUnit: s(input.baseUnit), conversions: input.conversions, unitPricing: input.unitPricing };
+  normalizeProductUnits(bag);
+  input = { ...input, baseUnit: bag.baseUnit, conversions: bag.conversions, unitPricing: bag.unitPricing };
   const blockers: ConvertBlocker[] = [], warnings: string[] = [];
   const block = (doc: string, reason: string) => blockers.push({ doc, reason });
   const toUnit = s(input.baseUnit).slice(0, 40), fromUnit = s(input.stockUnit).slice(0, 40) || stockUnitOf(p);
@@ -94,7 +98,7 @@ export function planUnitConversion(st: ConvertState, input: ConvertInput): Conve
 
   // ---- เอกสารที่ยังเปิดอยู่ ----
   const mine = (l: Doc) => s(l?.productId) === pid;
-  const foreign = (l: Doc) => { const u = s(l?.unit || l?.uom); return !!u && u !== fromUnit; };
+  const foreign = (l: Doc) => { const u = s(l?.unit || l?.uom); return !!u && unitName(u) !== unitName(fromUnit); };
   const stamp = (l: Doc) => ({ ...l, ...(s(l.unit || l.uom) ? {} : { unit: fromUnit }), uomConversionFactor: factor, baseUom: toUnit });
   const badUnit = (l: Doc) => `หน่วย "${s(l.unit || l.uom)}" ไม่ตรงกับหน่วยสต็อกเดิม (${fromUnit}) — แก้หรือปิดเอกสารก่อน`;
 

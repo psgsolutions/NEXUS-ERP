@@ -32,6 +32,7 @@
 | เทียบชื่อผู้ขายใน Stock PSG (A8) | รอไฟล์ครบจากผู้ใช้ | — |
 | `firestore.rules` | deploy แล้ว 2026-12-17 17:17 น. ตรงกับ `main` (e225496) · รอ deploy เพิ่ม: `field_history`, `field_history_users` เขียน/อ่านผ่าน API เท่านั้น (`claude/field-history-rules`) | deploy จาก `D:\NEXUS-ERP-deploy` หลัง `git checkout --detach origin/main` ไม่ใช้โฟลเดอร์ที่ค้าง branch เก่า |
 | ย้ายรหัสบัญชีเก่า (`scripts/migrate-account-codes.mts`) | มีในโค้ดแล้ว | ถามผู้ใช้ว่ารันสคริปต์แล้วหรือยัง |
+| แอพหน้างานและลูกค้า (NEXUS Field) ผู้ใช้สั่ง 2026-12-17 | เฟส 0 สัญญา `src/lib/field-service.ts` (branch `claude/project-thread-crb717`) · เอกสารออกแบบ https://claude.ai/artifact/4ZTnFFwvgQBg5cpE4y9y4a | ผู้ใช้รวม PR สัญญา → Claude เฟส 1 (SLA/เลื่อนนัด/คิวตรวจ/rules) พร้อมกับ Gemini ทำหน้าจอเฟส 1–2 · เลิก `work_orders` ย้ายเช็กอินไป `visits` |
 
 **ข้อควรรู้ของ API ที่รอหน้าจอ**
 - มัดจำ `/api/sales/deposits`: เก็บใน `receipts` (`docKind: "deposit"`, เล่ม RE) · ยกเลิกใช้ action `cancel` (ใช้ `/api/finance/document-cancel` ไม่ได้) · ใบกำกับที่หักมัดจำแล้วยกเลิกคืนมัดจำไม่ได้ ให้ทำใบลดหนี้

@@ -85,7 +85,6 @@ export default function NewWHTPage() {
     <DocumentPageHeader
       title="หนังสือรับรองการหักภาษี ณ ที่จ่าย"
       docNumber={form.id || "WHT-50"}
-      copyDocNumber={Boolean(form.id)}
       subtitle="ออกหนังสือรับรองการหักภาษี ณ ที่จ่าย (มาตรา 50 ทวิ) สำหรับค่าบริการและค่าจ้าง"
       onBack={handleBack}
       actions={

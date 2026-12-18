@@ -240,7 +240,6 @@ function NewPurchaseOrderScreen() {
     <DocumentPageHeader
       title="บันทึกใบสั่งซื้อสินค้า"
       docNumber={form.id || "PO-NEW"}
-      copyDocNumber={Boolean(form.id)}
       subtitle="ออกใบสั่งซื้อสินค้าและบริการ กำหนดเงื่อนไขการส่งมอบและการชำระเงิน"
       onBack={() => router.back()}
       actions={

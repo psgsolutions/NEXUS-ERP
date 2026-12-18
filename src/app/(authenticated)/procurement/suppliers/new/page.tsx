@@ -32,6 +32,7 @@ import { TaxUnitPanel } from "@/components/shared/TaxUnitPanel";
 import { SpellHint } from "@/components/shared/SpellHint";
 import { useSuppliers } from "@/hooks/useCustomers";
 import { taxIdProblem } from "@/lib/party-identity";
+import { emailProblem, phoneProblem } from "@/lib/contact-check";
 import { useInlineValidation } from "@/hooks/useMicroInteractions";
 import { FieldState } from "@/components/ui/MicroInteractions";
 import { ChoiceInput } from "@/components/ui/ChoiceInput";
@@ -93,6 +94,8 @@ export default function NewSupplierPage() {
   const [isLocked, setIsLocked] = useState(false);
   const [form, setForm] = useState(INITIAL_FORM);
   const taxIdVal = useInlineValidation(form.tax_id, taxIdProblem);
+  const phoneVal = useInlineValidation(form.phone, phoneProblem);
+  const emailVal = useInlineValidation(form.email, emailProblem);
   // ผู้ขายทั้งเครือ — เตือนเลขผู้เสียภาษีที่มีอยู่แล้ว
   const { data: existingSuppliers } = useSuppliers<any>({ includeGroupOnly: true });
 
@@ -314,19 +317,24 @@ export default function NewSupplierPage() {
               <FormField label="รหัสไปรษณีย์">
                 <ReadonlyFieldValue mono tone="muted">{form.zipCode || "-"}</ReadonlyFieldValue>
               </FormField>
-              <FormField label="เบอร์โทรศัพท์" required>
-                <PillInput
-                  value={form.phone}
-                  onChange={(e) => {
-                    const val = e.target.value.replace(/[^0-9]/g, "").slice(0, 10);
-                    setForm({...form, phone: val});
-                  }}
-                  placeholder="08XXXXXXXX"
-                  className="w-full h-8 font-mono text-nexus-teal"
-                />
+              <FormField label="เบอร์โทรศัพท์" required error={phoneVal.message || undefined}>
+                <FieldState state={phoneVal.state} showMessage={false}>
+                  <PillInput
+                    value={form.phone}
+                    onChange={(e) => {
+                      const val = e.target.value.replace(/[^0-9]/g, "").slice(0, 10);
+                      setForm({...form, phone: val});
+                    }}
+                    onBlur={phoneVal.onBlur}
+                    placeholder="08XXXXXXXX"
+                    className="w-full h-8 font-mono text-nexus-teal"
+                  />
+                </FieldState>
               </FormField>
-              <FormField label="อีเมล">
-                <PillInput value={form.email} onChange={(e) => setForm({...form, email: e.target.value})} className="w-full h-8" placeholder="example@domain.com" />
+              <FormField label="อีเมล" error={emailVal.message || undefined}>
+                <FieldState state={emailVal.state} showMessage={false}>
+                  <PillInput type="email" value={form.email} onChange={(e) => setForm({...form, email: e.target.value})} onBlur={emailVal.onBlur} className="w-full h-8" placeholder="example@domain.com" />
+                </FieldState>
               </FormField>
             </div>
           </section>

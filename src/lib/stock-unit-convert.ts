@@ -7,6 +7,7 @@
  */
 import { fromSatang, toSatang } from "@/lib/money";
 import { isStockItem } from "@/lib/product-kind";
+import { pieceFields, piecePackSize } from "@/lib/stock-pieces";
 import { normalizeConversions, normalizeProductUnits, normalizeUnitPricing, rateOf, resolveUnitChain, unitName, unitPriceTable, unitsEnabled, type UnitPricingInput } from "@/lib/product-units";
 
 type Doc = Record<string, any>;
@@ -159,6 +160,12 @@ export function planUnitConversion(st: ConvertState, input: ConvertInput): Conve
     "stockStatus.onHand": after.onHand, "stockStatus.reserved": after.reserved, "stockStatus.available": after.available,
     "pricing.costWAC": after.costWAC, costPrice: after.costWAC,
   };
+  // สายที่แยกเศษทีละชิ้น: 2.5 ขดเดิม = 2 ขดเต็ม + เศษ 1 ชิ้น
+  const pack = piecePackSize({ baseUnit: toUnit, conversions, unitPricing: pricing });
+  if (pack) {
+    for (const l of lots) Object.assign(l.data, pieceFields(l.data.qtyRemaining, pack));
+    product["stockStatus.offcuts"] = lots.flatMap((l) => (l.data as Doc).offcuts as number[]).sort((a, b) => b - a);
+  }
   if (retail !== null) {
     product["pricing.pricePOS"] = retail;
     for (const k of RETAIL_KEYS) if (has(p[k])) product[k] = retail;

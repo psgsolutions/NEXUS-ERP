@@ -3,6 +3,7 @@ import * as admin from "firebase-admin";
 import { requireApiUser, authErrorResponse } from "@/lib/api-auth";
 import { adminDb } from "@/lib/firebase-admin";
 import { processStockMovements, StockMovement } from "@/lib/stock-service";
+import type { PiecePick } from "@/lib/stock-pieces";
 import { UNASSIGNED } from "@/lib/warehouse-location";
 import { companyLocations } from "@/lib/warehouse.server";
 import { soPickRemaining } from "@/lib/picking";
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
 
     // รวมรายการตาม (สินค้า, ตำแหน่ง) และตรวจไม่ให้เกินจำนวนที่ยังค้างเบิก
     const remaining = soPickRemaining(so);
-    const byKey = new Map<string, { productId: string; location: string; qty: number; lots: { lotNo: string; qty: number }[] }>();
+    const byKey = new Map<string, { productId: string; location: string; qty: number; lots: PiecePick[] }>();
     const byProduct = new Map<string, number>();
     for (const line of lines) {
       const qty = Math.floor(Number(line?.qty) || 0);
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
       const key = `${line.location}|${line.productId}`;
       const prev = byKey.get(key);
       // Lot ที่เลือกเอง (ไม่เลือก = ระบบตัดแบบเข้าก่อนออกก่อน)
-      const picks = (Array.isArray(line.lots) ? line.lots : []).slice(0, 50).map((l: any) => ({ lotNo: String(l?.lotNo || "").slice(0, 60), qty: Number(l?.qty) || 0 })).filter((l: any) => l.lotNo && l.qty > 0);
+      const picks = (Array.isArray(line.lots) ? line.lots : []).slice(0, 50).map((l: any) => ({ lotNo: String(l?.lotNo || "").slice(0, 60), qty: Number(l?.qty) || 0, ...(Number(l?.piece) > 0 ? { piece: Number(l.piece) } : {}) })).filter((l: any) => l.lotNo && l.qty > 0);
       byKey.set(key, { productId: line.productId, location: line.location, qty: (prev?.qty || 0) + qty, lots: [...(prev?.lots || []), ...picks] });
       byProduct.set(line.productId, (byProduct.get(line.productId) || 0) + qty);
     }

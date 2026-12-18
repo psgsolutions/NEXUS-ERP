@@ -297,7 +297,7 @@ export interface DocumentPageHeaderProps {
   title: React.ReactNode;
   /** เลขที่เอกสาร (แสดงเป็นป้ายแคปซูลอ่านอย่างเดียว) */
   docNumber?: React.ReactNode;
-  /** แสดงปุ่มคัดลอกคลิกเดียวข้างเลขที่เอกสาร (ค่าเริ่มต้น true เมื่อเป็นเลขที่เอกสารจริง) */
+  /** แสดงปุ่มคัดลอกคลิกเดียวข้างเลขที่เอกสาร (opt-in เมื่อมีเลขที่เอกสารจริง ไม่ใช่ข้อความชั่วคราว) */
   copyDocNumber?: boolean;
   /** ป้ายเสริมข้างเลขที่เอกสาร เช่น Rev. 2, สถานะพิเศษ */
   badges?: React.ReactNode;
@@ -319,7 +319,7 @@ export interface DocumentPageHeaderProps {
 export function DocumentPageHeader({
   title,
   docNumber,
-  copyDocNumber = true,
+  copyDocNumber = false,
   badges,
   subtitle,
   onBack,
@@ -330,10 +330,7 @@ export function DocumentPageHeader({
 }: DocumentPageHeaderProps) {
   const router = useRouter();
   const docNoStr = typeof docNumber === "string" ? docNumber.trim() : "";
-  const canCopyDocNo =
-    copyDocNumber &&
-    docNoStr.length > 0 &&
-    !/^(-|—|–|\.\.\.|กำลัง|ร่าง|ใหม่|อัตโนมัติ)/.test(docNoStr);
+  const canCopyDocNo = Boolean(copyDocNumber) && docNoStr.length > 0;
   return (
     <div
       className={cn(

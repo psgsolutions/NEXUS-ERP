@@ -142,6 +142,7 @@ export default function NewExpenseClaimPage() {
     <DocumentPageHeader
       title="เบิกเงินสดย่อยและค่าใช้จ่าย"
       docNumber={formData.claimId || "ใบเบิกใหม่"}
+      copyDocNumber={Boolean(formData.claimId)}
       subtitle="ยื่นคำขอเบิกเงินสดย่อย ค่าเดินทาง และค่าใช้จ่ายปฏิบัติงานภายในองค์กร"
       onBack={handleBack}
       actions={

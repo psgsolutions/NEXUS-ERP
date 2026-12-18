@@ -85,6 +85,7 @@ export default function SettlementDocument({ kind }: { kind: "receipt" | "paymen
       <DocumentPageHeader
         title={title}
         docNumber={docNo}
+        copyDocNumber={Boolean(docNo)}
         badges={
           d ? (
             <span className={cn("px-3 py-1 rounded-full text-xs font-bold border", cancelled ? "bg-danger/10 border-danger/25 text-danger" : "bg-white/[0.05] border-white/15 text-white")}>{cancelled ? "ยกเลิกแล้ว" : "ใช้งาน"}</span>

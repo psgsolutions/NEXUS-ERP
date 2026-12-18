@@ -449,6 +449,7 @@ export default function ProductDetailPage() {
     <DocumentPageHeader
       title={product.name}
       docNumber={product.sku || productId}
+      copyDocNumber
       subtitle="รายละเอียดข้อมูลสินค้า สต็อกคงเหลือ ต้นทุน และประวัติการเคลื่อนไหวสินค้าในระบบ"
       actions={
         isEditMode ? (

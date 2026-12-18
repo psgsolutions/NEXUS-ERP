@@ -67,6 +67,7 @@ export default function EmployeeDetailPage() {
     <DocumentPageHeader
       title={<>{employeeName(e)}{e.nickname ? <span className="text-white/50 text-lg"> ({e.nickname})</span> : null}</>}
       docNumber={e.employeeId || e.id}
+      copyDocNumber
       badges={<StatusBadge status={st.badge} label={st.label} />}
       subtitle={`${e.position || "-"} · ${e.department || "-"}`}
       actions={

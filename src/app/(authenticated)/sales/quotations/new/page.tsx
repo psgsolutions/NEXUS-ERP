@@ -676,6 +676,7 @@ export default function QuotationCreationPage() {
     <DocumentPageHeader
       title="สร้างใบเสนอราคาใหม่"
       docNumber={quotationNumber || "รอออกเลข"}
+      copyDocNumber={Boolean(quotationNumber)}
       subtitle="ระบุรายละเอียดลูกค้า รายการสินค้า และเงื่อนไขทางการค้าเพื่อออกใบเสนอราคา"
       onBack={() => router.back()}
       stepper={

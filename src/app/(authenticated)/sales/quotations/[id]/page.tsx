@@ -971,6 +971,7 @@ export default function QuotationEditPage() {
     <DocumentPageHeader
       title="ใบเสนอราคา"
       docNumber={quotationNumber || "กำลังโหลด..."}
+      copyDocNumber={Boolean(quotationNumber)}
       badges={
         <>
           {revisionNumber > 1 && (

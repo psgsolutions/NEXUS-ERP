@@ -1,9 +1,10 @@
 /**
  * ใบแจ้งซ่อม/งานบริการ (companies/{companyId}/service_tickets/{ticketNo}) — ใช้ร่วมกันหน้างานบริการ ศูนย์จ่ายงาน และแอปภายนอก
+ * สถานะเพิ่ม CLOSED_FOLLOWUP: ปิดโดยมีงานติดตาม (แก้เบื้องต้นแล้ว) ปิดงานติดตามเสร็จจึงเป็น CLOSED
  * สถานะ: NEW (รับเรื่อง) → SCHEDULED (ส่งให้ช่างแล้ว) → IN_PROGRESS → RESOLVED (แก้ไขแล้ว) → CLOSED · ยกเลิกได้ (CANCELLED)
  * SLA: กำหนดเวลาแก้ไขตามความเร่งด่วน นับจากเวลารับแจ้ง
  */
-export type TicketStatus = "NEW" | "SCHEDULED" | "IN_PROGRESS" | "RESOLVED" | "CLOSED" | "CANCELLED";
+export type TicketStatus = "NEW" | "SCHEDULED" | "IN_PROGRESS" | "RESOLVED" | "CLOSED_FOLLOWUP" | "CLOSED" | "CANCELLED";
 export type TicketPriority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
 
 export const TICKET_STATUS: Record<TicketStatus, { label: string; badge: "active" | "inactive" | "pending" | "warning" | "danger" }> = {
@@ -11,6 +12,7 @@ export const TICKET_STATUS: Record<TicketStatus, { label: string; badge: "active
   SCHEDULED: { label: "ส่งให้ช่างแล้ว", badge: "warning" },
   IN_PROGRESS: { label: "กำลังแก้ไข", badge: "active" },
   RESOLVED: { label: "แก้ไขแล้ว", badge: "active" },
+  CLOSED_FOLLOWUP: { label: "แก้เบื้องต้น รอดำเนินการต่อ", badge: "warning" },
   CLOSED: { label: "ปิดเรื่อง", badge: "inactive" },
   CANCELLED: { label: "ยกเลิก", badge: "inactive" },
 };

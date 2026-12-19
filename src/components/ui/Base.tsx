@@ -53,9 +53,8 @@ const CONTROL_SIZE: [RegExp, string][] = [
 ];
 export const controlSize = (className?: string) =>
   className ? CONTROL_SIZE.reduce((c, [re, to]) => c.replace(re, to), className) : className;
-/** ช่องกรอก: ตัวอักษร 14px บรรทัด 1.9 (วรรณยุกต์ไทยไม่ถูกตัด) ต้องสูงอย่างน้อย 30px */
-const INPUT_MIN_H = "h-[max(var(--control-h-sm),30px)]";
-export const inputSize = (className?: string) => controlSize(className)?.replace("h-[var(--control-h-sm)]", INPUT_MIN_H);
+/** ช่องกรอกใช้ความสูงชุดเดียวกับปุ่มในบริบทเดียวกัน (32/36/44px อิสระ · 28/32/40px กะทัดรัด · 32px FormCard) */
+export const inputSize = (className?: string) => controlSize(className);
 
 const BUTTON_VARIANTS = {
   primary: "bg-nexus-teal/20 text-nexus-teal border border-nexus-teal/40 font-bold backdrop-blur-md glow-accent-hover hover:bg-nexus-teal/35 hover:text-white hover:border-nexus-teal/60",
@@ -63,17 +62,32 @@ const BUTTON_VARIANTS = {
   confirm: "bg-nexus-blue/20 text-nexus-blue border border-nexus-blue/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(0,195,255,0.15)] hover:bg-nexus-blue/35 hover:text-white",
   warning: "bg-warning/20 text-warning border border-warning/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(255,193,7,0.15)] hover:bg-warning/35 hover:text-white",
   danger: "bg-danger/20 text-danger border border-danger/40 font-bold backdrop-blur-md shadow-[0_0_15px_rgba(244,67,54,0.15)] hover:bg-danger/35 hover:text-white",
-  glass: "bg-white/10 text-white font-bold border border-white/20 hover:bg-white/20 backdrop-blur-md",
-  ghost: "bg-white/5 text-white/80 font-bold hover:text-white hover:bg-white/10 border border-transparent backdrop-blur-sm"
+  glass: "bg-white/10 text-white font-semibold border border-white/20 hover:bg-white/20 backdrop-blur-md",
+  ghost: "bg-white/5 text-white/80 font-semibold hover:text-white hover:bg-white/10 border border-transparent backdrop-blur-sm"
 };
 
-/** คลาสกลางของปุ่ม: PillButton และ PillLink ใช้ชุดเดียวกัน (ความสูง สี ทรง) */
-export const pillButtonClass = (variant: NonNullable<ButtonProps["variant"]> = "glass", className?: string) =>
-  cn(
-    "nexus-btn mi-press mi-focus h-[var(--control-h-sm)] px-5 rounded-full font-black text-[12px] flex items-center justify-center gap-2 uppercase tracking-wider whitespace-nowrap flex-shrink-0",
+const H_LG_RE = /(?<![\w-])h-12(?![\w-])/;
+const H_MD_RE = /(?<![\w-])h-9(?![\w-])/;
+const ICON_ONLY_W_RE = /(?<![\w-])w-(8|9|12)(?![\w-])/;
+const ICON_ONLY_P_RE = /(?<![\w-])(p-0|px-0)(?![\w-])/;
+
+/** คลาสกลางของปุ่ม: PillButton และ PillLink ใช้ชุดเดียวกัน (ความสูง padding ตามขนาด และปุ่มไอคอนวงกลม w = h เสมอ) */
+export const pillButtonClass = (variant: NonNullable<ButtonProps["variant"]> = "glass", className?: string) => {
+  const isLg = Boolean(className && H_LG_RE.test(className));
+  const isMd = !isLg && Boolean(className && H_MD_RE.test(className));
+  const sizePx = isLg ? "px-[var(--btn-px-lg)] text-[14px]" : isMd ? "px-[var(--btn-px-md)] text-[12px]" : "px-[var(--btn-px-sm)] text-[12px]";
+  const isIconOnly = Boolean(className && ICON_ONLY_W_RE.test(className) && ICON_ONLY_P_RE.test(className));
+  const normalizedClass = isIconOnly && className
+    ? className.replace(ICON_ONLY_W_RE, isLg ? "w-12" : isMd ? "w-9" : "w-8")
+    : className;
+  return cn(
+    "nexus-btn mi-press mi-focus h-[var(--control-h-sm)] rounded-full font-semibold flex items-center justify-center gap-1.5 tracking-normal whitespace-nowrap flex-shrink-0",
+    sizePx,
     BUTTON_VARIANTS[variant],
-    controlSize(className)
+    isIconOnly && "aspect-square px-0",
+    controlSize(normalizedClass)
   );
+};
 
 export function PillButton({ className, variant = "glass", state, disabled, onClick, children, ...props }: ButtonProps) {
   const isPending = state === "pending";
@@ -110,7 +124,7 @@ export function PillButton({ className, variant = "glass", state, disabled, onCl
       <span className="inline-grid items-center justify-items-center">
         <span
           className={cn(
-            "col-start-1 row-start-1 inline-flex items-center justify-center gap-2",
+            "col-start-1 row-start-1 inline-flex items-center justify-center gap-1.5",
             state !== "idle" && "invisible"
           )}
         >
@@ -168,7 +182,7 @@ export const PillInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttri
           onMouseEnter?.(e);
         }}
         className={cn(
-          "h-[max(var(--control-h-sm),30px)] px-5 py-0 leading-[1.9] rounded-full bg-white/[0.03] border border-white/10 text-white text-[14px] font-medium focus:outline-none focus:border-nexus-teal/40 focus:bg-white/[0.06] transition-all backdrop-blur-sm truncate w-full",
+          "nexus-input h-[var(--control-h-sm)] px-3.5 py-0 leading-[1.9] rounded-full bg-white/[0.03] border border-white/10 text-white text-[14px] font-medium focus:outline-none focus:border-nexus-teal/40 focus:bg-white/[0.06] transition-all backdrop-blur-sm truncate w-full",
           inputSize(className)
         )}
         {...props}
@@ -221,9 +235,9 @@ export function NexusSearchInput({
         value={value}
         onChange={onChange}
         className={cn(
-          "w-full h-8 pl-11 py-0 leading-[1.9] rounded-full bg-white/[0.02] border border-white/5",
+          "nexus-input w-full h-[var(--control-h-sm)] pl-11 py-0 leading-[1.9] rounded-full bg-white/[0.02] border border-white/5",
           kbd ? (kbd.length > 2 ? "pr-[104px]" : "pr-[68px]") : "pr-10",
-          "text-white text-[12px] font-bold tracking-wide",
+          "text-white text-[12px] font-semibold tracking-normal",
           "focus:outline-none focus:border-nexus-teal/30 focus:bg-white/[0.05] focus:shadow-[0_0_30px_rgb(var(--nexus-teal-rgb)/0.05)]",
           "transition-all duration-500",
           "backdrop-blur-xl"
@@ -370,9 +384,9 @@ export function PillSelect({ className, children, value, onChange, placeholder =
         onMouseEnter={tip.onMouseEnter}
         onMouseLeave={tip.onMouseLeave}
         className={cn(
-          "h-[max(var(--control-h-sm),30px)] w-full px-5 pr-9 py-0 leading-[1.9] rounded-full bg-white/[0.03] border border-white/10 text-white text-[14px] font-bold focus:outline-none focus:border-nexus-teal/60 focus:ring-1 focus:ring-nexus-teal/40 transition-all cursor-pointer flex items-center justify-between group backdrop-blur-sm",
+          "nexus-input h-[var(--control-h-sm)] w-full px-3.5 pr-8 py-0 leading-[1.9] rounded-full bg-white/[0.03] border border-white/10 text-white text-[14px] font-semibold focus:outline-none focus:border-nexus-teal/60 focus:ring-1 focus:ring-nexus-teal/40 transition-all cursor-pointer flex items-center justify-between group backdrop-blur-sm",
           (!value || !selectedOption) && "text-[color:var(--placeholder)] font-normal",
-          value && selectedOption && "text-white font-bold",
+          value && selectedOption && "text-white font-semibold",
           isOpen && "border-nexus-teal/40 bg-white/[0.06]",
           inputSize(className)
         )}
@@ -380,7 +394,7 @@ export function PillSelect({ className, children, value, onChange, placeholder =
         <span ref={labelRef} className="truncate min-w-0 flex-1 pr-2">{selectedOption?.label || placeholder}</span>
         <ChevronDown 
           className={cn(
-            "absolute right-4 top-1/2 -translate-y-1/2 text-white/20 transition-all pointer-events-none",
+            "absolute right-3 top-1/2 -translate-y-1/2 text-white/20 transition-all pointer-events-none",
             isOpen ? "rotate-180 text-nexus-teal" : "group-hover:text-nexus-teal"
           )} 
           size={14} 
@@ -675,7 +689,7 @@ export function PillTabs({
             onClick={() => onTabChange(tab.id)}
             title={desc ? desc : undefined}
             className={cn(
-              "mi-press mi-focus h-[var(--control-h-md)] px-3.5 2xl:px-5 rounded-full text-[12px] 2xl:text-[12px] font-black flex items-center gap-2 2xl:gap-2.5 uppercase tracking-wide 2xl:tracking-wider whitespace-nowrap flex-shrink-0",
+              "mi-press mi-focus h-[var(--control-h-md)] px-3.5 2xl:px-4 rounded-full text-[12px] font-semibold flex items-center gap-1.5 2xl:gap-2 tracking-normal whitespace-nowrap flex-shrink-0",
               activeTab === tab.id 
                 ? "bg-nexus-teal/15 text-nexus-teal shadow-[0_0_10px_rgb(var(--nexus-teal-rgb)/0.1)] border border-nexus-teal/30" 
                 : "bg-white/5 text-white/50 hover:text-white hover:bg-white/10 border border-transparent"
@@ -699,10 +713,11 @@ export function PillTabs({
 /* Master Table Structure */
 
 export type NexusColumnAlign = "left" | "center" | "right";
+export type NexusColumnKind = "primary" | "secondary" | "code" | "compact" | "numeric" | "action";
 
 /**
  * จัดตำแหน่งคอลัมน์ตามชนิดข้อมูลจากชื่อหัวคอลัมน์ (หัวและข้อมูลใช้ค่าเดียวกันเสมอ)
- * - ขวา: จำนวนเงิน / ปริมาณ / ราคา / เปอร์เซ็นต์
+ * - ขวา: จำนวนเงิน / ปริมาณ / ราคา / เปอร์เซ็นต์ / กำไร / ส่วนต่าง
  * - กลาง: วันที่ / สถานะ / ประเภท / หน่วย / รูปภาพ / การจัดการ
  * - ซ้าย: ชื่อ คำอธิบาย รหัส เลขที่เอกสาร หมวดหมู่ และข้อความทั่วไป
  */
@@ -710,7 +725,7 @@ export function nexusColumnAlign(header: string): NexusColumnAlign {
   const h = header || "";
   const l = h.toLowerCase();
   if (
-    /มูลค่า|ยอด|ราคา|ทุน|จำนวน|คงเหลือ|รวม|ภาษี|ส่วนลด|เปอร์เซ็นต์|เงิน|งบประมาณ|ค่าเสื่อม|เดบิต|เครดิต|ปริมาณ|อัตรา|%/.test(h) ||
+    /มูลค่า|ยอด|ราคา|ทุน|จำนวน|คงเหลือ|รวม|ภาษี|ส่วนลด|เปอร์เซ็นต์|เงิน|งบประมาณ|ค่าเสื่อม|เดบิต|เครดิต|ปริมาณ|อัตรา|กำไร|ส่วนต่าง|ผลต่าง|สุทธิ|%/.test(h) ||
     /debit|credit|total|amount|value|qty|price|cost|balance|wac/.test(l)
   ) {
     // ยกเว้นคอลัมน์ข้อความที่มีคำเหล่านี้ปน เช่น "วิธีชำระเงิน", "ประเภทภาษี"
@@ -725,10 +740,33 @@ export function nexusColumnAlign(header: string): NexusColumnAlign {
   return "left";
 }
 
+const NT_ACTION_HEADER = /^(|#|ลำดับ|ที่|แถว|เลือก|จัดการ|การกระทำ|การดำเนินการ|แอคชั่น|เครื่องมือ|action|actions)$/i;
+const NT_CODE_HEADER = /รหัส|เลขที่|หมายเลข|อ้างอิง|เลขประจำตัว|เลขผู้เสียภาษี|เลข\s*13\s*หลัก|เบอร์|โทร|sku|code|no\./i;
+const NT_SECONDARY_OVERRIDE = /^(คลัง|หมวด|กลุ่ม|สาขา|แผนก|ตำแหน่ง|สถานที่|หมายเหตุ|พิกัด)/;
+const NT_PRIMARY_HEADER = /ชื่อ|รายการ|รายละเอียด|คำอธิบาย|ลูกค้า|ลูกหนี้|ผู้ขาย|เจ้าหนี้|คู่ค้า|สินค้า|โครงการ|อาการ|รุ่นที่ซื้อ|^งาน$|^บัญชี$|^พนักงาน$|ผู้ถูกหัก|ผู้รับ\/ผู้จ่าย|name|item|description|customer|vendor|product|project/i;
+
+/**
+ * จำแนกชนิดคอลัมน์เพื่อกำหนดสัดส่วนความกว้างใน NexusTable:
+ * - primary (ชื่อ/รายการ/ลูกค้า/ผู้ขาย/รายละเอียด): ได้พื้นที่เหลือเป็นลำดับแรก · ต่ำสุด ~160px
+ * - secondary (หมวดหมู่/คลัง/หมายเหตุ ฯลฯ): ย่อก่อน primary เมื่อพื้นที่ไม่พอ · ต่ำสุด ~96px
+ * - code / compact / numeric / action: กว้างเท่าเนื้อหา ไม่ขยายเกิน และไม่ตัดข้อความ
+ */
+export function nexusColumnKind(header: string): NexusColumnKind {
+  const h = (header || "").trim();
+  if (NT_ACTION_HEADER.test(h)) return "action";
+  const align = nexusColumnAlign(h);
+  if (align === "right") return "numeric";
+  if (align === "center") return "compact";
+  if (NT_CODE_HEADER.test(h)) return "code";
+  if (NT_SECONDARY_OVERRIDE.test(h)) return "secondary";
+  if (NT_PRIMARY_HEADER.test(h)) return "primary";
+  return "secondary";
+}
+
 /** คอลัมน์ข้อความที่ย่อได้เมื่อพื้นที่ไม่พอ (รหัส / เลขที่เอกสาร / หมายเลข ไม่ย่อ) */
 export function nexusColumnShrinkable(header: string): boolean {
-  if (nexusColumnAlign(header) !== "left") return false;
-  return !/รหัส|เลขที่|หมายเลข|อ้างอิง|เลขประจำตัว|เบอร์|โทร|sku|code|no\./i.test(header || "");
+  const kind = nexusColumnKind(header);
+  return kind === "primary" || kind === "secondary";
 }
 
 const FLEX_JUSTIFY: Record<NexusColumnAlign, string> = { left: "flex-start", center: "center", right: "flex-end" };
@@ -797,7 +835,7 @@ export function NexusTable({
   void minWidth;
   const tableId = React.useId().replace(/[^a-zA-Z0-9]/g, "");
   const aligns = React.useMemo(() => headers.map(nexusColumnAlign), [headers]);
-  const shrinkable = React.useMemo(() => headers.map(nexusColumnShrinkable), [headers]);
+  const kinds = React.useMemo(() => headers.map(nexusColumnKind), [headers]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
   // เรียงข้อมูล: อ่านค่าจากช่องที่แสดงจริง แล้วให้ React จัดลำดับแถวใหม่ (ไม่แก้ DOM เอง)
@@ -927,18 +965,30 @@ export function NexusTable({
   }, [detail]);
 
   const alignCss = React.useMemo(() => {
-    const sel = `table[data-nt="${tableId}"]>tbody>tr>td:not([colspan])`;
+    const tSel = `table[data-nt="${tableId}"]`;
+    const tdBase = `${tSel}>tbody>tr>td:not([colspan])`;
+    const thBase = `${tSel}>thead>tr>th`;
+    const hasPrimary = kinds.includes("primary");
+    const hasText = kinds.some((k) => k === "primary" || k === "secondary");
     const colCss = aligns.map((a, i) => {
-      const td = `${sel}:nth-child(${i + 1})`;
+      const td = `${tdBase}:nth-child(${i + 1})`;
+      const th = `${thBase}:nth-child(${i + 1})`;
+      const kind = kinds[i];
       const rules = [
         `${td}{text-align:${a}}`,
         `${td}>.nt-cell>.flex,${td}>.nt-cell>.inline-flex{justify-content:${FLEX_JUSTIFY[a]}}`,
         `${td}>.nt-cell>.flex-col{align-items:${FLEX_JUSTIFY[a]}}`,
       ];
-      if (shrinkable[i]) {
-        // คอลัมน์ข้อความ: ย่อได้เมื่อพื้นที่ไม่พอ (ค่าความกว้างคำนวณใน fitColumns)
-        rules.push(`${td}>.nt-cell{max-width:var(--nt-max,none);overflow:hidden;text-overflow:ellipsis}`);
+      if (kind === "primary" || kind === "secondary") {
+        // คอลัมน์ข้อความ: ย่อได้แยกต่อคอลัมน์เมื่อพื้นที่ไม่พอ (primary ได้พื้นที่ก่อน secondary)
+        rules.push(`${td}>.nt-cell{max-width:var(--nt-c${i},none);overflow:hidden;text-overflow:ellipsis}`);
         rules.push(`${td}>.nt-cell>*{max-width:100%;overflow:hidden;text-overflow:ellipsis}`);
+        if (kind === "secondary" && hasPrimary) {
+          rules.push(`${th},${td}{width:1%}`);
+        }
+      } else if (hasText || kind === "action") {
+        // คอลัมน์รหัส/วันที่/สถานะ/หน่วย/ตัวเลข/จัดการ: กว้างเท่าเนื้อหา ไม่ขยายโล่งบนจอกว้าง
+        rules.push(`${th},${td}{width:1%}`);
       }
       return rules.join("");
     }).join("");
@@ -963,56 +1013,143 @@ export function NexusTable({
       else pageRules.push(`${rowSel}:nth-child(n+${start}):nth-child(-n+${end}){display:none}`);
     }
     return colCss + pageRules.join("");
-  }, [aligns, shrinkable, tableId, paginationActive, dataRowDomSig, safePage, activePageSize, pageEnd, shown.length]);
+  }, [aligns, kinds, tableId, paginationActive, dataRowDomSig, safePage, activePageSize, pageEnd, shown.length]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
     const table = tableRef.current;
     if (!wrap || !table) return;
     let frame = 0;
+    let lastAvail = -1;
+    let fitting = false;
 
-    const fitColumns = () => {
-      table.style.removeProperty("--nt-max");
-      const avail = wrap.clientWidth;
-      const need = table.scrollWidth;
-      const textCols = shrinkable.map((ok, i) => (ok ? i : -1)).filter((i) => i >= 0);
-      const ths = Array.from(table.querySelectorAll<HTMLTableCellElement>("thead th"));
-      if (need > avail + 1 && textCols.length > 0) {
-        // water-filling: ลดคอลัมน์ข้อความที่กว้างที่สุดก่อน จนรวมแล้วพอดีพื้นที่
-        const widths = textCols.map((i) => ths[i]?.getBoundingClientRect().width || 0).sort((a, b) => b - a);
-        let overflow = need - avail + 2;
-        let cap = widths[0];
-        for (let k = 0; k < widths.length && overflow > 0; k++) {
-          const next = k + 1 < widths.length ? widths[k + 1] : 0;
-          const room = (cap - next) * (k + 1);
-          if (room >= overflow) { cap -= overflow / (k + 1); overflow = 0; }
-          else { overflow -= room; cap = next; }
+    const PRIMARY_MIN = 160;
+    const SECONDARY_MIN = 96;
+    const SECONDARY_FLOOR = 64;
+    const PRIMARY_FLOOR = 96;
+
+    const hasPrimary = kinds.includes("primary");
+    const primaryCols = kinds
+      .map((k, i) => (k === "primary" || (!hasPrimary && k === "secondary") ? i : -1))
+      .filter((i) => i >= 0);
+    const secondaryCols = hasPrimary
+      ? kinds.map((k, i) => (k === "secondary" ? i : -1)).filter((i) => i >= 0)
+      : [];
+    const allTextCols = [...secondaryCols, ...primaryCols];
+
+    const waterFill = (cols: number[], widths: number[], minW: number, overflow: number): number => {
+      if (overflow <= 0 || cols.length === 0) return overflow;
+      const sorted = [...cols].sort((a, b) => widths[b] - widths[a]);
+      let rem = overflow;
+      let cap = widths[sorted[0]];
+      if (cap <= minW) return rem;
+      for (let k = 0; k < sorted.length && rem > 0; k++) {
+        const next = k + 1 < sorted.length ? Math.max(widths[sorted[k + 1]], minW) : minW;
+        if (cap <= next) {
+          cap = next;
+          continue;
         }
-        let max = Math.max(64, Math.floor(cap - 24));
-        table.style.setProperty("--nt-max", `${max}px`);
-        // วัดซ้ำจนพอดี (ความกว้างจริงขึ้นกับ padding/ตัวอักษรของแต่ละช่อง)
-        for (let k = 0; k < 6 && table.scrollWidth > wrap.clientWidth + 1 && max > 64; k++) {
-          max = Math.max(64, max - Math.ceil((table.scrollWidth - wrap.clientWidth + 2) / textCols.length));
-          table.style.setProperty("--nt-max", `${max}px`);
+        const room = (cap - next) * (k + 1);
+        if (room >= rem) {
+          cap -= rem / (k + 1);
+          rem = 0;
+        } else {
+          rem -= room;
+          cap = next;
         }
       }
-      // tooltip ข้อความเต็มเฉพาะช่องที่ถูกย่อ
-      table.querySelectorAll<HTMLElement>("td > .nt-cell").forEach((cell) => {
-        const truncated = cell.scrollWidth > cell.clientWidth + 1 ||
-          Array.from(cell.children).some((c) => (c as HTMLElement).scrollWidth > (c as HTMLElement).clientWidth + 1);
-        if (truncated) cell.setAttribute("title", (cell.textContent || "").trim());
-        else if (cell.dataset.ntTitle !== "1") cell.removeAttribute("title");
-      });
+      const finalCap = Math.max(minW, cap);
+      for (const i of sorted) {
+        if (widths[i] > finalCap) widths[i] = finalCap;
+      }
+      return rem;
     };
 
-    const schedule = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(fitColumns);
+    const fitColumns = (force = false) => {
+      if (fitting) return;
+      const avail = wrap.clientWidth;
+      if (avail <= 0) return;
+      if (!force && Math.abs(avail - lastAvail) < 1) return;
+      fitting = true;
+      lastAvail = avail;
+      try {
+        for (let i = 0; i < kinds.length; i++) table.style.removeProperty(`--nt-c${i}`);
+        const need = table.scrollWidth;
+        const ths = Array.from(table.querySelectorAll<HTMLTableCellElement>("thead th"));
+        const firstRow = Array.from(table.tBodies[0]?.rows || []).find((r) => !r.querySelector("td[colspan]"));
+
+        if (need > avail + 1 && allTextCols.length > 0) {
+          const natural = ths.map((th) => th.getBoundingClientRect().width || 0);
+          const pads = ths.map((th, i) => {
+            const refEl = firstRow?.cells[i] || th;
+            const cs = getComputedStyle(refEl);
+            return (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) || 20;
+          });
+          const target = [...natural];
+          let overflow = need - avail + 2;
+
+          // ขั้นที่ 1: ย่อคอลัมน์ข้อความรองก่อน (ลงถึง 96px) โดยคงคอลัมน์ชื่อ/รายการไว้เต็มที่
+          overflow = waterFill(secondaryCols, target, SECONDARY_MIN, overflow);
+          // ขั้นที่ 2: ถ้ายังไม่พอ ย่อคอลัมน์ชื่อ/รายการ (ลงถึง 160px)
+          overflow = waterFill(primaryCols, target, PRIMARY_MIN, overflow);
+
+          // ขั้นที่ 3 (เฉพาะจอเดสก์ท็อป >= 768px · มือถือให้เลื่อนแนวนอนได้โดยไม่บีบจนอ่านไม่ออก)
+          if (avail >= 768 && overflow > 0) {
+            overflow = waterFill(secondaryCols, target, SECONDARY_FLOOR, overflow);
+            if (overflow > 0) overflow = waterFill(primaryCols, target, PRIMARY_FLOOR, overflow);
+            if (overflow > 0) waterFill(primaryCols, target, SECONDARY_FLOOR, overflow);
+          }
+
+          const applyTargets = () => {
+            for (const i of allTextCols) {
+              if (target[i] < natural[i] - 0.5) {
+                const inner = Math.max(36, Math.floor(target[i] - pads[i]));
+                table.style.setProperty(`--nt-c${i}`, `${inner}px`);
+              } else {
+                table.style.removeProperty(`--nt-c${i}`);
+              }
+            }
+          };
+          applyTargets();
+
+          // วัดซ้ำให้พอดีจริงบนเดสก์ท็อป (เผื่อความต่าง padding/ฟอนต์เล็กน้อย โดยย่อคอลัมน์รองก่อน)
+          if (avail >= 768) {
+            for (let pass = 0; pass < 4 && table.scrollWidth > avail + 1; pass++) {
+              let delta = table.scrollWidth - avail + 2;
+              delta = waterFill(secondaryCols, target, SECONDARY_FLOOR, delta);
+              if (delta > 0) delta = waterFill(primaryCols, target, PRIMARY_FLOOR, delta);
+              if (delta > 0) waterFill(primaryCols, target, SECONDARY_FLOOR, delta);
+              applyTargets();
+            }
+          }
+        }
+
+        // tooltip ข้อความเต็มเฉพาะช่องที่ถูกย่อ (ข้ามช่องคงที่ เช่น ป้ายสถานะที่มี glow ::before)
+        const textColSet = new Set(allTextCols);
+        table.querySelectorAll<HTMLTableCellElement>("tbody td:not([colspan])").forEach((td) => {
+          const cell = td.querySelector<HTMLElement>(":scope > .nt-cell");
+          if (!cell) return;
+          const isTextCol = textColSet.has(td.cellIndex);
+          const truncated = isTextCol && (
+            cell.scrollWidth > cell.clientWidth + 1 ||
+            Array.from(cell.children).some((c) => (c as HTMLElement).scrollWidth > (c as HTMLElement).clientWidth + 1)
+          );
+          if (truncated) cell.setAttribute("title", (cell.textContent || "").trim());
+          else if (cell.dataset.ntTitle !== "1") cell.removeAttribute("title");
+        });
+      } finally {
+        fitting = false;
+      }
     };
-    schedule();
-    const ro = new ResizeObserver(schedule);
+
+    const schedule = (force = false) => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => fitColumns(force));
+    };
+    schedule(true);
+    const ro = new ResizeObserver(() => schedule(false));
     ro.observe(wrap);
-    const mo = new MutationObserver(schedule);
+    const mo = new MutationObserver(() => schedule(true));
     const tbody = table.querySelector("tbody");
     if (tbody) mo.observe(tbody, { childList: true, subtree: true, characterData: true });
     return () => {
@@ -1020,7 +1157,7 @@ export function NexusTable({
       ro.disconnect();
       mo.disconnect();
     };
-  }, [shrinkable, safePage, activePageSize]);
+  }, [kinds, safePage, activePageSize]);
 
   // จอมือถือ (< 768px): ตารางกว้างกว่าจอเลื่อนแนวนอนในกรอบได้ — ไม่เช่นนั้นคอลัมน์ขวาถูกตัดหายโดยเลื่อนดูไม่ได้ (จอ 13"-27" ยังพอดีพื้นที่แบบเดิม)
   return (
@@ -1698,15 +1835,15 @@ export function CreatableCombobox({
         onMouseEnter={tip.onMouseEnter}
         onMouseLeave={tip.onMouseLeave}
         className={cn(
-          "h-9 w-full px-5 pr-10 rounded-full bg-white/[0.03] border border-white/10 text-white text-[12px] font-bold focus-within:border-nexus-teal/40 focus-within:bg-white/[0.06] transition-all cursor-pointer flex items-center justify-between group backdrop-blur-sm",
+          "nexus-input h-[var(--control-h-md)] w-full px-3.5 pr-8 rounded-full bg-white/[0.03] border border-white/10 text-white text-[12px] font-semibold focus-within:border-nexus-teal/40 focus-within:bg-white/[0.06] transition-all cursor-pointer flex items-center justify-between group backdrop-blur-sm",
           isOpen && "border-nexus-teal/40 bg-white/[0.06]",
-          className
+          inputSize(className)
         )}
       >
         <span ref={labelRef} className={cn("truncate min-w-0 flex-1 pr-2", !value && "text-white/40")}>{selectedLabel}</span>
         <ChevronDown 
           className={cn(
-            "absolute right-4 top-1/2 -translate-y-1/2 text-white/20 transition-all pointer-events-none",
+            "absolute right-3 top-1/2 -translate-y-1/2 text-white/20 transition-all pointer-events-none",
             isOpen ? "rotate-180 text-nexus-teal" : "group-hover:text-nexus-teal"
           )} 
           size={14} 
@@ -1788,7 +1925,7 @@ export function NexusDatePicker({
       data-filled={value ? "true" : "false"}
       onChange={(e) => onChange?.({ target: { value: e.target.value } })}
       className={cn(
-        "h-[max(var(--control-h-sm),30px)] px-3 py-0 leading-[1.9] rounded-full bg-white/[0.03] border border-white/10 text-white text-[12px] font-bold focus:border-nexus-teal/40 focus:bg-white/[0.06] focus:outline-none transition-all",
+        "nexus-input h-[var(--control-h-sm)] px-3 py-0 leading-[1.9] rounded-full bg-white/[0.03] border border-white/10 text-white text-[12px] font-semibold focus:border-nexus-teal/40 focus:bg-white/[0.06] focus:outline-none transition-all",
         disabled && "opacity-50 cursor-not-allowed",
         inputSize(className)
       )}

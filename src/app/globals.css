@@ -22,14 +22,18 @@ input::placeholder, textarea::placeholder {
 .surface-light { --placeholder: rgb(15 23 42 / 0.4); }
 
 :root {
-  /* ความสูงช่องกรอกและปุ่มในช่องตาราง (PillInput/PillSelect: h-8 → sm, h-9 → md, h-12 → lg) — แก้ที่นี่ที่เดียว */
-  --control-h-sm: 26px;  /* ตาราง แถบเครื่องมือย่อย (เดิม 32 → 28 → 26px) */
-  --control-h-md: 30px;  /* ฟอร์ม แท็บย่อย (เดิม 36 → 32 → 30px) */
-  --control-h-lg: 40px;  /* POS / มือถือ (เดิม 48 → 44 → 40px) */
-  /* ความสูงกลางของปุ่มอิสระ (ปุ่มที่ไม่อยู่ภายใต้ช่องตาราง/แถวรายการ/ช่องกรอก) — แก้ที่นี่ที่เดียว */
-  --button-h-sm: 36px;   /* ปุ่มมาตรฐาน h-8 (เดิม 26px → 36px) */
-  --button-h-md: 40px;   /* ปุ่มหลักของหน้า/แถบเครื่องมือ h-9 (เดิม 30px → 40px) */
-  --button-h-lg: 48px;   /* ปุ่มใหญ่ POS / มือถือ h-12 (เดิม 40px → 48px) */
+  /* ความสูงช่องกรอกและปุ่มในตาราง/พื้นที่กะทัดรัด (h-8 → sm, h-9 → md, h-12 → lg) — แก้ที่นี่ที่เดียว */
+  --control-h-sm: 28px;  /* ตาราง แถบเครื่องมือย่อย (เดิม 26px → 28px) */
+  --control-h-md: 32px;  /* ฟอร์ม แท็บย่อย (เดิม 30px → 32px) */
+  --control-h-lg: 40px;  /* POS / มือถือในพื้นที่กะทัดรัด (คง 40px แตะง่าย) */
+  /* ความสูงกลางของปุ่มและช่องกรอกอิสระ (นอกตาราง/พื้นที่กะทัดรัด) — แก้ที่นี่ที่เดียว */
+  --button-h-sm: 32px;   /* ปุ่ม/ช่องมาตรฐาน h-8 (เดิม 36px → 32px) */
+  --button-h-md: 36px;   /* ปุ่ม/ช่องหลักของหน้า/แถบเครื่องมือ h-9 (เดิม 40px → 36px) */
+  --button-h-lg: 44px;   /* ปุ่ม/ช่องใหญ่ POS / มือถือ h-12 (เดิม 48px → 44px) */
+  /* padding ซ้ายขวาของปุ่มตามขนาด (ค่าเริ่มต้นสำหรับปุ่มอิสระ; กะทัดรัดลดลงด้านล่าง) */
+  --btn-px-sm: 14px;
+  --btn-px-md: 16px;
+  --btn-px-lg: 20px;
   --placeholder: rgb(255 255 255 / 0.36);
   --background: #0D0D0D;
   --surface-0: #0D0D0D;   /* Base app canvas */
@@ -425,13 +429,19 @@ input, select, textarea, button, td, th {
   font-size: 15px;
   font-weight: 600;
 }
-/* ปุ่มที่อยู่ในแถวเดียวกับช่องกรอกใน FormCard สูงเท่าช่องกรอก (32px) */
+/* ปุ่มที่อยู่ในแถวเดียวกับช่องกรอกใน FormCard สูงเท่าช่องกรอก (32px) — ปุ่มไอคอนปรับความกว้างตามความสูงจริง */
 .nexus-clean-form [data-field-control] .nexus-btn,
 .nexus-clean-form [data-field-action-align] .nexus-btn {
+  --control-h-sm: 32px;
+  --control-h-md: 32px;
+  --btn-px-sm: 14px;
   height: 32px;
 }
 /* ปุ่ม action ในหัวช่อง FormField สูงไม่เกิน h-5 (20px) เพื่อไม่ให้ดันช่องลง */
 [data-form-field-header] .nexus-btn {
+  --control-h-sm: 20px;
+  --control-h-md: 20px;
+  --btn-px-sm: 10px;
   height: 20px;
   padding-top: 0;
   padding-bottom: 0;
@@ -470,9 +480,9 @@ input, select, textarea, button, td, th {
   border-radius: 0;
   backdrop-filter: none;
 }
-/* แถวในตารางงวดชำระมีเส้นคั่นแถวอยู่แล้ว ไม่ซ้อนเส้นใต้ช่อง และใช้ขนาดกะทัดรัดเท่าตารางสินค้า */
+/* แถวในตารางงวดชำระมีเส้นคั่นแถวอยู่แล้ว ไม่ซ้อนเส้นใต้ช่อง และใช้ขนาดกะทัดรัดเท่าตารางสินค้า (28px) */
 .nexus-clean-form [data-schedule-table] input[data-filled] {
-  height: max(var(--control-h-sm), 30px);
+  height: var(--control-h-sm);
   font-size: 14px;
 }
 .nexus-clean-form [data-schedule-table] input[data-filled="true"] {
@@ -638,10 +648,12 @@ body {
   max-width: 50%;
   padding-top: 3px;
 }
-/* ===== ค่ากลางความสูงปุ่มอิสระ (ไม่อยู่ภายใต้ช่องตาราง/แถวรายการ/ช่องกรอก) =====
- * ปุ่มอิสระ (.nexus-btn, ปุ่ม/แท็บใน .module-toolbar) ใช้ --button-h-sm/md/lg (36/40/48px)
- * ปุ่มที่อยู่ภายในช่องตาราง แถวรายการ ช่องกรอก หรือกลุ่มปุ่มย่อยในช่อง คงความสูงกะทัดรัด 26/30/40px */
+/* ===== ค่ากลางความสูงและ padding ของปุ่มและช่องกรอก =====
+ * อิสระ (.nexus-btn, .nexus-input, ปุ่ม/แท็บใน .module-toolbar): 32/36/44px และ padding ปุ่ม 14/16/20px
+ * ในตาราง/แถวรายการ/พื้นที่กะทัดรัด: 28/32/40px และ padding ปุ่ม 10/12/16px
+ * ปุ่มและช่องกรอกในแถวเดียวกันจึงสูงเท่ากันเสมอ */
 .nexus-btn,
+.nexus-input,
 .module-toolbar > .module-tabs button,
 .module-toolbar-actions > button,
 .module-toolbar-actions > a,
@@ -650,17 +662,26 @@ body {
   --control-h-sm: var(--button-h-sm);
   --control-h-md: var(--button-h-md);
   --control-h-lg: var(--button-h-lg);
+  --btn-px-sm: 14px;
+  --btn-px-md: 16px;
+  --btn-px-lg: 20px;
 }
-:is(td, th, [data-item-row], [data-schedule-table], [data-smart-select], [data-stepper-input], [data-discount-input], [data-compact-controls]) .nexus-btn {
-  --control-h-sm: 26px;
-  --control-h-md: 30px;
+:is(td, th, [data-item-row], [data-schedule-table], [data-compact-controls]) :is(.nexus-btn, .nexus-input),
+:is([data-smart-select], [data-stepper-input], [data-discount-input]) .nexus-btn {
+  --control-h-sm: 28px;
+  --control-h-md: 32px;
   --control-h-lg: 40px;
+  --btn-px-sm: 10px;
+  --btn-px-md: 12px;
+  --btn-px-lg: 16px;
 }
 
 .module-toolbar-actions > button,
 .module-toolbar-actions > a,
 .module-toolbar-actions > div > button,
 .module-toolbar-actions > span > button {
+  --control-h-sm: var(--button-h-md);
+  --btn-px-sm: 16px;
   height: var(--control-h-md);
 }
 @media (max-width: 1023px) {

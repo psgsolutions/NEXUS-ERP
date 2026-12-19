@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Plus, Minus } from "lucide-react";
-import { cn } from "./Base";
+import { cn, controlSize } from "./Base";
 import { useBump } from "@/hooks/useMicroInteractions";
 
 interface NumberStepperProps {
@@ -29,8 +29,8 @@ export function NumberStepper({
   const bumped = useBump(value);
   return (
     <div className={cn(
-      "flex items-center bg-white/[0.03] border border-white/10 rounded-full overflow-hidden backdrop-blur-sm",
-      size === "sm" ? "h-8" : "h-9",
+      "nexus-input flex items-center bg-white/[0.03] border border-white/10 rounded-full overflow-hidden backdrop-blur-sm",
+      controlSize(size === "sm" ? "h-8" : "h-9"),
       disabled && "opacity-50 pointer-events-none",
       className
     )}>

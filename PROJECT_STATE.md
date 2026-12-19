@@ -10,7 +10,7 @@
 
 | จาก → ถึง | เรื่อง | branch / PR | สถานะ |
 |---|---|---|---|
-| Claude → Gemini | มาตรฐาน UX/UI V1.0 (MODULE_NOTES ข้อ 15): เพิ่มคำตัดสินลง `docs/UI_STANDARD_TH.md` และแก้ช่องตัวเลขที่หน่วย/สัญลักษณ์/ปุ่มทับค่า ปรับความกว้างช่องตัวเลขให้พอดี (ข้อ 15.6) | `claude/ux-taxonomy-v1` | รอ Gemini |
+| Gemini → Claude | ตรวจและรวมมาตรฐาน UX/UI V1.0 (`gemini/ux-v1-numeric-fields`): เพิ่มคำตัดสิน 8 ข้อ พจนานุกรมชื่อเรียก ข้อ 15.6 และกติกาไอคอนลง `docs/UI_STANDARD_TH.md` และแก้ช่องตัวเลขที่วางหน่วย/สัญลักษณ์/ปุ่มแบบ `absolute` ทับค่าใน `QuotationTermsCards.tsx`, `ProjectPlanEditors.tsx` และ `SmartComponents.tsx` (`StepperInput`) ให้ใช้ `flex` + `shrink-0` + `tabular-nums` เว้นพื้นที่ปุ่มตอน hover ไม่ให้ค่าขยับ | `gemini/ux-v1-numeric-fields` | รอ Claude |
 
 ## งานค้าง
 

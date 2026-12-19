@@ -31,14 +31,14 @@ function SchedulePercentInput({
     onRevert: () => onChange(0),
   });
   return (
-    <div className="relative flex items-center w-full">
+    <div className={cn("flex items-center gap-1 w-full h-8 px-2 rounded-full border border-white/10 bg-white/[0.03] focus-within:border-nexus-teal/40 focus-within:bg-white/[0.06] transition-colors", disabled && "opacity-50")}>
       <PillInput
         {...field}
         disabled={disabled}
         placeholder="0"
-        className="h-8 pl-2 pr-6 text-[12px] text-right font-mono font-bold text-white"
+        className="flex-1 min-w-0 h-8 px-0 border-0 bg-transparent focus:border-0 focus:bg-transparent text-[12px] text-right font-mono tabular-nums font-bold text-white shadow-none"
       />
-      <span className="absolute right-2 text-[11px] text-white/45 font-bold pointer-events-none select-none">%</span>
+      <span className="shrink-0 text-[11px] text-white/45 font-bold select-none">%</span>
     </div>
   );
 }

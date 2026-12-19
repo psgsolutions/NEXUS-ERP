@@ -3,14 +3,14 @@ import { ApiAuthError, authErrorResponse, requireApiUser } from "@/lib/api-auth"
 import { canAny } from "@/lib/permissions";
 import { auditServer } from "@/services/audit.server";
 import type { FieldApiAction } from "@/lib/field-service";
-import { addInternalNote, closeWithFollowUp, fieldContext, reschedule, review, reviewQueue, setSlaPaused, slaBoard, ticketDetail, todayList, type FieldCtx } from "@/lib/field-service.server";
+import { addInternalNote, checkIn, checkOut, closeWithFollowUp, fieldContext, requestCorrection, reschedule, review, reviewQueue, setSlaPaused, slaBoard, ticketDetail, todayList, type FieldCtx } from "@/lib/field-service.server";
 
 /**
  * [API-SERVER] งานหน้างานของพนักงาน (NEXUS Field) — POST /api/field { companyId, action, ... }
  * รายการ action และ body อยู่ที่ FIELD_API_ACTIONS ใน src/lib/field-service.ts · ตรรกะอยู่ที่ src/lib/field-service.server.ts
  * - ช่างเข้าถึงเฉพาะเคสที่มีงานของตัวเอง · หัวหน้า (service:supervise / projects:approve) ตรวจคิวและดูกระดาน SLA
  * - ลูกค้า (CUSTOMER) ใช้ /api/my เท่านั้น
- * - ยังไม่เปิดใช้: checkIn, checkOut, requestCorrection, sendConfirmLink
+ * - ยังไม่เปิดใช้: sendConfirmLink (ต้องมีหน้าให้ลูกค้ากดยืนยันจากลิงก์)
  */
 type Handler = (c: FieldCtx, body: any) => Promise<object>;
 const READ = new Map<string, Handler>(Object.entries({
@@ -20,7 +20,7 @@ const READ = new Map<string, Handler>(Object.entries({
   slaBoard: async (c) => ({ items: await slaBoard(c) }),
 } satisfies Partial<Record<FieldApiAction, Handler>>));
 const WRITE = new Map<string, Handler>(Object.entries({
-  reschedule, closeWithFollowUp, addInternalNote, review,
+  checkIn, checkOut, reschedule, closeWithFollowUp, requestCorrection, addInternalNote, review,
   pauseSla: (c, b) => setSlaPaused(c, b, true),
   resumeSla: (c, b) => setSlaPaused(c, b, false),
 } satisfies Partial<Record<FieldApiAction, Handler>>));

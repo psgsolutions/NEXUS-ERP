@@ -67,7 +67,7 @@ export interface Evidence {
   contactName: string;
   contactRole?: string;
   note?: string;
-  /** path ใน Storage (รูป ภาพแชต) */
+  /** id ไฟล์แนบจาก /api/attachments (ownerType service_ticket) */
   files?: string[];
 }
 
@@ -233,11 +233,11 @@ export const FIELD_API_ACTIONS = [
   "today", //            งานของฉันวันนี้ + งานค้าง/เกิน SLA
   "ticket", //           { ticketNo } รายละเอียดเคส นัด visits SLA บันทึกภายใน
   "checkIn", //          { ticketNo, jobNo, gps?, deviceAt? }
-  "checkOut", //         { ticketNo, visitId, outcome, gps?, deviceAt?, photos?, signaturePath?, signedBy? }
+  "checkOut", //         { ticketNo, visitId, outcome, gps?, deviceAt?, photos?, signaturePath?, signedBy? } · DONE ต้องมีรูปและลายเซ็น · WORKAROUND ต้องมีรูป
   "reschedule", //       { ticketNo, plannedStart, plannedEnd?, mode, requestedBy, reasonCode, reasonText?, evidence?, confirmation? } · CONFIRMED ที่ลูกค้าเซ็นแล้วส่ง confirmation: { by, method, signaturePath? }
   "sendConfirmLink", //  { ticketNo, appointmentId, channel: "LINE" | "EMAIL" }
   "closeWithFollowUp", // { ticketNo, workDone, remaining, followUpDate, mode, evidence?, confirmation?, assignees? } → สร้างงานติดตาม
-  "requestCorrection", // { ticketNo, visitId, field, to, reason, evidence? }
+  "requestCorrection", // { ticketNo, visitId, field, to, reason, evidence } · evidence = id ไฟล์แนบ อย่างน้อย 1
   "addInternalNote", //  { ticketNo, kind, text }
   "pauseSla", //         { ticketNo, reasonCode, evidence } · เหตุผลที่ใช้ได้ดู SLA_PAUSE_REASONS และต้องมีหลักฐาน
   "resumeSla", //        { ticketNo }

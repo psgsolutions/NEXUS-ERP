@@ -59,7 +59,7 @@ export async function POST(request: Request) {
         companyId, uploadedBy: apiUser.uid, uploadedByName: str((apiUser as any).name || (apiUser as any).email, 80), createdAt: admin.firestore.FieldValue.serverTimestamp(),
       });
       // PDF ของสินค้า = มี datasheet (กฎตรวจแผนงาน R3)
-      if (ownerType === "product" && mime === "application/pdf") await adminDb.doc(`companies/${companyId}/products/${ownerId}`).set({ hasDatasheet: true }, { merge: true }).catch(() => undefined);
+      if (ownerType === "product" && mime === "application/pdf") await adminDb.doc(`companies/${companyId}/products/${ownerId}`).set({ hasDatasheet: true, updatedAt: admin.firestore.FieldValue.serverTimestamp() }, { merge: true }).catch(() => undefined);
       return NextResponse.json({ success: true, id: ref.id });
     }
 

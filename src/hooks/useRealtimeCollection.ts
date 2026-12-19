@@ -10,6 +10,8 @@ import { db } from '@/lib/firebase-client';
 import { useAuth } from '@/context/AuthContext';
 import { currentSnap, LOADING_SNAP, type HeldSnap, type RealtimeSnap } from '@/lib/realtime-store';
 import { realtimeStore as store } from '@/lib/realtime-shared';
+import { isDeltaPath } from '@/lib/delta-sync';
+import { startDeltaCollection } from '@/lib/delta-sync.client';
 
 /** ใช้ที่เก็บ listener ร่วมกันทั้งแท็บ (src/lib/realtime-shared.ts): ข้อมูลชุดเดียวกันอ่านครั้งเดียว และไม่อ่านใหม่เมื่อเปลี่ยนหน้ากลับมา */
 export function useRealtimeCollection<T = any>(
@@ -28,7 +30,7 @@ export function useRealtimeCollection<T = any>(
   useEffect(() => {
     if (!key) return;
     const setSnap = (next: RealtimeSnap) => setHeld((h) => (h.key === key && h.snap === next ? h : { key, snap: next }));
-    const start = (emit: (p: Partial<RealtimeSnap>) => void) => {
+    const listenAll = (emit: (p: Partial<RealtimeSnap>) => void) => {
       try {
         const queryConstraints: QueryConstraint[] = [];
         if (requiresCompanyScope && companyId) queryConstraints.push(where('companyId', '==', companyId));
@@ -52,6 +54,11 @@ export function useRealtimeCollection<T = any>(
         return () => {};
       }
     };
+    // สินค้าทั้งชุด (หลายพันรายการ): เก็บไว้ในเครื่องแล้วอ่านเฉพาะรายการที่เปลี่ยน — ไม่อ่านทั้งชุดใหม่ทุกครั้งที่เปิดหรือรีเฟรช
+    const start = (emit: (p: Partial<RealtimeSnap>) => void) =>
+      uid && !constraints.length && isDeltaPath(collectionName)
+        ? startDeltaCollection({ path: collectionName, uid, companyId: requiresCompanyScope ? companyId || "" : "", emit, listenAll: () => listenAll(emit) })
+        : listenAll(emit);
     const { state, release } = store.acquire(key, start, setSnap);
     setSnap(state);
     return release;

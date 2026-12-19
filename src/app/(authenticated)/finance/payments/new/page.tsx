@@ -7,6 +7,7 @@ import {
   DocumentPageHeader, FormCard, FormField, GlassCard, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, cn,
 } from "@/components/ui/Base";
 import { SmartSelect } from "@/components/ui/SmartComponents";
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { InfoTip, WhatHappens } from "@/components/guide/Guidance";
 import { useAuth } from "@/context/AuthContext";
@@ -282,8 +283,8 @@ function PaymentForm() {
                 <NexusTableCell className={overdue ? "text-danger font-bold" : ""} title={overdue ? "เกินกำหนดชำระ" : undefined}>{thDate(p.dueMs)}</NexusTableCell>
                 <NexusTableCell variant="numeric">{baht(p.balance)}</NexusTableCell>
                 <NexusTableCell>
-                  <PillInput type="number" value={l.amount} disabled={!l.selected} onChange={(e) => setLine(p, { amount: e.target.value })}
-                    className={cn("h-9 w-28 text-right font-mono text-sm", over && "border-danger/60 text-danger")} title={over ? "เกินยอดค้างจ่าย" : undefined} />
+                  <MoneyInput value={l.amount} disabled={!l.selected} onValueChange={(v) => setLine(p, { amount: v })}
+                    className={cn("h-9 w-36 text-sm", over && "border-danger/60 text-danger")} title={over ? "เกินยอดค้างจ่าย" : undefined} />
                 </NexusTableCell>
                 <NexusTableCell title={l.selected && whtAmount > 0 ? `ภาษีหัก ณ ที่จ่าย ${baht(whtAmount)} บาท` : undefined}>
                   {p.certWhtRate !== null ? (

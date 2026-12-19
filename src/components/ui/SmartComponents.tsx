@@ -569,16 +569,19 @@ export function NumberInput({
   className,
   formatCurrency = false
 }: NumberInputProps) {
-  
-  const [isFocused, setIsFocused] = useState(false);
-  const [localValue, setLocalValue] = useState(value.toString());
-
-  // Sync prop value to local value when not typing
-  useEffect(() => {
-    if (!isFocused) {
-      setLocalValue(value.toString());
-    }
-  }, [value, isFocused]);
+  const field = useNumberText({
+    value,
+    min,
+    max,
+    showZero: true,
+    decimals: formatCurrency ? 2 : 4,
+    negative: min < 0,
+    format: formatCurrency
+      ? (n) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      : undefined,
+    onType: onChange,
+    onRevert: onChange,
+  });
 
   const handleIncrement = () => {
     if (disabled) return;
@@ -592,45 +595,25 @@ export function NumberInput({
     onChange(nextVal);
   };
 
-  const handleBlur = () => {
-    setIsFocused(false);
-    let parsed = parseFloat(localValue);
-    if (isNaN(parsed)) parsed = min;
-    parsed = Math.max(min, Math.min(parsed, max));
-    onChange(parsed);
-    setLocalValue(parsed.toString());
-  };
-
-  const displayValue = isFocused 
-    ? localValue 
-    : (formatCurrency ? value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : value.toLocaleString('en-US'));
-
   return (
     <div className={cn(
-      "relative flex items-center h-8 bg-black/20 border border-white/20 rounded-full px-1 overflow-hidden group/stepper transition-colors",
-      isFocused && "border-nexus-teal ring-1 ring-nexus-teal/50 shadow-neon-teal",
+      "relative flex items-center h-8 bg-black/20 border border-white/20 rounded-full px-1 overflow-hidden group/stepper transition-colors focus-within:border-nexus-teal focus-within:ring-1 focus-within:ring-nexus-teal/50 focus-within:shadow-neon-teal",
       disabled && "opacity-50 pointer-events-none",
       className
     )}>
       <input
-        type="text"
-        value={displayValue}
-        onChange={(e) => setLocalValue(e.target.value.replace(/[^\d.-]/g, ''))}
-        onFocus={(e) => {
-          setIsFocused(true);
-          const el = e.target;
-          setTimeout(() => el.select(), 0);
-        }}
-        onBlur={handleBlur}
+        {...field}
         disabled={disabled}
-        className="flex-1 w-full h-full bg-transparent border-none text-center text-[12px] font-mono font-bold text-white focus:outline-none px-2"
+        className="flex-1 w-full h-full bg-transparent border-none text-right text-[12px] font-mono tabular-nums font-bold text-white focus:outline-none pl-2 pr-6"
       />
       
       {!disabled && (
-        <div className="absolute right-1 top-0 bottom-0 flex flex-col justify-center items-center w-5 opacity-0 group-hover/stepper:opacity-100 transition-opacity">
+        <div className="absolute right-1 top-0 bottom-0 flex flex-col justify-center items-center w-5 opacity-0 group-hover/stepper:opacity-100 group-focus-within/stepper:opacity-100 transition-opacity">
           <button 
             type="button" 
             onClick={handleIncrement}
+            tabIndex={-1}
+            aria-label="เพิ่มค่า"
             className="h-1/2 w-full flex items-end justify-center text-white/40 hover:text-nexus-teal transition-colors pb-0.5"
           >
             <ChevronUp size={12} strokeWidth={3} />
@@ -638,6 +621,8 @@ export function NumberInput({
           <button 
             type="button" 
             onClick={handleDecrement}
+            tabIndex={-1}
+            aria-label="ลดค่า"
             className="h-1/2 w-full flex items-start justify-center text-white/40 hover:text-nexus-teal transition-colors pt-0.5"
           >
             <ChevronDown size={12} strokeWidth={3} />
@@ -664,6 +649,8 @@ export function StepperInput({
   placeholder,
   disabled = false,
   format,
+  decimals,
+  group,
 }: { 
   value?: number | null, 
   onChange: (v: any) => void, 
@@ -677,12 +664,16 @@ export function StepperInput({
   placeholder?: string,
   disabled?: boolean,
   format?: (n: number) => string,
+  decimals?: number,
+  group?: boolean,
 }) {
   const field = useNumberText({
     value,
     min: min ?? 0,
     max,
     format,
+    decimals,
+    group: group ?? (suffix !== "%" && suffix !== "วัน"),
     showZero: value !== null && value !== undefined,
     onType: onChange,
     onRevert: onChange,
@@ -778,6 +769,8 @@ export function DiscountInput({
     value,
     min: 0,
     max: type === "PERCENT" ? 100 : undefined,
+    group: type === "AMOUNT",
+    decimals: 2,
     format: type === "AMOUNT" ? money : undefined,
     onType: onValueChange,
     onRevert: () => onValueChange(0),
@@ -809,7 +802,7 @@ export function DiscountInput({
         {...field}
         disabled={disabled}
         placeholder={type === "AMOUNT" ? "0.00" : "0"}
-        className="w-full min-w-0 h-full bg-transparent text-right font-mono text-[12px] font-bold text-nexus-teal px-2.5 focus:outline-none"
+        className="w-full min-w-0 h-full bg-transparent text-right font-mono tabular-nums text-[12px] font-bold text-nexus-teal px-2.5 focus:outline-none"
       />
     </div>
   );

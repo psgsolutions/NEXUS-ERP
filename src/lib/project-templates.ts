@@ -12,6 +12,7 @@
 import type { ProjectTypeCode } from "@/types/database";
 import type { ProjectLine } from "./project-budget";
 import { arabicToThaiBaht } from "./erp-logic";
+import { EBIDDING_THRESHOLD } from "./gov-contract";
 import { slaClauses, type DocPlan, type DocSla } from "./project-plan";
 
 export type Sector = "Government" | "Private";
@@ -39,6 +40,25 @@ export const PROCUREMENT_METHODS = [
   "วิธีคัดเลือก",
   "วิธีเฉพาะเจาะจง",
 ];
+
+/** วิธีจัดซื้อตั้งต้นตามวงเงิน (รวม VAT): ไม่เกิน 500,000 บาท = วิธีเฉพาะเจาะจง · ยังไม่รู้วงเงิน = e-bidding ตามเดิม */
+export const suggestedProcurementMethod = (amountInclVat: number): string =>
+  amountInclVat > 0 && amountInclVat <= EBIDDING_THRESHOLD ? "วิธีเฉพาะเจาะจง" : PROCUREMENT_METHODS[0];
+
+/** ข้อสังเกตเมื่อวิธีที่เลือกไม่เข้ากับวงเงิน (เตือนเท่านั้น หน่วยงานเป็นผู้กำหนดวิธีจริง) · ไม่มี = "" */
+export function procurementMethodNote(method: string, amountInclVat: number): string {
+  if (!(amountInclVat > 0)) return "";
+  const limit = EBIDDING_THRESHOLD.toLocaleString("en-US"), specific = method === "วิธีเฉพาะเจาะจง";
+  if (specific && amountInclVat > EBIDDING_THRESHOLD) return `วงเงินเกิน ${limit} บาท (รวม VAT) โดยทั่วไปต้องประกวดราคา ใช้วิธีเฉพาะเจาะจงได้เฉพาะกรณียกเว้น`;
+  if (!specific && amountInclVat <= EBIDDING_THRESHOLD) return `วงเงินไม่เกิน ${limit} บาท (รวม VAT) ใช้วิธีเฉพาะเจาะจงได้`;
+  return "";
+}
+
+/** คำอธิบายช่องวงเงินของงานภาครัฐ */
+export const GOV_AMOUNT_HELP = {
+  budget: "เงินที่หน่วยงานได้รับอนุมัติให้ใช้กับงานนี้ รวม VAT ราคาที่เราเสนอต้องไม่เกินยอดนี้ · ไม่รู้ให้เว้นไว้ ระบบใช้มูลค่าโครงการแทน",
+  reference: "ราคาที่หน่วยงานคำนวณหรือสืบราคาไว้เป็นเกณฑ์เทียบว่าราคาที่เสนอเหมาะสมไหม รวม VAT มักไม่เกินวงเงินงบประมาณ · ดูจากประกาศหรือ TOR ไม่รู้ให้เว้นไว้",
+};
 
 export const BUDGET_SOURCES = [
   "งบประมาณประจำปี",

@@ -62,8 +62,13 @@ export async function requireApiUser(request: Request, companyId?: string | null
   return { uid: decoded.uid, email: decoded.email || null, role, roles, companyId: userCompanyId };
 }
 
-/** Converts an ApiAuthError into a JSON response; returns null for any other error. */
+/** โควตาฐานข้อมูลรายวันเต็ม (Firestore code 8) */
+export const isQuotaError = (err: unknown) => (err as any)?.code === 8 || /RESOURCE_EXHAUSTED/.test(String((err as any)?.message || ""));
+export const QUOTA_MESSAGE = "ฐานข้อมูลใช้ครบโควตาของวันนี้แล้ว ทำรายการนี้ไม่สำเร็จ — อย่าปิดหน้านี้ แล้วลองใหม่หลังโควตารีเซ็ตราว 15:00 น.";
+
+/** ข้อผิดพลาดที่บอกสาเหตุให้ผู้ใช้ได้ (ไม่มีสิทธิ์ ข้อมูลไม่ผ่าน โควตาเต็ม) · อย่างอื่นคืน null ให้ route ตอบเอง */
 export function authErrorResponse(err: unknown): NextResponse | null {
+  if (isQuotaError(err)) return NextResponse.json({ success: false, error: QUOTA_MESSAGE }, { status: 503 });
   if (err instanceof ApiAuthError) {
     return NextResponse.json({ success: false, error: err.message }, { status: err.status });
   }

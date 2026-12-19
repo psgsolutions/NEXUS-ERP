@@ -23,6 +23,12 @@ describe("ตำแหน่งและสิทธิ์", () => {
     expect(purchaseApprovalLimit(["SALES", "PURCHASING"])).toBe(0);
   });
 
+  it("หัวหน้างานบริการ: ผู้บริหารและวิศวกร/โครงการ ตรวจคิวและดูกระดาน SLA ได้ ช่างและฝ่ายอื่นไม่ได้", () => {
+    for (const r of ["EXECUTIVE", "ENGINEER"]) expect(canAccessRoute([r], "/service/sla")).toBe(true);
+    for (const r of ["TECHNICIAN", "SALES", "WAREHOUSE", "ACCOUNTANT"]) expect(canAccessRoute([r], "/service/sla")).toBe(false);
+    expect(can(["ENGINEER"], "projects:approve")).toBe(false);
+  });
+
   it("ฝ่ายขายไม่เห็นต้นทุน แต่ขายหน้าร้านได้", () => {
     expect(canViewCost(["SALES"])).toBe(false);
     expect(can(["SALES"], "sales:edit")).toBe(true);

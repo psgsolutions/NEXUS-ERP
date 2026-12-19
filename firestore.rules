@@ -29,7 +29,15 @@ service cloud.firestore {
     // (ตรงกับ inactiveReason ใน src/lib/user-status.ts · ไม่มี status = บัญชีเดิมที่ใช้งานได้ · อ่านโปรไฟล์ตัวเองได้เสมอผ่านกฎ users)
     function hasProfile() {
       return signedIn() && exists(profilePath()) &&
-        !(string(get(profilePath()).data.get('status', 'ACTIVE')).upper() in ['PENDING', 'SUSPENDED', 'REJECTED']);
+        !(string(get(profilePath()).data.get('status', 'ACTIVE')).upper() in ['PENDING', 'SUSPENDED', 'REJECTED']) &&
+        !isCustomerOnly();
+    }
+
+    // บัญชีลูกค้า (มีตำแหน่ง CUSTOMER อย่างเดียว) ไม่ใช่พนักงาน: อ่านฐานข้อมูลตรงไม่ได้เลย ใช้ /api/my ที่กรองข้อมูลให้เท่านั้น
+    function isCustomerOnly() {
+      return get(profilePath()).data.get('roles', []).size() > 0
+        ? get(profilePath()).data.roles.hasOnly(['CUSTOMER'])
+        : string(get(profilePath()).data.get('role', '')).upper() == 'CUSTOMER';
     }
 
     function profile() {
@@ -249,6 +257,8 @@ service cloud.firestore {
           'bank_accounts', 'cheques', 'bank_reconciliations',
           // งานมอบหมาย: จ่ายงาน/รับงาน/ปิดงานผ่าน /api/jobs เท่านั้น
           'jobs', 'service_tickets',
+          // งานหน้างาน (NEXUS Field): บัญชีลูกค้า การเตือน รีพอร์ต ผ่าน /api/field และ /api/my เท่านั้น
+          'customer_accounts', 'reminders', 'service_reports',
           // คำขอแจ้งซ่อมจากลูกค้า: รับผ่าน /api/portal/repair และรับเรื่องผ่าน /api/service/tickets
           'portal_requests',
           // ข้อมูลหลักส่วนของบริษัท (ราคา สต็อก วงเงิน ชื่อเฉพาะบริษัท): /api/master-data และ stock engine
@@ -273,7 +283,7 @@ service cloud.firestore {
         return collection in ['journal_entries', 'payments', 'financialLedgers', 'tax_filing_locks', 'customer_refunds', 'payrolls', 'expenses', 'withholding_taxes', 'cheques', 'bank_reconciliations'];
       }
       function canReadCollection(collection) {
-        return !(collection in ['document_assets', 'attachments', 'request_keys', 'price_alerts', 'stock_lots', 'quotation_selling_costs', 'field_history', 'field_history_users']) && (!restrictedRead(collection) || (
+        return !(collection in ['document_assets', 'attachments', 'request_keys', 'price_alerts', 'stock_lots', 'quotation_selling_costs', 'field_history', 'field_history_users', 'customer_accounts']) && (!restrictedRead(collection) || (
           collection == 'payrolls' ? hasRole(['ACCOUNTANT', 'EXECUTIVE', 'HR'])
           : collection in ['expenses', 'withholding_taxes'] ? hasRole(['ACCOUNTANT', 'EXECUTIVE', 'PURCHASING', 'WAREHOUSE', 'HR'])
           : financeReader()
@@ -283,8 +293,9 @@ service cloud.firestore {
         allow read: if inCompany(companyId) && canReadCollection(collection);
         allow write: if inCompany(companyId) && !apiOnlyCollection(collection);
       }
+      // ใต้ใบแจ้งซ่อม (นัด การเข้างาน ช่วงหยุด SLA บันทึกภายใน การประเมินช่าง): อ่านผ่าน /api/field ที่ตรวจสิทธิ์รายเคสเท่านั้น
       match /{collection}/{docId}/{sub}/{rest=**} {
-        allow read: if inCompany(companyId) && canReadCollection(collection);
+        allow read: if inCompany(companyId) && canReadCollection(collection) && collection != 'service_tickets';
         // คำขอเปลี่ยนแปลงโครงการ: ยื่น/อนุมัติผ่าน /api/projects/change-orders เท่านั้น
         // รูปถ่าย/ลายเซ็นหน้างานของใบสั่งงาน: /api/service/work-orders (action attach) เท่านั้น
         allow write: if inCompany(companyId) && !apiOnlyCollection(collection)

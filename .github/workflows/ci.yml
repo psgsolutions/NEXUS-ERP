@@ -43,3 +43,5 @@ jobs:
           java-version: 21
       - run: npm ci
       - run: npm run test:rules
+      # API ที่ต้องมีฐานข้อมูล (สต็อก งานหน้างาน) ทดสอบกับฐานจำลอง
+      - run: npx firebase emulators:exec --only firestore --project demo-nexus "npx vitest run --config tests/emulator/vitest.config.mts"

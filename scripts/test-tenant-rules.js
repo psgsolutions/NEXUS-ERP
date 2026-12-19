@@ -35,6 +35,14 @@ async function main() {
     await setDoc(doc(db, 'users/pendA'), { companyId: 'A', role: 'SALES', status: 'PENDING' });
     await setDoc(doc(db, 'users/rejA'), { companyId: 'A', role: 'SALES', status: 'rejected' });
     await setDoc(doc(db, 'users/activeA'), { companyId: 'A', role: 'SALES', status: 'ACTIVE' });
+    // ลูกค้า: มีตำแหน่ง CUSTOMER อย่างเดียว (แบบใหม่และแบบเก่า) · พนักงานที่มี CUSTOMER พ่วงยังเป็นพนักงาน
+    await setDoc(doc(db, 'users/custA'), { companyId: 'A', role: 'CUSTOMER', roles: ['CUSTOMER'], status: 'ACTIVE' });
+    await setDoc(doc(db, 'users/custOld'), { companyId: 'A', role: 'customer' });
+    await setDoc(doc(db, 'users/custEmpty'), { companyId: 'A', role: 'CUSTOMER', roles: [] });
+    await setDoc(doc(db, 'users/staffCust'), { companyId: 'A', role: 'SALES', roles: ['SALES', 'CUSTOMER'] });
+    await setDoc(doc(db, 'companies/A/service_tickets/TK1'), { companyId: 'A', status: 'NEW', customerId: 'C1' });
+    for (const s of ['appointments', 'visits', 'sla_segments', 'internal']) await setDoc(doc(db, `companies/A/service_tickets/TK1/${s}/X1`), { companyId: 'A' });
+    for (const c of ['customer_accounts', 'reminders', 'service_reports']) await setDoc(doc(db, `companies/A/${c}/X1`), { companyId: 'A' });
     await setDoc(doc(db, 'assets/asA'), { companyId: 'A', name: 'รถยนต์', cost: 800000 });
     await setDoc(doc(db, 'warehouses/A_WH-01'), { companyId: 'A', code: 'WH-01' });
     await setDoc(doc(db, 'kits/kA'), { companyId: 'A', name: 'ชุดกล้อง' });
@@ -235,6 +243,24 @@ async function main() {
     ['member reads job', () => assertSucceeds(getDoc(doc(userA, 'companies/A/jobs/JOB-1')))],
     ['member cannot accept job directly', () => assertFails(updateDoc(doc(userA, 'companies/A/jobs/JOB-1'), { status: 'ACCEPTED' }))],
     ['admin cannot create job directly', () => assertFails(setDoc(doc(adminA, 'companies/A/jobs/JOB-2'), { companyId: 'A' }))],
+    // งานหน้างาน: ลูกค้าอ่าน/เขียนฐานข้อมูลตรงไม่ได้ · พนักงานอ่านใบแจ้งได้ แต่ส่วนย่อยใต้ใบแจ้งผ่าน API เท่านั้น
+    ...['custA', 'custOld', 'custEmpty'].flatMap((uid) => {
+      const db = testEnv.authenticatedContext(uid).firestore();
+      return [
+        ...['companies/A', 'companies/A/service_tickets/TK1', 'companies/A/service_tickets/TK1/internal/X1', 'companies/A/quotations/q1', 'companies/A/projects/P1', 'companies/A/jobs/JOB-1', 'companies/A/service_reports/X1', 'products/pA', 'groups/A/products/P1', 'service_tickets/ST1', 'logs/logA', 'users/userA'].map((p) =>
+          [`customer ${uid} cannot read ${p}`, () => assertFails(getDoc(doc(db, p)))]),
+        [`customer ${uid} cannot write`, () => assertFails(setDoc(doc(db, 'companies/A/projects/PX'), { companyId: 'A' }))],
+        [`customer ${uid} reads own profile`, () => assertSucceeds(getDoc(doc(db, `users/${uid}`)))],
+      ];
+    }),
+    ['staff with extra CUSTOMER role still reads', () => assertSucceeds(getDoc(doc(testEnv.authenticatedContext('staffCust').firestore(), 'companies/A/projects/P1')))],
+    ['member reads service ticket', () => assertSucceeds(getDoc(doc(userA, 'companies/A/service_tickets/TK1')))],
+    ...['appointments', 'visits', 'sla_segments', 'internal'].flatMap((s) => [
+      [`member cannot read ticket ${s}`, () => assertFails(getDoc(doc(userA, `companies/A/service_tickets/TK1/${s}/X1`)))],
+      [`admin cannot write ticket ${s}`, () => assertFails(setDoc(doc(adminA, `companies/A/service_tickets/TK1/${s}/X2`), { companyId: 'A' }))],
+    ]),
+    ...['customer_accounts', 'reminders', 'service_reports'].map((c) => [`admin cannot write ${c}`, () => assertFails(setDoc(doc(adminA, `companies/A/${c}/X2`), { companyId: 'A' }))]),
+    ['member cannot read customer accounts', () => assertFails(getDoc(doc(userA, 'companies/A/customer_accounts/X1')))],
     // พอร์ทัลแจ้งซ่อม: ลูกค้าส่งผ่าน /api/portal/repair เท่านั้น
     ['anonymous cannot write portal ticket directly', () => assertFails(setDoc(doc(anon, 'service_tickets/X1'), { companyId: 'A', status: 'NEW' }))],
     ['member cannot create legacy portal ticket', () => assertFails(setDoc(doc(userA, 'service_tickets/X2'), { companyId: 'A', status: 'NEW' }))],

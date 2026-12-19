@@ -32,6 +32,39 @@ const CLIP_CASES = {
   "จำกัดสองบรรทัด": `<p data-clip class="text-[14px] font-bold leading-tight line-clamp-2">${TALL}</p>`,
 };
 
+// ช่องกรอกตัดตัวอักษรภายในเอง วัดจากขนาดกล่องไม่ได้ จึงเทียบพิกเซลกับ div ที่ไม่ตัด: [ขนาดตัวอักษร, น้ำหนัก, ความสูงช่อง] ที่ระบบใช้
+const INPUT_CASES = [[12, 500, 28], [12, 600, 28], [12, 700, 32], [14, 500, 28], [14, 500, 32], [14, 600, 32], [15, 600, 32], [14, 500, 44]];
+/** ความสูงของตัวอักษรที่เห็นจริง (พิกเซลบนจอ 2 เท่า) ของช่องกรอกเทียบกับข้อความปกติ */
+async function inputClips(page) {
+  const W = 220, H = 80;
+  await page.evaluate(([cases, text, W, H]) => {
+    document.body.innerHTML = `<div style="position:fixed;inset:0;background:#000;z-index:99">${cases.map(([size, weight, h], i) => ["div", "input"].map((tag, col) => {
+      const style = `position:absolute;box-sizing:border-box;left:${col * W}px;top:${i * H + 20}px;width:${W - 20}px;height:${h}px;font-family:Sb;font-size:${size}px;font-weight:${weight};color:#fff;background:#000;border:0;padding:0;`;
+      return tag === "div" ? `<div style="${style}line-height:${h}px;white-space:nowrap">${text}</div>` : `<input class="leading-[1.9] truncate" style="${style}" value="${text}">`;
+    }).join("")).join("")}</div>`;
+  }, [INPUT_CASES, TALL, W, H]);
+  await page.evaluate(() => document.fonts.ready);
+  const png = (await page.screenshot({ clip: { x: 0, y: 0, width: W * 2, height: H * INPUT_CASES.length } })).toString("base64");
+  const inks = await page.evaluate(async ([png, n, W, H]) => {
+    const img = new Image(); img.src = "data:image/png;base64," + png; await img.decode();
+    const c = Object.assign(document.createElement("canvas"), { width: img.width, height: img.height }), g = c.getContext("2d");
+    g.drawImage(img, 0, 0);
+    const k = img.width / (W * 2);
+    const ink = (col, row) => {
+      const w = W * k, h = H * k, d = g.getImageData(col * w, row * h, w, h).data;
+      let top = h, bottom = -1;
+      for (let p = 0; p < d.length; p += 4) if (d[p] > 120) { const y = Math.floor(p / 4 / w); top = Math.min(top, y); bottom = Math.max(bottom, y); }
+      return (bottom - top + 1) / k;
+    };
+    return Array.from({ length: n }, (_, i) => [ink(0, i), ink(1, i)]);
+  }, [png, INPUT_CASES.length, W, H]);
+  return inks.flatMap(([full, seen], i) => {
+    const [size, weight, h] = INPUT_CASES[i];
+    if (!(full > size)) return [`ช่องกรอก ${size}px: วัดข้อความอ้างอิงไม่ได้`];
+    return full - seen > 1 ? [`ช่องกรอก ${size}px หนา ${weight} สูง ${h}px: วรรณยุกต์/สระถูกตัด ${(full - seen).toFixed(1)}px`] : [];
+  });
+}
+
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "overflow-"));
   const html = path.join(dir, "cases.html");
@@ -43,7 +76,7 @@ const CLIP_CASES = {
   execFileSync(process.execPath, [cli, "-c", "tailwind.config.ts", "-i", "src/app/globals.css", "-o", path.join(dir, "app.css"), "--content", html.split(path.sep).join("/")], { stdio: "pipe" });
 
   const browser = await chromium.launch();
-  const page = await browser.newPage();
+  const page = await browser.newPage({ deviceScaleFactor: 2, viewport: { width: 1280, height: 720 } });
   await page.goto("file:///" + html.split(path.sep).join("/"));
   const bad = await page.$$eval("[data-case]", (frames) => frames.flatMap((f) => {
     const right = f.getBoundingClientRect().right;
@@ -79,8 +112,28 @@ const CLIP_CASES = {
   for (const file of walk("src")) fs.readFileSync(file, "utf8").split("\n").forEach((line, i) => {
     for (const [cls] of line.matchAll(/"[^"]*"/g)) if (/\boverflow-hidden\b/.test(cls) && /\bleading-(none|tight|snug)\b/.test(cls)) bad.push(`${file}:${i + 1} ใช้ overflow-hidden คู่กับบรรทัดชิด`);
   });
+  // ช่องกรอกที่ไม่กำหนดความสูงจะสูงตามบรรทัด (56px ใน globals.css) ต้องมีคลาส h-*
+  for (const file of walk("src")) {
+    const src = fs.readFileSync(file, "utf8");
+    for (const m of src.matchAll(/<input\b/g)) {
+      let i = m.index, depth = 0, quote = "";
+      for (; i < src.length; i++) {
+        const ch = src[i];
+        if (quote) { if (ch === quote) quote = ""; }
+        else if (ch === '"' || ch === "`") quote = ch;
+        else if (ch === "{") depth++;
+        else if (ch === "}") depth--;
+        else if (ch === ">" && depth === 0 && src[i - 1] !== "=") break;
+      }
+      const tag = src.slice(m.index, i + 1);
+      if (/type="(checkbox|radio|file|hidden|range|color)"|sr-only|className="hidden"/.test(tag)) continue;
+      // ใช้คลาสจากตัวแปรหรือ helper (inputCls, controlSize) ที่มีความสูงอยู่แล้ว = ผ่าน
+      if (!/[\s"`]h-(\d|\[|full)|nexus-input|controlSize|inputSize|inputCls/.test(tag)) bad.push(`${file}:${src.slice(0, m.index).split("\n").length} <input> ไม่มีคลาสความสูง (h-8/h-9/h-12 หรือ h-full)`);
+    }
+  }
+  bad.push(...await inputClips(page));
   await browser.close();
   fs.rmSync(dir, { recursive: true, force: true });
   if (bad.length) { console.error("❌ ข้อความล้นกรอบ\n  " + bad.join("\n  ")); process.exit(1); }
-  console.log(`✅ OVERFLOW CHECK PASSED (${Object.keys(CASES).length + Object.keys(CLIP_CASES).length} รูปแบบ)`);
+  console.log(`✅ OVERFLOW CHECK PASSED (${Object.keys(CASES).length + Object.keys(CLIP_CASES).length + INPUT_CASES.length} รูปแบบ)`);
 })().catch((e) => { console.error(e.message); process.exit(1); });

@@ -491,7 +491,7 @@ const InlineRow = ({
             onChange={(e) => updateItem(item.id, "name", e.target.value)}
             disabled={isLocked}
             placeholder="ระบุชื่อหัวข้อกลุ่ม (เช่น: หมวดหมู่อุปกรณ์เครือข่าย)..."
-            className="flex-1 min-w-0 bg-transparent text-[12px] font-bold text-white focus:outline-none"
+            className="flex-1 min-w-0 h-7 bg-transparent text-[12px] font-bold text-white focus:outline-none"
           />
         </div>
         <div className="flex items-center gap-1">
@@ -588,7 +588,7 @@ const InlineRow = ({
               setSearchTerm(item.sku || "");
               setActiveSearchField('sku');
             }}
-            className="w-full min-w-0 bg-transparent text-center font-mono text-[12px] text-nexus-teal font-bold focus:outline-none cursor-text"
+            className="w-full min-w-0 h-full bg-transparent text-center font-mono text-[12px] text-nexus-teal font-bold focus:outline-none cursor-text"
           />
         </div>
       }
@@ -636,7 +636,7 @@ const InlineRow = ({
               setSearchTerm(item.name || "");
               setActiveSearchField('name');
             }}
-            className="w-full min-w-0 bg-transparent text-[12px] text-white font-bold focus:outline-none cursor-text"
+            className="w-full min-w-0 h-full bg-transparent text-[12px] text-white font-bold focus:outline-none cursor-text"
           />
           <div
             className={cn(
@@ -780,7 +780,7 @@ const InlineRow = ({
       <input
         {...discountField}
         placeholder="0"
-        className="w-full min-w-0 bg-transparent text-right font-mono text-[12px] text-white px-1 focus:outline-none"
+        className="w-full min-w-0 h-full bg-transparent text-right font-mono text-[12px] text-white px-1 focus:outline-none"
       />
     </div>
   ) : (

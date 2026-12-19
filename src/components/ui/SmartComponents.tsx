@@ -623,7 +623,7 @@ export function NumberInput({
         }}
         onBlur={handleBlur}
         disabled={disabled}
-        className="flex-1 w-full bg-transparent border-none text-center text-[12px] font-mono font-bold text-white focus:outline-none px-2"
+        className="flex-1 w-full h-full bg-transparent border-none text-center text-[12px] font-mono font-bold text-white focus:outline-none px-2"
       />
       
       {!disabled && (
@@ -809,7 +809,7 @@ export function DiscountInput({
         {...field}
         disabled={disabled}
         placeholder={type === "AMOUNT" ? "0.00" : "0"}
-        className="w-full min-w-0 bg-transparent text-right font-mono text-[12px] font-bold text-nexus-teal px-2.5 focus:outline-none"
+        className="w-full min-w-0 h-full bg-transparent text-right font-mono text-[12px] font-bold text-nexus-teal px-2.5 focus:outline-none"
       />
     </div>
   );

@@ -10,7 +10,7 @@
 
 | จาก → ถึง | เรื่อง | branch / PR | สถานะ |
 |---|---|---|---|
-| — | ไม่มีงานค้างส่ง (เช็ก 2026-12-19) | — | — |
+| Claude → Gemini | หน้าจอ NEXUS Field เฟส 1: เลื่อนนัด/หยุดนับ SLA/ปิดรอติดตามใน `/support` แล้วกระดาน SLA และคิวรอตรวจ `/service/sla` | `gemini/field-ticket-actions` → `gemini/field-supervisor` | ส่งแล้ว 2026-12-19 |
 
 ## งานค้าง
 
@@ -31,9 +31,9 @@
 | สินค้า 33 รหัสจากไฟล์ราคา (สถานะร่าง) | แก้หมวดแล้ว 2026-11-29 | ผู้ใช้ตรวจชื่อ/สเปกแล้วเปลี่ยนเป็นใช้งาน |
 | สูตร BOM โซลาร์รุ่นใหม่ (แผง 630W, PLP, Optimizer, RSD) | รอไฟล์ Excel แม่แบบจากผู้ใช้ | ไฟล์สูตรแบบแบนมีเงื่อนไข GEN/MP/PB/O:/P: ที่ยังไม่ชัด |
 | เทียบชื่อผู้ขายใน Stock PSG (A8) | รอไฟล์ครบจากผู้ใช้ | — |
-| `firestore.rules` | deploy แล้ว 2026-12-18 รวม `field_history` ตรงกับ `main` | deploy จาก `D:\NEXUS-ERP-deploy` หลัง `git checkout --detach origin/main` ไม่ใช้โฟลเดอร์ที่ค้าง branch เก่า |
+| `firestore.rules` | `main` ใหม่กว่าที่ deploy: กันบัญชีลูกค้าอ่านฐานตรง (#163) | รอผู้ใช้อนุมัติ · deploy จาก `D:\NEXUS-ERP-deploy` หลัง `git checkout --detach origin/main` |
 | ย้ายรหัสบัญชีเก่า (`scripts/migrate-account-codes.mts`) | มีในโค้ดแล้ว | ถามผู้ใช้ว่ารันสคริปต์แล้วหรือยัง |
-| แอพหน้างานและลูกค้า (NEXUS Field) ผู้ใช้สั่ง 2026-12-17 · เอกสารออกแบบ https://claude.ai/artifact/4ZTnFFwvgQBg5cpE4y9y4a | เฟส 0 สัญญา `src/lib/field-service.ts` รวมแล้ว · เฟส 1 (2026-12-19): ตรรกะ SLA/นัดหมาย `src/lib/field-sla.ts` + สิทธิ์ `service:supervise` (#161) · `/api/field` เลื่อนนัด คิวตรวจ กระดาน SLA ปิดรอติดตาม (`claude/field-api`) | Claude: rules (ขออนุมัติ deploy) → เช็กอิน/ลายเซ็นย้ายไป `visits` แล้วเลิก `work_orders` · Gemini: หน้าจอเฟส 1–2 เมื่อ `/api/field` รวมแล้ว |
+| แอพหน้างานและลูกค้า (NEXUS Field) ผู้ใช้สั่ง 2026-12-17 · เอกสารออกแบบ https://claude.ai/artifact/4ZTnFFwvgQBg5cpE4y9y4a | ฝั่ง server เฟส 1 และเช็กอิน/เช็กเอาต์/ขอแก้เวลา เสร็จ 2026-12-19 (#161, #162, #163, `claude/field-visits`) · rules ใน main ยังไม่ deploy (ต้องให้ผู้ใช้อนุมัติ) | Claude: ลิงก์ให้ลูกค้ายืนยันนัด (`sendConfirmLink`) → เฟส 3 การเตือน → เฟส 4 `/api/my` · ย้าย `work_orders` ไป `visits` แล้วเลิกใช้ หลังหน้าจอช่างพร้อม · ผู้ใช้ตัดสิน: ตำแหน่งที่ได้ `service:supervise` นอกจากผู้บริหาร |
 
 **ข้อควรรู้ของ API ที่รอหน้าจอ**
 - มัดจำ `/api/sales/deposits`: เก็บใน `receipts` (`docKind: "deposit"`, เล่ม RE) · ยกเลิกใช้ action `cancel` (ใช้ `/api/finance/document-cancel` ไม่ได้) · ใบกำกับที่หักมัดจำแล้วยกเลิกคืนมัดจำไม่ได้ ให้ทำใบลดหนี้

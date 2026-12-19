@@ -10,9 +10,9 @@ import { notifyInTx } from "./notifications.server";
 import { prepareSequence } from "./sequence-server";
 import { buildSlaClock, compareSla, computeSla, plannedStartIso, resolveFieldServiceSettings, SLA_PAUSE_REASONS, todayBucket, type SlaClock } from "./field-sla";
 import {
-  RESCHEDULE_REASONS, TICKET_STATUS_CLOSED_FOLLOWUP,
+  RESCHEDULE_REASONS, TICKET_STATUS_CLOSED_FOLLOWUP, VISIT_OUTCOMES,
   type Appointment, type AppointmentMode, type ConfirmMethod, type Evidence, type EvidenceChannel, type FieldServiceSettings,
-  type InternalNoteKind, type RescheduleReason, type RescheduleRequester, type SlaSegment,
+  type InternalNoteKind, type RescheduleReason, type RescheduleRequester, type SlaSegment, type TimeCorrection, type Visit, type VisitOutcome,
 } from "./field-service";
 
 /**
@@ -51,7 +51,9 @@ export interface PendingReview {
   reasonCode?: string;
   reasonText?: string;
   requestedBy?: string;
-  evidence?: Evidence[];
+  /** คำขอแก้เวลา: ช่องที่ขอแก้ (evidence เป็น id ไฟล์แนบ) */
+  field?: TimeCorrection["field"];
+  evidence?: Evidence[] | string[];
 }
 
 // ───────────── SLA จากใบแจ้ง ─────────────
@@ -304,6 +306,114 @@ export async function setSlaPaused(c: FieldCtx, body: any, pause: boolean) {
   });
 }
 
+// ───────────── เช็กอิน / เช็กเอาต์ / ขอแก้เวลา ─────────────
+
+const cleanGps = (g: any) => {
+  const lat = Number(g?.lat), lng = Number(g?.lng);
+  if (g?.lat == null || g?.lng == null || !Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return undefined;
+  return { lat, lng, accuracy: Math.max(0, Math.round(Number(g?.accuracy) || 0)) };
+};
+/** เวลาในเครื่องตอนกด เก็บไว้เทียบเท่านั้น เวลาที่ใช้คือเวลา server */
+const deviceTime = (v: unknown) => { const ms = Date.parse(str(v, 40)); return Number.isFinite(ms) ? new Date(ms).toISOString() : undefined; };
+type VisitRow = Visit & { seq: number; createdBy: string };
+
+export async function checkIn(c: FieldCtx, body: any) {
+  const ref = ticketRef(c, body.ticketNo), jobNo = str(body.jobNo, 60), uid = c.user.uid;
+  return adminDb.runTransaction(async (tx) => {
+    const { ticket: t, jobs } = await openTicket(c, ref, "write", tx);
+    if (!ACTIVE_STATUSES.includes(t.status)) throw bad("เคสนี้ปิดแล้ว", 409);
+    const job = jobs.find((d) => d.id === jobNo), j = job?.data();
+    if (!job || !j) throw bad("ไม่พบใบงานของเคสนี้", 404);
+    if (!(j.assignees || []).includes(uid)) throw bad("ใบงานนี้ไม่ได้มอบหมายให้คุณ", 403);
+    if (!["ACCEPTED", "IN_PROGRESS"].includes(j.status)) throw bad(j.status === "ASSIGNED" ? "กดรับงานก่อนเช็กอิน" : "ใบงานนี้เช็กอินไม่ได้", 409);
+    const visits = (await tx.get(ref.collection("visits"))).docs.map((d) => d.data() as VisitRow);
+    if (visits.some((v) => v.createdBy === uid && !v.checkOutAt)) throw bad("ยังไม่ได้เช็กเอาต์ครั้งก่อน", 409);
+    const seq = visits.length + 1, now = new Date().toISOString();
+    const visit = clean({ id: `V${seq}`, seq, jobNo, appointmentId: t.currentAppointmentId, checkInAt: now, checkInDeviceAt: deviceTime(body.deviceAt), gpsIn: cleanGps(body.gps), companyId: c.companyId, createdBy: uid, createdByName: c.user.email || uid, updatedBy: uid, isDeleted: false });
+    tx.create(ref.collection("visits").doc(visit.id), visit);
+    if (j.status === "ACCEPTED") tx.update(job.ref, { status: "IN_PROGRESS", startedBy: uid, startedAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp(), history: FV.arrayUnion(hist(c.user, "เช็กอินหน้างาน")) });
+    tx.update(ref, { ...(["NEW", "SCHEDULED"].includes(t.status) ? { status: "IN_PROGRESS" } : {}), updatedAt: FV.serverTimestamp(), updatedBy: uid, history: FV.arrayUnion(hist(c.user, "ช่างเข้าหน้างาน")) });
+    return { visitId: visit.id, checkInAt: now };
+  });
+}
+
+const visitRefOf = (ref: Ref, raw: unknown) => {
+  const id = str(raw, 20);
+  if (!/^V\d+$/.test(id)) throw bad("ไม่พบการเข้างานนี้", 404);
+  return ref.collection("visits").doc(id);
+};
+
+/** ผลการเข้างานและหลักฐาน: แก้เสร็จต้องมีรูปและลายเซ็นลูกค้า · แก้เบื้องต้นต้องมีรูป · เข้าไม่ได้/รออะไหล่ไม่บังคับ */
+export async function checkOut(c: FieldCtx, body: any) {
+  const ref = ticketRef(c, body.ticketNo), visitRef = visitRefOf(ref, body.visitId), uid = c.user.uid;
+  const outcome = body.outcome as VisitOutcome;
+  if (!VISIT_OUTCOMES.some((o) => o.value === outcome)) throw bad("กรุณาเลือกผลการเข้างาน");
+  const photos = fileIds(body.photos), signaturePath = fileIds([body.signaturePath])[0], signedBy = str(body.signedBy, 120);
+  if (["DONE", "WORKAROUND"].includes(outcome) && !photos.length) throw bad("กรุณาแนบรูปหลังทำงาน");
+  if (outcome === "DONE" && !signaturePath) throw bad("กรุณาให้ลูกค้าเซ็นรับงาน");
+  if (signaturePath && !signedBy) throw bad("กรุณาระบุชื่อผู้เซ็น");
+  await openTicket(c, ref, "write");
+  await assertFiles(c, ref.id, [...photos, ...(signaturePath ? [signaturePath] : [])]);
+  return adminDb.runTransaction(async (tx) => {
+    await openTicket(c, ref, "write", tx);
+    const v = (await tx.get(visitRef)).data() as VisitRow | undefined;
+    if (!v) throw bad("ไม่พบการเข้างานนี้", 404);
+    if (v.createdBy !== uid) throw bad("เช็กเอาต์ได้เฉพาะผู้ที่เช็กอิน", 403);
+    if (v.checkOutAt) throw bad("เช็กเอาต์ไปแล้ว", 409);
+    const now = new Date().toISOString();
+    tx.update(visitRef, clean({ checkOutAt: now, checkOutDeviceAt: deviceTime(body.deviceAt), gpsOut: cleanGps(body.gps), outcome, photos, signaturePath, signedBy: signedBy || undefined, updatedBy: uid }));
+    tx.update(ref, { updatedAt: FV.serverTimestamp(), updatedBy: uid, history: FV.arrayUnion(hist(c.user, "ช่างออกจากหน้างาน")) });
+    return { checkOutAt: now };
+  });
+}
+
+/** เวลาเข้า-ออกต้องเป็นเวลาที่เกิดขึ้นแล้ว และออกหลังเข้า */
+function assertVisitTimes(v: Pick<Visit, "checkInAt" | "checkOutAt">) {
+  const a = Date.parse(v.checkInAt || ""), b = Date.parse(v.checkOutAt || ""), now = Date.now();
+  if (a > now || b > now) throw bad("เวลาที่แก้ต้องไม่เป็นเวลาในอนาคต");
+  if (a >= b) throw bad("เวลาออกต้องหลังเวลาเข้า");
+}
+
+/** ขอแก้เวลาที่บันทึกผิด: ค่าเดิมคงอยู่จนหัวหน้ารับรอง และเก็บค่าเดิมไว้เสมอ */
+export async function requestCorrection(c: FieldCtx, body: any) {
+  const ref = ticketRef(c, body.ticketNo), visitRef = visitRefOf(ref, body.visitId), uid = c.user.uid;
+  const field = body.field as TimeCorrection["field"];
+  if (field !== "checkInAt" && field !== "checkOutAt") throw bad("กรุณาเลือกเวลาที่ต้องการแก้");
+  const to = deviceTime(body.to), reason = str(body.reason, 500), evidence = fileIds(body.evidence);
+  if (!to) throw bad("เวลาที่แก้ไม่ถูกต้อง");
+  if (reason.length < 3) throw bad("กรุณาระบุเหตุผลที่แก้เวลา");
+  if (!evidence.length) throw bad("กรุณาแนบหลักฐานของเวลาจริง");
+  await openTicket(c, ref, "write");
+  await assertFiles(c, ref.id, evidence);
+  return adminDb.runTransaction(async (tx) => {
+    const { ticket: t } = await openTicket(c, ref, "write", tx);
+    const v = (await tx.get(visitRef)).data() as VisitRow | undefined;
+    if (!v) throw bad("ไม่พบการเข้างานนี้", 404);
+    if (v.createdBy !== uid && !canSupervise(c.user.roles)) throw bad("ขอแก้ได้เฉพาะเวลาของตัวเอง", 403);
+    const corrections = v.corrections || [];
+    if (corrections.some((x) => x.field === field && x.review.result === "PENDING")) throw bad("มีคำขอแก้เวลานี้รอตรวจอยู่แล้ว", 409);
+    if (v[field] === to) throw bad("เวลาเท่าเดิม", 409);
+    assertVisitTimes({ ...v, [field]: to });
+    const now = new Date().toISOString(), id = `${v.id}.${corrections.length}`;
+    tx.update(visitRef, { corrections: [...corrections, { field, from: v[field] || "", to, reason, evidence, requestedBy: uid, requestedAt: now, review: { result: "PENDING" } }], updatedBy: uid });
+    const item: PendingReview = { target: "correction", id, by: uid, byName: c.user.email || uid, at: now, from: v[field] || "", to, reasonText: reason, field, evidence };
+    tx.update(ref, { ...pendingPatch([...(t.pendingReviews || []), item]), updatedAt: FV.serverTimestamp(), updatedBy: uid, history: FV.arrayUnion(hist(c.user, "ขอแก้เวลาเข้างาน")) });
+    notifySupervisors(tx, c, ref.id, `${ref.id} รอตรวจคำขอแก้เวลา`, t.customerName || "");
+    return { id };
+  });
+}
+
+async function reviewCorrection(tx: Tx, c: FieldCtx, ref: Ref, id: string, done: TimeCorrection["review"]) {
+  const [visitId, index] = id.split(".");
+  const visitRef = visitRefOf(ref, visitId);
+  const v = (await tx.get(visitRef)).data() as VisitRow | undefined;
+  const x = v?.corrections?.[Number(index)];
+  if (!v || !x) throw bad("ไม่พบคำขอแก้เวลา", 404);
+  const accepted = done.result === "ACCEPTED";
+  if (accepted) assertVisitTimes({ ...v, [x.field]: x.to });
+  tx.update(visitRef, { corrections: v.corrections!.map((y, i) => (i === Number(index) ? { ...y, review: done } : y)), ...(accepted ? { [x.field]: x.to } : {}), updatedBy: c.user.uid });
+}
+
 // ───────────── คิวตรวจของหัวหน้า ─────────────
 
 const needSupervisor = (c: FieldCtx) => { if (!canSupervise(c.user.roles)) throw bad("เฉพาะหัวหน้างานบริการ", 403); };
@@ -331,14 +441,18 @@ export async function review(c: FieldCtx, body: any) {
     const { ticket: t } = await openTicket(c, ref, "write", tx);
     const list = (t.pendingReviews || []) as PendingReview[];
     const item = list.find((r) => r.target === body.target && r.id === id);
-    if (!item || item.target !== "appointment") throw bad("รายการนี้ตรวจไปแล้วหรือไม่มีอยู่", 409);
+    if (!item) throw bad("รายการนี้ตรวจไปแล้วหรือไม่มีอยู่", 409);
     if (item.by === c.user.uid) throw bad("ตรวจคำขอของตัวเองไม่ได้", 403);
-    const { appointments, segments } = await readClockRows(tx, ref);
     const done = { result, by: c.user.uid, at: new Date().toISOString(), ...(note ? { note } : {}) };
-    tx.update(ref.collection("appointments").doc(id), { review: done, updatedBy: c.user.uid });
-    const label = result === "ACCEPTED" ? "รับรองการเลื่อนนัด" : "ตีกลับการเลื่อนนัด";
+    let patch: object = { updatedAt: FV.serverTimestamp(), updatedBy: c.user.uid };
+    if (item.target === "appointment") {
+      const { appointments, segments } = await readClockRows(tx, ref);
+      tx.update(ref.collection("appointments").doc(id), { review: done, updatedBy: c.user.uid });
+      patch = clockPatch(c, t, buildSlaClock(isoOf(t.createdAt), appointments.map((a) => (a.id === id ? { ...a, review: done } : a)), segments));
+    } else await reviewCorrection(tx, c, ref, id, done);
+    const label = `${result === "ACCEPTED" ? "รับรอง" : "ตีกลับ"}${item.target === "appointment" ? "การเลื่อนนัด" : "คำขอแก้เวลา"}`;
     tx.update(ref, {
-      ...clockPatch(c, t, buildSlaClock(isoOf(t.createdAt), appointments.map((a) => (a.id === id ? { ...a, review: done } : a)), segments)),
+      ...patch,
       ...pendingPatch(list.filter((r) => r !== item)), history: FV.arrayUnion(hist(c.user, label)),
     });
     notifyInTx(tx, c.companyId, { type: "SERVICE_REVIEWED", title: `${ref.id} ${label}`, message: note, link: "/mobile/technician", targetUserId: item.by, documentNo: ref.id }, c.user.uid);

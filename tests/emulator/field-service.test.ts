@@ -122,7 +122,7 @@ describe("สิทธิ์", () => {
     expect((await field("other", "ticket", { ticketNo: "ไม่มีจริง" })).code).toBe(403);
     expect((await field("sales", "ticket", { ticketNo })).code).toBe(200);
     for (const a of ["reviewQueue", "slaBoard"]) for (const u of ["sales", "tech"] as Who[]) expect((await field(u, a)).code).toBe(403);
-    expect((await field("boss", "checkIn", { ticketNo })).code).toBe(400);
+    expect((await field("boss", "sendConfirmLink", { ticketNo })).code).toBe(400);
     expect((await field("boss", "constructor", { ticketNo })).code).toBe(400);
   });
   it("การประเมินช่าง: หัวหน้าเขียนและเห็นคนเดียว", async () => {
@@ -175,6 +175,54 @@ describe("ปิดแบบมีงานติดตาม", () => {
     // เปิดซ้ำ: ล้างเวลาเสร็จ SLA นับต่อ
     expect((await call(ticketsApi, "sales", { action: "reopen", ticketNo })).code).toBe(200);
     expect((await ticketDoc(ticketNo)).resolvedAt).toBeUndefined();
+  });
+});
+
+describe("เข้าหน้างาน", () => {
+  it("เช็กอินหลังรับงาน เวลามาจาก server · เช็กเอาต์ต้องมีหลักฐานตามผล · กดซ้ำไม่ได้", async () => {
+    const { ticketNo, jobNo } = await newCase();
+    const body = { ticketNo, jobNo, gps: { lat: 13.7, lng: 100.5, accuracy: 12.4 }, deviceAt: "2020-01-01T00:00:00Z", checkInAt: "2020-01-01T00:00:00Z" };
+    expect((await field("tech", "checkIn", body)).code).toBe(409);
+    await call(jobsApi, "tech", { action: "accept", jobNo });
+    expect((await field("boss", "checkIn", body)).code).toBe(403);
+    expect((await field("tech", "checkIn", { ...body, jobNo: "JOB-X" })).code).toBe(404);
+    const r = await field("tech", "checkIn", body);
+    expect(r).toMatchObject({ code: 200, visitId: "V1" });
+    expect(Math.abs(Date.parse(r.checkInAt) - Date.now())).toBeLessThan(60000);
+    expect((await sub(ticketNo, "visits"))[0]).toMatchObject({ checkInAt: r.checkInAt, checkInDeviceAt: "2020-01-01T00:00:00.000Z", gpsIn: { lat: 13.7, lng: 100.5, accuracy: 12 }, appointmentId: "A1" });
+    expect((await db.doc(`companies/${C}/jobs/${jobNo}`).get()).get("status")).toBe("IN_PROGRESS");
+    expect((await field("tech", "checkIn", body)).code).toBe(409);
+    const file = await signature(ticketNo), out = { ticketNo, visitId: "V1", outcome: "DONE", photos: [file], signaturePath: file, signedBy: "คุณเอ" };
+    for (const b of [{ outcome: "X" }, { photos: [] }, { signaturePath: "" }, { signedBy: "" }, { photos: ["ไม่มี", "abc123"] }]) expect({ b, code: (await field("tech", "checkOut", { ...out, ...b })).code }).toEqual({ b, code: 400 });
+    expect((await field("boss", "checkOut", out)).code).toBe(403);
+    expect((await field("tech", "checkOut", out)).code).toBe(200);
+    expect((await field("tech", "checkOut", out)).code).toBe(409);
+    // ไปแล้วเข้าไม่ได้: ไม่บังคับหลักฐาน เก็บเป็นครั้งใหม่
+    expect((await field("tech", "checkIn", { ticketNo, jobNo })).visitId).toBe("V2");
+    expect((await field("tech", "checkOut", { ticketNo, visitId: "V2", outcome: "NO_ACCESS" })).code).toBe(200);
+  });
+
+  it("แก้เวลา: ค่าเดิมคงอยู่จนหัวหน้ารับรอง เก็บค่าเดิมเสมอ · อนาคตหรือออกก่อนเข้าไม่ได้ · ตรวจของตัวเองไม่ได้", async () => {
+    const { ticketNo, jobNo } = await newCase();
+    await call(jobsApi, "tech", { action: "accept", jobNo });
+    const { checkInAt } = await field("tech", "checkIn", { ticketNo, jobNo });
+    await field("tech", "checkOut", { ticketNo, visitId: "V1", outcome: "PARTS_NEEDED" });
+    const file = await signature(ticketNo), req = { ticketNo, visitId: "V1", field: "checkInAt", to: at(-2), reason: "ลืมกดเช็กอิน", evidence: [file] };
+    for (const b of [{ to: at(2) }, { to: "x" }, { reason: "" }, { evidence: [] }, { field: "outcome" }, { field: "checkOutAt" }]) expect({ b, code: (await field("tech", "requestCorrection", { ...req, ...b })).code }).toEqual({ b, code: 400 });
+    expect(await field("tech", "requestCorrection", req)).toMatchObject({ code: 200, id: "V1.0" });
+    expect((await field("tech", "requestCorrection", req)).code).toBe(409);
+    expect((await sub(ticketNo, "visits"))[0].checkInAt).toBe(checkInAt);
+    const review = { ticketNo, target: "correction", id: "V1.0", result: "REJECTED", note: "หลักฐานไม่ชัด" };
+    expect((await field("boss", "review", review)).code).toBe(200);
+    expect((await sub(ticketNo, "visits"))[0].checkInAt).toBe(checkInAt);
+    expect((await field("tech", "requestCorrection", req)).id).toBe("V1.1");
+    expect((await field("boss", "review", { ...review, id: "V1.1", result: "ACCEPTED" })).code).toBe(200);
+    const v = (await sub(ticketNo, "visits"))[0];
+    expect(v.checkInAt).toBe(req.to);
+    expect(v.corrections.map((x: any) => [x.from, x.review.result, x.review.by])).toEqual([[checkInAt, "REJECTED", "boss"], [checkInAt, "ACCEPTED", "boss"]]);
+    expect((await ticketDoc(ticketNo)).pendingReviewCount).toBe(0);
+    await field("boss", "requestCorrection", { ...req, field: "checkOutAt", to: at(-1) });
+    expect((await field("boss", "review", { ...review, id: "V1.2", result: "ACCEPTED" })).code).toBe(403);
   });
 });
 

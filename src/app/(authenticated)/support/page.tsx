@@ -3,18 +3,23 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { AlertTriangle, Check, Clock, FileText, Headset, Image as ImageIcon, Inbox, Link as LinkIcon, Loader2, Phone, Plus, RefreshCw, Search, ShieldCheck, Wrench, X } from "lucide-react";
+import { AlertTriangle, CalendarClock, Check, Clock, FileText, Headset, Image as ImageIcon, Inbox, Link as LinkIcon, Loader2, PauseCircle, Phone, PlayCircle, Plus, RefreshCw, Search, ShieldCheck, Wrench, X } from "lucide-react";
 import { DocumentPdfModal } from "@/components/documents/DocumentPdfViewer";
 import { FormCard, FormField, GlassCard, NexusSearchInput, NexusTable, NexusTableCell, NexusTableRow, PillButton, PillInput, PillSelect, PillTextarea, StatusBadge, cn } from "@/components/ui/Base";
 import { CopyButton, PullToRefresh, SkeletonRows, SwipeRow } from "@/components/ui/MicroInteractions";
+import { TicketFieldPanel, SlaTableCell } from "@/components/service/TicketFieldPanel";
+import { TicketFieldActions, type FieldActionFormMode } from "@/components/service/TicketFieldActions";
+import { formatFieldDateTime, type FieldTicketDetailResponse } from "@/components/service/field-ticket-format";
 import { useUndoHidden } from "@/hooks/useMicroInteractions";
+import { useCompanySettings } from "@/hooks/useCompanySettings";
 import { undoQueue } from "@/lib/micro-interactions";
 import { useAuth } from "@/context/AuthContext";
 import { useSystemDialog } from "@/context/DialogContext";
 import { apiFetch } from "@/lib/api-client";
 import { canAny } from "@/lib/permissions";
 import { JOB_STATUS } from "@/lib/jobs";
-import { OPEN_TICKET_STATUSES, SLA_HOURS, TICKET_CATEGORIES, TICKET_CHANNELS, TICKET_PRIORITY, TICKET_STATUS, slaRemainingHours, ticketCategoryLabel, ticketChannelLabel, type TicketPriority } from "@/lib/service-tickets";
+import { TICKET_STATUS_CLOSED_FOLLOWUP } from "@/lib/field-service";
+import { OPEN_TICKET_STATUSES, SLA_HOURS, TICKET_CATEGORIES, TICKET_CHANNELS, TICKET_PRIORITY, TICKET_STATUS, ticketCategoryLabel, ticketChannelLabel, type TicketPriority } from "@/lib/service-tickets";
 import { todayIn } from "@/lib/datetime";
 
 /**
@@ -22,21 +27,15 @@ import { todayIn } from "@/lib/datetime";
  * ติดตาม SLA ตามความเร่งด่วน และรับคำขอที่ลูกค้าแจ้งผ่านพอร์ทัล
  */
 type Filter = "open" | "overdue" | "resolved" | "all";
-const fmt = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" }) : "-");
-const today = () => todayIn();
-
-function Sla({ t }: { t: any }) {
-  if (!OPEN_TICKET_STATUSES.includes(t.status)) return <span className="text-white/30">-</span>;
-  const h = slaRemainingHours(t.slaDueAt);
-  if (h === null) return <span className="text-white/30">-</span>;
-  if (h < 0) return <span className="text-danger font-bold">เกิน {Math.abs(Math.round(h))} ชม.</span>;
-  return <span className={cn(h <= 4 ? "text-warning" : "text-white/70")}>เหลือ {h < 1 ? "<1" : Math.round(h)} ชม.</span>;
-}
+const ACTIVE_TICKET_STATUSES: string[] = [...OPEN_TICKET_STATUSES, TICKET_STATUS_CLOSED_FOLLOWUP];
 
 export default function ServicePage() {
   const { companyId, roles } = useAuth();
+  const { locale, timezone } = useCompanySettings();
   const { showAlert } = useSystemDialog();
   const canEdit = canAny(roles, ["sales:edit", "projects:edit", "inventory:edit", "projects:approve"]);
+  const canFieldAction = canEdit || canAny(roles, ["service:field", "service:supervise"]);
+  const fmt = useCallback((iso?: string | null) => formatFieldDateTime(iso, locale, timezone), [locale, timezone]);
   const [tickets, setTickets] = useState<any[]>([]);
   const [rawPortal, setPortal] = useState<any[]>([]);
   const hiddenUndo = useUndoHidden();
@@ -68,9 +67,10 @@ export default function ServicePage() {
   }, [companyId, call, canEdit, people.length, showAlert]);
   useEffect(() => { load(); }, [companyId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const open = tickets.filter((t) => OPEN_TICKET_STATUSES.includes(t.status));
-  const overdue = open.filter((t) => (slaRemainingHours(t.slaDueAt) ?? 1) < 0);
-  const resolvedMonth = tickets.filter((t) => ["RESOLVED", "CLOSED"].includes(t.status) && String(t.createdAt || "").slice(0, 7) === today().slice(0, 7));
+  const open = tickets.filter((t) => ACTIVE_TICKET_STATUSES.includes(t.status));
+  const overdue = open.filter((t) => t.sla?.contractState === "BREACHED");
+  const currentMonth = todayIn(timezone).slice(0, 7);
+  const resolvedMonth = tickets.filter((t) => ["RESOLVED", "CLOSED"].includes(t.status) && String(t.createdAt || "").slice(0, 7) === currentMonth);
   const shown = useMemo(() => {
     const s = q.trim().toLowerCase();
     const base = filter === "open" ? open : filter === "overdue" ? overdue : filter === "resolved" ? tickets.filter((t) => t.status === "RESOLVED") : tickets;
@@ -95,7 +95,7 @@ export default function ServicePage() {
             <p className="text-[12px] text-white/50">รับเรื่อง → ส่งให้ช่าง → ช่างปิดงาน → ปิดเรื่อง · ติดตามเวลาแก้ไขตามความเร่งด่วน</p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={load} disabled={loading}>{loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />}</PillButton>
           <CopyButton
             variant="glass"
@@ -180,7 +180,7 @@ export default function ServicePage() {
               <NexusTableCell title={t.symptom}>{t.symptom}</NexusTableCell>
               <NexusTableCell>{ticketCategoryLabel(t.category)}</NexusTableCell>
               <NexusTableCell>{TICKET_PRIORITY[t.priority as TicketPriority]?.split(" ")[0] || t.priority}</NexusTableCell>
-              <NexusTableCell><Sla t={t} /></NexusTableCell>
+              <NexusTableCell><SlaTableCell sla={t.sla} locale={locale} timezone={timezone} /></NexusTableCell>
               <NexusTableCell title={t.jobs?.[0]?.assigneeNames?.join(", ")}>{t.jobs?.length ? t.jobs[t.jobs.length - 1].assigneeNames?.join(", ") || "รอจ่ายงาน" : "-"}</NexusTableCell>
               <NexusTableCell><StatusBadge status={TICKET_STATUS[t.status as keyof typeof TICKET_STATUS]?.badge || "pending"} label={TICKET_STATUS[t.status as keyof typeof TICKET_STATUS]?.label || t.status} /></NexusTableCell>
             </NexusTableRow>
@@ -191,7 +191,7 @@ export default function ServicePage() {
       {photo && <PhotoViewer src={photo} onClose={() => setPhoto(null)} />}
       {form && <TicketForm initial={form} busy={busy} call={call} onClose={() => setForm(null)}
         onSave={async (ticket, portalId) => { const d = await run("/api/service/tickets", { action: "create", ticket, portalId }); if (d) { setForm(null); setOpenNo(d.ticketNo); } }} />}
-      {ticket && !form && <TicketDrawer ticket={ticket} people={people} canEdit={canEdit} busy={busy} onClose={() => setOpenNo(null)}
+      {ticket && !form && <TicketDrawer ticket={ticket} companyId={companyId || ""} people={people} canEdit={canEdit} canFieldAction={canFieldAction} busy={busy} locale={locale} timezone={timezone} call={call} onClose={() => setOpenNo(null)} onReloadList={load}
         onAction={(action, extra = {}) => run(extra.url || "/api/service/tickets", { action, ticketNo: ticket.ticketNo, ...extra }, extra.msg)} />}
     </div>
     </PullToRefresh>
@@ -216,10 +216,10 @@ function Drawer({ title, onClose, children, footer }: { title: string; onClose: 
   return createPortal(
     <div className="fixed inset-0 z-[100000] flex justify-end">
       <div className="absolute inset-0 bg-black/70" onClick={onClose} />
-      <div className="relative w-full max-w-[640px] h-full bg-surface-0 border-l border-white/10 flex flex-col">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10"><h3 className="text-[17px] font-semibold text-white">{title}</h3><button type="button" onClick={onClose} className="text-white/50 hover:text-white" aria-label="ปิด"><X size={20} /></button></div>
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 nexus-clean-form">{children}</div>
-        {footer && <div className="px-6 py-4 border-t border-white/10 flex justify-end gap-2 flex-wrap">{footer}</div>}
+      <div className="relative w-full max-w-[680px] h-full bg-surface-0 border-l border-white/10 flex flex-col">
+        <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-4 border-b border-white/10"><h3 className="text-[17px] font-semibold text-white truncate min-w-0">{title}</h3><button type="button" onClick={onClose} className="text-white/50 hover:text-white shrink-0" aria-label="ปิด"><X size={20} /></button></div>
+        <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-5 nexus-clean-form">{children}</div>
+        {footer && <div className="px-4 sm:px-6 py-4 border-t border-white/10 flex justify-end gap-2 flex-wrap">{footer}</div>}
       </div>
     </div>,
     document.body
@@ -273,37 +273,161 @@ function TicketForm({ initial, busy, call, onClose, onSave }: { initial: any; bu
   );
 }
 
-function TicketDrawer({ ticket: t, people, canEdit, busy, onClose, onAction }: { ticket: any; people: any[]; canEdit: boolean; busy: boolean; onClose: () => void; onAction: (action: string, extra?: any) => Promise<any> }) {
+function TicketDrawer({ ticket: t, companyId, people, canEdit, canFieldAction, busy, locale, timezone, call, onClose, onReloadList, onAction }: {
+  ticket: any; companyId: string; people: any[]; canEdit: boolean; canFieldAction: boolean; busy: boolean; locale: string; timezone: string;
+  call: (url: string, body: any) => Promise<any>; onClose: () => void; onReloadList: () => Promise<void>; onAction: (action: string, extra?: any) => Promise<any>;
+}) {
+  const { showAlert } = useSystemDialog();
   const [assignees, setAssignees] = useState<string[]>([]);
-  const [date, setDate] = useState(today());
+  const [date, setDate] = useState(() => todayIn(timezone));
   const [time, setTime] = useState("");
   const [note, setNote] = useState("");
   const [mode, setMode] = useState<"" | "dispatch" | "cancel">("");
+  const [fieldMode, setFieldMode] = useState<FieldActionFormMode>("");
   const [doc, setDoc] = useState(false);
+  const [detail, setDetail] = useState<FieldTicketDetailResponse | null>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState("");
+  const [fieldBusy, setFieldBusy] = useState(false);
+
+  const fmt = useCallback((iso?: string | null) => formatFieldDateTime(iso, locale, timezone), [locale, timezone]);
+
+  const loadDetail = useCallback(async () => {
+    if (!companyId || !t.ticketNo) return;
+    setDetailLoading(true);
+    setDetailError("");
+    try {
+      const d = await call("/api/field", { action: "ticket", ticketNo: t.ticketNo });
+      setDetail(d as FieldTicketDetailResponse);
+    } catch (e: any) {
+      setDetailError(e.message || "โหลดข้อมูลนัดหมายและ SLA ไม่สำเร็จ");
+    } finally {
+      setDetailLoading(false);
+    }
+  }, [companyId, t.ticketNo, call]);
+
+  useEffect(() => {
+    setFieldMode("");
+    setMode("");
+    loadDetail();
+  }, [t.ticketNo, loadDetail]);
+
+  const callField = useCallback(async (body: Record<string, any>, successMsg?: string) => {
+    setFieldBusy(true);
+    try {
+      const d = await call("/api/field", body);
+      await Promise.all([loadDetail(), onReloadList()]);
+      if (successMsg) showAlert(successMsg);
+      return d;
+    } catch (e: any) {
+      showAlert(e.message || "ดำเนินการไม่สำเร็จ");
+      return null;
+    } finally {
+      setFieldBusy(false);
+    }
+  }, [call, loadDetail, onReloadList, showAlert]);
+
   const isOpen = OPEN_TICKET_STATUSES.includes(t.status);
+  const isFollowUp = t.status === TICKET_STATUS_CLOSED_FOLLOWUP;
+  const isActive = isOpen || isFollowUp;
+  const isSlaPaused = (detail?.ticket?.sla || t.sla)?.contractState === "PAUSED";
   const st = TICKET_STATUS[t.status as keyof typeof TICKET_STATUS];
+  const anyBusy = busy || fieldBusy;
+
+  const runTicketAction = async (action: string, extra?: any) => {
+    const res = await onAction(action, extra);
+    if (res) await loadDetail();
+    return res;
+  };
+
   return (
     <Drawer title={`${t.ticketNo} · ${ticketCategoryLabel(t.category)}`} onClose={onClose}
       footer={<>
         <PillButton variant="glass" className="h-9 px-4 text-xs" onClick={() => setDoc(true)} title="พิมพ์ หรือส่งใบเปิดเคสให้ลูกค้า (ลิงก์/อีเมล/LINE)"><FileText size={14} className="mr-1" /> ใบเปิดเคส</PillButton>
         {canEdit && <>
-        {isOpen && mode !== "cancel" && <PillButton variant="ghost" className="h-9 px-4 text-xs text-danger" onClick={() => setMode("cancel")}>ยกเลิกเรื่อง</PillButton>}
-        {isOpen && <PillButton variant="glass" className="h-9 px-4 text-xs" disabled={busy} onClick={() => onAction("resolve", { note: "แก้ไขแล้ว (ไม่ต้องส่งช่าง)" })}><Check size={14} className="mr-1" /> แก้ไขแล้ว</PillButton>}
-        {t.status === "RESOLVED" && <PillButton variant="confirm" className="h-9 px-4 text-xs font-bold" disabled={busy} onClick={() => onAction("close")}>ปิดเรื่อง</PillButton>}
-        {["RESOLVED", "CLOSED"].includes(t.status) && <PillButton variant="glass" className="h-9 px-4 text-xs" disabled={busy} onClick={() => onAction("reopen")}>เปิดเรื่องอีกครั้ง</PillButton>}
-        {isOpen && mode !== "dispatch" && <PillButton variant="primary" className="h-9 px-5 text-xs font-bold" onClick={() => setMode("dispatch")}><Wrench size={14} className="mr-1" /> ส่งให้ช่าง</PillButton>}
+        {isOpen && mode !== "cancel" && <PillButton variant="ghost" className="h-9 px-4 text-xs text-danger" onClick={() => { setFieldMode(""); setMode("cancel"); }}>ยกเลิกเรื่อง</PillButton>}
+        {isOpen && <PillButton variant="glass" className="h-9 px-4 text-xs" disabled={anyBusy} onClick={() => runTicketAction("resolve", { note: "แก้ไขแล้ว (ไม่ต้องส่งช่าง)" })}><Check size={14} className="mr-1" /> แก้ไขแล้ว</PillButton>}
+        {(t.status === "RESOLVED" || isFollowUp) && <PillButton variant="confirm" className="h-9 px-4 text-xs font-bold" disabled={anyBusy} onClick={() => runTicketAction("close")}>ปิดเรื่อง</PillButton>}
+        {["RESOLVED", "CLOSED", TICKET_STATUS_CLOSED_FOLLOWUP].includes(t.status) && <PillButton variant="glass" className="h-9 px-4 text-xs" disabled={anyBusy} onClick={() => runTicketAction("reopen")}>เปิดเรื่องอีกครั้ง</PillButton>}
+        {isOpen && mode !== "dispatch" && <PillButton variant="primary" className="h-9 px-5 text-xs font-bold" onClick={() => { setFieldMode(""); setMode("dispatch"); }}><Wrench size={14} className="mr-1" /> ส่งให้ช่าง</PillButton>}
         </>}
       </>}>
       <div className="space-y-2">
-        <div className="flex items-center gap-2 flex-wrap"><StatusBadge status={st?.badge || "pending"} label={st?.label || t.status} /><span className="text-[12px]"><Sla t={t} /></span></div>
+        <div className="flex items-center gap-2 flex-wrap"><StatusBadge status={st?.badge || "pending"} label={st?.label || t.status} /><SlaTableCell sla={detail?.ticket?.sla || t.sla} locale={locale} timezone={timezone} /></div>
         <p className="text-[16px] text-white leading-relaxed whitespace-pre-line">{t.symptom}</p>
         <div className="text-[12px] text-white/60 space-y-1">
           <p>{t.customerName || "-"}{t.phone ? <> · <a href={`tel:${t.phone}`} className="text-nexus-teal inline-flex items-center gap-1"><Phone size={12} /> {t.phone}</a></> : null}</p>
           {t.address && <p>{t.address}</p>}
           {(t.serialNumber || t.productName) && <p>{t.productName} {t.serialNumber ? `· S/N ${t.serialNumber}` : ""} {t.inWarranty ? <span className="text-nexus-teal">· อยู่ในประกัน</span> : null}</p>}
-          <p className="flex items-center gap-1"><Clock size={12} /> แจ้งเมื่อ {fmt(t.createdAt)} ทาง{ticketChannelLabel(t.channel)} · ต้องแก้ไขภายใน {fmt(t.slaDueAt)}</p>
+          <p className="flex items-center gap-1 flex-wrap"><Clock size={12} /> แจ้งเมื่อ {fmt(t.createdAt)} ทาง{ticketChannelLabel(t.channel)} · ต้องแก้ไขภายใน {fmt((detail?.ticket?.sla || t.sla)?.contractDueAt || t.slaDueAt)}</p>
         </div>
       </div>
+
+      {/* ปุ่มคำสั่งงานหน้างาน: เลื่อนนัด · หยุด/นับ SLA ต่อ · ปิดเคสรอติดตาม */}
+      {canFieldAction && (isActive || t.status === "RESOLVED") && (
+        <div className="flex items-center gap-2 flex-wrap">
+          {isActive && (
+            <PillButton
+              type="button"
+              variant={fieldMode === "reschedule" ? "primary" : "glass"}
+              className="h-9 text-xs"
+              disabled={anyBusy}
+              onClick={() => { setMode(""); setFieldMode(fieldMode === "reschedule" ? "" : "reschedule"); }}
+            >
+              <CalendarClock size={14} />
+              เลื่อนนัด
+            </PillButton>
+          )}
+          {isActive && (isSlaPaused ? (
+            <PillButton
+              type="button"
+              variant="save"
+              className="h-9 text-xs"
+              disabled={anyBusy}
+              onClick={() => callField({ action: "resumeSla", ticketNo: t.ticketNo }, "นับ SLA ต่อแล้ว")}
+            >
+              {fieldBusy ? <Loader2 size={14} className="animate-spin" /> : <PlayCircle size={14} />}
+              นับ SLA ต่อ
+            </PillButton>
+          ) : (
+            <PillButton
+              type="button"
+              variant={fieldMode === "pauseSla" ? "warning" : "glass"}
+              className="h-9 text-xs"
+              disabled={anyBusy}
+              onClick={() => { setMode(""); setFieldMode(fieldMode === "pauseSla" ? "" : "pauseSla"); }}
+            >
+              <PauseCircle size={14} />
+              หยุดนับ SLA
+            </PillButton>
+          ))}
+          {(isOpen || t.status === "RESOLVED") && (
+            <PillButton
+              type="button"
+              variant={fieldMode === "followUp" ? "warning" : "glass"}
+              className="h-9 text-xs"
+              disabled={anyBusy}
+              onClick={() => { setMode(""); setFieldMode(fieldMode === "followUp" ? "" : "followUp"); }}
+            >
+              <Clock size={14} />
+              ปิดเคสรอติดตาม
+            </PillButton>
+          )}
+        </div>
+      )}
+
+      {fieldMode && (
+        <TicketFieldActions
+          formMode={fieldMode}
+          companyId={companyId}
+          ticketNo={t.ticketNo}
+          people={people}
+          timezone={timezone}
+          busy={anyBusy}
+          onClose={() => setFieldMode("")}
+          onCallField={callField}
+        />
+      )}
 
       {mode === "dispatch" && (
         <FormCard title="ส่งให้ช่าง (สร้างงานในศูนย์จ่ายงาน)" accent="teal">
@@ -327,7 +451,7 @@ function TicketDrawer({ ticket: t, people, canEdit, busy, onClose, onAction }: {
           <Field label="หมายเหตุถึงช่าง"><PillInput value={note} onChange={(e) => setNote(e.target.value)} className="w-full h-9 text-sm" /></Field>
           <div className="flex justify-end gap-2">
             <PillButton variant="ghost" className="h-9 px-4 text-xs" onClick={() => setMode("")}>ยกเลิก</PillButton>
-            <PillButton variant="confirm" className="h-9 px-5 text-xs font-bold" disabled={busy} onClick={async () => { const d = await onAction("toJob", { assignees, scheduledDate: date, scheduledTime: time, note, msg: "" }); if (d) { setMode(""); setNote(""); } }}>สร้างงาน{assignees.length ? "และจ่ายงาน" : ""}</PillButton>
+            <PillButton variant="confirm" className="h-9 px-5 text-xs font-bold" disabled={anyBusy} onClick={async () => { const d = await runTicketAction("toJob", { assignees, scheduledDate: date, scheduledTime: time, note, msg: "" }); if (d) { setMode(""); setNote(""); } }}>สร้างงาน{assignees.length ? "และจ่ายงาน" : ""}</PillButton>
           </div>
         </FormCard>
       )}
@@ -336,33 +460,47 @@ function TicketDrawer({ ticket: t, people, canEdit, busy, onClose, onAction }: {
           <Field label="เหตุผลที่ยกเลิก"><PillInput value={note} onChange={(e) => setNote(e.target.value)} className="w-full h-9 text-sm" /></Field>
           <div className="flex justify-end gap-2">
             <PillButton variant="ghost" className="h-9 px-4 text-xs" onClick={() => setMode("")}>ไม่ยกเลิก</PillButton>
-            <PillButton variant="ghost" className="h-9 px-4 text-xs text-danger border border-danger/30" disabled={busy || note.trim().length < 3} onClick={async () => { if (await onAction("cancel", { note })) { setMode(""); setNote(""); } }}>ยืนยันยกเลิก</PillButton>
+            <PillButton variant="ghost" className="h-9 px-4 text-xs text-danger border border-danger/30" disabled={anyBusy || note.trim().length < 3} onClick={async () => { if (await runTicketAction("cancel", { note })) { setMode(""); setNote(""); } }}>ยืนยันยกเลิก</PillButton>
           </div>
         </FormCard>
       )}
 
-      {t.jobs?.length > 0 && (
+      <TicketFieldPanel
+        companyId={companyId}
+        ticketNo={t.ticketNo}
+        detail={detail}
+        loading={detailLoading}
+        error={detailError}
+        fallbackSla={t.sla}
+        canWrite={canFieldAction}
+        busy={anyBusy}
+        locale={locale}
+        timezone={timezone}
+        onCallField={callField}
+      />
+
+      {(detail?.jobs || t.jobs)?.length > 0 && (
         <GlassCard className="p-4 space-y-2">
           <p className="text-[14px] font-semibold text-white">งานช่างที่ผูกกับเรื่องนี้</p>
-          {t.jobs.map((j: any) => (
-            <div key={j.jobNo} className="flex items-center justify-between text-[12px]">
+          {(detail?.jobs || t.jobs).map((j: any) => (
+            <div key={j.jobNo} className="flex items-center justify-between gap-2 flex-wrap text-[12px]">
               <span className="text-white/80 font-mono">{j.jobNo}</span>
-              <span className="text-white/60">{j.assigneeNames?.join(", ") || "รอจ่ายงาน"} {j.scheduledDate ? `· ${j.scheduledDate}` : ""}</span>
+              <span className="text-white/60 min-w-0 truncate">{j.assigneeNames?.join(", ") || "รอจ่ายงาน"} {j.scheduledDate ? `· ${j.scheduledDate}` : ""}</span>
               <StatusBadge status={JOB_STATUS[j.status as keyof typeof JOB_STATUS]?.badge || "pending"} label={JOB_STATUS[j.status as keyof typeof JOB_STATUS]?.label || j.status} />
             </div>
           ))}
         </GlassCard>
       )}
 
-      {canEdit && mode === "" && (
+      {canEdit && mode === "" && fieldMode === "" && (
         <div className="flex gap-2">
           <PillInput value={note} onChange={(e) => setNote(e.target.value)} placeholder="บันทึกการติดตาม เช่น โทรแจ้งลูกค้าแล้ว" className="flex-1 h-9 text-sm" />
-          <PillButton variant="glass" className="h-9 px-4 text-xs" disabled={busy || !note.trim()} onClick={async () => { if (await onAction("note", { note })) setNote(""); }}>บันทึก</PillButton>
+          <PillButton variant="glass" className="h-9 px-4 text-xs" disabled={anyBusy || !note.trim()} onClick={async () => { if (await runTicketAction("note", { note })) setNote(""); }}>บันทึก</PillButton>
         </div>
       )}
       <div className="space-y-1.5">
         <p className="text-[12px] font-semibold text-white/70">ประวัติ</p>
-        {[...(t.history || [])].reverse().map((h: any, i: number) => (
+        {[...(detail?.ticket?.history || t.history || [])].reverse().map((h: any, i: number) => (
           <p key={i} className="text-[12px] text-white/50"><span className="font-mono text-white/40">{fmt(h.at)}</span> · {h.action}{h.note ? `: ${h.note}` : ""} · {h.byName}</p>
         ))}
       </div>

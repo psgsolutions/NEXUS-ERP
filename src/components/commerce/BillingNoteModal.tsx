@@ -92,11 +92,11 @@ export function BillingNoteModal({ isOpen, onClose, onSave, initialData }: Billi
         </div>
 
         <div className="p-6 border-t border-white/5 bg-black/40 flex justify-end gap-3">
-          <PillButton variant="glass" onClick={onClose} className="px-8">
+          <PillButton variant="glass" onClick={onClose}>
             ปิด
           </PillButton>
           {onSave && (
-            <PillButton className="px-8 shadow-neon-blue bg-nexus-blue/20 text-nexus-blue border border-nexus-blue/30" onClick={handleCommit} disabled={isSubmitting}>
+            <PillButton className="shadow-neon-blue bg-nexus-blue/20 text-nexus-blue border border-nexus-blue/30" onClick={handleCommit} disabled={isSubmitting}>
               {isSubmitting ? <RefreshCw className="animate-spin" size={16} /> : <CheckCircle2 size={16} />}
               บันทึกข้อมูล
             </PillButton>

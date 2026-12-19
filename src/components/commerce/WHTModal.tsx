@@ -89,11 +89,11 @@ export function WHTModal({ isOpen, onClose, onSave, initialData }: WHTModalProps
         </div>
 
         <div className="p-6 border-t border-white/5 bg-black/40 flex justify-end gap-3">
-          <PillButton variant="glass" onClick={onClose} className="px-8">
+          <PillButton variant="glass" onClick={onClose}>
             ปิด
           </PillButton>
           {onSave && form.status !== 'filed' && (
-            <PillButton className="px-8 shadow-neon-amber bg-amber-500/20 text-amber-500 border border-amber-500/30" onClick={handleCommit} disabled={isSubmitting}>
+            <PillButton className="shadow-neon-amber bg-amber-500/20 text-amber-500 border border-amber-500/30" onClick={handleCommit} disabled={isSubmitting}>
               {isSubmitting ? <RefreshCw className="animate-spin" size={16} /> : <CheckCircle2 size={16} />}
               บันทึกข้อมูล
             </PillButton>

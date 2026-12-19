@@ -222,7 +222,7 @@ export default function PutawayPage() {
         ))}
         <div className="flex items-center justify-between pt-3 border-t border-white/5">
           <span className="text-[12px] text-white/60 font-bold">รวม {totalQty} ชิ้น • {lines.length} รายการ</span>
-          <PillButton variant="confirm" className="h-9 px-6 font-bold text-xs" disabled={saving || !target || lines.length === 0} onClick={confirm}>
+          <PillButton variant="confirm" className="h-9 font-bold text-xs" disabled={saving || !target || lines.length === 0} onClick={confirm}>
             <CheckCircle2 size={14} className="mr-1.5" /> {saving ? "กำลังบันทึก..." : "ยืนยันจัดเก็บ"}
           </PillButton>
         </div>

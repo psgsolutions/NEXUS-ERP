@@ -293,7 +293,7 @@ export default function RegisterBusinessPage() {
               </div>
 
               <div className="pt-4 flex gap-3">
-                <PillButton type="button" variant="ghost" onClick={() => setStep(1)} className="px-6 text-white/60">
+                <PillButton type="button" variant="ghost" onClick={() => setStep(1)} className="text-white/60">
                   ย้อนกลับ
                 </PillButton>
                 <PillButton type="submit" variant="primary" disabled={loading} className="flex-1 h-9 shadow-neon-teal text-[12px]">
@@ -321,7 +321,7 @@ export default function RegisterBusinessPage() {
               <p className="text-white/50 text-sm mb-8">
                 เลขที่คำขอ: <span className="text-nexus-teal font-mono bg-nexus-teal/10 px-2 py-0.5 rounded">{registrationId}</span>
               </p>
-              <PillButton onClick={() => router.push("/login")} variant="primary" className="h-9 px-8 shadow-neon-teal">
+              <PillButton onClick={() => router.push("/login")} variant="primary" className="h-9 shadow-neon-teal">
                 กลับสู่หน้าเข้าสู่ระบบ
               </PillButton>
             </div>

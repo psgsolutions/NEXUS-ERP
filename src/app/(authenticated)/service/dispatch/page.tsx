@@ -211,7 +211,7 @@ function JobForm({ initial, people, busy, onClose, onSave }: { initial: any; peo
   return (
     <Drawer title={isEdit ? `แก้ไขงาน ${f.jobNo}` : "สร้างงาน"} onClose={onClose} cleanForm
       footer={<><PillButton variant="ghost" className="h-9 px-5 text-xs" onClick={onClose}>ยกเลิก</PillButton>
-        <PillButton variant="confirm" className="h-9 px-6 text-xs font-bold" disabled={busy || !valid} onClick={() => onSave({ ...f, checklist: f.checklist.filter((c: string) => c.trim()) })}>{busy ? <Loader2 size={14} className="animate-spin mr-1" /> : <Check size={14} className="mr-1" />} {isEdit ? "บันทึก" : f.assignees.length ? "สร้างและจ่ายงาน" : "สร้างงาน (ยังไม่จ่าย)"}</PillButton></>}>
+        <PillButton variant="confirm" className="h-9 text-xs font-bold" disabled={busy || !valid} onClick={() => onSave({ ...f, checklist: f.checklist.filter((c: string) => c.trim()) })}>{busy ? <Loader2 size={14} className="animate-spin mr-1" /> : <Check size={14} className="mr-1" />} {isEdit ? "บันทึก" : f.assignees.length ? "สร้างและจ่ายงาน" : "สร้างงาน (ยังไม่จ่าย)"}</PillButton></>}>
       <Field label="ประเภทงาน">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {JOB_TYPES.map((t) => (

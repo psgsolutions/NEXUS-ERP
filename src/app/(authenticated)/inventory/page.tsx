@@ -338,10 +338,10 @@ function CreateKitModal({ isOpen, onClose, products, onSave }: CreateKitModalPro
 
         {/* Bottom Bar */}
         <div className="p-5 border-t border-white/5 bg-black/80 flex items-center justify-end gap-4 shrink-0">
-          <PillButton variant="ghost" onClick={onClose} className="h-9 px-8 text-xs border-white/10 hover:">
+          <PillButton variant="ghost" onClick={onClose} className="h-9 text-xs border-white/10 hover:">
             ยกเลิก
           </PillButton>
-          <PillButton onClick={handleSave} disabled={!name || componentsList.length === 0 || isSaving} title={componentsList.length === 0 ? "เลือกสินค้าอย่างน้อย 1 รายการ" : undefined} className="h-9 px-8 text-xs shadow-neon-teal" variant="primary">
+          <PillButton onClick={handleSave} disabled={!name || componentsList.length === 0 || isSaving} title={componentsList.length === 0 ? "เลือกสินค้าอย่างน้อย 1 รายการ" : undefined} className="h-9 text-xs shadow-neon-teal" variant="primary">
             สร้างสูตรจัดชุด
           </PillButton>
         </div>

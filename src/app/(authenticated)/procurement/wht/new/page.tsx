@@ -157,7 +157,7 @@ export default function NewWHTPage() {
 
       <div className="space-y-3 pt-4 relative z-10">
         <PillButton 
-          className="w-full h-9 px-6 rounded-full shadow-[0_0_12px_rgba(245,158,11,0.15)] bg-amber-500/20 text-amber-500 border border-amber-500/30 font-black uppercase tracking-widest text-[12px]" 
+          className="w-full h-9 rounded-full shadow-[0_0_12px_rgba(245,158,11,0.15)] bg-amber-500/20 text-amber-500 border border-amber-500/30 font-black uppercase tracking-widest text-[12px]" 
           onClick={handleCommit} 
           disabled={isSubmitting}
         >

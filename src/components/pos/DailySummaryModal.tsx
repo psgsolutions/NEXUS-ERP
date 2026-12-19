@@ -145,7 +145,7 @@ export function DailySummaryModal({ isOpen, onClose }: DailySummaryModalProps) {
               <Printer size={18} />
               พิมพ์รายงานสรุป
             </PillButton>
-            <PillButton className="w-full px-8 shadow-neon-teal uppercase tracking-[0.2em]" onClick={onClose}>
+            <PillButton className="w-full shadow-neon-teal uppercase tracking-[0.2em]" onClick={onClose}>
               รับทราบ
             </PillButton>
           </div>

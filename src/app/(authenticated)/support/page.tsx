@@ -246,7 +246,7 @@ function TicketForm({ initial, busy, call, onClose, onSave }: { initial: any; bu
   const valid = f.symptom?.trim() && (f.customerName?.trim() || f.phone?.trim());
   return (
     <Drawer title={f.portalId ? "รับเรื่องจากพอร์ทัลลูกค้า" : "รับแจ้งซ่อม/งานบริการ"} onClose={onClose}
-      footer={<><PillButton variant="ghost" className="h-9 px-5 text-xs" onClick={onClose}>ยกเลิก</PillButton><PillButton variant="confirm" className="h-9 px-6 text-xs font-bold" disabled={busy || !valid} onClick={() => onSave(f, f.portalId)}>{busy ? <Loader2 size={14} className="animate-spin mr-1" /> : <Check size={14} className="mr-1" />} บันทึกใบแจ้ง</PillButton></>}>
+      footer={<><PillButton variant="ghost" className="h-9 px-5 text-xs" onClick={onClose}>ยกเลิก</PillButton><PillButton variant="confirm" className="h-9 text-xs font-bold" disabled={busy || !valid} onClick={() => onSave(f, f.portalId)}>{busy ? <Loader2 size={14} className="animate-spin mr-1" /> : <Check size={14} className="mr-1" />} บันทึกใบแจ้ง</PillButton></>}>
       <Field label="ประเภทเรื่อง"><Chips options={TICKET_CATEGORIES} value={f.category} onChange={(v) => set({ category: v })} /></Field>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Field label="ชื่อลูกค้า"><PillInput value={f.customerName || ""} onChange={(e) => set({ customerName: e.target.value })} className="w-full h-9 text-sm" /></Field>

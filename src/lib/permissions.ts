@@ -65,7 +65,7 @@ const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   SALES: ["sales:view", "sales:edit", "sales:delete", "sales:billing", "projects:view", "inventory:view"],
   // วิศวกร/โครงการ: ทำทุกอย่างของงาน (ลูกค้า ใบเสนอราคา+ต้นทุน อนุมัติใบเสนอราคาไม่เกินวงเงิน โครงการ ขอซื้อ งานบริการ/MA เบิกของ)
   // ยกเว้นงานบัญชี การออกใบสั่งซื้อ และการออกใบกำกับ/วางบิล/รับเงิน (ให้แอดมินการเงินทำ)
-  ENGINEER: ["projects:view", "projects:edit", "sales:view", "sales:edit", "sales:cost", "sales:quote_approve", "procurement:view", "inventory:view", "inventory:edit"],
+  ENGINEER: ["projects:view", "projects:edit", "sales:view", "sales:edit", "sales:cost", "sales:quote_approve", "procurement:view", "inventory:view", "inventory:edit", "service:supervise"],
   // คลังสินค้า: รับ/เบิก/โอน ตรวจนับ ดูใบสั่งซื้อ
   WAREHOUSE: ["inventory:view", "inventory:edit", "procurement:view"],
   // บุคคล: พนักงาน เวลาทำงาน เงินเดือน + สร้างบัญชีและกำหนดตำแหน่งงานให้ทุกคนในบริษัท

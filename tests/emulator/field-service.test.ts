@@ -92,7 +92,7 @@ describe("เลื่อนนัด", () => {
     expect(t.history.filter((x: any) => x.action === "เลื่อนนัด").some((x: any) => x.note)).toBe(false);
     const alerts = (await db.collection(`companies/${C}/notifications`).where("documentNo", "==", ticketNo).get()).docs.map((d) => d.data()).filter((n) => /3 ครั้ง/.test(n.title));
     expect(alerts).toHaveLength(1);
-    expect(alerts[0].targetRoles.sort()).toEqual(["EXECUTIVE", "SUPERADMIN"]);
+    expect(alerts[0].targetRoles.sort()).toEqual(["ENGINEER", "EXECUTIVE", "SUPERADMIN"]);
   });
 
   it("เคสเดิมที่นัดไว้ในใบงานก่อนมีระบบนี้: เก็บนัดเดิมเป็นนัดแรก", async () => {

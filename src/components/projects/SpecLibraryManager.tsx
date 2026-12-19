@@ -13,6 +13,7 @@ import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { DEFAULT_SPEC_TEMPLATES, mergeSpecLibrary, type SpecTemplate } from "@/lib/spec-library";
+import { searchMatcher } from "@/lib/search-text";
 
 type Draft = Omit<SpecTemplate, "keywords" | "variants"> & {
   keywords: string;
@@ -50,8 +51,8 @@ export function SpecLibraryManager() {
   }, [library, selectedId]);
 
   const groups = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = library.filter((t) => !q || t.name.toLowerCase().includes(q) || t.keywords.some((k) => k.includes(q)));
+    const hit = searchMatcher(query);
+    const list = library.filter((t) => hit(t.name, t.keywords));
     const map = new Map<string, SpecTemplate[]>();
     list.forEach((t) => map.set(t.category, [...(map.get(t.category) || []), t]));
     return Array.from(map.entries());

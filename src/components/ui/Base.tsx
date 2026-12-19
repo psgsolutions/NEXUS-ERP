@@ -8,6 +8,7 @@ import { twMerge } from "tailwind-merge";
 import { X, Sparkles, ChevronLeft, ChevronRight, ChevronDown, Plus, Check, ArrowUp, ArrowDown, ArrowUpDown, Loader2, AlertCircle } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+import { searchMatcher } from "@/lib/search-text";
 import { FloatingLayer } from "./FloatingLayer";
 import { OverflowTip, useOverflowTip } from "./OverflowTip";
 import { useChoiceUsage } from "@/hooks/useChoiceUsage";
@@ -1819,10 +1820,8 @@ export function CreatableCombobox({
 
   const selectedLabel = options.find(o => o.value === value)?.label || value || placeholder;
 
-  const filteredOptions = options.filter(o => 
-    o.label.toLowerCase().includes(search.toLowerCase()) || 
-    o.value.toLowerCase().includes(search.toLowerCase())
-  );
+  const hit = searchMatcher(search);
+  const filteredOptions = options.filter((o) => hit(o.label, o.value));
 
   return (
     <div className="relative w-full" ref={containerRef}>

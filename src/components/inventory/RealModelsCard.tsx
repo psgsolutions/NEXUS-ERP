@@ -17,6 +17,7 @@ import { useProducts } from "@/hooks/useProducts";
 import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { normalizeRealModels, type RealModel } from "@/lib/bom-quote";
+import { searchMatcher } from "@/lib/search-text";
 
 const isService = (p: any) => ["SERVICE", "LABOR"].includes(String(p?.itemType || "").toUpperCase());
 
@@ -33,10 +34,10 @@ export function RealModelsCard({ product }: { product: any }) {
   const byId = useMemo(() => new Map<string, any>(products.map((p: any) => [p.id, p])), [products]);
   const parents = useMemo(() => products.filter((p: any) => p.id !== product?.id && p.isDeleted !== true && normalizeRealModels(p.realModels, p.id).some((m) => m.productId === product?.id)), [products, product?.id]);
   const hits = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    if (t.length < 2) return [];
+    if (q.trim().length < 2) return [];
+    const hit = searchMatcher(q);
     return products.filter((p: any) => p.id !== product?.id && p.isDeleted !== true && !isService(p) && !list.some((m) => m.productId === p.id)
-      && `${p.sku || ""} ${p.name || ""}`.toLowerCase().includes(t)).slice(0, 8);
+      && hit(p.sku, p.name, p.brand, p.model)).slice(0, 8);
   }, [q, products, product?.id, list]);
 
   const generic = !!product?.bomCode || saved.length > 0;

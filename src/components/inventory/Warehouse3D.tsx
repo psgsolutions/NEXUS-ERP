@@ -7,6 +7,7 @@ import { useWarehouses } from "@/hooks/useWarehouses";
 import { apiFetch } from "@/lib/api-client";
 import { useProducts } from "@/hooks/useProducts";
 import { cn, PillButton, PillInput, PillSelect } from "@/components/ui/Base";
+import { searchMatcher } from "@/lib/search-text";
 import { useSystemDialog } from "@/context/DialogContext";
 import { 
   Box, 
@@ -145,14 +146,8 @@ export function Warehouse3D({
   const selectedRack = activeWh?.racks.find(r => r.id === selectedRackId);
 
   // Search filter matching
-  const doesRackMatchLocator = (rack: Rack) => {
-    if (!locatorQuery.trim()) return true;
-    const query = locatorQuery.toLowerCase();
-    return (
-      rack.id.toLowerCase().includes(query) ||
-      rack.items.some(item => item.toLowerCase().includes(query))
-    );
-  };
+  const matchLocator = searchMatcher(locatorQuery);
+  const doesRackMatchLocator = (rack: Rack) => matchLocator(rack.id, rack.items);
 
   const handleAddWarehouse = async () => {
     if (!newWhName.trim() || !companyId) return;

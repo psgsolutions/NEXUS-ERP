@@ -436,7 +436,7 @@ export default function NewSupplierPage() {
                             labor_rates: prev.labor_rates.map(r => r.id === rate.id ? { ...r, unit: val } : r)
                           }));
                         }}
-                        placeholder="หน่วย (จุด, เมตร, วัน)..."
+                        placeholder="หน่วย (จุด, ม., วัน)..."
                         className="w-full h-8 text-xs font-bold text-center"
                       />
                     </div>

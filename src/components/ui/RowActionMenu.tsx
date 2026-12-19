@@ -49,9 +49,39 @@ export function RowActionMenu({
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLDivElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const pendingFocusRef = useRef<"first" | "last" | null>(null);
+
+  const getMenuItems = () =>
+    Array.from(
+      menuRef.current?.querySelectorAll<HTMLElement>(
+        '[role="menuitem"]:not([disabled]):not([aria-disabled="true"])'
+      ) || []
+    );
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      pendingFocusRef.current = null;
+      return;
+    }
+    let frame = 0;
+    const focusTarget = pendingFocusRef.current;
+    if (focusTarget) {
+      pendingFocusRef.current = null;
+      const focusItem = () => {
+        const nodes = getMenuItems();
+        const el = focusTarget === "last" ? nodes[nodes.length - 1] : nodes[0];
+        if (el) {
+          el.focus();
+          return true;
+        }
+        return false;
+      };
+      if (!focusItem()) {
+        frame = requestAnimationFrame(() => {
+          focusItem();
+        });
+      }
+    }
     const onDown = (e: MouseEvent) => {
       const t = e.target as Node;
       if (triggerRef.current?.contains(t) || menuRef.current?.contains(t)) return;
@@ -59,13 +89,17 @@ export function RowActionMenu({
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        e.preventDefault();
         setOpen(false);
         triggerRef.current?.querySelector("button")?.focus();
+      } else if (e.key === "Tab") {
+        setOpen(false);
       }
     };
     document.addEventListener("mousedown", onDown);
     window.addEventListener("keydown", onKey);
     return () => {
+      cancelAnimationFrame(frame);
       document.removeEventListener("mousedown", onDown);
       window.removeEventListener("keydown", onKey);
     };
@@ -74,14 +108,27 @@ export function RowActionMenu({
   if (validItems.length === 0) return null;
 
   const handleMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp" && e.key !== "Home" && e.key !== "End") return;
     e.preventDefault();
-    const nodes = Array.from(
-      menuRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])') || []
-    );
+    const nodes = getMenuItems();
     if (!nodes.length) return;
+    if (e.key === "Home") {
+      nodes[0]?.focus();
+      return;
+    }
+    if (e.key === "End") {
+      nodes[nodes.length - 1]?.focus();
+      return;
+    }
     const idx = nodes.indexOf(document.activeElement as HTMLElement);
-    const next = e.key === "ArrowDown" ? (idx + 1) % nodes.length : (idx - 1 + nodes.length) % nodes.length;
+    const next =
+      idx < 0
+        ? e.key === "ArrowDown"
+          ? 0
+          : nodes.length - 1
+        : e.key === "ArrowDown"
+          ? (idx + 1) % nodes.length
+          : (idx - 1 + nodes.length) % nodes.length;
     nodes[next]?.focus();
   };
 
@@ -99,8 +146,26 @@ export function RowActionMenu({
         aria-haspopup="menu"
         aria-expanded={open}
         title={label}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!open) {
+              pendingFocusRef.current = e.key === "ArrowUp" ? "last" : "first";
+              setOpen(true);
+            } else {
+              const nodes = getMenuItems();
+              (e.key === "ArrowUp" ? nodes[nodes.length - 1] : nodes[0])?.focus();
+            }
+          } else if (!open && (e.key === "Enter" || e.key === " ")) {
+            pendingFocusRef.current = "first";
+          }
+        }}
         onClick={(e) => {
           e.stopPropagation();
+          if (!open && e.detail === 0) {
+            pendingFocusRef.current = "first";
+          }
           setOpen((v) => !v);
         }}
         className="h-8 w-8 px-0 rounded-full text-white/70 hover:text-white"

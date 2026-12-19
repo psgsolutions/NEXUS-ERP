@@ -26,6 +26,7 @@ import {
   UserCog,
   PenLine,
   Activity,
+  ShieldAlert,
   ShieldCheck,
   HardHat,
   FileText,
@@ -63,7 +64,7 @@ import { UndoToastHost } from "@/components/ui/MicroInteractions";
 import { FirebaseConnectionStatus } from "@/components/ui/FirebaseConnectionStatus";
 import { ConnectionStatus } from "@/components/ConnectionStatus";
 import { pageLabel, parentPage } from "@/lib/page-labels";
-import { canAccessRoute, roleLabel } from "@/lib/permissions";
+import { canAccessRoute, canAny, roleLabel } from "@/lib/permissions";
 
 export default function AuthenticatedLayout({
   children,
@@ -141,6 +142,7 @@ export default function AuthenticatedLayout({
               {show("/support") && <SideLink href="/support" icon={<Wrench size={20} />} label="งานบริการ" active={pathname === "/support"} title="Service" />}
               <SideLink href="/my-tasks" icon={<ListChecks size={20} />} label="งานตามแผน" active={pathname === "/my-tasks"} title="งานตามแผนโครงการของฉัน" />
               {show("/service/dispatch") && <SideLink href="/service/dispatch" icon={<Layers size={20} />} label="ศูนย์จ่ายงาน" active={pathname === "/service/dispatch"} title="Dispatch" />}
+              {canAny(roles, ["service:supervise", "projects:approve"]) && <SideLink href="/service/sla" icon={<ShieldAlert size={20} />} label="กระดาน SLA" active={pathname === "/service/sla"} title="กระดาน SLA และคิวตรวจ" />}
               {show("/finance/expense-claims/photos") && <SideLink href="/finance/expense-claims/photos" icon={<Camera size={20} />} label="ถ่ายบิลเบิกเงิน" active={pathname === "/finance/expense-claims/photos"} title="Receipts" />}
               {show("/mobile/technician") && <SideLink href="/mobile/technician" icon={<HardHat size={20} />} label="งานของฉัน" active={pathname === "/mobile/technician"} title="Field" />}
             </NavGroup>

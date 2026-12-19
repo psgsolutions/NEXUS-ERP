@@ -61,6 +61,7 @@ const PERMISSION_LABELS: { key: Permission; label: string }[] = [
   { key: "hr:view", label: "ดูข้อมูลบุคคล/เงินเดือน" },
   { key: "hr:edit", label: "จัดการพนักงาน/เงินเดือน" },
   { key: "service:field", label: "แอปช่างหน้างาน" },
+  { key: "service:supervise", label: "หัวหน้างานบริการ" },
   { key: "users:manage", label: "จัดการผู้ใช้" },
   { key: "settings:manage", label: "ตั้งค่าระบบ" },
 ];

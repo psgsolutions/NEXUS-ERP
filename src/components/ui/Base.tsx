@@ -757,6 +757,12 @@ const ntSortValue = (raw: string): { empty: boolean; n: number | null; s: string
 const NT_UNSORTABLE = /^(|จัดการ|การดำเนินการ|เครื่องมือ|#)$/;
 const ntPinned = (tr: Element) => !!tr.querySelector("td[colspan]") || (tr as HTMLElement).dataset.ntPin === "1" ||
   /^(รวม|รวมทั้งสิ้น|ยอดรวม|รวมทั้งหมด)$/.test(Array.from(tr.children).map((c) => ntCellText(c)).find(Boolean) || "");
+const ntPinnedElement = (el: unknown): boolean => {
+  if (!React.isValidElement(el)) return false;
+  const props = el.props as { pin?: boolean; "data-nt-pin"?: string; colSpan?: number } | null;
+  if (!props) return false;
+  return Boolean(props.pin || props["data-nt-pin"] === "1" || (typeof props.colSpan === "number" && props.colSpan > 1));
+};
 
 export function NexusTable({
   headers,
@@ -800,28 +806,81 @@ export function NexusTable({
   const [sortable, setSortable] = useState(true);
   const [detail, setDetail] = useState<{ title: string; href: string; items: { label: string; value: string }[] } | null>(null);
   const [activePageSize, setActivePageSize] = useState<number>(pageSize ?? 0);
-  const [page, setPage] = useState(0);
-  useEffect(() => {
-    setActivePageSize(pageSize ?? 0);
-    setPage(0);
-  }, [pageSize]);
+  const [extraPinnedSig, setExtraPinnedSig] = useState("");
+  const extraPinnedSet = React.useMemo(
+    () => new Set(extraPinnedSig ? extraPinnedSig.split("\0") : []),
+    [extraPinnedSig]
+  );
   const items = React.Children.toArray(children) as React.ReactElement[];
   const byKey = new Map(items.map((c) => [String(c.key), c]));
   const shown = order ? [...order.filter((k) => byKey.has(k)).map((k) => byKey.get(k)!), ...items.filter((c) => !order.includes(String(c.key)))] : items;
   const shownKeys = shown.map((c) => String(c.key));
   const shownSig = shownKeys.join("|");
+  // แยกแถวข้อมูลออกจากแถว pin (ไม่นับแถว pin ใน pageSize และข้อความ "แสดง X–Y จาก N")
+  const dataRowDomIndices: number[] = [];
+  const dataRowKeys: string[] = [];
+  for (let i = 0; i < shown.length; i++) {
+    const key = shownKeys[i];
+    if (!ntPinnedElement(shown[i]) && !extraPinnedSet.has(key)) {
+      dataRowDomIndices.push(i + 1);
+      dataRowKeys.push(key);
+    }
+  }
+  const dataCount = dataRowDomIndices.length;
+  const dataRowDomSig = dataRowDomIndices.join(",");
+  // ลายเซ็น "ชุด" key ของแถวข้อมูล (เรียงคีย์เพื่อไม่ให้การสลับลำดับหรืออัปเดตค่าในแถวเดิมรีเซ็ตหน้า)
+  const keySetSig = Array.from(new Set(dataRowKeys)).sort().join("\0");
+  const [pageState, setPageState] = useState<{ sig: string; page: number }>({ sig: keySetSig, page: 0 });
+  const page = pageState.sig === keySetSig ? pageState.page : 0;
+  const setPage = React.useCallback(
+    (next: number | ((prev: number) => number)) => {
+      setPageState((cur) => {
+        const base = cur.sig === keySetSig ? cur.page : 0;
+        const value = typeof next === "function" ? next(base) : next;
+        return { sig: keySetSig, page: value };
+      });
+    },
+    [keySetSig]
+  );
+  useEffect(() => {
+    setPageState((cur) => (cur.sig === keySetSig ? cur : { sig: keySetSig, page: 0 }));
+  }, [keySetSig]);
+  useEffect(() => {
+    setActivePageSize(pageSize ?? 0);
+    setPageState((cur) => (cur.page === 0 ? cur : { sig: cur.sig, page: 0 }));
+  }, [pageSize]);
   const normalizedSizes = React.useMemo(() => {
     if (!pageSize || pageSize <= 0) return [] as number[];
     const set = new Set<number>([pageSize, ...pageSizeOptions.filter((n) => n > 0)]);
     return Array.from(set).sort((a, b) => a - b);
   }, [pageSize, pageSizeOptions]);
   const minPagerRows = normalizedSizes[0] || activePageSize;
-  const showPager = Boolean(pageSize && pageSize > 0 && shown.length > minPagerRows);
-  const paginationActive = activePageSize > 0 && shown.length > activePageSize;
-  const totalPages = activePageSize > 0 ? Math.max(1, Math.ceil(shown.length / activePageSize)) : 1;
+  const showPager = Boolean(pageSize && pageSize > 0 && dataCount > minPagerRows);
+  const paginationActive = activePageSize > 0 && dataCount > activePageSize;
+  const totalPages = activePageSize > 0 ? Math.max(1, Math.ceil(dataCount / activePageSize)) : 1;
   const safePage = Math.min(page, totalPages - 1);
-  const pageStart = safePage * activePageSize + 1;
-  const pageEnd = Math.min(shown.length, (safePage + 1) * activePageSize);
+  const pageStart = dataCount === 0 ? 0 : safePage * activePageSize + 1;
+  const pageEnd = Math.min(dataCount, (safePage + 1) * activePageSize);
+  React.useLayoutEffect(() => {
+    if (!pageSize || pageSize <= 0) {
+      if (extraPinnedSig) setExtraPinnedSig("");
+      return;
+    }
+    const tbody = tableRef.current?.tBodies[0];
+    if (!tbody) return;
+    const trs = Array.from(tbody.rows);
+    if (trs.length !== shownKeys.length) {
+      if (extraPinnedSig) setExtraPinnedSig("");
+      return;
+    }
+    const extra: string[] = [];
+    for (let i = 0; i < trs.length; i++) {
+      if (!ntPinnedElement(shown[i]) && ntPinned(trs[i])) extra.push(shownKeys[i]);
+    }
+    const nextSig = extra.join("\0");
+    if (nextSig !== extraPinnedSig) setExtraPinnedSig(nextSig);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pageSize, shownSig, children, extraPinnedSig]);
   React.useLayoutEffect(() => {
     if (!sort) { if (order) setOrder(null); return; }
     const tbody = tableRef.current?.tBodies[0];
@@ -883,14 +942,28 @@ export function NexusTable({
       }
       return rules.join("");
     }).join("");
-    if (!paginationActive) return colCss;
-    // แบ่งหน้าด้วย CSS เพื่อคง DOM แถวทั้งหมดให้ระบบเรียงอัตโนมัติ (auto-sort) เรียงครบทั้งตาราง และไม่ซ่อนแถว pin
+    if (!paginationActive || !dataRowDomSig) return colCss;
+    // แบ่งหน้าด้วย CSS เพื่อคง DOM แถวทั้งหมดให้ระบบเรียงอัตโนมัติ (auto-sort) เรียงครบทั้งตาราง และข้ามแถว pin
+    const domIdx = dataRowDomSig.split(",").map(Number);
+    const hidden = [...domIdx.slice(0, safePage * activePageSize), ...domIdx.slice(pageEnd)];
+    if (hidden.length === 0) return colCss;
     const rowSel = `table[data-nt="${tableId}"]>tbody>tr:not([data-nt-pin="1"])`;
     const pageRules: string[] = [];
-    if (pageStart > 1) pageRules.push(`${rowSel}:nth-child(-n+${pageStart - 1}){display:none}`);
-    if (pageEnd < shown.length) pageRules.push(`${rowSel}:nth-child(n+${pageEnd + 1}){display:none}`);
+    for (let i = 0; i < hidden.length; ) {
+      const start = hidden[i];
+      let end = start;
+      while (i + 1 < hidden.length && hidden[i + 1] === end + 1) {
+        i++;
+        end = hidden[i];
+      }
+      i++;
+      if (start === end) pageRules.push(`${rowSel}:nth-child(${start}){display:none}`);
+      else if (start === 1) pageRules.push(`${rowSel}:nth-child(-n+${end}){display:none}`);
+      else if (end === shown.length) pageRules.push(`${rowSel}:nth-child(n+${start}){display:none}`);
+      else pageRules.push(`${rowSel}:nth-child(n+${start}):nth-child(-n+${end}){display:none}`);
+    }
     return colCss + pageRules.join("");
-  }, [aligns, shrinkable, tableId, paginationActive, pageStart, pageEnd, shown.length]);
+  }, [aligns, shrinkable, tableId, paginationActive, dataRowDomSig, safePage, activePageSize, pageEnd, shown.length]);
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -1022,7 +1095,7 @@ export function NexusTable({
           )}
         >
           <p className="text-[12px] text-white/60 font-medium mono-numbers">
-            แสดง {pageStart.toLocaleString("th-TH")}–{pageEnd.toLocaleString("th-TH")} จาก {shown.length.toLocaleString("th-TH")} รายการ
+            แสดง {pageStart.toLocaleString("th-TH")}–{pageEnd.toLocaleString("th-TH")} จาก {dataCount.toLocaleString("th-TH")} รายการ
           </p>
           <div className="flex flex-wrap items-center gap-2">
             {normalizedSizes.length > 1 && (

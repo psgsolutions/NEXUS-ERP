@@ -12,6 +12,7 @@ import { canViewCost } from "@/lib/permissions";
 import { SUBCONTRACT_WHT_RATE, isPayoutOrder, payoutLinesOf, payoutOrderNo, payoutSummary, type PayoutLine } from "@/lib/subcontract-payout";
 import { FieldHistory } from "@/components/ui/FieldHistory";
 import { SmartSelect } from "@/components/ui/SmartComponents";
+import { MoneyInput } from "@/components/ui/MoneyInput";
 
 export default function CreatePayoutPage() {
   const { showAlert } = useSystemDialog();
@@ -171,15 +172,12 @@ export default function CreatePayoutPage() {
                     {item.qty} <span className="font-sans">{item.unit}</span>
                   </div>
                   <div className="w-36 shrink-0">
-                    <PillInput
-                      type="number"
-                      min={0}
-                      step="any"
+                    <MoneyInput
                       value={item.payoutAmount || ""}
                       placeholder="0.00"
                       aria-label={`ยอดจ่าย ${item.name}`}
-                      onChange={(e) => setLaborItems((cur) => cur.map((x) => (x.key === item.key ? { ...x, payoutAmount: Math.max(0, Number(e.target.value) || 0) } : x)))}
-                      className="w-full h-8 px-3 text-right font-mono tabular-nums text-[12px] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      onValueChange={(v) => setLaborItems((cur) => cur.map((x) => (x.key === item.key ? { ...x, payoutAmount: Math.max(0, Number(v) || 0) } : x)))}
+                      className="w-full h-8 px-3 text-[12px]"
                     />
                   </div>
                 </div>

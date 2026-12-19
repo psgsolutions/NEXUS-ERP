@@ -12,6 +12,7 @@ import { apiFetch } from "@/lib/api-client";
 import { can } from "@/lib/permissions";
 import { ADVANCE_STATUS_TH, clearingJournal, normalizeClearItems, type AdvanceStatus } from "@/lib/cash-advance";
 import { SmartSelect } from "@/components/ui/SmartComponents";
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import { todayIn } from "@/lib/datetime";
 
 /**
@@ -94,7 +95,7 @@ export default function CashAdvancesPage() {
 
           <FormCard title="ขอเบิกเงินทดรอง" icon={<Plus size={15} />}>
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
-              <FormField label="จำนวนเงิน (บาท)"><PillInput inputMode="decimal" value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value.replace(/[^\d.]/g, "") })} className="w-full h-9 text-sm text-right font-mono" /></FormField>
+              <FormField label="จำนวนเงิน (บาท)"><MoneyInput value={form.amount} onValueChange={(v) => setForm({ ...form, amount: v })} placeholder="0.00" className="w-full h-9 text-sm" /></FormField>
               <FormField label="ใช้ทำอะไร" className="xl:col-span-2"><PillInput value={form.purpose} onChange={(e) => setForm({ ...form, purpose: e.target.value })} placeholder="เช่น ซื้อสายไฟและอุปกรณ์ยึดหน้างาน" className="w-full h-9 text-sm" /></FormField>
               <FormField label="โครงการ" tip={<InfoTip text="เลือกโครงการ ค่าใช้จ่ายที่เคลียร์จะเข้าต้นทุนจริงของโครงการให้อัตโนมัติ" />}>
                 <SmartSelect allowCustom={false} inputClassName="h-9" value={form.projectId} onChange={(v) => setForm({ ...form, projectId: v })} placeholder="ไม่ระบุ (ค่าใช้จ่ายทั่วไป)" options={openProjects.map((p: any) => ({ value: p.id, label: `${p.projectCode || p.projectNo || ""} ${p.projectName || p.name || ""}`.trim() }))} />
@@ -113,10 +114,10 @@ export default function CashAdvancesPage() {
               }
             >
               {items.map((it, i) => (
-                <div key={i} className="grid grid-cols-1 md:grid-cols-[1fr_140px_120px_160px_36px] gap-2 items-center">
+                <div key={i} className="grid grid-cols-1 md:grid-cols-[1fr_144px_136px_160px_36px] gap-2 items-center">
                   <PillInput placeholder="รายการตามใบเสร็จ" value={it.description} onChange={(e) => setItems(items.map((x, k) => (k === i ? { ...x, description: e.target.value } : x)))} className="h-9 text-sm" />
-                  <PillInput placeholder="ยอดจ่าย (รวม VAT)" inputMode="decimal" value={it.amount} onChange={(e) => setItems(items.map((x, k) => (k === i ? { ...x, amount: e.target.value.replace(/[^\d.]/g, "") } : x)))} className="h-9 text-sm text-right font-mono" />
-                  <PillInput placeholder="VAT ในยอด" inputMode="decimal" value={it.vat} onChange={(e) => setItems(items.map((x, k) => (k === i ? { ...x, vat: e.target.value.replace(/[^\d.]/g, "") } : x)))} className="h-9 text-sm text-right font-mono" />
+                  <MoneyInput placeholder="ยอดจ่าย (รวม VAT)" value={it.amount} onValueChange={(v) => setItems(items.map((x, k) => (k === i ? { ...x, amount: v } : x)))} className="h-9 text-sm" />
+                  <MoneyInput placeholder="VAT ในยอด" value={it.vat} onValueChange={(v) => setItems(items.map((x, k) => (k === i ? { ...x, vat: v } : x)))} className="h-9 text-sm" />
                   <PillInput placeholder="เลขที่ใบกำกับภาษี (ถ้ามี)" value={it.taxInvoiceNo} onChange={(e) => setItems(items.map((x, k) => (k === i ? { ...x, taxInvoiceNo: e.target.value } : x)))} className="h-9 text-sm" />
                   <button type="button" aria-label="ลบรายการ" onClick={() => setItems(items.filter((_, k) => k !== i))} className="p-2 text-white/40 hover:text-danger"><Trash2 size={15} /></button>
                 </div>

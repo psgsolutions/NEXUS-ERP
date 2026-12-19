@@ -24,6 +24,7 @@ import {
 import { formatCurrency } from "@/lib/erp-logic";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { DocumentStepper } from "@/components/ui/DocumentStepper";
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api-client";
 import { AttachmentPicker, uploadAttachments } from "@/components/shared/AttachmentPicker";
@@ -192,11 +193,11 @@ export default function NewExpenseClaimPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-end">
           <FormField label="ยอดเงินเบิกก่อนภาษี" required>
-            <PillInput
-              type="number"
-              value={formData.subtotal || ''}
-              onChange={e => setFormData({ ...formData, subtotal: Number(e.target.value) })}
-              className="w-full font-mono text-right"
+            <MoneyInput
+              value={formData.subtotal || ""}
+              onValueChange={(v) => setFormData({ ...formData, subtotal: Number(v) || 0 })}
+              placeholder="0.00"
+              className="w-full"
             />
           </FormField>
 

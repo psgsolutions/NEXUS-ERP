@@ -6,6 +6,7 @@ import { useSystemDialog } from "@/context/DialogContext";
 import { AlertCircle, CheckCircle2, Loader2, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { DocumentPageHeader, FormCard, FormField, GlassCard, PillButton, PillInput, PillSelect, cn } from "@/components/ui/Base";
 import { SmartSelect } from "@/components/ui/SmartComponents";
+import { MoneyInput } from "@/components/ui/MoneyInput";
 import NexusPageLayout from "@/components/layout/NexusPageLayout";
 import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api-client";
@@ -18,7 +19,6 @@ import { roundBaht as num } from "@/lib/money";
 interface Line { id: number; accountCode: string; description: string; debit: string; credit: string }
 
 const baht = (n: number) => (Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const cleanAmount = (s: string) => s.replace(/[^\d.]/g, "").replace(/(\..*)\./g, "$1").replace(/^(\d*\.\d{0,2}).*$/, "$1");
 const today = () => todayIn();
 let seq = 0;
 const blankLine = (): Line => ({ id: ++seq, accountCode: "", description: "", debit: "", credit: "" });
@@ -151,9 +151,9 @@ export default function NewJournalEntryPage() {
             <colgroup>
               <col className="w-8" />
               <col />
-              <col className="w-[24%]" />
-              <col className="w-[104px]" />
-              <col className="w-[104px]" />
+              <col className="w-[20%]" />
+              <col className="w-[136px]" />
+              <col className="w-[136px]" />
               <col className="w-9" />
             </colgroup>
             <thead>
@@ -177,10 +177,10 @@ export default function NewJournalEntryPage() {
                     <PillInput value={l.description} onChange={(e) => update(l.id, { description: e.target.value })} placeholder="(ถ้ามี)" className="w-full h-9 text-sm" />
                   </td>
                   <td className="py-1.5 px-1.5">
-                    <PillInput inputMode="decimal" value={l.debit} onChange={(e) => update(l.id, { debit: cleanAmount(e.target.value) })} onDoubleClick={() => balanceInto(l.id)} placeholder="0.00" title="ดับเบิลคลิกเพื่อเติมยอดให้สมดุล" className="w-full h-9 text-sm text-right font-mono px-3" />
+                    <MoneyInput value={l.debit} onValueChange={(v) => update(l.id, { debit: v })} onDoubleClick={() => balanceInto(l.id)} placeholder="0.00" title="ดับเบิลคลิกเพื่อเติมยอดให้สมดุล" className="w-full h-9 text-sm px-3" />
                   </td>
                   <td className="py-1.5 px-1.5">
-                    <PillInput inputMode="decimal" value={l.credit} onChange={(e) => update(l.id, { credit: cleanAmount(e.target.value) })} onDoubleClick={() => balanceInto(l.id)} placeholder="0.00" title="ดับเบิลคลิกเพื่อเติมยอดให้สมดุล" className="w-full h-9 text-sm text-right font-mono px-3" />
+                    <MoneyInput value={l.credit} onValueChange={(v) => update(l.id, { credit: v })} onDoubleClick={() => balanceInto(l.id)} placeholder="0.00" title="ดับเบิลคลิกเพื่อเติมยอดให้สมดุล" className="w-full h-9 text-sm px-3" />
                   </td>
                   <td className="py-1.5 text-center">
                     <button type="button" onClick={() => remove(l.id)} className="p-1.5 text-white/30 hover:text-danger transition-colors" title="ลบบรรทัด"><Trash2 size={15} /></button>

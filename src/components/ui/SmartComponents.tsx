@@ -694,28 +694,32 @@ export function StepperInput({
     <div
       data-stepper-input=""
       data-filled={value !== null && value !== undefined ? "true" : "false"}
-      className="relative flex items-center group/stepper w-full"
+      className={cn(
+        "flex items-center gap-1 group/stepper w-full h-[max(var(--control-h-sm),30px)] pl-2.5 pr-1 rounded-full bg-white/[0.03] border border-white/10 focus-within:border-nexus-teal/40 focus-within:bg-white/[0.06] transition-colors",
+        disabled && "opacity-50"
+      )}
     >
-      <PillInput 
+      {/* className ของผู้เรียก (สี/การจัดแนว เช่น text-danger, text-right) ใส่ที่ช่องกรอก ให้ทับค่าเริ่มต้น text-white/text-center ได้ */}
+      <input
         {...field}
+        type="text"
         disabled={disabled}
         placeholder={placeholder}
         onKeyDown={onKeyDown}
         autoFocus={autoFocus}
         className={cn(
-          "w-full h-8 pl-2.5 rounded-full font-mono text-center text-[12px]",
-          suffix ? "pr-11" : "pr-6",
+          "flex-1 min-w-0 h-full bg-transparent text-white font-mono tabular-nums text-center text-[12px] leading-[1.9] focus:outline-none disabled:cursor-not-allowed",
           bumped && "mi-num-bump",
           className
-        )} 
+        )}
       />
       {suffix && (
-        <span className="absolute right-6 text-[11px] font-bold text-white/45 pointer-events-none font-sans select-none">
+        <span className="shrink-0 text-[11px] font-bold text-white/45 font-sans whitespace-nowrap select-none">
           {suffix}
         </span>
       )}
       {!disabled && (
-        <div className="absolute right-1 top-1 bottom-1 flex flex-col items-center justify-between w-4 opacity-0 group-hover/stepper:opacity-100 group-focus-within/stepper:opacity-100 transition-opacity bg-black/40 rounded-full overflow-hidden border border-white/10">
+        <div className="shrink-0 flex flex-col items-center justify-between w-4 h-[calc(100%-6px)] opacity-0 group-hover/stepper:opacity-100 group-focus-within/stepper:opacity-100 transition-opacity bg-black/40 rounded-full overflow-hidden border border-white/10">
           <button 
             type="button"
             onClick={() => {

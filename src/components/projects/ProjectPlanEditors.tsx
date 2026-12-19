@@ -80,7 +80,15 @@ export function NumCell({ value, onChange, suffix, kind = "int", className, disa
     onChange(Number(text) || 0);
   };
   return (
-    <div className={cn("relative", className)} title={title}>
+    <div
+      className={cn(
+        "flex items-center gap-1.5 h-9 px-3 rounded-full bg-white/[0.03] border focus-within:border-nexus-teal/40 focus-within:bg-white/[0.06] transition-colors",
+        warn ? "border-warning/60" : "border-white/10",
+        disabled && "opacity-40",
+        className
+      )}
+      title={title}
+    >
       <PillInput
         type="text"
         inputMode={decimals ? "decimal" : "numeric"}
@@ -94,13 +102,9 @@ export function NumCell({ value, onChange, suffix, kind = "int", className, disa
           requestAnimationFrame(() => { if (document.activeElement === el && el.value === init) el.select(); });
         }}
         onBlur={() => setEditing(null)}
-        className={cn(
-          "w-full h-9 rounded-full bg-white/[0.03] border text-white text-[12px] font-mono text-right focus:outline-none focus:border-nexus-teal/40 disabled:opacity-40",
-          warn ? "border-warning/60" : "border-white/10",
-          suffix ? (suffix.length >= 7 ? "pl-3 pr-[68px]" : suffix.length >= 5 ? "pl-3 pr-14" : "pl-3 pr-12") : "px-3"
-        )}
+        className="flex-1 min-w-0 h-9 px-0 border-0 bg-transparent focus:border-0 focus:bg-transparent text-white text-[12px] font-mono tabular-nums text-right shadow-none disabled:opacity-100"
       />
-      {suffix && <span className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[11px] text-white/40 pointer-events-none">{suffix}</span>}
+      {suffix && <span className="shrink-0 text-[11px] text-white/45 whitespace-nowrap select-none">{suffix}</span>}
     </div>
   );
 }

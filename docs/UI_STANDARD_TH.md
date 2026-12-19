@@ -22,3 +22,21 @@
 9. **ธีมหน้าจอ (3 โหมดหลัก + การปรับแต่งของผู้ใช้)**: โหมดหลัก 3 แบบ (`มืด (ปัจจุบัน)` / `ตามระบบ` / `สว่าง`) และส่วน "ปรับแต่งเพิ่มเติม" ต่อผู้ใช้ (โทนมืด 5 โทน, โทนสว่าง 5 โทน, สีเน้นสำเร็จรูปหรือเลือกสีเองปรับ contrast อัตโนมัติ) · ค่าเริ่มต้นคือธีมมืดปัจจุบัน (`:root` เดิมไม่เปลี่ยน) · โทนมืดอื่นใช้ `<html data-dark-tone="...">` และโหมดสว่างใช้ `<html data-theme="light" data-theme-variant="...">` ผ่านตัวแปรสี RGB ใน `src/app/globals.css`, `tailwind.config.ts` และ `src/lib/theme.ts` · เงา/พื้นเน้นใช้ `rgb(var(--nexus-teal-rgb) / ...)` และตัวอักษรบน `bg-nexus-teal` เต็มสีปรับสีดำ (โหมดมืด) / ขาว (โหมดสว่าง) อัตโนมัติ · สลับผ่าน `ThemeSwitcher` (`src/components/ui/ThemeSwitcher.tsx`) + `useThemePrefs()` (`src/hooks/useThemePrefs.ts`) จำในเครื่อง (`nexus_theme_prefs`) และในบัญชี (`users/{uid}.uiTheme` ผ่าน `/api/account/theme`) พร้อม `THEME_BOOT_SCRIPT` ใน `src/app/layout.tsx` ไม่กระพริบตอนโหลดใหม่
 
 - **วรรณยุกต์ไทยไม่ถูกตัด:** กล่องที่ตัดข้อความใช้ `truncate` / `line-clamp-*` / `thai-clip` ห้ามใช้ `overflow-hidden` คู่กับ `leading-none|tight|snug` (ตรวจด้วย `npm run check:overflow`)
+
+10. **มาตรฐาน UX/UI V1.0 (คำตัดสินผู้ใช้ 2026-12-19 — รายละเอียดเต็มใน `docs/MODULE_NOTES_TH.md` ข้อ 15)**:
+    - **พจนานุกรมชื่อเรียกกับคอมโพเนนต์ที่มีแล้ว:** Master/Document Split = `NexusPageLayout` · Command Palette = `CommandPalette` · Document Stepper = `DocumentStepper`/`DocumentFlowStepper` · Popover = `FloatingLayer`/`PillSelect`/`SmartSelect` · Empty State = `EmptyState`/`EmptyTableRow` · Context Menu = `RowActionMenu` · Dirty State Guard = `UnsavedChangesGuard` · Toast = `SystemAlertProvider` · Slide-over = `SlideOver` (`Base.tsx`) · NexusDataTable = `NexusTable`
+    - **คำตัดสินสำคัญ:**
+      1. ป้ายช่องภาษาไทยล้วน ไม่มี "(English)" ต่อท้าย (ใส่คำอังกฤษใน tooltip ได้)
+      2. ความสูงช่อง/ปุ่มใช้ `h-8` / `h-9` / `h-12` เท่านั้น (ไม่ใช้ `h-7`) · แถบเครื่องมือที่ต้องแน่นให้ลด padding/gap แทน (`data-compact-controls`)
+      3. ปุ่มอิสระสูง `36/40/48px` (`--button-h-sm/md/lg`) · ช่อง/ปุ่มในแถวเดียวกับช่องใน `FormCard` สูง `32px` เท่าช่อง
+      4. ใช้ `NexusPageLayout` ตัวเดียวทั้งหน้าเอกสารและหน้าข้อมูลหลัก (ด้านขวา `clamp(310px,24%,400px)`)
+      5. `SmartSelect`: กรองข้อมูลที่โหลดแล้ว 0 ms · หน่วง 300 ms เฉพาะการค้นที่ยิง API/ฐานข้อมูล · ปุ่ม "+ เพิ่มใหม่" ใช้เฉพาะข้อมูลหลัก (ลูกค้า ผู้ขาย สินค้า) ผ่าน slide-over ที่บันทึกทาง `/api/master-data`
+      6. **การจัดแนวตัวเลข (ไม่ทับปุ่ม/สัญลักษณ์/หน่วย):**
+         - หน่วย สัญลักษณ์ (`฿`, `%`) และปุ่ม (ลูกศร/ล้างค่า) ต้องอยู่ในช่องของตัวเอง (`flex` + `shrink-0`) ข้างค่า ห้ามวาง `absolute` ทับบนค่า · ปุ่มที่โผล่ตอน hover ต้องเว้นที่ไว้ก่อนเพื่อไม่ให้ค่าขยับ
+         - หน่วยที่เหมือนกันทั้งคอลัมน์ย้ายไปไว้หัวคอลัมน์ เช่น `"ราคา (บาท)"`
+         - ความกว้างช่องพอดีข้อมูล (ใส่ `max-w` ตามชนิดข้อมูลถ้าช่องอยู่ในกริดกว้าง)
+         - เงินและจำนวนเปรียบเทียบในคอลัมน์: ชิดขวา + `tabular-nums` · ค่าสั้นความยาวคงที่ (สถานะ หน่วย วันที่) จัดกลาง · รหัส/เลขผู้เสียภาษี/เบอร์โทร/SKU/เลขที่เอกสาร ชิดซ้าย
+      7. **Optimistic UI** ใช้เฉพาะงานเบา ห้ามใช้กับเงิน ภาษี สต็อก และเอกสารที่ออกเลขแล้ว
+      8. **เลิกทำหลังลบ** ใช้ toast `"ลบแล้ว · เลิกทำ"` ผ่าน `undoQueue` (ไม่ทำ undo stack ทั้งหน้า · ข้อมูลหลักและเอกสารที่ออกเลขแล้วไม่ใช้เลิกทำ)
+    - **ไม่ทำ:** บันทึกอัตโนมัติลงฐานข้อมูลทุกครั้งที่พิมพ์ · `backdrop-blur` ซ้อนหลายชั้น (ใช้เฉพาะ modal/drawer/แถบบน)
+    - **ไอคอน:** ชุดหลัก `lucide-react` v1 ชุดเดียว (`16px` ปุ่ม/ตาราง, `18px` เมนูข้าง, `20px` หัวการ์ด) · ภาพหน้าว่าง/การ์ด KPI ใช้ Phosphor แบบ duotone ได้ · ไอคอนแบรนด์ใช้ Simple Icons

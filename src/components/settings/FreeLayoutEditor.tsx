@@ -129,7 +129,7 @@ function Stepper({ label, title, value, step, min, max, onChange }: { label: str
     <div title={title} className="flex items-center h-7 rounded-full border border-white/10 bg-white/[0.03] pl-2 pr-0.5 gap-0.5">
       <span className="text-[11px] text-white/50 whitespace-nowrap">{label}</span>
       <button type="button" aria-label={`ลด${label}`} onClick={() => put(value - step)} className="w-5 h-5 rounded-full text-white/60 hover:text-white hover:bg-white/10 flex items-center justify-center"><Minus size={11} /></button>
-      <input value={text} inputMode="decimal" aria-label={label} onChange={(e) => setText(e.target.value.replace(/[^\d.-]/g, ""))} onBlur={(e) => commit(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") commit((e.target as HTMLInputElement).value); }} className="w-9 bg-transparent text-center text-[12px] font-mono text-white outline-none" />
+      <input value={text} inputMode="decimal" aria-label={label} onChange={(e) => setText(e.target.value.replace(/[^\d.-]/g, ""))} onBlur={(e) => commit(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") commit((e.target as HTMLInputElement).value); }} className="w-9 h-full bg-transparent text-center text-[12px] font-mono text-white outline-none" />
       <button type="button" aria-label={`เพิ่ม${label}`} onClick={() => put(value + step)} className="w-5 h-5 rounded-full text-white/60 hover:text-white hover:bg-white/10 flex items-center justify-center"><Plus size={11} /></button>
     </div>
   );

@@ -8,6 +8,7 @@ import { notifyInTx } from "@/lib/notifications.server";
 import { auditServer } from "@/services/audit.server";
 import { JOB_TYPES } from "@/lib/jobs";
 import { SLA_HOURS, TICKET_CATEGORIES, TICKET_CHANNELS, jobTypeForCategory, type TicketPriority } from "@/lib/service-tickets";
+import { initialAppointment, ticketSla } from "@/lib/field-service.server";
 import { todayIn } from "@/lib/datetime";
 import { getCompanySettings } from "@/lib/company-settings.server";
 
@@ -65,7 +66,7 @@ export async function POST(request: Request) {
       jobs.docs.forEach((d) => { const j = d.data(); const t = j.links?.ticketId; if (t) jobByTicket.set(t, [...(jobByTicket.get(t) || []), { jobNo: j.jobNo || d.id, status: j.status, assigneeNames: j.assigneeNames || [], scheduledDate: j.scheduledDate || "" }]); });
       return NextResponse.json({
         success: true,
-        tickets: tickets.docs.map((d) => ({ ...d.data(), ticketNo: d.id, createdAt: iso(d.data().createdAt), jobs: jobByTicket.get(d.id) || [] })),
+        tickets: tickets.docs.map((d) => ({ ...d.data(), ticketNo: d.id, sla: ticketSla(d.data()), createdAt: iso(d.data().createdAt), jobs: jobByTicket.get(d.id) || [] })),
         portal: [
           ...inbox.docs.map((d) => ({ id: d.id, ...d.data() })),
           ...legacy.docs.map((d) => ({ id: LEGACY + d.id, ...d.data(), hasPhoto: !!d.data().photoUrl })),
@@ -181,6 +182,12 @@ export async function POST(request: Request) {
           createdBy: apiUser.uid, createdByEmail: apiUser.email || "", createdAt: now, updatedAt: now, isDeleted: false,
         });
         tx.update(ref, { status: "SCHEDULED", updatedAt: now, history: admin.firestore.FieldValue.arrayUnion(hist(apiUser, "ส่งให้ช่าง", `${jobNo}${names.length ? ` · ${names.join(", ")}` : ""}`)) });
+        // นัดแรกของเคส: จุดเริ่มของประวัติเลื่อนนัดและ SLA ภายใน
+        const first = t.currentAppointmentId ? null : initialAppointment(companyId, t, body, tz, apiUser.uid);
+        if (first) {
+          tx.create(ref.collection("appointments").doc(first.appointment.id), first.appointment);
+          tx.update(ref, { currentAppointmentId: first.appointment.id, slaClock: first.slaClock });
+        }
         for (const uid of ids) notifyInTx(tx, companyId, { type: "JOB_ASSIGNED", title: `งานใหม่ ${jobNo}`, message: t.symptom.slice(0, 120), link: "/mobile/technician", targetUserId: uid, documentNo: jobNo }, apiUser.uid);
         return { jobNo };
       });
@@ -202,12 +209,12 @@ export async function POST(request: Request) {
         }
         const next = action === "resolve" ? "RESOLVED" : action === "close" ? "CLOSED" : action === "reopen" ? "NEW" : "CANCELLED";
         if (action === "resolve" && !open) throw new ApiAuthError(409, "ใบแจ้งนี้ไม่ได้เปิดอยู่");
-        if (action === "close" && !["RESOLVED", ...(open ? [t.status] : [])].includes(t.status)) throw new ApiAuthError(409, "ปิดเรื่องได้หลังแก้ไขแล้ว");
-        if (action === "reopen" && !["RESOLVED", "CLOSED"].includes(t.status)) throw new ApiAuthError(409, "เปิดเรื่องซ้ำได้เฉพาะเรื่องที่แก้ไข/ปิดแล้ว");
+        if (action === "close" && !["RESOLVED", "CLOSED_FOLLOWUP", ...(open ? [t.status] : [])].includes(t.status)) throw new ApiAuthError(409, "ปิดเรื่องได้หลังแก้ไขแล้ว");
+        if (action === "reopen" && !["RESOLVED", "CLOSED", "CLOSED_FOLLOWUP"].includes(t.status)) throw new ApiAuthError(409, "เปิดเรื่องซ้ำได้เฉพาะเรื่องที่แก้ไข/ปิดแล้ว");
         if (action === "cancel" && !open) throw new ApiAuthError(409, "ยกเลิกได้เฉพาะเรื่องที่ยังเปิดอยู่");
         if (action === "cancel" && note.length < 3) throw new ApiAuthError(400, "กรุณาระบุเหตุผลที่ยกเลิก");
         const label = { resolve: "แก้ไขแล้ว", close: "ปิดเรื่อง", reopen: "เปิดเรื่องอีกครั้ง", cancel: "ยกเลิก" }[action as "resolve"];
-        tx.update(ref, { status: next, ...(next === "RESOLVED" ? { resolvedAt: now } : {}), ...(next === "CLOSED" ? { closedAt: now } : {}), updatedAt: now, history: admin.firestore.FieldValue.arrayUnion(hist(apiUser, label, note)) });
+        tx.update(ref, { status: next, ...(next === "RESOLVED" ? { resolvedAt: now } : {}), ...(next === "CLOSED" ? { closedAt: now } : {}), ...(action === "reopen" ? { resolvedAt: admin.firestore.FieldValue.delete(), closedAt: admin.firestore.FieldValue.delete() } : {}), updatedAt: now, history: admin.firestore.FieldValue.arrayUnion(hist(apiUser, label, note)) });
         return next;
       });
       await auditServer.logUpdate(apiUser.uid, companyId, "SERVICE_TICKET", ticketNo, null, { action, status });

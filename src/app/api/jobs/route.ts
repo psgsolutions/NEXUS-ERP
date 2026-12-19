@@ -90,9 +90,15 @@ async function readTicket(tx: FirebaseFirestore.Transaction, companyId: string, 
   if (!id || id.includes("/")) return null;
   const ref = adminDb.doc(`companies/${companyId}/service_tickets/${id}`);
   const snap = await tx.get(ref);
-  return snap.exists ? { ref, status: String(snap.data()!.status) } : null;
+  return snap.exists ? { ref, status: String(snap.data()!.status), followUpJobNo: String(snap.data()!.followUpJobNo || "") } : null;
 }
-function syncTicket(tx: FirebaseFirestore.Transaction, t: { ref: FirebaseFirestore.DocumentReference; status: string } | null, next: "IN_PROGRESS" | "RESOLVED", u: ApiUser, jobNo: string) {
+function syncTicket(tx: FirebaseFirestore.Transaction, t: { ref: FirebaseFirestore.DocumentReference; status: string; followUpJobNo: string } | null, next: "IN_PROGRESS" | "RESOLVED", u: ApiUser, jobNo: string) {
+  // งานติดตามของเคสที่ "ปิดรอติดตาม": ช่างปิดงานติดตามแล้ว = เคสแก้เสร็จสมบูรณ์
+  if (t?.status === "CLOSED_FOLLOWUP" && t.followUpJobNo === jobNo && next === "RESOLVED") {
+    const at = admin.firestore.FieldValue.serverTimestamp();
+    tx.update(t.ref, { status: "CLOSED", resolvedAt: at, closedAt: at, updatedAt: at, history: admin.firestore.FieldValue.arrayUnion({ at: new Date().toISOString(), by: u.uid, byName: u.email || u.uid, action: "ปิดงานติดตามแล้ว", note: jobNo }) });
+    return;
+  }
   if (!t || !["NEW", "SCHEDULED", "IN_PROGRESS"].includes(t.status) || t.status === next) return;
   tx.update(t.ref, { status: next, ...(next === "RESOLVED" ? { resolvedAt: admin.firestore.FieldValue.serverTimestamp() } : {}), updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     history: admin.firestore.FieldValue.arrayUnion({ at: new Date().toISOString(), by: u.uid, byName: u.email || u.uid, action: next === "RESOLVED" ? "ช่างปิดงานแล้ว" : "ช่างรับงานแล้ว", note: jobNo }) });

@@ -13,6 +13,7 @@ import { useProducts } from "@/hooks/useProducts";
 import { isLaborItem } from "@/lib/service-recipe";
 import { bomRefUnitCost } from "@/lib/ref-prices";
 import { PIPE_SIZES, addComp, compQty, expandBom, productCode, removeComp, salePrice, setCompQty, type BomInputs, type BomSettings, type BomSpec, type CodeResolver } from "@/lib/bom";
+import { searchMatcher } from "@/lib/search-text";
 
 const money = (n: number) => Number(n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const qtyText = (n: number) => Number(n || 0).toLocaleString("th-TH", { maximumFractionDigits: 4 });
@@ -141,10 +142,10 @@ function BomAddItem({ spec, onSpec, excludeId }: { spec: BomSpec; onSpec: (s: Bo
   const [q, setQ] = useState("");
   const [qty, setQty] = useState("1");
   const hits = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    if (!t) return [];
+    if (!q.trim()) return [];
+    const hit = searchMatcher(q);
     return products.filter((p: any) => p.id !== excludeId && p.isDeleted !== true && (String(p.itemType || "PRODUCT").toUpperCase() !== "SERVICE" || isLaborItem(p))
-      && `${p.sku || ""} ${p.bomCode || ""} ${p.name || ""} ${p.brand || ""} ${p.model || ""}`.toLowerCase().includes(t)).slice(0, 10);
+      && hit(p.sku, p.bomCode, p.name, p.brand, p.model)).slice(0, 10);
   }, [q, products, excludeId]);
   const add = (p: any) => {
     onSpec(addComp(spec, p.bomCode ? String(p.bomCode) : productCode(p.id), Number(qty) || 1, { labor: isLaborItem(p) }));

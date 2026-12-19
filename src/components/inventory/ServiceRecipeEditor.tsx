@@ -17,6 +17,7 @@ import { linesTotal } from "@/lib/line-amounts";
 import { productUnitChain, rateOf, unitsEnabled } from "@/lib/product-units";
 import { addKitMaterials, isLaborItem, matQty, matUnit, setMatQty, setMatUnit, recipeCost, recipeDetails, recipeMargin, suggestServicePrice, SERVICE_MARGIN, type RecipeLabor, type RecipeMaterial, type ServiceRecipe } from "@/lib/service-recipe";
 import { FieldHistory } from "@/components/ui/FieldHistory";
+import { searchMatcher } from "@/lib/search-text";
 
 export const SERVICE_UNITS = ["จุด", "งาน", "ระบบ", "ชุด", "ตัว", "เครื่อง", "ม.", "ครั้ง"];
 const money = (n: number) => Number(n || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -101,9 +102,9 @@ export function ServiceRecipeEditor({ companyId, draft, onChange, canEdit, exclu
   const laborItems = useMemo(() => products.filter(isLaborItem), [products]);
   const contractorOptions = useMemo(() => contractors.filter((c: any) => c.isDeleted !== true).map((c: any) => ({ value: c.id, label: c.name || c.id })), [contractors]);
   const laborHits = useMemo(() => {
-    const t = lq.trim().toLowerCase();
-    if (!t && !contractorId) return [];
-    return laborItems.filter((p: any) => (!contractorId || p.subcontractorId === contractorId) && (!t || `${p.sku || ""} ${p.name || ""} ${p.subcontractorName || ""}`.toLowerCase().includes(t))
+    if (!lq.trim() && !contractorId) return [];
+    const hit = searchMatcher(lq);
+    return laborItems.filter((p: any) => (!contractorId || p.subcontractorId === contractorId) && hit(p.sku, p.name, p.subcontractorName)
       && !draft.labors.some((l) => l.productId === p.id)).slice(0, 10);
   }, [lq, contractorId, laborItems, draft.labors]);
   const addLabor = (p: any) => {
@@ -131,10 +132,10 @@ export function ServiceRecipeEditor({ companyId, draft, onChange, canEdit, exclu
 
   // ---- วัสดุ ----
   const hits = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    if (!t) return [];
+    if (!q.trim()) return [];
+    const hit = searchMatcher(q);
     return products.filter((p: any) => p.id !== excludeId && String(p.itemType || "PRODUCT").toUpperCase() !== "SERVICE" && !draft.materials.some((m) => m.productId === p.id)
-      && `${p.sku || ""} ${p.name || ""} ${p.brand || ""} ${p.model || ""}`.toLowerCase().includes(t)).slice(0, 8);
+      && hit(p.sku, p.name, p.brand, p.model)).slice(0, 8);
   }, [q, products, draft.materials, excludeId]);
   const addMat = (p: any) => { set({ materials: [...draft.materials, { productId: p.id, sku: p.sku || "", name: p.name || p.id, unit: p.unit || "", qty: 1 }] }); setQ(""); };
   const createMat = async () => {

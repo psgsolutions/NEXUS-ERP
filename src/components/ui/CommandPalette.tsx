@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Search, Package, ShoppingCart, Briefcase, Users, Wallet, BrainCircuit, X, PlusCircle, ScanBarcode, Sparkles } from "lucide-react";
 import { cn } from "@/components/ui/Base";
+import { searchMatcher } from "@/lib/search-text";
 import { useRouter } from "next/navigation";
 
 /**
@@ -31,6 +32,7 @@ export const CommandPalette = () => {
 
   if (!isOpen) return null;
 
+  const hit = searchMatcher(search);
   const results = [
     { id: "nav-1", label: "ภาพรวมระบบ", icon: <LayoutDashboard size={16} />, path: "/", type: "NAV" },
     { id: "nav-2", label: "คลังสินค้าและพัสดุ", icon: <Package size={16} />, path: "/inventory", type: "NAV" },
@@ -42,7 +44,7 @@ export const CommandPalette = () => {
     { id: "act-1", label: "สร้างใบเสนอราคาใหม่", icon: <PlusCircle size={16} />, action: () => router.push("/sales?new=true"), type: "ACT" },
     { id: "act-2", label: "สแกน Serial Number", icon: <ScanBarcode size={16} />, action: () => router.push("/inventory?scan=true"), type: "ACT" },
     { id: "act-3", label: "AI: ตรวจสอบความเสี่ยงโครงการ", icon: <Sparkles size={16} />, action: () => router.push("/projects?ai=risk"), type: "ACT" },
-  ].filter(item => item.label.includes(search));
+  ].filter((item) => hit(item.label));
 
   return (
     <div className="fixed inset-0 z-[2000] flex items-start justify-center pt-[12vh] px-4">

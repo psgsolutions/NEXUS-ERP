@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { FloatingLayer } from "@/components/ui/FloatingLayer";
 import { PillInput, cn } from "./Base";
+import { searchMatcher } from "@/lib/search-text";
 
 export interface ThaiAddress {
   subDistrict: string;
@@ -58,7 +59,7 @@ export function ThaiAddressAutocomplete({
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     onChange(e);
-    const q = e.target.value.trim().toLowerCase();
+    const q = e.target.value.trim();
 
     if (q.length < 2 || db.length === 0) {
       setSuggestions([]);
@@ -66,11 +67,9 @@ export function ThaiAddressAutocomplete({
       return;
     }
 
-    const filtered = db.filter(item =>
-      item.district.includes(q) ||
-      item.amphoe.includes(q) ||
-      item.province.includes(q) ||
-      String(item.zipcode).includes(q)
+    const hit = searchMatcher(q);
+    const filtered = db.filter((item) =>
+      hit(item.district, item.amphoe, item.province, item.zipcode)
     ).slice(0, 50); // limit to 50 results
 
     // Remove duplicates

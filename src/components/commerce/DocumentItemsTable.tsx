@@ -29,6 +29,7 @@ import { computeDocTotals } from "@/lib/doc-totals";
 import { lineUnitOptions, purchaseLineForUnit, saleLineForUnit, type PurchaseLineOptions } from "@/lib/line-units";
 import { productBaseUnit } from "@/lib/product-units";
 import { useBump } from "@/hooks/useMicroInteractions";
+import { searchMatcher } from "@/lib/search-text";
 
 const PURCHASE_PRICE_SOURCE_LABEL: Record<"SUPPLIER" | "AVERAGE" | "NONE", string> = {
   SUPPLIER: "ราคาล่าสุดของผู้ขาย",
@@ -354,11 +355,15 @@ const InlineRow = ({
     if (item.productId && (lower === (item.name || "").toLowerCase() || lower === (item.sku || "").toLowerCase())) {
       return availableProducts;
     }
-    return availableProducts.filter((p: any) => {
-      const skuMatch = (p.sku || p.productCode || p.code || "").toLowerCase().includes(lower);
-      const nameMatch = (p.name || p.productName || "").toLowerCase().includes(lower);
-      return skuMatch || nameMatch;
-    });
+    const hit = searchMatcher(searchTerm);
+    return availableProducts.filter((p: any) =>
+      hit(
+        p.sku || p.productCode || p.code,
+        p.name || p.productName,
+        p.brand || p.raw?.brand,
+        p.model || p.raw?.model
+      )
+    );
   }, [availableProducts, searchTerm, item.productId, item.name, item.sku]);
 
   const handleSelectProduct = (product: any) => {
@@ -1172,6 +1177,8 @@ export function DocumentItemsTable({
           id: p.id,
           sku: p.sku || p.productCode || p.code || "",
           name: p.name || p.productName || "ไม่ระบุชื่อสินค้า",
+          brand: p.brand || "",
+          model: p.model || "",
           unit: p.unit || p.productUnit || "ชิ้น",
           price: p.price ?? p.unitPrice ?? p.retailPrice ?? p.pricing?.pricePOS ?? p.pricing?.priceProject ?? 0,
           cost: p.cost ?? p.costPrice ?? p.costWAC ?? p.pricing?.costWAC ?? 0,

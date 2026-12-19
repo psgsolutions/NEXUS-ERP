@@ -11,6 +11,7 @@ import { can, type Permission } from "@/lib/permissions";
 import { useCustomers, useSuppliers } from "@/hooks/useCustomers";
 import { useProducts } from "@/hooks/useProducts";
 import { useRealtimeCollection } from "@/hooks/useRealtimeCollection";
+import { searchMatcher } from "@/lib/search-text";
 
 /**
  * จัดการข้อมูลที่นำเข้าจาก Excel แล้ว (อ่านจากฐานข้อมูล — ใช้ได้แม้ปิดหน้า/โหลดใหม่)
@@ -78,8 +79,8 @@ function KindPanel({ kind, rows, loading }: { kind: Kind; rows: Row[]; loading: 
   const [summary, setSummary] = useState("");
 
   const shown = useMemo(() => {
-    const t = q.trim().toLowerCase();
-    return t ? rows.filter((r) => `${r.code} ${r.name} ${r.detail}`.toLowerCase().includes(t)) : rows;
+    const hit = searchMatcher(q);
+    return q.trim() ? rows.filter((r) => hit(r.code, r.name, r.detail)) : rows;
   }, [rows, q]);
   const chosen = shown.filter((r) => picked.has(r.id));
   const allOn = shown.length > 0 && chosen.length === shown.length;

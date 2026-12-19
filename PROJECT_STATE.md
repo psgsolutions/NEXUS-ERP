@@ -1,6 +1,6 @@
 # PROJECT_STATE.md: งานค้างล่าสุด
 
-อัปเดต 2026-12-17 · แก้ไฟล์นี้ทุกครั้งที่ทำงานเสร็จหรือมีงานค้างใหม่ (ลบแถวที่เสร็จและไม่มีอะไรต้องทำต่อ)
+อัปเดต 2026-12-19 · แก้ไฟล์นี้ทุกครั้งที่ทำงานเสร็จหรือมีงานค้างใหม่ (ลบแถวที่เสร็จและไม่มีอะไรต้องทำต่อ)
 กฎร่วมอยู่ที่ `AGENTS.md` · นโยบายที่ผู้ใช้ตัดสินแล้วและรายละเอียดโมดูลอยู่ที่ `docs/MODULE_NOTES_TH.md` · ภาพรวมระบบชุดเก่า (2026-09, ล้าสมัยบางส่วน) และรายงานตรวจปุ่ม 2026-12-05 อยู่ที่ `docs/archive/PROJECT_STATE_2026-09_TH.md`
 2026-12-10: ลบสคริปต์ใช้ครั้งเดียวที่ root, `backup_v3/`, `artifacts/layout/` (ภาพที่ `check:layout` สร้างใหม่ได้) และเอกสาร spec รุ่นเก่าที่เลิกใช้ ดูย้อนหลังได้จากประวัติ git · แม่แบบ PR วิธีทดสอบ และแนวทางประหยัด token ย้ายไป `docs/AI_WORKFLOW_TH.md`
 
@@ -10,7 +10,7 @@
 
 | จาก → ถึง | เรื่อง | branch / PR | สถานะ |
 |---|---|---|---|
-| Claude → Gemini | เก็บหลังรวม #155/#157/#158: `QuickPreviewSheet` (Escape ซ้อนเมนู, โฟกัส, ล็อกเลื่อน), เอกสาร 3 ชิ้นส่วนใหม่ใน `docs/UI_STANDARD_TH.md`, `StepperInput` สูงเท่าช่องอื่น, ปุ่ม `px-6`/`px-8` รายหน้า | `gemini/ui-proportions-pages` | ส่งแล้ว 2026-12-19 |
+| — | ไม่มีงานค้างส่ง (เช็ก 2026-12-19) | — | — |
 
 ## งานค้าง
 
@@ -31,9 +31,9 @@
 | สินค้า 33 รหัสจากไฟล์ราคา (สถานะร่าง) | แก้หมวดแล้ว 2026-11-29 | ผู้ใช้ตรวจชื่อ/สเปกแล้วเปลี่ยนเป็นใช้งาน |
 | สูตร BOM โซลาร์รุ่นใหม่ (แผง 630W, PLP, Optimizer, RSD) | รอไฟล์ Excel แม่แบบจากผู้ใช้ | ไฟล์สูตรแบบแบนมีเงื่อนไข GEN/MP/PB/O:/P: ที่ยังไม่ชัด |
 | เทียบชื่อผู้ขายใน Stock PSG (A8) | รอไฟล์ครบจากผู้ใช้ | — |
-| `firestore.rules` | deploy แล้ว 2026-12-17 17:17 น. ตรงกับ `main` (e225496) · รอ deploy เพิ่ม: `field_history`, `field_history_users` เขียน/อ่านผ่าน API เท่านั้น (`claude/field-history-rules`) | deploy จาก `D:\NEXUS-ERP-deploy` หลัง `git checkout --detach origin/main` ไม่ใช้โฟลเดอร์ที่ค้าง branch เก่า |
+| `firestore.rules` | deploy แล้ว 2026-12-18 รวม `field_history` ตรงกับ `main` | deploy จาก `D:\NEXUS-ERP-deploy` หลัง `git checkout --detach origin/main` ไม่ใช้โฟลเดอร์ที่ค้าง branch เก่า |
 | ย้ายรหัสบัญชีเก่า (`scripts/migrate-account-codes.mts`) | มีในโค้ดแล้ว | ถามผู้ใช้ว่ารันสคริปต์แล้วหรือยัง |
-| แอพหน้างานและลูกค้า (NEXUS Field) ผู้ใช้สั่ง 2026-12-17 | เฟส 0 สัญญา `src/lib/field-service.ts` (branch `claude/project-thread-crb717`) · เอกสารออกแบบ https://claude.ai/artifact/4ZTnFFwvgQBg5cpE4y9y4a | ผู้ใช้รวม PR สัญญา → Claude เฟส 1 (SLA/เลื่อนนัด/คิวตรวจ/rules) พร้อมกับ Gemini ทำหน้าจอเฟส 1–2 · เลิก `work_orders` ย้ายเช็กอินไป `visits` |
+| แอพหน้างานและลูกค้า (NEXUS Field) ผู้ใช้สั่ง 2026-12-17 · เอกสารออกแบบ https://claude.ai/artifact/4ZTnFFwvgQBg5cpE4y9y4a | เฟส 0 สัญญา `src/lib/field-service.ts` รวมแล้ว · เฟส 1 (2026-12-19): ตรรกะ SLA/นัดหมาย `src/lib/field-sla.ts` + สิทธิ์ `service:supervise` (`claude/field-sla-core`) | Claude: `/api/field` → rules (ขออนุมัติ deploy) → เช็กอิน/ลายเซ็นย้ายไป `visits` แล้วเลิก `work_orders` · Gemini: หน้าจอเฟส 1–2 เมื่อ `/api/field` รวมแล้ว |
 
 **ข้อควรรู้ของ API ที่รอหน้าจอ**
 - มัดจำ `/api/sales/deposits`: เก็บใน `receipts` (`docKind: "deposit"`, เล่ม RE) · ยกเลิกใช้ action `cancel` (ใช้ `/api/finance/document-cancel` ไม่ได้) · ใบกำกับที่หักมัดจำแล้วยกเลิกคืนมัดจำไม่ได้ ให้ทำใบลดหนี้

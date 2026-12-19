@@ -3,7 +3,7 @@
  * เอกสารออกแบบ: https://claude.ai/artifact/4ZTnFFwvgQBg5cpE4y9y4a
  *
  * ไฟล์นี้มีแค่ type ป้ายสถานะ ตัวเลือก ค่าเริ่มต้น และชื่อ action ของ API
- * ตรรกะ (SLA, เลื่อนนัด, ตรวจ, เตือน) จะเติมในเฟส 1 เป็นต้นไป ห้ามเปลี่ยนชื่อในไฟล์นี้โดยไม่แจ้ง Gemini
+ * ตรรกะ SLA และนัดหมายอยู่ที่ src/lib/field-sla.ts ห้ามเปลี่ยนชื่อในไฟล์นี้โดยไม่แจ้ง Gemini
  *
  * ที่เก็บข้อมูล (ทุกเอกสารมี companyId, createdBy/updatedBy, isDeleted · เขียนผ่าน API เท่านั้น):
  *  companies/{c}/service_tickets/{TK}                  ใบแจ้งซ่อมเดิม + ฟิลด์ใน TicketFieldExtras
@@ -234,15 +234,15 @@ export const FIELD_API_ACTIONS = [
   "ticket", //           { ticketNo } รายละเอียดเคส นัด visits SLA บันทึกภายใน
   "checkIn", //          { ticketNo, jobNo, gps?, deviceAt? }
   "checkOut", //         { ticketNo, visitId, outcome, gps?, deviceAt?, photos?, signaturePath?, signedBy? }
-  "reschedule", //       { ticketNo, plannedStart, plannedEnd?, mode, requestedBy, reasonCode, reasonText?, evidence? }
+  "reschedule", //       { ticketNo, plannedStart, plannedEnd?, mode, requestedBy, reasonCode, reasonText?, evidence?, confirmation? } · CONFIRMED ที่ลูกค้าเซ็นแล้วส่ง confirmation: { by, method, signaturePath? }
   "sendConfirmLink", //  { ticketNo, appointmentId, channel: "LINE" | "EMAIL" }
-  "closeWithFollowUp", // { ticketNo, workDone, remaining, followUpDate, mode, evidence? } → สร้างงานติดตาม
+  "closeWithFollowUp", // { ticketNo, workDone, remaining, followUpDate, mode, evidence?, confirmation?, assignees? } → สร้างงานติดตาม
   "requestCorrection", // { ticketNo, visitId, field, to, reason, evidence? }
   "addInternalNote", //  { ticketNo, kind, text }
-  "pauseSla", //         { ticketNo, reasonCode, evidence? }
+  "pauseSla", //         { ticketNo, reasonCode, evidence } · เหตุผลที่ใช้ได้ดู SLA_PAUSE_REASONS และต้องมีหลักฐาน
   "resumeSla", //        { ticketNo }
   "reviewQueue", //      หัวหน้า: เลื่อนนัดแบบภายใน + คำขอแก้เวลา ที่รอตรวจ
-  "review", //           หัวหน้า: { ticketNo, target: "appointment" | "correction", id, result, note? }
+  "review", //           หัวหน้า: { ticketNo, target: "appointment" | "correction", id, result, note? } · id ใช้ค่าจาก reviewQueue
   "slaBoard", //         หัวหน้า: งานทุกช่างเรียงตามเวลา SLA ที่เหลือ
 ] as const;
 export type FieldApiAction = (typeof FIELD_API_ACTIONS)[number];

@@ -21,6 +21,8 @@ export type Permission =
   | "finance:view" | "finance:edit" | "finance:delete" | "finance:post"
   | "hr:view" | "hr:edit"
   | "service:field"
+  // หัวหน้างานบริการ: ตรวจคิวเลื่อนนัด/แก้เวลา และดูกระดาน SLA
+  | "service:supervise"
   | "users:manage"
   | "settings:manage"
   | "logs:view";
@@ -33,7 +35,7 @@ export const ALL_PERMISSIONS: Permission[] = [
   "projects:view", "projects:edit", "projects:delete", "projects:approve",
   "finance:view", "finance:edit", "finance:delete", "finance:post",
   "hr:view", "hr:edit",
-  "service:field",
+  "service:field", "service:supervise",
   "users:manage", "settings:manage", "logs:view",
 ];
 
@@ -51,6 +53,7 @@ const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "inventory:edit", "inventory:delete",
     "procurement:edit", "procurement:approve",
     "projects:edit", "projects:delete", "projects:approve",
+    "service:supervise",
     "hr:edit", "users:manage", "settings:manage", "logs:view"],
   // ผู้ดูแลระบบ: งานจัดการระบบเท่านั้น (ไม่เห็นตัวเลขการเงิน)
   ADMIN: ["users:manage", "settings:manage", "logs:view"],

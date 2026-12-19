@@ -252,7 +252,7 @@ function PickingScreen() {
           <span className="text-[12px] text-white/60 font-bold">
             {lines.some((l) => unitsEnabled(productById.get(l.productId))) ? `รวม ${lines.length} รายการ` : `รวม ${totalQty} ชิ้น`}
           </span>
-          <PillButton variant="confirm" className="h-9 px-6 font-bold text-xs" disabled={saving || lines.length === 0} onClick={confirm}>
+          <PillButton variant="confirm" className="h-9 font-bold text-xs" disabled={saving || lines.length === 0} onClick={confirm}>
             <CheckCircle2 size={14} className="mr-1.5" /> {saving ? "กำลังบันทึก..." : "ยืนยันเบิก (ตัดสต็อก + ลงต้นทุนขาย)"}
           </PillButton>
         </div>

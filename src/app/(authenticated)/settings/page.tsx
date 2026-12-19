@@ -99,7 +99,7 @@ export default function SettingsPage() {
         <div className="flex items-center justify-between gap-3">
           <PillTabs tabs={TABS} activeTab={activeTab} onTabChange={(id: any) => changeTab(id)} />
           {activeTab === "sequence" && (
-            <PillButton className="px-8 shadow-neon-teal shrink-0" disabled={saving} onClick={saveFormats}>
+            <PillButton className="shadow-neon-teal shrink-0" disabled={saving} onClick={saveFormats}>
               <Save size={18} /> บันทึกรูปแบบเลขที่
             </PillButton>
           )}

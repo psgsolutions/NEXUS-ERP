@@ -213,7 +213,7 @@ export default function RegisterUserPage() {
                   * หากไม่ได้รับการอนุมัติภายใน 24 ชั่วโมง คำขอจะหมดอายุ กรุณาติดต่อผู้ดูแลระบบ
                 </p>
               </div>
-              <PillButton onClick={() => router.push("/login")} variant="primary" className="h-9 px-8 shadow-neon-teal">
+              <PillButton onClick={() => router.push("/login")} variant="primary" className="h-9 shadow-neon-teal">
                 กลับสู่หน้าเข้าสู่ระบบ
               </PillButton>
             </div>

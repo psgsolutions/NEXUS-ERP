@@ -694,8 +694,9 @@ export function StepperInput({
     <div
       data-stepper-input=""
       data-filled={value !== null && value !== undefined ? "true" : "false"}
+      data-disabled={disabled ? "true" : undefined}
       className={cn(
-        "flex items-center gap-1 group/stepper w-full h-[max(var(--control-h-sm),30px)] pl-2.5 pr-1 rounded-full bg-white/[0.03] border border-white/10 focus-within:border-nexus-teal/40 focus-within:bg-white/[0.06] transition-colors",
+        "nexus-input flex items-center gap-1 group/stepper w-full h-[var(--control-h-sm)] pl-2.5 pr-1 rounded-full bg-white/[0.03] border border-white/10 focus-within:border-nexus-teal/40 focus-within:bg-white/[0.06] transition-colors",
         disabled && "opacity-50"
       )}
     >
@@ -719,7 +720,7 @@ export function StepperInput({
         </span>
       )}
       {!disabled && (
-        <div className="shrink-0 flex flex-col items-center justify-between w-4 h-[calc(100%-6px)] opacity-0 group-hover/stepper:opacity-100 group-focus-within/stepper:opacity-100 transition-opacity bg-black/40 rounded-full overflow-hidden border border-white/10">
+        <div className="shrink-0 flex flex-col items-center justify-between w-4 h-[calc(100%-4px)] opacity-0 group-hover/stepper:opacity-100 group-focus-within/stepper:opacity-100 transition-opacity bg-black/40 rounded-full overflow-hidden border border-white/10">
           <button 
             type="button"
             onClick={() => {

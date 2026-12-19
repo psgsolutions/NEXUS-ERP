@@ -32,11 +32,77 @@ export interface QuickPreviewSheetProps {
   className?: string;
 }
 
+const FOCUSABLE_SELECTOR = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled]):not([type='hidden'])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  "[tabindex]:not([tabindex='-1'])",
+].join(",");
+
+function getFocusableElements(container: HTMLElement): HTMLElement[] {
+  return Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((el) => {
+    if (el.getAttribute("aria-hidden") === "true") return false;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === "hidden" || cs.display === "none") return false;
+    return el.getClientRects().length > 0;
+  });
+}
+
+function hasOpenFloatingMenu(): boolean {
+  const layers = document.querySelectorAll<HTMLElement>("[data-floating-layer]");
+  for (const layer of Array.from(layers)) {
+    // ข้าม OverflowTip tooltip (pointer-events-none) ซึ่งไม่ได้จัดการ Escape
+    if (layer.querySelector("[data-overflow-tip]")) continue;
+    return true;
+  }
+  return false;
+}
+
+let scrollLockCount = 0;
+let savedScrollStyles: Array<{ el: HTMLElement; overflow: string; overflowY: string }> = [];
+
+function lockBackgroundScroll(): () => void {
+  if (typeof document === "undefined") return () => {};
+  if (scrollLockCount === 0) {
+    const targets = new Set<HTMLElement>([document.documentElement, document.body]);
+    document.querySelectorAll<HTMLElement>("main, [data-page-sidebar]").forEach((el) => {
+      if (!el.closest("[data-quick-preview-sheet]")) targets.add(el);
+    });
+    savedScrollStyles = Array.from(targets).map((el) => ({
+      el,
+      overflow: el.style.overflow,
+      overflowY: el.style.overflowY,
+    }));
+    for (const { el } of savedScrollStyles) {
+      el.style.overflow = "hidden";
+      el.style.overflowY = "hidden";
+    }
+  }
+  scrollLockCount += 1;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    scrollLockCount = Math.max(0, scrollLockCount - 1);
+    if (scrollLockCount === 0) {
+      for (const { el, overflow, overflowY } of savedScrollStyles) {
+        el.style.overflow = overflow;
+        el.style.overflowY = overflowY;
+      }
+      savedScrollStyles = [];
+    }
+  };
+}
+
 /**
  * แผงดูรายละเอียดแบบเร็ว (Quick Preview)
  * - จอคอม (sm+): สไลด์ออกจากขอบขวา (Slide-over)
  * - จอมือถือ (<sm): สไลด์ขึ้นจากขอบล่าง (Bottom Sheet) พร้อมมือจับและปัดลงเพื่อปิดได้
  * - ใช้ createPortal ไป document.body เพื่อไม่ให้ถูก overflow-hidden ของการ์ดตัดขอบ
+ * - ย้ายโฟกัสเข้าแผงและคืนเมื่อปิด, วนโฟกัสในแผง (Tab/Shift+Tab), ล็อกการเลื่อนหน้าหลัง
+ * - Escape ไม่ปิดแผงเมื่อมีเมนู FloatingLayer เปิดซ้อนอยู่
  */
 export function QuickPreviewSheet({
   open,
@@ -53,6 +119,8 @@ export function QuickPreviewSheet({
   const [mounted, setMounted] = useState(false);
   const [dragY, setDragY] = useState(0);
   const startYRef = useRef<number | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
 
@@ -61,17 +129,73 @@ export function QuickPreviewSheet({
   }, []);
 
   useEffect(() => {
-    if (!open) {
+    if (!open || !mounted) {
       setDragY(0);
       startYRef.current = null;
       return;
     }
+
+    prevFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const unlockScroll = lockBackgroundScroll();
+
+    const focusFrame = requestAnimationFrame(() => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      if (!panel.contains(document.activeElement)) {
+        panel.focus({ preventScroll: true });
+      }
+    });
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeRef.current();
+      if (e.key === "Escape") {
+        // มีเมนู FloatingLayer (เช่น RowActionMenu / PillSelect / SmartSelect) เปิดอยู่: ให้เมนูปิดก่อน ไม่ปิดแผง
+        if (e.defaultPrevented || hasOpenFloatingMenu()) return;
+        e.preventDefault();
+        closeRef.current();
+        return;
+      }
+
+      if (e.key === "Tab") {
+        const panel = panelRef.current;
+        if (!panel) return;
+        const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        // ถ้าโฟกัสอยู่ในเมนู FloatingLayer ที่เปิดจากในแผง ให้เมนูจัดการเองก่อน
+        if (active?.closest("[data-floating-layer]")) return;
+
+        const focusables = getFocusableElements(panel);
+        if (focusables.length === 0) {
+          e.preventDefault();
+          panel.focus({ preventScroll: true });
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (!active || active === first || active === panel || !panel.contains(active)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (!active || active === last || !panel.contains(active)) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      }
     };
+
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
+    return () => {
+      cancelAnimationFrame(focusFrame);
+      window.removeEventListener("keydown", onKey);
+      unlockScroll();
+      const prev = prevFocusRef.current;
+      prevFocusRef.current = null;
+      if (prev && prev.isConnected) {
+        prev.focus({ preventScroll: true });
+      }
+    };
+  }, [open, mounted]);
 
   if (!open || !mounted || typeof document === "undefined") return null;
 
@@ -102,9 +226,11 @@ export function QuickPreviewSheet({
         aria-hidden="true"
       />
       <div
+        ref={panelRef}
+        tabIndex={-1}
         style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
         className={cn(
-          "relative w-full max-h-[88vh] sm:max-h-full sm:h-full flex flex-col",
+          "relative w-full max-h-[88vh] sm:max-h-full sm:h-full flex flex-col focus:outline-none",
           desktopWidth,
           "bg-surface-1 border-t sm:border-t-0 sm:border-l border-white/15 rounded-t-3xl sm:rounded-none shadow-2xl overflow-hidden",
           dragY === 0 && "transition-transform duration-200",
@@ -145,7 +271,7 @@ export function QuickPreviewSheet({
         </div>
 
         {/* เนื้อหา */}
-        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-5 py-4 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar px-5 py-4 space-y-4">
           {items && items.length > 0 && (
             <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
               {items.map((item, idx) => (

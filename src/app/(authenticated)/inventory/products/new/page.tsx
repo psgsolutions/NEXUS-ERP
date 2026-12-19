@@ -1323,7 +1323,7 @@ export default function NewProductPage() {
                 บันทึกและเพิ่มตัวถัดไป
               </PillButton>
             )}
-            <PillButton variant="save" state={submitting && !saveAndNext ? "pending" : "idle"} onClick={() => handleSubmit(false)} disabled={submitting} className="h-9 px-6 shadow-neon-teal">
+            <PillButton variant="save" state={submitting && !saveAndNext ? "pending" : "idle"} onClick={() => handleSubmit(false)} disabled={submitting} className="h-9 shadow-neon-teal">
               <CheckCircle2 size={14} /> บันทึก
             </PillButton>
           </div>

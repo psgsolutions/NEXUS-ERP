@@ -424,6 +424,7 @@ input, select, textarea, button, td, th {
 .nexus-clean-form input[data-filled],
 .nexus-clean-form [role="combobox"],
 .nexus-clean-form [data-discount-input],
+.nexus-clean-form [data-stepper-input],
 .nexus-clean-form [data-readonly-value] {
   height: 32px;
   font-size: 15px;
@@ -457,7 +458,8 @@ input, select, textarea, button, td, th {
 .nexus-clean-form input[data-filled]:not([data-stepper-input] *):not([data-smart-select] *):not([data-discount-input] *):not([data-schedule-table] *):not([class*="pr-"]) {
   padding-right: 0.625rem;
 }
-.nexus-clean-form [data-discount-input] > input {
+.nexus-clean-form [data-discount-input] > input,
+.nexus-clean-form [data-stepper-input] > input {
   font-size: 15px;
   font-weight: 600;
 }
@@ -473,7 +475,8 @@ input, select, textarea, button, td, th {
 .nexus-clean-form input[data-filled="true"],
 .nexus-clean-form textarea[data-filled="true"],
 .nexus-clean-form [role="combobox"][data-filled="true"],
-.nexus-clean-form [data-discount-input][data-filled="true"] {
+.nexus-clean-form [data-discount-input][data-filled="true"],
+.nexus-clean-form [data-stepper-input][data-filled="true"] {
   background-color: transparent;
   border-color: transparent;
   border-bottom-color: rgba(255, 255, 255, 0.08);
@@ -481,18 +484,24 @@ input, select, textarea, button, td, th {
   backdrop-filter: none;
 }
 /* แถวในตารางงวดชำระมีเส้นคั่นแถวอยู่แล้ว ไม่ซ้อนเส้นใต้ช่อง และใช้ขนาดกะทัดรัดเท่าตารางสินค้า (28px) */
-.nexus-clean-form [data-schedule-table] input[data-filled] {
+.nexus-clean-form [data-schedule-table] input[data-filled],
+.nexus-clean-form :is(td, th, [data-item-row], [data-schedule-table], [data-compact-controls]) [data-stepper-input] {
   height: var(--control-h-sm);
   font-size: 14px;
 }
-.nexus-clean-form [data-schedule-table] input[data-filled="true"] {
+.nexus-clean-form :is(td, th, [data-item-row], [data-schedule-table], [data-compact-controls]) [data-stepper-input] > input {
+  font-size: 14px;
+}
+.nexus-clean-form [data-schedule-table] input[data-filled="true"],
+.nexus-clean-form [data-schedule-table] [data-stepper-input][data-filled="true"] {
   border-bottom-color: transparent;
   border-radius: 9999px;
 }
 .nexus-clean-form input[data-filled="false"],
 .nexus-clean-form textarea[data-filled="false"],
 .nexus-clean-form [role="combobox"][data-filled="false"],
-.nexus-clean-form [data-discount-input][data-filled="false"] {
+.nexus-clean-form [data-discount-input][data-filled="false"],
+.nexus-clean-form [data-stepper-input][data-filled="false"] {
   background-color: rgba(255, 255, 255, 0.02);
   border-color: rgba(255, 255, 255, 0.15);
   backdrop-filter: none;
@@ -500,7 +509,7 @@ input, select, textarea, button, td, th {
 .nexus-clean-form input[data-filled]:not(:disabled):hover,
 .nexus-clean-form [role="combobox"]:not([aria-disabled="true"]):hover,
 .nexus-clean-form [data-smart-select]:hover input[data-filled]:not(:disabled),
-.nexus-clean-form [data-stepper-input]:hover input[data-filled]:not(:disabled),
+.nexus-clean-form [data-stepper-input]:not([data-disabled="true"]):hover,
 .nexus-clean-form [data-discount-input]:hover {
   background-color: rgba(255, 255, 255, 0.03);
   border-color: rgba(255, 255, 255, 0.3);
@@ -515,7 +524,7 @@ input, select, textarea, button, td, th {
 .nexus-clean-form [role="combobox"]:not([aria-disabled="true"]):focus,
 .nexus-clean-form [role="combobox"][aria-expanded="true"],
 .nexus-clean-form [data-smart-select][data-open="true"] input[data-filled]:not(:disabled),
-.nexus-clean-form [data-stepper-input]:focus-within input[data-filled]:not(:disabled),
+.nexus-clean-form [data-stepper-input]:not([data-disabled="true"]):focus-within,
 .nexus-clean-form [data-discount-input]:focus-within {
   background-color: rgba(255, 255, 255, 0.05);
   border-color: var(--nexus-teal);
@@ -528,7 +537,8 @@ input, select, textarea, button, td, th {
 }
 .nexus-clean-form input[data-filled]:disabled,
 .nexus-clean-form textarea[data-filled]:disabled,
-.nexus-clean-form [role="combobox"][aria-disabled="true"] {
+.nexus-clean-form [role="combobox"][aria-disabled="true"],
+.nexus-clean-form [data-stepper-input][data-disabled="true"] {
   cursor: default;
 }
 .nexus-clean-form input[data-invalid="true"],
@@ -867,6 +877,7 @@ body {
 [data-theme="light"] :is(
   .bg-black\/10,
   .bg-black\/15,
+  .bg-black\/\[0\.15\],
   .bg-black\/20,
   .bg-black\/25,
   .bg-black\/30,
@@ -875,6 +886,13 @@ body {
   .bg-black\/50
 ):not(.fixed):not(.absolute) {
   background-color: var(--surface-inset) !important;
+}
+
+/* ตาราง NexusTable ในโหมดสว่าง: แถวข้อมูลใช้พื้นสว่างหลัก (var(--surface-1)) ตัดกับหัวตารางพื้นอ่อน (var(--surface-0)) อ่านชัด contrast >= 4.5:1 */
+[data-theme="light"] .nexus-table-wrap.bg-black\/\[0\.15\]:not(.fixed):not(.absolute),
+[data-theme="light"] .nexus-table-wrap:not(.fixed):not(.absolute) {
+  background-color: var(--surface-1) !important;
+  border-color: var(--glass-border) !important;
 }
 
 [data-theme="light"] :is(.bg-black\/60, .bg-black\/70, .bg-black\/80, .bg-black\/85, .bg-black\/90, .bg-black):not(.fixed):not(.absolute) {
@@ -1077,41 +1095,54 @@ body {
 [data-theme="light"] .nexus-clean-form input[data-filled="true"],
 [data-theme="light"] .nexus-clean-form textarea[data-filled="true"],
 [data-theme="light"] .nexus-clean-form [role="combobox"][data-filled="true"],
-[data-theme="light"] .nexus-clean-form [data-discount-input][data-filled="true"] {
-  border-bottom-color: rgb(var(--ink-rgb) / 0.14);
+[data-theme="light"] .nexus-clean-form [data-discount-input][data-filled="true"],
+[data-theme="light"] .nexus-clean-form [data-stepper-input][data-filled="true"] {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  border-bottom-color: rgb(var(--ink-rgb) / 0.14) !important;
 }
 
-[data-theme="light"] .nexus-clean-form [data-schedule-table] input[data-filled="true"] {
-  border-bottom-color: transparent;
+[data-theme="light"] .nexus-clean-form [data-schedule-table] input[data-filled="true"],
+[data-theme="light"] .nexus-clean-form [data-schedule-table] [data-stepper-input][data-filled="true"] {
+  border-bottom-color: transparent !important;
 }
 
 [data-theme="light"] .nexus-clean-form input[data-filled="false"],
 [data-theme="light"] .nexus-clean-form textarea[data-filled="false"],
 [data-theme="light"] .nexus-clean-form [role="combobox"][data-filled="false"],
-[data-theme="light"] .nexus-clean-form [data-discount-input][data-filled="false"] {
-  background-color: rgb(var(--ink-rgb) / 0.025);
-  border-color: rgb(var(--ink-rgb) / 0.18);
+[data-theme="light"] .nexus-clean-form [data-discount-input][data-filled="false"],
+[data-theme="light"] .nexus-clean-form [data-stepper-input][data-filled="false"] {
+  background-color: rgb(var(--ink-rgb) / 0.025) !important;
+  border-color: rgb(var(--ink-rgb) / 0.18) !important;
 }
 
 [data-theme="light"] .nexus-clean-form input[data-filled]:not(:disabled):hover,
 [data-theme="light"] .nexus-clean-form [role="combobox"]:not([aria-disabled="true"]):hover,
 [data-theme="light"] .nexus-clean-form [data-smart-select]:hover input[data-filled]:not(:disabled),
-[data-theme="light"] .nexus-clean-form [data-stepper-input]:hover input[data-filled]:not(:disabled),
+[data-theme="light"] .nexus-clean-form [data-stepper-input]:not([data-disabled="true"]):hover,
 [data-theme="light"] .nexus-clean-form [data-discount-input]:hover,
 [data-theme="light"] .nexus-clean-form textarea[data-filled]:not(:disabled):hover {
-  background-color: rgb(var(--ink-rgb) / 0.04);
-  border-color: rgb(var(--ink-rgb) / 0.30);
+  background-color: rgb(var(--ink-rgb) / 0.04) !important;
+  border-color: rgb(var(--ink-rgb) / 0.30) !important;
 }
 
 [data-theme="light"] .nexus-clean-form input[data-filled]:not(:disabled):focus,
 [data-theme="light"] .nexus-clean-form [role="combobox"]:not([aria-disabled="true"]):focus,
 [data-theme="light"] .nexus-clean-form [role="combobox"][aria-expanded="true"],
 [data-theme="light"] .nexus-clean-form [data-smart-select][data-open="true"] input[data-filled]:not(:disabled),
-[data-theme="light"] .nexus-clean-form [data-stepper-input]:focus-within input[data-filled]:not(:disabled),
+[data-theme="light"] .nexus-clean-form [data-stepper-input]:not([data-disabled="true"]):focus-within,
 [data-theme="light"] .nexus-clean-form [data-discount-input]:focus-within,
 [data-theme="light"] .nexus-clean-form textarea[data-filled]:not(:disabled):focus {
-  background-color: var(--surface-2);
-  border-color: var(--nexus-teal);
+  background-color: var(--surface-2) !important;
+  border-color: var(--nexus-teal) !important;
+}
+
+[data-theme="light"] .nexus-clean-form input[data-invalid="true"],
+[data-theme="light"] .nexus-clean-form input[data-invalid="true"]:hover,
+[data-theme="light"] .nexus-clean-form [data-field-state="error"] > input:not(:disabled),
+[data-theme="light"] .nexus-clean-form [data-field-state="error"] > textarea:not(:disabled) {
+  border-color: var(--danger) !important;
+  background-color: rgb(var(--danger-rgb) / 0.05) !important;
 }
 
 [data-theme="light"] .nexus-clean-form [data-discount-input][data-filled="false"] > button {

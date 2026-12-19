@@ -1424,7 +1424,7 @@ export function DocumentItemsTable({
               <PillButton
                 variant="glass"
                 onClick={() => setIsConfirmingClear(false)}
-                className="px-6 h-9"
+                className="h-9"
               >
                 ยกเลิก
               </PillButton>
@@ -1434,7 +1434,7 @@ export function DocumentItemsTable({
                   onChange([]);
                   setIsConfirmingClear(false);
                 }}
-                className="px-6 h-9 bg-danger/20 text-danger border-danger/40 hover:bg-danger/30 font-bold"
+                className="h-9 bg-danger/20 text-danger border-danger/40 hover:bg-danger/30 font-bold"
               >
                 ยืนยันล้างทั้งหมด
               </PillButton>

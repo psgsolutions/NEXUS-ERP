@@ -85,12 +85,13 @@ import { computeProjectBudget, linesToForm, normalizeItemLine, normalizeLaborLin
 import { APPROVAL_STEPS, EDITABLE_STATUSES, normalizeProjectStatus } from "@/lib/project-status";
 import { versionOf } from "@/lib/doc-version";
 import {
-  AI_DOC_KEYS, BUDGET_SOURCES, MAINTENANCE_LEVELS, PROCUREMENT_METHODS, PROJECT_STAGES, buildMaintenanceLabors,
+  AI_DOC_KEYS, BUDGET_SOURCES, GOV_AMOUNT_HELP, MAINTENANCE_LEVELS, PROCUREMENT_METHODS, PROJECT_STAGES, buildMaintenanceLabors,
   defaultExpenses, defaultTimeline, docSectionsFor, fiscalYearOf, generateAllSections, inferProjectType,
-  normalizeStage, priceForMargin, resolveExpenses, roundUpPrice, sectionNumber, timelineError,
+  normalizeStage, priceForMargin, procurementMethodNote, suggestedProcurementMethod, resolveExpenses, roundUpPrice, sectionNumber, timelineError,
   type DocSectionKey, type ExpenseContext, type MaintenanceEquipment, type MaintenanceLevel, type ProjectExpense, type ProjectStage, type Sector, type TimelinePhase,
 } from "@/lib/project-templates";
 import { mergeSpecLibrary, specClausesFor, suggestSpec, type SpecChoice } from "@/lib/spec-library";
+import { InfoTip } from "@/components/guide/Guidance";
 import { FieldHistory } from "@/components/ui/FieldHistory";
 import { useProducts } from "@/hooks/useProducts";
 import { hasDatasheet, productSpecText } from "@/lib/spec-items";
@@ -180,7 +181,7 @@ export default function NewProjectPage() {
   const [govBudgetAmount, setGovBudgetAmount] = useState(0);
   const [govBudgetSource, setGovBudgetSource] = useState(BUDGET_SOURCES[0]);
   const [govFiscalYear, setGovFiscalYear] = useState<number | null>(null); // null = ตามวันที่เริ่ม
-  const [govMethod, setGovMethod] = useState(PROCUREMENT_METHODS[0]);
+  const [govMethodPicked, setGovMethod] = useState(""); // ว่าง = ตามวงเงิน
   const [govContractNo, setGovContractNo] = useState("");
   // เอกชน
   const [pvtCustomerPO, setPvtCustomerPO] = useState("");
@@ -264,6 +265,8 @@ export default function NewProjectPage() {
   const contractValue = budget.grandTotalWithVat;
   const fiscalYear = govFiscalYear ?? fiscalYearOf(startDate);
   const budgetAmount = effectiveBudgetAmount(isGov ? govBudgetAmount : 0, contractValue);
+  const govMethod = govMethodPicked || suggestedProcurementMethod(budgetAmount);
+  const methodNote = isGov ? procurementMethodNote(govMethod, budgetAmount) : "";
   const overBudget = isGov && govBudgetAmount > 0 && contractValue > govBudgetAmount + 0.009;
   const overRefPrice = isGov && govReferencePrice > 0 && contractValue > govReferencePrice + 0.009;
   const suggestedPrice = priceForMargin(budget.equipCost, budget.laborCost, expenses, targetMargin);
@@ -1141,10 +1144,10 @@ export default function NewProjectPage() {
                   {BUDGET_SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}
                 </PillSelect>
               </Field>
-              <Field label="วงเงินงบประมาณ (บาท)" w={FIELD_W.money} extra={govBudgetAmount === 0 && contractValue > 0 ? <span className="text-[11px] text-white/40 font-normal">= มูลค่าโครงการ</span> : null}>
+              <Field label="วงเงินงบประมาณ (บาท)" w={FIELD_W.money} extra={<>{govBudgetAmount === 0 && contractValue > 0 && <span className="text-[11px] text-white/40 font-normal">= มูลค่าโครงการ</span>}<InfoTip text={GOV_AMOUNT_HELP.budget} /></>}>
                 <NumCell kind="money" value={govBudgetAmount || contractValue} onChange={(v) => setGovBudgetAmount(v)} warn={overBudget} />
               </Field>
-              <Field label="ราคากลาง (บาท)" w={FIELD_W.money}>
+              <Field label="ราคากลาง (บาท)" w={FIELD_W.money} extra={<InfoTip text={GOV_AMOUNT_HELP.reference} />}>
                 <NumCell kind="money" value={govReferencePrice} onChange={(v) => setGovReferencePrice(v)} warn={overRefPrice} />
               </Field>
               <Field label="วิธีจัดซื้อจัดจ้าง" w={280} grow>
@@ -1169,6 +1172,11 @@ export default function NewProjectPage() {
                 </ReadonlyFieldValue>
               </Field>
             </>)}
+            {methodNote && (
+              <p className="text-[12px] text-white/55 flex items-center gap-1.5">
+                <AlertCircle size={13} className="shrink-0" /> {methodNote}
+              </p>
+            )}
             {(overBudget || overRefPrice) && (
               <p className="text-[12px] text-warning flex items-center gap-1.5">
                 <AlertCircle size={13} /> มูลค่าโครงการสูงกว่า{overBudget ? "วงเงินงบประมาณ" : "ราคากลาง"} — ปรับราคาที่ขั้น &ldquo;รายการและต้นทุน&rdquo;

@@ -10,7 +10,7 @@
 
 | จาก → ถึง | เรื่อง | branch / PR | สถานะ |
 |---|---|---|---|
-| Gemini → Claude | ตรวจและรวมมาตรฐาน UX/UI V1.0 (`gemini/ux-v1-numeric-fields`): เพิ่มคำตัดสิน 8 ข้อ พจนานุกรมชื่อเรียก ข้อ 15.6 และกติกาไอคอนลง `docs/UI_STANDARD_TH.md` และแก้ช่องตัวเลขที่วางหน่วย/สัญลักษณ์/ปุ่มแบบ `absolute` ทับค่าใน `QuotationTermsCards.tsx`, `ProjectPlanEditors.tsx` และ `SmartComponents.tsx` (`StepperInput`) ให้ใช้ `flex` + `shrink-0` + `tabular-nums` เว้นพื้นที่ปุ่มตอน hover ไม่ให้ค่าขยับ | `gemini/ux-v1-numeric-fields` | รอ Claude |
+| Claude → Gemini | เก็บหลังรวม #155/#157/#158: `QuickPreviewSheet` (Escape ซ้อนเมนู, โฟกัส, ล็อกเลื่อน), เอกสาร 3 ชิ้นส่วนใหม่ใน `docs/UI_STANDARD_TH.md`, `StepperInput` สูงเท่าช่องอื่น, ปุ่ม `px-6`/`px-8` รายหน้า | `gemini/ui-proportions-pages` | ส่งแล้ว 2026-12-19 |
 
 ## งานค้าง
 

@@ -2,7 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, ChevronDown } from "lucide-react";
 import { PillButton, cn, nodeText } from "./Base";
 import { CopyButton } from "./MicroInteractions";
 import { OverflowTip, useOverflowTip } from "./OverflowTip";
@@ -30,6 +30,15 @@ export interface FormCardProps extends Omit<React.HTMLAttributes<HTMLDivElement>
   accent?: FormCardAccent;
   /** เปิดโหมดฟอร์มไร้กรอบ + ลาเบล 11px / ข้อมูล 15px (ปิดเมื่อใช้ห่อตารางรายการ) */
   cleanForm?: boolean;
+  /** เปิดให้พับเก็บเนื้อหาการ์ดได้ (opt-in · ค่าเริ่มต้น false) */
+  collapsible?: boolean;
+  /** เริ่มต้นแบบพับเก็บเมื่อใช้ collapsible (uncontrolled) */
+  defaultCollapsed?: boolean;
+  /** ควบคุมสถานะพับเก็บจากภายนอก (controlled) */
+  collapsed?: boolean;
+  onCollapsedChange?: (collapsed: boolean) => void;
+  /** ข้อความสรุปสั้น ๆ บนหัวการ์ดเมื่อพับเก็บอยู่ */
+  collapsedSummary?: React.ReactNode;
   headerClassName?: string;
 }
 
@@ -37,6 +46,7 @@ export interface FormCardProps extends Omit<React.HTMLAttributes<HTMLDivElement>
  * การ์ดฟอร์มมาตรฐานของ NEXUS ERP (ต้นแบบจากหน้าสร้างใบเสนอราคา)
  * - โหมด cleanForm เปิดเป็นค่าเริ่มต้น: ช่องที่มีค่าแล้วไร้กรอบ 3 ด้าน + เส้นใต้บาง, ช่องว่างกรอบแคปซูลจาง, ชี้/โฟกัสกรอบเต็ม
  * - ข้อมูลในการ์ด 15px font-semibold สูง 32px คงที่ทั้งโหมดอ่านและแก้
+ * - รองรับ collapsible แบบ opt-in พร้อมสรุปสั้น ๆ บนหัวการ์ดตอนพับ
  */
 export function FormCard({
   title,
@@ -44,18 +54,33 @@ export function FormCard({
   headerRight,
   accent = "teal",
   cleanForm = true,
+  collapsible = false,
+  defaultCollapsed = false,
+  collapsed: collapsedProp,
+  onCollapsedChange,
+  collapsedSummary,
   className,
   headerClassName,
   children,
   ...rest
 }: FormCardProps) {
   const isWarning = accent === "warning";
+  const [innerCollapsed, setInnerCollapsed] = useState(defaultCollapsed);
+  const isCollapsed = collapsible ? (collapsedProp ?? innerCollapsed) : false;
+  const toggleCollapsed = () => {
+    if (!collapsible) return;
+    const next = !isCollapsed;
+    if (collapsedProp === undefined) setInnerCollapsed(next);
+    onCollapsedChange?.(next);
+  };
   return (
     <div
       {...rest}
+      data-collapsed={collapsible ? (isCollapsed ? "true" : "false") : undefined}
       className={cn(
         cleanForm && "nexus-clean-form",
-        "min-w-0 bg-neutral-900/90 border rounded-3xl overflow-visible shadow-2xl p-4 space-y-3 border-l-4 transition-colors",
+        "min-w-0 bg-neutral-900/90 border rounded-3xl overflow-visible shadow-2xl p-4 border-l-4 transition-colors",
+        !isCollapsed && "space-y-3",
         isWarning
           ? "border-warning/25 hover:border-warning/40"
           : "border-white/15 hover:border-white/25",
@@ -63,15 +88,42 @@ export function FormCard({
         className
       )}
     >
-      {(title !== undefined || headerRight !== undefined) && (
+      {(title !== undefined || headerRight !== undefined || collapsible) && (
         <div
           className={cn(
-            "flex items-center justify-between gap-2 border-b pb-2",
-            isWarning ? "border-warning/20" : "border-white/10",
+            "flex items-center justify-between gap-2",
+            !isCollapsed && cn("border-b pb-2", isWarning ? "border-warning/20" : "border-white/10"),
             headerClassName
           )}
         >
-          {title !== undefined ? (
+          {collapsible ? (
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              aria-expanded={!isCollapsed}
+              className="mi-focus flex items-center gap-2 min-w-0 flex-1 text-left rounded-lg py-0.5 -mx-1 px-1 hover:bg-white/[0.03] transition-colors"
+            >
+              <ChevronDown
+                size={16}
+                aria-hidden="true"
+                className={cn(
+                  "shrink-0 text-white/55 transition-transform duration-150",
+                  isCollapsed && "-rotate-90"
+                )}
+              />
+              {icon && <span className={cn("shrink-0 flex items-center", isWarning ? "text-warning" : "text-white/75")}>{icon}</span>}
+              {title !== undefined && (
+                <span className={cn("text-base font-semibold truncate", isWarning ? "text-warning" : "text-white/85")}>
+                  {title}
+                </span>
+              )}
+              {isCollapsed && collapsedSummary !== undefined && (
+                <span className="text-[12px] font-medium text-white/50 truncate ml-1">
+                  {collapsedSummary}
+                </span>
+              )}
+            </button>
+          ) : title !== undefined ? (
             <h3
               className={cn(
                 "text-base font-semibold flex items-center gap-2 min-w-0 truncate",
@@ -91,7 +143,7 @@ export function FormCard({
           )}
         </div>
       )}
-      {children}
+      {!isCollapsed && children}
     </div>
   );
 }

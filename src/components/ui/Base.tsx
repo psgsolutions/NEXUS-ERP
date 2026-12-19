@@ -1970,3 +1970,12 @@ export {
   type RowActionItem,
   type RowActionMenuProps,
 } from "./RowActionMenu";
+export {
+  QuickPreviewSheet,
+  type QuickPreviewField,
+  type QuickPreviewSheetProps,
+} from "./QuickPreviewSheet";
+export {
+  FileDropzone,
+  type FileDropzoneProps,
+} from "./FileDropzone";

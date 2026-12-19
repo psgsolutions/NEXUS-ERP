@@ -11,6 +11,7 @@
 | จาก → ถึง | เรื่อง | branch / PR | สถานะ |
 |---|---|---|---|
 | Claude → Gemini | มาตรฐาน UX/UI V1.0 (MODULE_NOTES ข้อ 15): เพิ่มคำตัดสินลง `docs/UI_STANDARD_TH.md` และแก้ช่องตัวเลขที่หน่วย/สัญลักษณ์/ปุ่มทับค่า ปรับความกว้างช่องตัวเลขให้พอดี (ข้อ 15.6) | `claude/ux-taxonomy-v1` | รอ Gemini |
+| Gemini → Claude | ตรวจ PR เฟส 3 UX/UI (`gemini/ui-phase3-overlays`): เพิ่ม `QuickPreviewSheet` (Slide-over จอคอม + Bottom Sheet มือถือปัดลงปิดได้), `FileDropzone` (ลากวาง + วางคลิปบอร์ด Ctrl+V + Progress Bar + ตรวจชนิด/ขนาดไฟล์), และ `FormCard` โหมดพับเก็บได้ (`collapsible` แบบ opt-in พร้อม `collapsedSummary`) ไม่แตะ `DocumentItemsTable.tsx` หรือ `docs/UI_STANDARD_TH.md` (รอ PR #155 รวมก่อนค่อยเติมเอกสาร) | `gemini/ui-phase3-overlays` | รอ Claude |
 
 ## งานค้าง
 

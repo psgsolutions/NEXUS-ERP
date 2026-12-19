@@ -696,10 +696,10 @@ export function StepperInput({
       data-filled={value !== null && value !== undefined ? "true" : "false"}
       className={cn(
         "flex items-center gap-1 group/stepper w-full h-[max(var(--control-h-sm),30px)] pl-2.5 pr-1 rounded-full bg-white/[0.03] border border-white/10 focus-within:border-nexus-teal/40 focus-within:bg-white/[0.06] transition-colors",
-        disabled && "opacity-50",
-        className
+        disabled && "opacity-50"
       )}
     >
+      {/* className ของผู้เรียก (สี/การจัดแนว เช่น text-danger, text-right) ใส่ที่ช่องกรอก ให้ทับค่าเริ่มต้น text-white/text-center ได้ */}
       <input
         {...field}
         type="text"
@@ -709,7 +709,8 @@ export function StepperInput({
         autoFocus={autoFocus}
         className={cn(
           "flex-1 min-w-0 h-full bg-transparent text-white font-mono tabular-nums text-center text-[12px] leading-[1.9] focus:outline-none disabled:cursor-not-allowed",
-          bumped && "mi-num-bump"
+          bumped && "mi-num-bump",
+          className
         )}
       />
       {suffix && (

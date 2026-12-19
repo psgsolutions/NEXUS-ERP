@@ -33,7 +33,7 @@
 | เทียบชื่อผู้ขายใน Stock PSG (A8) | รอไฟล์ครบจากผู้ใช้ | — |
 | `firestore.rules` | deploy แล้ว 2026-12-18 รวม `field_history` ตรงกับ `main` | deploy จาก `D:\NEXUS-ERP-deploy` หลัง `git checkout --detach origin/main` ไม่ใช้โฟลเดอร์ที่ค้าง branch เก่า |
 | ย้ายรหัสบัญชีเก่า (`scripts/migrate-account-codes.mts`) | มีในโค้ดแล้ว | ถามผู้ใช้ว่ารันสคริปต์แล้วหรือยัง |
-| แอพหน้างานและลูกค้า (NEXUS Field) ผู้ใช้สั่ง 2026-12-17 · เอกสารออกแบบ https://claude.ai/artifact/4ZTnFFwvgQBg5cpE4y9y4a | เฟส 0 สัญญา `src/lib/field-service.ts` รวมแล้ว · เฟส 1 (2026-12-19): ตรรกะ SLA/นัดหมาย `src/lib/field-sla.ts` + สิทธิ์ `service:supervise` (`claude/field-sla-core`) | Claude: `/api/field` → rules (ขออนุมัติ deploy) → เช็กอิน/ลายเซ็นย้ายไป `visits` แล้วเลิก `work_orders` · Gemini: หน้าจอเฟส 1–2 เมื่อ `/api/field` รวมแล้ว |
+| แอพหน้างานและลูกค้า (NEXUS Field) ผู้ใช้สั่ง 2026-12-17 · เอกสารออกแบบ https://claude.ai/artifact/4ZTnFFwvgQBg5cpE4y9y4a | เฟส 0 สัญญา `src/lib/field-service.ts` รวมแล้ว · เฟส 1 (2026-12-19): ตรรกะ SLA/นัดหมาย `src/lib/field-sla.ts` + สิทธิ์ `service:supervise` (#161) · `/api/field` เลื่อนนัด คิวตรวจ กระดาน SLA ปิดรอติดตาม (`claude/field-api`) | Claude: rules (ขออนุมัติ deploy) → เช็กอิน/ลายเซ็นย้ายไป `visits` แล้วเลิก `work_orders` · Gemini: หน้าจอเฟส 1–2 เมื่อ `/api/field` รวมแล้ว |
 
 **ข้อควรรู้ของ API ที่รอหน้าจอ**
 - มัดจำ `/api/sales/deposits`: เก็บใน `receipts` (`docKind: "deposit"`, เล่ม RE) · ยกเลิกใช้ action `cancel` (ใช้ `/api/finance/document-cancel` ไม่ได้) · ใบกำกับที่หักมัดจำแล้วยกเลิกคืนมัดจำไม่ได้ ให้ทำใบลดหนี้

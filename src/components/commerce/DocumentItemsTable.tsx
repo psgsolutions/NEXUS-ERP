@@ -70,18 +70,18 @@ const COL_LABEL: Record<ColKey, string> = {
 };
 const COL_ALIGN: Partial<Record<ColKey, string>> = { name: "text-left", price: "text-right", amount: "text-right" };
 
-// ความกว้างแต่ละคอลัมน์ต่อระดับ (ผลรวม + ช่องว่าง ต้องไม่เกินเกณฑ์ใน pickTier)
+// ความกว้างแต่ละคอลัมน์ต่อระดับ (ผลรวม + ช่องว่าง ต้องไม่เกินเกณฑ์ใน pickTier · ราคา/ส่วนลด/จำนวนเงินรองรับ 1,234,567.89 ครบ)
 const TIER_COLUMNS: Record<Tier, [ColKey, string][]> = {
-  full: [["seq", "28px"], ["type", "76px"], ["sku", "90px"], ["name", "minmax(146px,1fr)"], ["more", "28px"], ["qty", "60px"], ["unit", "80px"], ["price", "92px"], ["discount", "84px"], ["wht", "56px"], ["amount", "100px"], ["actions", "56px"]],
-  mid: [["seq", "28px"], ["sku", "88px"], ["name", "minmax(160px,1fr)"], ["more", "28px"], ["qty", "56px"], ["price", "92px"], ["amount", "96px"], ["actions", "56px"]],
-  small: [["seq", "28px"], ["name", "minmax(136px,1fr)"], ["more", "28px"], ["qty", "60px"], ["price", "92px"], ["amount", "96px"], ["actions", "56px"]],
-  compact: [["seq", "24px"], ["name", "minmax(96px,1fr)"], ["more", "28px"], ["qty", "52px"], ["amount", "88px"]],
+  full: [["seq", "26px"], ["type", "70px"], ["sku", "90px"], ["name", "minmax(156px,1fr)"], ["more", "28px"], ["qty", "64px"], ["unit", "72px"], ["price", "110px"], ["discount", "112px"], ["wht", "54px"], ["amount", "112px"], ["actions", "54px"]],
+  mid: [["seq", "26px"], ["sku", "88px"], ["name", "minmax(160px,1fr)"], ["more", "28px"], ["qty", "62px"], ["price", "110px"], ["amount", "112px"], ["actions", "54px"]],
+  small: [["seq", "26px"], ["name", "minmax(140px,1fr)"], ["more", "28px"], ["qty", "62px"], ["price", "110px"], ["amount", "112px"], ["actions", "54px"]],
+  compact: [["seq", "24px"], ["name", "minmax(100px,1fr)"], ["more", "28px"], ["qty", "56px"], ["amount", "108px"]],
 };
 
 function pickTier(width: number): Tier {
-  if (width >= 980) return "full";
-  if (width >= 680) return "mid";
-  if (width >= 552) return "small";
+  if (width >= 1040) return "full";
+  if (width >= 710) return "mid";
+  if (width >= 590) return "small";
   return "compact";
 }
 
@@ -110,7 +110,7 @@ const CompactVerticalStepperInput = ({
   return (
     <div
       className={cn(
-        "relative flex items-center border rounded-full h-[max(var(--control-h-sm),30px)] w-full group/stepper transition-colors focus-within:border-nexus-teal focus-within:bg-white/[0.04]",
+        "nexus-input relative flex items-center border rounded-full h-[var(--control-h-sm)] w-full group/stepper transition-colors focus-within:border-nexus-teal focus-within:bg-white/[0.04]",
         inPanel
           ? "bg-black/20 border-white/20 hover:border-white/30"
           : cn(
@@ -750,7 +750,7 @@ const InlineRow = ({
   const renderDiscount = (inPanel = false) => !isLocked ? (
     <div
       className={cn(
-        "flex items-center w-full h-[max(var(--control-h-sm),30px)] border rounded-full p-0.5 transition-colors focus-within:border-nexus-teal focus-within:bg-white/[0.04]",
+        "nexus-input flex items-center w-full h-[var(--control-h-sm)] border rounded-full p-0.5 transition-colors focus-within:border-nexus-teal focus-within:bg-white/[0.04]",
         inPanel
           ? "bg-black/20 border-white/20 hover:border-white/30"
           : cn(
